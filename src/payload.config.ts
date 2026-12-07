@@ -16,15 +16,18 @@ import { Locations } from './collections/Locations'
 import { MAX_MEDIA_FILE_SIZE_BYTES, Media } from './collections/Media'
 import { Pages } from './collections/Pages'
 import { People } from './collections/People'
+import { PlacementItems } from './collections/PlacementItems'
 import { Posts } from './collections/Posts'
 import { Projects } from './collections/Projects'
 import { Services } from './collections/Services'
+import { Slots } from './collections/Slots'
 import { StudentStories } from './collections/StudentStories'
 import { Terms } from './collections/Terms'
 import { Testimonials } from './collections/Testimonials'
 import { Users } from './collections/Users'
 import { Vocabularies } from './collections/Vocabularies'
 import { URL_COLLECTION_SLUGS } from './domain/redirects'
+import { Navigation } from './globals/Navigation'
 import { SiteSettings } from './globals/SiteSettings'
 import { createRedirectBeforeValidateHook } from './hooks/redirects'
 import { resolvePayloadRuntimeEnv } from './lib/payload-env'
@@ -70,8 +73,10 @@ export default buildConfig({
     Pages,
     Vocabularies,
     Terms,
+    Slots,
+    PlacementItems,
   ],
-  globals: [SiteSettings],
+  globals: [SiteSettings, Navigation],
   editor: lexicalEditor(),
   secret,
   upload: {

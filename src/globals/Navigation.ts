@@ -1,0 +1,294 @@
+import { type Field, type GlobalConfig, ValidationError } from 'payload'
+
+import { navigationGlobalAccess } from '@/access'
+import { ADMIN_GROUPS } from '@/collections/admin-groups'
+import { isSafeNavigationUrl } from '@/domain/navigation'
+
+const NAVIGATION_LINK_TYPE_OPTIONS = [
+  { label: 'Mục phân loại (Term)', value: 'term' },
+  { label: 'Nội dung (Khóa học / Dự án / Bài viết...)', value: 'content' },
+  { label: 'Trang tĩnh', value: 'page' },
+  { label: 'Đường dẫn tùy chỉnh / URL ngoài', value: 'url' },
+]
+
+const NAVIGATION_FEATURE_FLAG_OPTIONS = [
+  { label: 'BAY Store (store)', value: 'store' },
+  { label: 'Tài khoản học viên (accounts)', value: 'accounts' },
+  { label: 'Thanh toán trực tuyến (onlinePayment)', value: 'onlinePayment' },
+]
+
+const NAVIGATION_CONTENT_COLLECTIONS = [
+  'courses',
+  'projects',
+  'posts',
+  'services',
+  'people',
+  'student-stories',
+] as const
+
+function createMenuItemFields(options: { includeChildren: boolean }): Field[] {
+  const fields: Field[] = [
+    {
+      name: 'label',
+      type: 'text',
+      label: 'Nhãn hiển thị',
+      required: true,
+      admin: {
+        description: 'Tên mục menu hiển thị cho khách truy cập (không hard-code trong giao diện).',
+      },
+    },
+    {
+      name: 'linkType',
+      type: 'select',
+      label: 'Loại đích liên kết',
+      required: true,
+      defaultValue: 'url',
+      options: NAVIGATION_LINK_TYPE_OPTIONS,
+      admin: {
+        description:
+          'Chọn kiểu đích đến. Mục trỏ tới nội dung chưa xuất bản hoặc term bị ẩn sẽ tự động ẩn trên website.',
+      },
+    },
+    {
+      name: 'termTarget',
+      type: 'relationship',
+      relationTo: 'terms',
+      label: 'Mục phân loại đích',
+      admin: {
+        condition: (_, siblingData) => siblingData?.linkType === 'term',
+        description: 'Trỏ tới danh sách lọc theo mục phân loại (và toàn bộ mục con của nó).',
+      },
+    },
+    {
+      name: 'contentTarget',
+      type: 'relationship',
+      relationTo: [...NAVIGATION_CONTENT_COLLECTIONS],
+      label: 'Nội dung đích',
+      admin: {
+        condition: (_, siblingData) => siblingData?.linkType === 'content',
+        description:
+          'Trỏ tới khóa học, dự án, bài viết, dịch vụ, giảng viên hoặc câu chuyện học viên.',
+      },
+    },
+    {
+      name: 'pageTarget',
+      type: 'relationship',
+      relationTo: 'pages',
+      label: 'Trang tĩnh đích',
+      admin: {
+        condition: (_, siblingData) => siblingData?.linkType === 'page',
+        description: 'Trỏ tới một trang tĩnh đã xuất bản (ví dụ: Giới thiệu, Chính sách bảo mật).',
+      },
+    },
+    {
+      name: 'url',
+      type: 'text',
+      label: 'Đường dẫn tùy chỉnh (URL)',
+      admin: {
+        condition: (_, siblingData) => siblingData?.linkType === 'url',
+        description:
+          'Đường dẫn nội bộ bắt đầu bằng "/" (ví dụ: /courses/) hoặc liên kết ngoài http(s)://.',
+      },
+    },
+    {
+      name: 'openInNewTab',
+      type: 'checkbox',
+      label: 'Mở trong tab mới',
+      defaultValue: false,
+      admin: {
+        description: 'Bật nếu muốn liên kết mở ở tab trình duyệt mới (thường dùng cho URL ngoài).',
+      },
+    },
+    {
+      name: 'visible',
+      type: 'checkbox',
+      label: 'Hiển thị mục menu',
+      required: true,
+      defaultValue: true,
+      admin: {
+        description: 'Tắt để tạm ẩn mục này khỏi thanh điều hướng công khai.',
+      },
+    },
+    {
+      name: 'featureFlag',
+      type: 'select',
+      label: 'Phụ thuộc cờ tính năng',
+      options: NAVIGATION_FEATURE_FLAG_OPTIONS,
+      admin: {
+        description:
+          'Để trống nếu luôn hiển thị; chọn cờ tính năng để chỉ hiện mục này khi cờ được bật trong Cài đặt hệ thống.',
+      },
+    },
+  ]
+
+  if (options.includeChildren) {
+    fields.push({
+      name: 'children',
+      type: 'array',
+      label: 'Mục menu con (cấp 2)',
+      admin: {
+        description: 'Danh sách mục con xổ xuống dưới mục này (tối đa 2 cấp theo BR-NAV-01).',
+      },
+      fields: createMenuItemFields({ includeChildren: false }),
+    })
+  }
+
+  return fields
+}
+
+function validateMenuItemsRecursive(
+  items: unknown,
+  pathPrefix: string,
+  errors: Array<{ message: string; path: string }>,
+): void {
+  if (!Array.isArray(items)) {
+    return
+  }
+
+  for (let index = 0; index < items.length; index += 1) {
+    const raw = items[index]
+    if (!raw || typeof raw !== 'object') {
+      continue
+    }
+    const item = raw as Record<string, unknown>
+    const itemPath = `${pathPrefix}.${index}`
+    const linkType = item.linkType
+
+    if (linkType === 'term' && !item.termTarget) {
+      errors.push({
+        message: 'Vui lòng chọn mục phân loại đích.',
+        path: `${itemPath}.termTarget`,
+      })
+    } else if (linkType === 'content' && !item.contentTarget) {
+      errors.push({
+        message: 'Vui lòng chọn nội dung đích.',
+        path: `${itemPath}.contentTarget`,
+      })
+    } else if (linkType === 'page' && !item.pageTarget) {
+      errors.push({
+        message: 'Vui lòng chọn trang tĩnh đích.',
+        path: `${itemPath}.pageTarget`,
+      })
+    } else if (linkType === 'url') {
+      const urlVal = typeof item.url === 'string' ? item.url : ''
+      if (!isSafeNavigationUrl(urlVal)) {
+        errors.push({
+          message:
+            'Đường dẫn tùy chỉnh không hợp lệ (chỉ chấp nhận đường dẫn bắt đầu bằng "/" hoặc http(s)://).',
+          path: `${itemPath}.url`,
+        })
+      }
+    }
+
+    if (Array.isArray(item.children)) {
+      validateMenuItemsRecursive(item.children, `${itemPath}.children`, errors)
+    }
+  }
+}
+
+export const Navigation: GlobalConfig = {
+  slug: 'navigation',
+  label: 'Menu điều hướng',
+  admin: {
+    group: ADMIN_GROUPS.NAVIGATION,
+    description:
+      'Cấu hình động menu đầu trang (tối đa 2 cấp) và các cột liên kết chân trang. Mục hỏng hoặc cờ tính năng đang tắt sẽ tự ẩn (BR-NAV-01, BR-NAV-02).',
+  },
+  access: navigationGlobalAccess,
+  hooks: {
+    beforeValidate: [
+      ({ data, req }) => {
+        if (!data) {
+          return data
+        }
+
+        const errors: Array<{ message: string; path: string }> = []
+        validateMenuItemsRecursive(data.header, 'header', errors)
+
+        if (Array.isArray(data.footer)) {
+          for (let colIndex = 0; colIndex < data.footer.length; colIndex += 1) {
+            const col = data.footer[colIndex]
+            if (col && typeof col === 'object') {
+              validateMenuItemsRecursive(
+                (col as Record<string, unknown>).items,
+                `footer.${colIndex}.items`,
+                errors,
+              )
+            }
+          }
+        }
+
+        if (errors.length > 0) {
+          throw new ValidationError({
+            global: 'navigation',
+            errors,
+            req,
+          })
+        }
+
+        return data
+      },
+    ],
+  },
+  fields: [
+    {
+      name: 'header',
+      type: 'array',
+      label: 'Menu đầu trang (Header)',
+      admin: {
+        description:
+          'Kéo thả để sắp xếp thứ tự mục menu đầu trang. Hỗ trợ tối đa 2 cấp (mục chính và mục con).',
+      },
+      fields: createMenuItemFields({ includeChildren: true }),
+    },
+    {
+      name: 'footer',
+      type: 'array',
+      label: 'Các cột menu chân trang (Footer)',
+      admin: {
+        description:
+          'Tổ chức các cột liên kết ở chân trang. Cột bị ẩn hoặc không còn liên kết hợp lệ sẽ tự động ẩn.',
+      },
+      fields: [
+        {
+          name: 'title',
+          type: 'text',
+          label: 'Tiêu đề cột',
+          required: true,
+          admin: {
+            description:
+              'Tên nhóm liên kết hiển thị ở đầu cột chân trang (ví dụ: Khóa học, Hỗ trợ).',
+          },
+        },
+        {
+          name: 'visible',
+          type: 'checkbox',
+          label: 'Hiển thị cột',
+          required: true,
+          defaultValue: true,
+          admin: {
+            description: 'Tắt để tạm ẩn toàn bộ cột này ở chân trang.',
+          },
+        },
+        {
+          name: 'featureFlag',
+          type: 'select',
+          label: 'Phụ thuộc cờ tính năng',
+          options: NAVIGATION_FEATURE_FLAG_OPTIONS,
+          admin: {
+            description: 'Tùy chọn gắn cờ tính năng để chỉ hiện cột này khi phân hệ được bật.',
+          },
+        },
+        {
+          name: 'items',
+          type: 'array',
+          label: 'Danh sách liên kết trong cột',
+          admin: {
+            description: 'Các mục liên kết hiển thị bên dưới tiêu đề cột chân trang.',
+          },
+          fields: createMenuItemFields({ includeChildren: false }),
+        },
+      ],
+    },
+  ],
+}

@@ -81,6 +81,8 @@ export interface Config {
     pages: Page;
     vocabularies: Vocabulary;
     terms: Term;
+    slots: Slot;
+    'placement-items': PlacementItem;
     redirects: Redirect;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
@@ -103,6 +105,8 @@ export interface Config {
     pages: PagesSelect<false> | PagesSelect<true>;
     vocabularies: VocabulariesSelect<false> | VocabulariesSelect<true>;
     terms: TermsSelect<false> | TermsSelect<true>;
+    slots: SlotsSelect<false> | SlotsSelect<true>;
+    'placement-items': PlacementItemsSelect<false> | PlacementItemsSelect<true>;
     redirects: RedirectsSelect<false> | RedirectsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -115,9 +119,11 @@ export interface Config {
   fallbackLocale: null;
   globals: {
     'site-settings': SiteSetting;
+    navigation: Navigation;
   };
   globalsSelect: {
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
+    navigation: NavigationSelect<false> | NavigationSelect<true>;
   };
   locale: null;
   widgets: {
@@ -1327,6 +1333,169 @@ export interface Page {
   _status?: ('draft' | 'published') | null;
 }
 /**
+ * Quản lý các vị trí hiển thị động trên trang chủ và trang khóa học (BR-PLC-01 → BR-PLC-05).
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "slots".
+ */
+export interface Slot {
+  id: number;
+  /**
+   * Mã định danh duy nhất dùng để gắn với khối giao diện (ví dụ: home.hot_trend, course.stories).
+   */
+  key: string;
+  /**
+   * Tên dễ nhớ cho biên tập viên nhận biết trong trang quản trị.
+   */
+  label: string;
+  /**
+   * Tắt để ẩn toàn bộ khối này trên website công khai (BR-PLC-03).
+   */
+  enabled: boolean;
+  /**
+   * Thủ công: chỉ lấy mục đặt tay. Tự động: lấy theo quy tắc. Kết hợp: lấy mục đặt tay trước rồi bù tự động (BR-PLC-02).
+   */
+  mode: 'manual' | 'auto' | 'mixed';
+  /**
+   * Chỉ các loại nội dung được chọn mới hợp lệ khi gắn vào vị trí này (BR-PLC-01).
+   */
+  allowedTypes: (
+    | 'courses'
+    | 'classes'
+    | 'posts'
+    | 'projects'
+    | 'student-stories'
+    | 'services'
+    | 'testimonials'
+    | 'people'
+    | 'pages'
+    | 'products'
+  )[];
+  /**
+   * Số lượng mục tối đa hiển thị trong khối (số nguyên dương ≥ 1).
+   */
+  limit: number;
+  /**
+   * Cấu hình nguồn dữ liệu, bộ lọc và thứ tự khi chế độ là Tự động hoặc Kết hợp.
+   */
+  autoRule?: {
+    /**
+     * Loại nội dung truy vấn tự động (phải thuộc danh sách Loại nội dung được phép).
+     */
+    sourceType?:
+      | (
+          | 'courses'
+          | 'classes'
+          | 'posts'
+          | 'projects'
+          | 'student-stories'
+          | 'services'
+          | 'testimonials'
+          | 'people'
+          | 'pages'
+          | 'products'
+        )
+      | null;
+    /**
+     * Chỉ lấy nội dung thuộc mục phân loại này và toàn bộ mục con của nó.
+     */
+    term?: (number | null) | Term;
+    /**
+     * Tiêu chí lọc bổ sung khi truy vấn dữ liệu tự động.
+     */
+    statusFilter?: ('published' | 'upcoming_classes' | 'featured_video') | null;
+    /**
+     * Cách sắp xếp danh sách nội dung tự động trước khi cắt theo giới hạn.
+     */
+    sortBy?: ('newest' | 'startDateAsc' | 'titleAsc') | null;
+  };
+  /**
+   * Mặc định tự ẩn khối để không tạo khung trống trên trang công khai (BR-PLC-03).
+   */
+  emptyBehavior: 'hide';
+  /**
+   * Tiêu đề khối hiển thị cho khách truy cập (tùy chọn, có thể sửa bất kỳ lúc nào).
+   */
+  title?: string | null;
+  /**
+   * Dòng mô tả ngắn phía dưới tiêu đề khối (tùy chọn).
+   */
+  subtitle?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Gắn nội dung vào một vị trí hiển thị kèm thứ tự và khung thời gian hẹn giờ (nhập giờ Việt Nam, lưu UTC theo BR-PLC-01).
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "placement-items".
+ */
+export interface PlacementItem {
+  id: number;
+  /**
+   * Chọn vị trí trên trang chủ hoặc trang khóa học muốn gắn nội dung này vào.
+   */
+  slot: number | Slot;
+  /**
+   * Chọn 1 bản ghi gốc (khóa học, lớp học, dự án, câu chuyện, bài viết...). Một nội dung có thể xuất hiện ở nhiều vị trí khác nhau.
+   */
+  content:
+    | {
+        relationTo: 'courses';
+        value: number | Course;
+      }
+    | {
+        relationTo: 'classes';
+        value: number | Class;
+      }
+    | {
+        relationTo: 'posts';
+        value: number | Post;
+      }
+    | {
+        relationTo: 'projects';
+        value: number | Project;
+      }
+    | {
+        relationTo: 'student-stories';
+        value: number | StudentStory;
+      }
+    | {
+        relationTo: 'services';
+        value: number | Service;
+      }
+    | {
+        relationTo: 'testimonials';
+        value: number | Testimonial;
+      }
+    | {
+        relationTo: 'people';
+        value: number | Person;
+      }
+    | {
+        relationTo: 'pages';
+        value: number | Page;
+      };
+  /**
+   * Số nhỏ hơn đứng trước; cùng thứ tự thì mục tạo mới hơn đứng trước (BR-PLC-02).
+   */
+  order: number;
+  /**
+   * Để trống để hiển thị ngay. Nhập theo giờ Việt Nam (Asia/Ho_Chi_Minh), hệ thống tự chuẩn hóa và lưu UTC.
+   */
+  startAt?: string | null;
+  /**
+   * Để trống để không tự hết hạn. Sau mốc này (giờ VN) mục tự động ngừng hiển thị (BR-PLC-01).
+   */
+  endAt?: string | null;
+  /**
+   * Ghi chú cho đội biên tập về chiến dịch hoặc lý do ghim mục này (tùy chọn).
+   */
+  note?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Quản lý quy tắc chuyển hướng 301/302 (BR-URL-02). Tự động sinh 301 khi quản trị viên đổi đường dẫn nội dung đã xuất bản và tự chặn vòng lặp.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1469,6 +1638,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'terms';
         value: number | Term;
+      } | null)
+    | ({
+        relationTo: 'slots';
+        value: number | Slot;
+      } | null)
+    | ({
+        relationTo: 'placement-items';
+        value: number | PlacementItem;
       } | null)
     | ({
         relationTo: 'redirects';
@@ -1937,6 +2114,45 @@ export interface TermsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "slots_select".
+ */
+export interface SlotsSelect<T extends boolean = true> {
+  key?: T;
+  label?: T;
+  enabled?: T;
+  mode?: T;
+  allowedTypes?: T;
+  limit?: T;
+  autoRule?:
+    | T
+    | {
+        sourceType?: T;
+        term?: T;
+        statusFilter?: T;
+        sortBy?: T;
+      };
+  emptyBehavior?: T;
+  title?: T;
+  subtitle?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "placement-items_select".
+ */
+export interface PlacementItemsSelect<T extends boolean = true> {
+  slot?: T;
+  content?: T;
+  order?: T;
+  startAt?: T;
+  endAt?: T;
+  note?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "redirects_select".
  */
 export interface RedirectsSelect<T extends boolean = true> {
@@ -2105,6 +2321,241 @@ export interface SiteSetting {
   createdAt?: string | null;
 }
 /**
+ * Cấu hình động menu đầu trang (tối đa 2 cấp) và các cột liên kết chân trang. Mục hỏng hoặc cờ tính năng đang tắt sẽ tự ẩn (BR-NAV-01, BR-NAV-02).
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "navigation".
+ */
+export interface Navigation {
+  id: number;
+  /**
+   * Kéo thả để sắp xếp thứ tự mục menu đầu trang. Hỗ trợ tối đa 2 cấp (mục chính và mục con).
+   */
+  header?:
+    | {
+        /**
+         * Tên mục menu hiển thị cho khách truy cập (không hard-code trong giao diện).
+         */
+        label: string;
+        /**
+         * Chọn kiểu đích đến. Mục trỏ tới nội dung chưa xuất bản hoặc term bị ẩn sẽ tự động ẩn trên website.
+         */
+        linkType: 'term' | 'content' | 'page' | 'url';
+        /**
+         * Trỏ tới danh sách lọc theo mục phân loại (và toàn bộ mục con của nó).
+         */
+        termTarget?: (number | null) | Term;
+        /**
+         * Trỏ tới khóa học, dự án, bài viết, dịch vụ, giảng viên hoặc câu chuyện học viên.
+         */
+        contentTarget?:
+          | ({
+              relationTo: 'courses';
+              value: number | Course;
+            } | null)
+          | ({
+              relationTo: 'projects';
+              value: number | Project;
+            } | null)
+          | ({
+              relationTo: 'posts';
+              value: number | Post;
+            } | null)
+          | ({
+              relationTo: 'services';
+              value: number | Service;
+            } | null)
+          | ({
+              relationTo: 'people';
+              value: number | Person;
+            } | null)
+          | ({
+              relationTo: 'student-stories';
+              value: number | StudentStory;
+            } | null);
+        /**
+         * Trỏ tới một trang tĩnh đã xuất bản (ví dụ: Giới thiệu, Chính sách bảo mật).
+         */
+        pageTarget?: (number | null) | Page;
+        /**
+         * Đường dẫn nội bộ bắt đầu bằng "/" (ví dụ: /courses/) hoặc liên kết ngoài http(s)://.
+         */
+        url?: string | null;
+        /**
+         * Bật nếu muốn liên kết mở ở tab trình duyệt mới (thường dùng cho URL ngoài).
+         */
+        openInNewTab?: boolean | null;
+        /**
+         * Tắt để tạm ẩn mục này khỏi thanh điều hướng công khai.
+         */
+        visible: boolean;
+        /**
+         * Để trống nếu luôn hiển thị; chọn cờ tính năng để chỉ hiện mục này khi cờ được bật trong Cài đặt hệ thống.
+         */
+        featureFlag?: ('store' | 'accounts' | 'onlinePayment') | null;
+        /**
+         * Danh sách mục con xổ xuống dưới mục này (tối đa 2 cấp theo BR-NAV-01).
+         */
+        children?:
+          | {
+              /**
+               * Tên mục menu hiển thị cho khách truy cập (không hard-code trong giao diện).
+               */
+              label: string;
+              /**
+               * Chọn kiểu đích đến. Mục trỏ tới nội dung chưa xuất bản hoặc term bị ẩn sẽ tự động ẩn trên website.
+               */
+              linkType: 'term' | 'content' | 'page' | 'url';
+              /**
+               * Trỏ tới danh sách lọc theo mục phân loại (và toàn bộ mục con của nó).
+               */
+              termTarget?: (number | null) | Term;
+              /**
+               * Trỏ tới khóa học, dự án, bài viết, dịch vụ, giảng viên hoặc câu chuyện học viên.
+               */
+              contentTarget?:
+                | ({
+                    relationTo: 'courses';
+                    value: number | Course;
+                  } | null)
+                | ({
+                    relationTo: 'projects';
+                    value: number | Project;
+                  } | null)
+                | ({
+                    relationTo: 'posts';
+                    value: number | Post;
+                  } | null)
+                | ({
+                    relationTo: 'services';
+                    value: number | Service;
+                  } | null)
+                | ({
+                    relationTo: 'people';
+                    value: number | Person;
+                  } | null)
+                | ({
+                    relationTo: 'student-stories';
+                    value: number | StudentStory;
+                  } | null);
+              /**
+               * Trỏ tới một trang tĩnh đã xuất bản (ví dụ: Giới thiệu, Chính sách bảo mật).
+               */
+              pageTarget?: (number | null) | Page;
+              /**
+               * Đường dẫn nội bộ bắt đầu bằng "/" (ví dụ: /courses/) hoặc liên kết ngoài http(s)://.
+               */
+              url?: string | null;
+              /**
+               * Bật nếu muốn liên kết mở ở tab trình duyệt mới (thường dùng cho URL ngoài).
+               */
+              openInNewTab?: boolean | null;
+              /**
+               * Tắt để tạm ẩn mục này khỏi thanh điều hướng công khai.
+               */
+              visible: boolean;
+              /**
+               * Để trống nếu luôn hiển thị; chọn cờ tính năng để chỉ hiện mục này khi cờ được bật trong Cài đặt hệ thống.
+               */
+              featureFlag?: ('store' | 'accounts' | 'onlinePayment') | null;
+              id?: string | null;
+            }[]
+          | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Tổ chức các cột liên kết ở chân trang. Cột bị ẩn hoặc không còn liên kết hợp lệ sẽ tự động ẩn.
+   */
+  footer?:
+    | {
+        /**
+         * Tên nhóm liên kết hiển thị ở đầu cột chân trang (ví dụ: Khóa học, Hỗ trợ).
+         */
+        title: string;
+        /**
+         * Tắt để tạm ẩn toàn bộ cột này ở chân trang.
+         */
+        visible: boolean;
+        /**
+         * Tùy chọn gắn cờ tính năng để chỉ hiện cột này khi phân hệ được bật.
+         */
+        featureFlag?: ('store' | 'accounts' | 'onlinePayment') | null;
+        /**
+         * Các mục liên kết hiển thị bên dưới tiêu đề cột chân trang.
+         */
+        items?:
+          | {
+              /**
+               * Tên mục menu hiển thị cho khách truy cập (không hard-code trong giao diện).
+               */
+              label: string;
+              /**
+               * Chọn kiểu đích đến. Mục trỏ tới nội dung chưa xuất bản hoặc term bị ẩn sẽ tự động ẩn trên website.
+               */
+              linkType: 'term' | 'content' | 'page' | 'url';
+              /**
+               * Trỏ tới danh sách lọc theo mục phân loại (và toàn bộ mục con của nó).
+               */
+              termTarget?: (number | null) | Term;
+              /**
+               * Trỏ tới khóa học, dự án, bài viết, dịch vụ, giảng viên hoặc câu chuyện học viên.
+               */
+              contentTarget?:
+                | ({
+                    relationTo: 'courses';
+                    value: number | Course;
+                  } | null)
+                | ({
+                    relationTo: 'projects';
+                    value: number | Project;
+                  } | null)
+                | ({
+                    relationTo: 'posts';
+                    value: number | Post;
+                  } | null)
+                | ({
+                    relationTo: 'services';
+                    value: number | Service;
+                  } | null)
+                | ({
+                    relationTo: 'people';
+                    value: number | Person;
+                  } | null)
+                | ({
+                    relationTo: 'student-stories';
+                    value: number | StudentStory;
+                  } | null);
+              /**
+               * Trỏ tới một trang tĩnh đã xuất bản (ví dụ: Giới thiệu, Chính sách bảo mật).
+               */
+              pageTarget?: (number | null) | Page;
+              /**
+               * Đường dẫn nội bộ bắt đầu bằng "/" (ví dụ: /courses/) hoặc liên kết ngoài http(s)://.
+               */
+              url?: string | null;
+              /**
+               * Bật nếu muốn liên kết mở ở tab trình duyệt mới (thường dùng cho URL ngoài).
+               */
+              openInNewTab?: boolean | null;
+              /**
+               * Tắt để tạm ẩn mục này khỏi thanh điều hướng công khai.
+               */
+              visible: boolean;
+              /**
+               * Để trống nếu luôn hiển thị; chọn cờ tính năng để chỉ hiện mục này khi cờ được bật trong Cài đặt hệ thống.
+               */
+              featureFlag?: ('store' | 'accounts' | 'onlinePayment') | null;
+              id?: string | null;
+            }[]
+          | null;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "site-settings_select".
  */
@@ -2147,6 +2598,65 @@ export interface SiteSettingsSelect<T extends boolean = true> {
     | T
     | {
         consentText?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "navigation_select".
+ */
+export interface NavigationSelect<T extends boolean = true> {
+  header?:
+    | T
+    | {
+        label?: T;
+        linkType?: T;
+        termTarget?: T;
+        contentTarget?: T;
+        pageTarget?: T;
+        url?: T;
+        openInNewTab?: T;
+        visible?: T;
+        featureFlag?: T;
+        children?:
+          | T
+          | {
+              label?: T;
+              linkType?: T;
+              termTarget?: T;
+              contentTarget?: T;
+              pageTarget?: T;
+              url?: T;
+              openInNewTab?: T;
+              visible?: T;
+              featureFlag?: T;
+              id?: T;
+            };
+        id?: T;
+      };
+  footer?:
+    | T
+    | {
+        title?: T;
+        visible?: T;
+        featureFlag?: T;
+        items?:
+          | T
+          | {
+              label?: T;
+              linkType?: T;
+              termTarget?: T;
+              contentTarget?: T;
+              pageTarget?: T;
+              url?: T;
+              openInNewTab?: T;
+              visible?: T;
+              featureFlag?: T;
+              id?: T;
+            };
+        id?: T;
       };
   updatedAt?: T;
   createdAt?: T;
