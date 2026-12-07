@@ -81,6 +81,8 @@ export interface Config {
     pages: Page;
     vocabularies: Vocabulary;
     terms: Term;
+    slots: Slot;
+    'placement-items': PlacementItem;
     redirects: Redirect;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
@@ -103,6 +105,8 @@ export interface Config {
     pages: PagesSelect<false> | PagesSelect<true>;
     vocabularies: VocabulariesSelect<false> | VocabulariesSelect<true>;
     terms: TermsSelect<false> | TermsSelect<true>;
+    slots: SlotsSelect<false> | SlotsSelect<true>;
+    'placement-items': PlacementItemsSelect<false> | PlacementItemsSelect<true>;
     redirects: RedirectsSelect<false> | RedirectsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -1329,6 +1333,169 @@ export interface Page {
   _status?: ('draft' | 'published') | null;
 }
 /**
+ * Quản lý các vị trí hiển thị động trên trang chủ và trang khóa học (BR-PLC-01 → BR-PLC-05).
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "slots".
+ */
+export interface Slot {
+  id: number;
+  /**
+   * Mã định danh duy nhất dùng để gắn với khối giao diện (ví dụ: home.hot_trend, course.stories).
+   */
+  key: string;
+  /**
+   * Tên dễ nhớ cho biên tập viên nhận biết trong trang quản trị.
+   */
+  label: string;
+  /**
+   * Tắt để ẩn toàn bộ khối này trên website công khai (BR-PLC-03).
+   */
+  enabled: boolean;
+  /**
+   * Thủ công: chỉ lấy mục đặt tay. Tự động: lấy theo quy tắc. Kết hợp: lấy mục đặt tay trước rồi bù tự động (BR-PLC-02).
+   */
+  mode: 'manual' | 'auto' | 'mixed';
+  /**
+   * Chỉ các loại nội dung được chọn mới hợp lệ khi gắn vào vị trí này (BR-PLC-01).
+   */
+  allowedTypes: (
+    | 'courses'
+    | 'classes'
+    | 'posts'
+    | 'projects'
+    | 'student-stories'
+    | 'services'
+    | 'testimonials'
+    | 'people'
+    | 'pages'
+    | 'products'
+  )[];
+  /**
+   * Số lượng mục tối đa hiển thị trong khối (số nguyên dương ≥ 1).
+   */
+  limit: number;
+  /**
+   * Cấu hình nguồn dữ liệu, bộ lọc và thứ tự khi chế độ là Tự động hoặc Kết hợp.
+   */
+  autoRule?: {
+    /**
+     * Loại nội dung truy vấn tự động (phải thuộc danh sách Loại nội dung được phép).
+     */
+    sourceType?:
+      | (
+          | 'courses'
+          | 'classes'
+          | 'posts'
+          | 'projects'
+          | 'student-stories'
+          | 'services'
+          | 'testimonials'
+          | 'people'
+          | 'pages'
+          | 'products'
+        )
+      | null;
+    /**
+     * Chỉ lấy nội dung thuộc mục phân loại này và toàn bộ mục con của nó.
+     */
+    term?: (number | null) | Term;
+    /**
+     * Tiêu chí lọc bổ sung khi truy vấn dữ liệu tự động.
+     */
+    statusFilter?: ('published' | 'upcoming_classes' | 'featured_video') | null;
+    /**
+     * Cách sắp xếp danh sách nội dung tự động trước khi cắt theo giới hạn.
+     */
+    sortBy?: ('newest' | 'startDateAsc' | 'titleAsc') | null;
+  };
+  /**
+   * Mặc định tự ẩn khối để không tạo khung trống trên trang công khai (BR-PLC-03).
+   */
+  emptyBehavior: 'hide';
+  /**
+   * Tiêu đề khối hiển thị cho khách truy cập (tùy chọn, có thể sửa bất kỳ lúc nào).
+   */
+  title?: string | null;
+  /**
+   * Dòng mô tả ngắn phía dưới tiêu đề khối (tùy chọn).
+   */
+  subtitle?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Gắn nội dung vào một vị trí hiển thị kèm thứ tự và khung thời gian hẹn giờ (nhập giờ Việt Nam, lưu UTC theo BR-PLC-01).
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "placement-items".
+ */
+export interface PlacementItem {
+  id: number;
+  /**
+   * Chọn vị trí trên trang chủ hoặc trang khóa học muốn gắn nội dung này vào.
+   */
+  slot: number | Slot;
+  /**
+   * Chọn 1 bản ghi gốc (khóa học, lớp học, dự án, câu chuyện, bài viết...). Một nội dung có thể xuất hiện ở nhiều vị trí khác nhau.
+   */
+  content:
+    | {
+        relationTo: 'courses';
+        value: number | Course;
+      }
+    | {
+        relationTo: 'classes';
+        value: number | Class;
+      }
+    | {
+        relationTo: 'posts';
+        value: number | Post;
+      }
+    | {
+        relationTo: 'projects';
+        value: number | Project;
+      }
+    | {
+        relationTo: 'student-stories';
+        value: number | StudentStory;
+      }
+    | {
+        relationTo: 'services';
+        value: number | Service;
+      }
+    | {
+        relationTo: 'testimonials';
+        value: number | Testimonial;
+      }
+    | {
+        relationTo: 'people';
+        value: number | Person;
+      }
+    | {
+        relationTo: 'pages';
+        value: number | Page;
+      };
+  /**
+   * Số nhỏ hơn đứng trước; cùng thứ tự thì mục tạo mới hơn đứng trước (BR-PLC-02).
+   */
+  order: number;
+  /**
+   * Để trống để hiển thị ngay. Nhập theo giờ Việt Nam (Asia/Ho_Chi_Minh), hệ thống tự chuẩn hóa và lưu UTC.
+   */
+  startAt?: string | null;
+  /**
+   * Để trống để không tự hết hạn. Sau mốc này (giờ VN) mục tự động ngừng hiển thị (BR-PLC-01).
+   */
+  endAt?: string | null;
+  /**
+   * Ghi chú cho đội biên tập về chiến dịch hoặc lý do ghim mục này (tùy chọn).
+   */
+  note?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Quản lý quy tắc chuyển hướng 301/302 (BR-URL-02). Tự động sinh 301 khi quản trị viên đổi đường dẫn nội dung đã xuất bản và tự chặn vòng lặp.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1471,6 +1638,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'terms';
         value: number | Term;
+      } | null)
+    | ({
+        relationTo: 'slots';
+        value: number | Slot;
+      } | null)
+    | ({
+        relationTo: 'placement-items';
+        value: number | PlacementItem;
       } | null)
     | ({
         relationTo: 'redirects';
@@ -1934,6 +2109,45 @@ export interface TermsSelect<T extends boolean = true> {
   visible?: T;
   description?: T;
   icon?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "slots_select".
+ */
+export interface SlotsSelect<T extends boolean = true> {
+  key?: T;
+  label?: T;
+  enabled?: T;
+  mode?: T;
+  allowedTypes?: T;
+  limit?: T;
+  autoRule?:
+    | T
+    | {
+        sourceType?: T;
+        term?: T;
+        statusFilter?: T;
+        sortBy?: T;
+      };
+  emptyBehavior?: T;
+  title?: T;
+  subtitle?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "placement-items_select".
+ */
+export interface PlacementItemsSelect<T extends boolean = true> {
+  slot?: T;
+  content?: T;
+  order?: T;
+  startAt?: T;
+  endAt?: T;
+  note?: T;
   updatedAt?: T;
   createdAt?: T;
 }

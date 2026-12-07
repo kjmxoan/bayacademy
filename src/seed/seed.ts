@@ -2,6 +2,7 @@ import type { Payload } from 'payload'
 import sharp from 'sharp'
 
 import { getVnDateParts, parseVnDateTime, toUtcIso } from '@/lib/time'
+import { DEFAULT_SLOT_DEFINITIONS } from '@/seed/slots'
 
 export interface CollectionSeedStats {
   created: number
@@ -13,6 +14,7 @@ export interface SeedResult {
   media: CollectionSeedStats
   vocabularies: CollectionSeedStats
   terms: CollectionSeedStats
+  slots: CollectionSeedStats
   locations: CollectionSeedStats
   people: CollectionSeedStats
   courses: CollectionSeedStats
@@ -1182,10 +1184,49 @@ export async function seedSampleData(
     postStats.ids.push(created.id)
   }
 
+  // 9. Default Placement Slots (E3-01)
+  const slotStats = createEmptyStats()
+
+  for (const spec of DEFAULT_SLOT_DEFINITIONS) {
+    const existing = await payload.find({
+      collection: 'slots',
+      where: { key: { equals: spec.key } },
+      limit: 1,
+      depth: 0,
+      overrideAccess: true,
+    })
+    const existingDoc = existing.docs[0]
+    if (existingDoc) {
+      slotStats.reused += 1
+      slotStats.ids.push(existingDoc.id)
+      continue
+    }
+
+    const created = await payload.create({
+      collection: 'slots',
+      data: {
+        key: spec.key,
+        label: spec.label,
+        enabled: spec.enabled,
+        mode: spec.mode,
+        allowedTypes: spec.allowedTypes,
+        limit: spec.limit,
+        emptyBehavior: spec.emptyBehavior,
+        title: spec.title,
+        subtitle: spec.subtitle,
+        autoRule: spec.autoRule,
+      },
+      overrideAccess: true,
+    })
+    slotStats.created += 1
+    slotStats.ids.push(created.id)
+  }
+
   return {
     media: mediaStats,
     vocabularies: vocabularyStats,
     terms: termStats,
+    slots: slotStats,
     locations: locationStats,
     people: peopleStats,
     courses: courseStats,

@@ -218,6 +218,7 @@ describe('E1-06 — idempotent sample data seed integration tests', () => {
       vocabularies: (await payload.count({ collection: 'vocabularies', overrideAccess: true }))
         .totalDocs,
       terms: (await payload.count({ collection: 'terms', overrideAccess: true })).totalDocs,
+      slots: (await payload.count({ collection: 'slots', overrideAccess: true })).totalDocs,
       locations: locations.totalDocs,
       people: people.totalDocs,
       courses: courses.totalDocs,
@@ -236,6 +237,7 @@ describe('E1-06 — idempotent sample data seed integration tests', () => {
     expect(secondRun.media.created).toBe(0)
     expect(secondRun.vocabularies.created).toBe(0)
     expect(secondRun.terms.created).toBe(0)
+    expect(secondRun.slots.created).toBe(0)
     expect(secondRun.locations.created).toBe(0)
     expect(secondRun.people.created).toBe(0)
     expect(secondRun.courses.created).toBe(0)
@@ -247,6 +249,7 @@ describe('E1-06 — idempotent sample data seed integration tests', () => {
     expect(secondRun.media.reused).toBe(countsBeforeSecondRun.media)
     expect(secondRun.vocabularies.reused).toBe(countsBeforeSecondRun.vocabularies)
     expect(secondRun.terms.reused).toBe(countsBeforeSecondRun.terms)
+    expect(secondRun.slots.reused).toBe(countsBeforeSecondRun.slots)
     expect(secondRun.locations.reused).toBe(countsBeforeSecondRun.locations)
     expect(secondRun.people.reused).toBe(countsBeforeSecondRun.people)
     expect(secondRun.courses.reused).toBe(countsBeforeSecondRun.courses)
@@ -260,6 +263,7 @@ describe('E1-06 — idempotent sample data seed integration tests', () => {
       vocabularies: (await payload.count({ collection: 'vocabularies', overrideAccess: true }))
         .totalDocs,
       terms: (await payload.count({ collection: 'terms', overrideAccess: true })).totalDocs,
+      slots: (await payload.count({ collection: 'slots', overrideAccess: true })).totalDocs,
       locations: (await payload.count({ collection: 'locations', overrideAccess: true })).totalDocs,
       people: (await payload.count({ collection: 'people', overrideAccess: true })).totalDocs,
       courses: (await payload.count({ collection: 'courses', overrideAccess: true })).totalDocs,

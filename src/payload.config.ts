@@ -16,9 +16,11 @@ import { Locations } from './collections/Locations'
 import { MAX_MEDIA_FILE_SIZE_BYTES, Media } from './collections/Media'
 import { Pages } from './collections/Pages'
 import { People } from './collections/People'
+import { PlacementItems } from './collections/PlacementItems'
 import { Posts } from './collections/Posts'
 import { Projects } from './collections/Projects'
 import { Services } from './collections/Services'
+import { Slots } from './collections/Slots'
 import { StudentStories } from './collections/StudentStories'
 import { Terms } from './collections/Terms'
 import { Testimonials } from './collections/Testimonials'
@@ -71,6 +73,8 @@ export default buildConfig({
     Pages,
     Vocabularies,
     Terms,
+    Slots,
+    PlacementItems,
   ],
   globals: [SiteSettings, Navigation],
   editor: lexicalEditor(),
