@@ -2,6 +2,7 @@ import type { CollectionConfig } from 'payload'
 
 import { contentAccess } from '@/access'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
+import { createVideosField } from '@/fields/videos'
 import { createSeoFallbackBeforeValidateHook } from '@/hooks/seo'
 import { createSlugBeforeValidateHook, createSlugLockedField } from '@/hooks/slug'
 import { isValidVnd } from '@/lib/money'
@@ -230,5 +231,6 @@ export const Courses: CollectionConfig = {
         description: 'Các địa điểm dự kiến mở lớp để học viên chọn khi gửi form đăng ký chờ.',
       },
     },
+    createVideosField(),
   ],
 }

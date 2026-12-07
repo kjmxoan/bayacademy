@@ -14,7 +14,9 @@ import { MAX_MEDIA_FILE_SIZE_BYTES, Media } from './collections/Media'
 import { Pages } from './collections/Pages'
 import { People } from './collections/People'
 import { Posts } from './collections/Posts'
+import { Projects } from './collections/Projects'
 import { Services } from './collections/Services'
+import { StudentStories } from './collections/StudentStories'
 import { Testimonials } from './collections/Testimonials'
 import { Users } from './collections/Users'
 import { SiteSettings } from './globals/SiteSettings'
@@ -54,6 +56,8 @@ export default buildConfig({
     Courses,
     Classes,
     Posts,
+    Projects,
+    StudentStories,
     Testimonials,
     Services,
     Pages,
@@ -79,7 +83,7 @@ export default buildConfig({
   sharp,
   plugins: [
     seoPlugin({
-      collections: ['courses', 'posts', 'services', 'pages'],
+      collections: ['courses', 'posts', 'services', 'pages', 'projects', 'student-stories'],
       uploadsCollection: 'media',
       tabbedUI: true,
       fields: ({ defaultFields }) =>
@@ -135,7 +139,7 @@ export default buildConfig({
       },
       generateImage: ({ doc }) => {
         const record = doc as Record<string, unknown> | undefined
-        return extractRelationId(record?.heroImage ?? record?.cover) ?? ''
+        return extractRelationId(record?.heroImage ?? record?.cover ?? record?.avatar) ?? ''
       },
       generateURL: ({ collectionConfig, doc }) => {
         const record = doc as Record<string, unknown> | undefined

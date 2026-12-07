@@ -74,6 +74,8 @@ export interface Config {
     courses: Course;
     classes: Class;
     posts: Post;
+    projects: Project;
+    'student-stories': StudentStory;
     testimonials: Testimonial;
     services: Service;
     pages: Page;
@@ -91,6 +93,8 @@ export interface Config {
     courses: CoursesSelect<false> | CoursesSelect<true>;
     classes: ClassesSelect<false> | ClassesSelect<true>;
     posts: PostsSelect<false> | PostsSelect<true>;
+    projects: ProjectsSelect<false> | ProjectsSelect<true>;
+    'student-stories': StudentStoriesSelect<false> | StudentStoriesSelect<true>;
     testimonials: TestimonialsSelect<false> | TestimonialsSelect<true>;
     services: ServicesSelect<false> | ServicesSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
@@ -479,6 +483,46 @@ export interface Course {
    */
   availableLocations?: (number | Location)[] | null;
   /**
+   * Nhúng video YouTube hoặc Vimeo (không tải file video dài lên máy chủ theo BR-VID-01).
+   */
+  videos?:
+    | {
+        /**
+         * Chỉ chấp nhận YouTube hoặc Vimeo (BR-VID-01).
+         */
+        provider: 'youtube' | 'vimeo';
+        /**
+         * Dán link YouTube (youtu.be, watch?v=, shorts/) hoặc Vimeo hợp lệ để server tự trích mã video.
+         */
+        url: string;
+        /**
+         * Hệ thống tự động trích xuất từ đường dẫn video khi lưu.
+         */
+        videoId?: string | null;
+        /**
+         * Tiêu đề hiển thị cho người xem và phục vụ dữ liệu cấu trúc VideoObject.
+         */
+        title: string;
+        /**
+         * Ảnh tĩnh hiển thị trước khi bấm phát (façade click-to-play theo BR-VID-02, có alt tiếng Việt).
+         */
+        poster?: (number | null) | Media;
+        /**
+         * Thời lượng tính bằng giây (tùy chọn, dùng cho SEO VideoObject).
+         */
+        durationSec?: number | null;
+        /**
+         * Mô tả ngắn hiển thị bên dưới video (tùy chọn).
+         */
+        caption?: string | null;
+        /**
+         * Đánh dấu để ưu tiên hiển thị đầu tiên trong danh sách video.
+         */
+        featured?: boolean | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
    * Thông tin hiển thị trên Google và khi chia sẻ liên kết lên mạng xã hội (Facebook, Zalo).
    */
   meta?: {
@@ -639,6 +683,300 @@ export interface Post {
   _status?: ('draft' | 'published') | null;
 }
 /**
+ * Lưu trữ video và hình ảnh các dự án bay thực tế BAY đã triển khai (cinematic, sự kiện, khảo sát, nông nghiệp...).
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "projects".
+ */
+export interface Project {
+  id: number;
+  /**
+   * Tiêu đề dự án thực tế hiển thị trên trang chủ, danh sách dự án và SEO.
+   */
+  title: string;
+  /**
+   * URL công khai /projects/{slug}/. Tự sinh từ tên dự án; khóa vĩnh viễn sau lần đầu xuất bản.
+   */
+  slug: string;
+  /**
+   * Tự động bật sau khi xuất bản hoặc kích hoạt lần đầu để cố định URL.
+   */
+  slugLocked?: boolean | null;
+  /**
+   * Tóm tắt 1–2 câu hiển thị trên thẻ dự án và dùng làm mô tả SEO mặc định.
+   */
+  summary?: string | null;
+  /**
+   * Tên doanh nghiệp hoặc đơn vị phối hợp thực hiện dự án (tùy chọn).
+   */
+  clientName?: string | null;
+  /**
+   * Ngày triển khai dự án (lưu UTC, hiển thị theo giờ Việt Nam).
+   */
+  projectDate?: string | null;
+  /**
+   * Ảnh chính hiển thị trên thẻ dự án và làm ảnh chia sẻ SEO mặc định (bắt buộc có alt tiếng Việt).
+   */
+  cover: number | Media;
+  /**
+   * Nhúng video YouTube hoặc Vimeo (không tải file video dài lên máy chủ theo BR-VID-01).
+   */
+  videos?:
+    | {
+        /**
+         * Chỉ chấp nhận YouTube hoặc Vimeo (BR-VID-01).
+         */
+        provider: 'youtube' | 'vimeo';
+        /**
+         * Dán link YouTube (youtu.be, watch?v=, shorts/) hoặc Vimeo hợp lệ để server tự trích mã video.
+         */
+        url: string;
+        /**
+         * Hệ thống tự động trích xuất từ đường dẫn video khi lưu.
+         */
+        videoId?: string | null;
+        /**
+         * Tiêu đề hiển thị cho người xem và phục vụ dữ liệu cấu trúc VideoObject.
+         */
+        title: string;
+        /**
+         * Ảnh tĩnh hiển thị trước khi bấm phát (façade click-to-play theo BR-VID-02, có alt tiếng Việt).
+         */
+        poster?: (number | null) | Media;
+        /**
+         * Thời lượng tính bằng giây (tùy chọn, dùng cho SEO VideoObject).
+         */
+        durationSec?: number | null;
+        /**
+         * Mô tả ngắn hiển thị bên dưới video (tùy chọn).
+         */
+        caption?: string | null;
+        /**
+         * Đánh dấu để ưu tiên hiển thị đầu tiên trong danh sách video.
+         */
+        featured?: boolean | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Các hình ảnh hậu trường và thành phẩm của dự án.
+   */
+  gallery?:
+    | {
+        /**
+         * Chọn từ Thư viện media (bắt buộc có mô tả alt tiếng Việt).
+         */
+        image: number | Media;
+        /**
+         * Mô tả ngắn cho bức ảnh (tùy chọn).
+         */
+        caption?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Bối cảnh triển khai, thiết bị bay sử dụng, thách thức và kết quả đạt được.
+   */
+  body?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Gắn các khóa học đào tạo kỹ năng để thực hiện dạng dự án này.
+   */
+  relatedCourses?: (number | Course)[] | null;
+  /**
+   * Chọn phi công và thành viên tham gia thực hiện dự án.
+   */
+  crew?: (number | Person)[] | null;
+  /**
+   * Thông tin hiển thị trên Google và khi chia sẻ liên kết lên mạng xã hội (Facebook, Zalo).
+   */
+  meta?: {
+    /**
+     * Tiêu đề hiển thị trên Google. Để trống sẽ tự suy ra từ tên nội dung (khuyến nghị 50–60 ký tự).
+     */
+    title?: string | null;
+    /**
+     * Đoạn mô tả hiển thị trên kết quả tìm kiếm. Để trống sẽ tự suy ra từ mô tả ngắn (khuyến nghị 120–160 ký tự).
+     */
+    description?: string | null;
+    /**
+     * Ảnh hiển thị khi chia sẻ liên kết lên Facebook/Zalo. Để trống sẽ tự dùng ảnh bìa.
+     */
+    image?: (number | null) | Media;
+  };
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * Hành trình học viên đi làm job thực tế sau khóa học. Chỉ xuất bản được khi đã có xác nhận đồng ý của học viên (BR-STY-01).
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "student-stories".
+ */
+export interface StudentStory {
+  id: number;
+  /**
+   * Tiêu đề nổi bật (ví dụ: "Anh Minh — từ người mới đến phi công FPV sự kiện").
+   */
+  title: string;
+  /**
+   * Đường dẫn định danh duy nhất. Tự sinh từ tiêu đề; khóa vĩnh viễn sau lần đầu xuất bản.
+   */
+  slug: string;
+  /**
+   * Tự động bật sau khi xuất bản hoặc kích hoạt lần đầu để cố định URL.
+   */
+  slugLocked?: boolean | null;
+  /**
+   * Tên học viên hiển thị công khai trên câu chuyện (theo đúng phạm vi đã đồng ý).
+   */
+  studentName: string;
+  /**
+   * Tùy chọn liên kết tới hồ sơ chi tiết trong Đội ngũ & Nhân sự.
+   */
+  student?: (number | null) | Person;
+  /**
+   * Chọn từ Thư viện media (bắt buộc có alt tiếng Việt; dùng làm ảnh OG mặc định).
+   */
+  avatar?: (number | null) | Media;
+  /**
+   * Khóa học gốc để tự động hiển thị câu chuyện này trên trang khóa học (course.stories).
+   */
+  course: number | Course;
+  /**
+   * Tùy chọn gắn với đợt khai giảng cụ thể mà học viên đã tham gia.
+   */
+  class?: (number | null) | Class;
+  /**
+   * Tóm tắt 1 dòng kết quả hoặc job thực tế học viên làm được sau tốt nghiệp.
+   */
+  outcomeHeadline: string;
+  /**
+   * Đoạn giới thiệu 1–2 câu cho thẻ câu chuyện và làm mô tả SEO mặc định.
+   */
+  summary?: string | null;
+  /**
+   * Hành trình học tập, quá trình thực hành và dự án thực tế học viên đã làm.
+   */
+  body?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Nhúng video YouTube hoặc Vimeo (không tải file video dài lên máy chủ theo BR-VID-01).
+   */
+  videos?:
+    | {
+        /**
+         * Chỉ chấp nhận YouTube hoặc Vimeo (BR-VID-01).
+         */
+        provider: 'youtube' | 'vimeo';
+        /**
+         * Dán link YouTube (youtu.be, watch?v=, shorts/) hoặc Vimeo hợp lệ để server tự trích mã video.
+         */
+        url: string;
+        /**
+         * Hệ thống tự động trích xuất từ đường dẫn video khi lưu.
+         */
+        videoId?: string | null;
+        /**
+         * Tiêu đề hiển thị cho người xem và phục vụ dữ liệu cấu trúc VideoObject.
+         */
+        title: string;
+        /**
+         * Ảnh tĩnh hiển thị trước khi bấm phát (façade click-to-play theo BR-VID-02, có alt tiếng Việt).
+         */
+        poster?: (number | null) | Media;
+        /**
+         * Thời lượng tính bằng giây (tùy chọn, dùng cho SEO VideoObject).
+         */
+        durationSec?: number | null;
+        /**
+         * Mô tả ngắn hiển thị bên dưới video (tùy chọn).
+         */
+        caption?: string | null;
+        /**
+         * Đánh dấu để ưu tiên hiển thị đầu tiên trong danh sách video.
+         */
+        featured?: boolean | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Hình ảnh thực tế do học viên quay chụp hoặc ảnh hậu trường làm job.
+   */
+  gallery?:
+    | {
+        /**
+         * Chọn từ Thư viện media (bắt buộc có mô tả alt tiếng Việt).
+         */
+        image: number | Media;
+        /**
+         * Mô tả ngắn cho bức ảnh (tùy chọn).
+         */
+        caption?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Bắt buộc bật trước khi xuất bản (BR-STY-01). Nếu chưa có xác nhận chỉ được lưu bản nháp.
+   */
+  consentConfirmed?: boolean | null;
+  /**
+   * Ghi rõ kênh và ngày học viên đồng ý (ví dụ: "Tin nhắn Zalo ngày 07/12/2026"). Bắt buộc khi xuất bản.
+   */
+  consentNote?: string | null;
+  /**
+   * Lưu UTC. Tự điền thời điểm xuất bản lần đầu nếu để trống.
+   */
+  publishedAt?: string | null;
+  /**
+   * Thông tin hiển thị trên Google và khi chia sẻ liên kết lên mạng xã hội (Facebook, Zalo).
+   */
+  meta?: {
+    /**
+     * Tiêu đề hiển thị trên Google. Để trống sẽ tự suy ra từ tên nội dung (khuyến nghị 50–60 ký tự).
+     */
+    title?: string | null;
+    /**
+     * Đoạn mô tả hiển thị trên kết quả tìm kiếm. Để trống sẽ tự suy ra từ mô tả ngắn (khuyến nghị 120–160 ký tự).
+     */
+    description?: string | null;
+    /**
+     * Ảnh hiển thị khi chia sẻ liên kết lên Facebook/Zalo. Để trống sẽ tự dùng ảnh bìa.
+     */
+    image?: (number | null) | Media;
+  };
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
  * Lời chia sẻ, đánh giá thực tế của học viên (chỉ hiển thị công khai khi đã xuất bản).
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -675,9 +1013,45 @@ export interface Testimonial {
    */
   photo?: (number | null) | Media;
   /**
-   * Đường dẫn YouTube/Facebook/TikTok hợp lệ (http:// hoặc https://, tùy chọn).
+   * Nhúng video YouTube hoặc Vimeo (không tải file video dài lên máy chủ theo BR-VID-01).
    */
-  videoUrl?: string | null;
+  videos?:
+    | {
+        /**
+         * Chỉ chấp nhận YouTube hoặc Vimeo (BR-VID-01).
+         */
+        provider: 'youtube' | 'vimeo';
+        /**
+         * Dán link YouTube (youtu.be, watch?v=, shorts/) hoặc Vimeo hợp lệ để server tự trích mã video.
+         */
+        url: string;
+        /**
+         * Hệ thống tự động trích xuất từ đường dẫn video khi lưu.
+         */
+        videoId?: string | null;
+        /**
+         * Tiêu đề hiển thị cho người xem và phục vụ dữ liệu cấu trúc VideoObject.
+         */
+        title: string;
+        /**
+         * Ảnh tĩnh hiển thị trước khi bấm phát (façade click-to-play theo BR-VID-02, có alt tiếng Việt).
+         */
+        poster?: (number | null) | Media;
+        /**
+         * Thời lượng tính bằng giây (tùy chọn, dùng cho SEO VideoObject).
+         */
+        durationSec?: number | null;
+        /**
+         * Mô tả ngắn hiển thị bên dưới video (tùy chọn).
+         */
+        caption?: string | null;
+        /**
+         * Đánh dấu để ưu tiên hiển thị đầu tiên trong danh sách video.
+         */
+        featured?: boolean | null;
+        id?: string | null;
+      }[]
+    | null;
   /**
    * Số nguyên từ 1 đến 5 sao (tùy chọn).
    */
@@ -873,6 +1247,14 @@ export interface PayloadLockedDocument {
         value: number | Post;
       } | null)
     | ({
+        relationTo: 'projects';
+        value: number | Project;
+      } | null)
+    | ({
+        relationTo: 'student-stories';
+        value: number | StudentStory;
+      } | null)
+    | ({
         relationTo: 'testimonials';
         value: number | Testimonial;
       } | null)
@@ -1063,6 +1445,19 @@ export interface CoursesSelect<T extends boolean = true> {
   acceptsWaitlist?: T;
   waitlistThreshold?: T;
   availableLocations?: T;
+  videos?:
+    | T
+    | {
+        provider?: T;
+        url?: T;
+        videoId?: T;
+        title?: T;
+        poster?: T;
+        durationSec?: T;
+        caption?: T;
+        featured?: T;
+        id?: T;
+      };
   meta?:
     | T
     | {
@@ -1122,6 +1517,102 @@ export interface PostsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "projects_select".
+ */
+export interface ProjectsSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  slugLocked?: T;
+  summary?: T;
+  clientName?: T;
+  projectDate?: T;
+  cover?: T;
+  videos?:
+    | T
+    | {
+        provider?: T;
+        url?: T;
+        videoId?: T;
+        title?: T;
+        poster?: T;
+        durationSec?: T;
+        caption?: T;
+        featured?: T;
+        id?: T;
+      };
+  gallery?:
+    | T
+    | {
+        image?: T;
+        caption?: T;
+        id?: T;
+      };
+  body?: T;
+  relatedCourses?: T;
+  crew?: T;
+  meta?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        image?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "student-stories_select".
+ */
+export interface StudentStoriesSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  slugLocked?: T;
+  studentName?: T;
+  student?: T;
+  avatar?: T;
+  course?: T;
+  class?: T;
+  outcomeHeadline?: T;
+  summary?: T;
+  body?: T;
+  videos?:
+    | T
+    | {
+        provider?: T;
+        url?: T;
+        videoId?: T;
+        title?: T;
+        poster?: T;
+        durationSec?: T;
+        caption?: T;
+        featured?: T;
+        id?: T;
+      };
+  gallery?:
+    | T
+    | {
+        image?: T;
+        caption?: T;
+        id?: T;
+      };
+  consentConfirmed?: T;
+  consentNote?: T;
+  publishedAt?: T;
+  meta?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        image?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "testimonials_select".
  */
 export interface TestimonialsSelect<T extends boolean = true> {
@@ -1132,7 +1623,19 @@ export interface TestimonialsSelect<T extends boolean = true> {
   course?: T;
   class?: T;
   photo?: T;
-  videoUrl?: T;
+  videos?:
+    | T
+    | {
+        provider?: T;
+        url?: T;
+        videoId?: T;
+        title?: T;
+        poster?: T;
+        durationSec?: T;
+        caption?: T;
+        featured?: T;
+        id?: T;
+      };
   rating?: T;
   updatedAt?: T;
   createdAt?: T;

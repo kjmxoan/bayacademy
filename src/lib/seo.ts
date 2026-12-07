@@ -48,13 +48,16 @@ export function buildDefaultSeoDescription(summary: string | null | undefined): 
   return `${cleaned.slice(0, MAX_SEO_DESCRIPTION_LENGTH - 1).trimEnd()}…`
 }
 
-export type SeoCollectionSlug = 'courses' | 'posts' | 'services' | 'pages'
+export type SeoCollectionSlug =
+  'courses' | 'posts' | 'services' | 'pages' | 'projects' | 'student-stories'
 
 const COLLECTION_URL_PREFIX: Record<SeoCollectionSlug, string> = {
   courses: '/courses',
   posts: '/blog',
   services: '/service',
   pages: '/p',
+  projects: '/projects',
+  'student-stories': '/student-stories',
 }
 
 export function buildContentCanonicalUrl(

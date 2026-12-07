@@ -5,6 +5,7 @@ import * as migration_20261207_095343_add_courses_and_seo from './20261207_09534
 import * as migration_20261207_101749_add_slug_locked from './20261207_101749_add_slug_locked';
 import * as migration_20261207_150416_add_classes from './20261207_150416_add_classes';
 import * as migration_20261207_155210_add_posts_testimonials_services_pages from './20261207_155210_add_posts_testimonials_services_pages';
+import * as migration_20261207_164427_add_videos_projects_student_stories from './20261207_164427_add_videos_projects_student_stories';
 
 export const migrations = [
   {
@@ -40,6 +41,11 @@ export const migrations = [
   {
     up: migration_20261207_155210_add_posts_testimonials_services_pages.up,
     down: migration_20261207_155210_add_posts_testimonials_services_pages.down,
-    name: '20261207_155210_add_posts_testimonials_services_pages'
+    name: '20261207_155210_add_posts_testimonials_services_pages',
+  },
+  {
+    up: migration_20261207_164427_add_videos_projects_student_stories.up,
+    down: migration_20261207_164427_add_videos_projects_student_stories.down,
+    name: '20261207_164427_add_videos_projects_student_stories'
   },
 ];

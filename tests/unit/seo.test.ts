@@ -51,6 +51,9 @@ describe('E1-02 — src/lib/seo.ts (SEO fallback & canonical URL helpers)', () =
     expect(
       buildContentCanonicalUrl('pages', 'chinh-sach-bao-mat', 'https://bayacademy.com.vn'),
     ).toBe('https://bayacademy.com.vn/p/chinh-sach-bao-mat/')
+    expect(
+      buildContentCanonicalUrl('projects', 'quay-fpv-su-kien', 'https://bayacademy.com.vn'),
+    ).toBe('https://bayacademy.com.vn/projects/quay-fpv-su-kien/')
   })
 
   it('fills missing meta fields from title, summary, and heroImage while preserving explicit custom values', () => {
