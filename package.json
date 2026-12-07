@@ -17,7 +17,7 @@
     "start": "cross-env NODE_OPTIONS=--no-deprecation next start",
     "test": "pnpm run test:unit",
     "test:e2e": "cross-env NODE_OPTIONS=--no-deprecation playwright test --config ./playwright.config.ts",
-    "test:integration": "cross-env NODE_OPTIONS=--no-deprecation vitest run --config ./vitest.integration.config.ts --passWithNoTests",
+    "test:integration": "cross-env NODE_OPTIONS=--no-deprecation vitest run --config ./vitest.integration.config.ts",
     "test:unit": "cross-env NODE_OPTIONS=--no-deprecation vitest run --config ./vitest.config.ts",
     "typecheck": "tsc --noEmit"
   },

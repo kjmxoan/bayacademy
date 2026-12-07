@@ -109,7 +109,7 @@ describe('E0-01 — Project Foundation (Next.js + Payload 3 + PostgreSQL + TS st
 
     const anonReq = { req: { user: null } } as unknown as AccessArgs
     const authedReq = {
-      req: { user: { id: 1, email: 'admin@bayacademy.com.vn' } },
+      req: { user: { id: 1, email: 'admin@bayacademy.com.vn', roles: ['admin'], active: true } },
     } as unknown as AccessArgs
 
     expect(await Users.access?.read?.(anonReq)).toBe(false)
@@ -135,7 +135,7 @@ describe('E0-01 — Project Foundation (Next.js + Payload 3 + PostgreSQL + TS st
 
     const anonReq = { req: { user: null } } as unknown as AccessArgs
     const authedReq = {
-      req: { user: { id: 1, email: 'admin@bayacademy.com.vn' } },
+      req: { user: { id: 1, email: 'admin@bayacademy.com.vn', roles: ['admin'], active: true } },
     } as unknown as AccessArgs
 
     expect(await Media.access?.read?.(anonReq)).toBe(true)
