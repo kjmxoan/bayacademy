@@ -1,7 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { contentAccess } from '@/access'
-import { createSlugBeforeValidateHook } from '@/hooks/slug'
+import { createSlugBeforeValidateHook, createSlugLockedField } from '@/hooks/slug'
 
 export const PERSON_KIND_OPTIONS = [
   { label: 'Giảng viên', value: 'instructor' },
@@ -30,7 +30,7 @@ export const People: CollectionConfig = {
     beforeValidate: [
       createSlugBeforeValidateHook({
         sourceField: 'name',
-        isPublishedDoc: (doc) => doc?._status === 'published',
+        shouldLockSlug: (data) => data._status === 'published',
       }),
     ],
   },
@@ -53,6 +53,7 @@ export const People: CollectionConfig = {
           'URL công khai /team/{slug}/. Tự sinh lần đầu; không được sửa sau khi đã xuất bản.',
       },
     },
+    createSlugLockedField(),
     {
       name: 'roleTitle',
       type: 'text',

@@ -2,6 +2,7 @@ import * as migration_20261207_080554_add_user_roles from './20261207_080554_add
 import * as migration_20261207_083832_add_site_settings from './20261207_083832_add_site_settings';
 import * as migration_20261207_092512_add_media_sizes_locations_people from './20261207_092512_add_media_sizes_locations_people';
 import * as migration_20261207_095343_add_courses_and_seo from './20261207_095343_add_courses_and_seo';
+import * as migration_20261207_101749_add_slug_locked from './20261207_101749_add_slug_locked';
 
 export const migrations = [
   {
@@ -22,6 +23,11 @@ export const migrations = [
   {
     up: migration_20261207_095343_add_courses_and_seo.up,
     down: migration_20261207_095343_add_courses_and_seo.down,
-    name: '20261207_095343_add_courses_and_seo'
+    name: '20261207_095343_add_courses_and_seo',
+  },
+  {
+    up: migration_20261207_101749_add_slug_locked.up,
+    down: migration_20261207_101749_add_slug_locked.down,
+    name: '20261207_101749_add_slug_locked'
   },
 ];

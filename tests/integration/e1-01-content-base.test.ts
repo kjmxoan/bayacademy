@@ -299,6 +299,121 @@ describe('E1-01 — media, locations, and people integration tests', () => {
       expect(updated.slug).toBe('cu-chi-hcm')
       expect(updated.address).toBe('Củ Chi, TP.HCM')
     })
+
+    it('permanently locks location slug once active across deactivation and API slugLocked=false spoofing', async () => {
+      const admin = await createUser(payload, { roles: ['admin'], name: 'Admin' })
+
+      // Inactive location starts unlocked
+      const loc = await payload.create({
+        collection: 'locations',
+        data: {
+          name: 'Sân bay Nha Trang',
+          slug: '',
+          city: 'Khánh Hòa',
+          active: false,
+        },
+        user: admin,
+        overrideAccess: false,
+      })
+      expect(loc.slug).toBe('san-bay-nha-trang')
+      expect(loc.slugLocked).toBe(false)
+
+      // Activate (publish) locks slug permanently (even if caller sends slugLocked=false)
+      const activeLoc = await payload.update({
+        collection: 'locations',
+        id: loc.id,
+        data: {
+          active: true,
+          slugLocked: false,
+        },
+        user: admin,
+        overrideAccess: false,
+      })
+      expect(activeLoc.active).toBe(true)
+      expect(activeLoc.slugLocked).toBe(true)
+
+      // Bypass attempt 1: deactivate (unpublish, active=false) -> change slug -> must be blocked
+      const deactivated = await payload.update({
+        collection: 'locations',
+        id: loc.id,
+        data: { active: false },
+        user: admin,
+        overrideAccess: false,
+      })
+      expect(deactivated.active).toBe(false)
+      expect(deactivated.slugLocked).toBe(true)
+
+      await expect(
+        payload.update({
+          collection: 'locations',
+          id: loc.id,
+          data: { slug: 'nha-trang-bypass-unpublish' },
+          user: admin,
+          overrideAccess: false,
+        }),
+      ).rejects.toThrow()
+
+      // Bypass attempt 2: deactivate + change slug in the same request on an active location
+      const createdActive = await payload.create({
+        collection: 'locations',
+        data: {
+          name: 'Sân bay Cần Thơ',
+          slug: '',
+          city: 'Cần Thơ',
+          active: true,
+          slugLocked: false,
+        },
+        user: admin,
+        overrideAccess: false,
+      })
+      expect(createdActive.slugLocked).toBe(true)
+
+      await expect(
+        payload.update({
+          collection: 'locations',
+          id: createdActive.id,
+          data: { active: false, slug: 'can-tho-bypass' },
+          user: admin,
+          overrideAccess: false,
+        }),
+      ).rejects.toThrow()
+
+      // Bypass attempt 3: admin sends slugLocked=false via API -> ignored
+      const spoofAttempt = await payload.update({
+        collection: 'locations',
+        id: loc.id,
+        data: {
+          address: 'Nha Trang, Khánh Hòa',
+          slugLocked: false,
+        },
+        user: admin,
+        overrideAccess: false,
+      })
+      expect(spoofAttempt.slugLocked).toBe(true)
+
+      await expect(
+        payload.update({
+          collection: 'locations',
+          id: loc.id,
+          data: {
+            slug: 'nha-trang-bypass-flag',
+            slugLocked: false,
+          },
+          user: admin,
+          overrideAccess: false,
+        }),
+      ).rejects.toThrow()
+
+      // Persisted slug remains unchanged
+      const reloaded = await payload.findByID({
+        collection: 'locations',
+        id: loc.id,
+        user: admin,
+        overrideAccess: false,
+      })
+      expect(reloaded.slug).toBe('san-bay-nha-trang')
+      expect(reloaded.slugLocked).toBe(true)
+    })
   })
 
   describe('people collection permissions, drafts, and slug immutability', () => {
@@ -474,6 +589,89 @@ describe('E1-01 — media, locations, and people integration tests', () => {
         overrideAccess: false,
       })
       expect(deletedPublished.id).toBe(publishedPerson.id)
+    })
+
+    it('permanently locks person slug once published across draft edits, unpublish, and slugLocked=false spoofing', async () => {
+      const admin = await createUser(payload, { roles: ['admin'], name: 'Admin' })
+      const editor = await createUser(payload, { roles: ['editor'], name: 'Editor' })
+
+      const person = await payload.create({
+        collection: 'people',
+        draft: true,
+        data: {
+          name: 'Trần Văn Minh',
+          slug: '',
+          kind: ['instructor'],
+          _status: 'draft',
+        },
+        user: editor,
+        overrideAccess: false,
+      })
+      expect(person.slugLocked).toBe(false)
+
+      const published = await payload.update({
+        collection: 'people',
+        id: person.id,
+        data: { _status: 'published' },
+        user: editor,
+        overrideAccess: false,
+      })
+      expect(published.slugLocked).toBe(true)
+
+      // Publish -> save draft -> change slug -> blocked
+      const draftOverPublished = await payload.update({
+        collection: 'people',
+        id: person.id,
+        draft: true,
+        data: { roleTitle: 'Giảng viên cao cấp' },
+        user: editor,
+        overrideAccess: false,
+      })
+      expect(draftOverPublished.slugLocked).toBe(true)
+
+      await expect(
+        payload.update({
+          collection: 'people',
+          id: person.id,
+          draft: true,
+          data: { slug: 'tran-van-minh-bypass-draft' },
+          user: editor,
+          overrideAccess: false,
+        }),
+      ).rejects.toThrow()
+
+      // Unpublish -> change slug -> blocked
+      const unpublished = await payload.update({
+        collection: 'people',
+        id: person.id,
+        data: { _status: 'draft' },
+        user: admin,
+        overrideAccess: false,
+      })
+      expect(unpublished.slugLocked).toBe(true)
+
+      await expect(
+        payload.update({
+          collection: 'people',
+          id: person.id,
+          data: { slug: 'tran-van-minh-bypass-unpublish' },
+          user: admin,
+          overrideAccess: false,
+        }),
+      ).rejects.toThrow()
+
+      // Admin sends slugLocked=false -> ignored
+      const spoofAttempt = await payload.update({
+        collection: 'people',
+        id: person.id,
+        data: {
+          roleTitle: 'Chuyên gia bay',
+          slugLocked: false,
+        },
+        user: admin,
+        overrideAccess: false,
+      })
+      expect(spoofAttempt.slugLocked).toBe(true)
     })
   })
 })
