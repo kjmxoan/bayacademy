@@ -62,11 +62,17 @@ docs/                  # Đặc tả. Nguồn sự thật cho nghiệp vụ
 
 1. Mỗi việc bắt đầu từ một ticket trong `docs/backlog.md` (mã `E{epic}-{số}`).
 2. Đọc phần liên quan trong `docs/03-business-rules.md` và `docs/04-acceptance-criteria.md`.
-3. Tạo nhánh `feat/E5-03-hold-seat` (hoặc `fix/`, `chore/`, `docs/`).
+3. Tạo nhánh `feat/E5-03-hold-seat` (hoặc `fix/`, `chore/`, `docs/`, `infra/`):
+   - Bắt đầu từ `main` nếu ticket không phụ thuộc PR đang mở.
+   - Nếu phụ thuộc PR đang mở, tạo nhánh từ nhánh PR đó và ghi rõ trong mô tả PR.
 4. **Viết test cho tiêu chí nghiệm thu trước**, chạy thấy đỏ, rồi mới viết code.
-5. Chạy đủ: `pnpm lint && pnpm typecheck && pnpm test` (và `pnpm test:e2e` nếu đụng giao diện/luồng).
+5. **Chiến lược chạy kiểm thử:**
+   - Trong lúc làm, chỉ chạy test liên quan (`vitest related` hoặc file test cụ thể) để vòng lặp nhanh.
+   - Chạy đầy đủ `pnpm lint && pnpm typecheck && pnpm test && pnpm build` (kèm `pnpm test:integration` / `pnpm test:e2e` nếu đụng DB hoặc giao diện/luồng) **một lần** trước khi push.
 6. Commit theo Conventional Commits: `feat(registration): hold seat with row lock (E5-03)`.
 7. Mở PR vào `main`, điền checklist. Không push thẳng `main`, không force-push.
+   - **Push xong báo link PR ngay, không ngồi chờ CI**; chuyển sang ticket kế tiếp theo quy tắc nhánh ở bước 3.
+   - **Khi CI đỏ**, ưu tiên quay lại sửa trên nhánh PR đó trước.
 8. Đổi schema → tạo migration mới bằng `pnpm payload migrate:create`. **Không sửa migration đã chạy.**
 
 ## 6. Định nghĩa "Xong" (Definition of Done)
