@@ -2,21 +2,7 @@ import type { CollectionConfig } from 'payload'
 
 import { contentAccess } from '@/access'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
-
-function validateOptionalHttpUrl(value: string | null | undefined): true | string {
-  if (!value || value.trim() === '') {
-    return true
-  }
-  try {
-    const parsed = new URL(value.trim())
-    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-      return 'Liên kết video phải bắt đầu bằng http:// hoặc https://.'
-    }
-    return true
-  } catch {
-    return 'Liên kết video không hợp lệ.'
-  }
-}
+import { createVideosField } from '@/fields/videos'
 
 function validateOptionalRating(value: number | null | undefined): true | string {
   if (value === null || value === undefined) {
@@ -109,15 +95,7 @@ export const Testimonials: CollectionConfig = {
         description: 'Ảnh học viên thực hành hoặc tốt nghiệp (tùy chọn, có alt tiếng Việt).',
       },
     },
-    {
-      name: 'videoUrl',
-      type: 'text',
-      label: 'Liên kết video cảm nhận',
-      validate: validateOptionalHttpUrl,
-      admin: {
-        description: 'Đường dẫn YouTube/Facebook/TikTok hợp lệ (http:// hoặc https://, tùy chọn).',
-      },
-    },
+    createVideosField(),
     {
       name: 'rating',
       type: 'number',

@@ -18,8 +18,8 @@ Cột "Mã" là mã ticket trong `docs/backlog.md`, dùng để tra cứu với 
 | Danh sách lớp trên trang khóa học | Ngày khai giảng, địa điểm, lịch học, học phí, nhãn Còn chỗ / Còn N chỗ / Đã đủ chỗ / Tạm hoãn | Kế hoạch | E4-02 |
 | Đăng ký sớm khi chưa có lớp | Khóa chưa có lớp thì hiện form chờ: chọn địa điểm, tháng, khung giờ mong muốn | Kế hoạch | E4-03 |
 | Form đăng ký học | Họ tên, số Zalo, khóa, lớp, ghi chú, ô đồng ý xử lý dữ liệu. Chống spam, chống gửi trùng | Kế hoạch | E5-02, E5-03 |
-| Video dự án thực tế | Trang danh sách và trang chi tiết các job BAY đã làm (cinematic, sự kiện, khảo sát, nông nghiệp…), có video và ảnh | Kế hoạch | E1-07, E3-07 |
-| Câu chuyện học viên | Học viên đã học khóa nào, sau đó làm được job gì, kèm video. Tự hiện trên trang khóa học tương ứng | Kế hoạch | E1-07, E4-05 |
+| Video dự án thực tế | Trang danh sách và trang chi tiết các job BAY đã làm (cinematic, sự kiện, khảo sát, nông nghiệp…), có video và ảnh | Một phần đã xong | E1-07, E3-07 |
+| Câu chuyện học viên | Học viên đã học khóa nào, sau đó làm được job gì, kèm video. Tự hiện trên trang khóa học tương ứng | Một phần đã xong | E1-07, E4-05 |
 | Video nền trang chủ (showreel) | Clip ngắn tự chạy không tiếng, có ảnh thay thế khi mạng chậm | Kế hoạch | E3-07 |
 | Bài viết và tin tức | Kiến thức bay, pháp lý UAV, sự kiện | Kế hoạch | E1-04 |
 | Trang dịch vụ, trang giới thiệu | Trang nội dung tự do do biên tập viên tạo | Kế hoạch | E1-04 |
@@ -32,13 +32,14 @@ Cột "Mã" là mã ticket trong `docs/backlog.md`, dùng để tra cứu với 
 
 | Tính năng | Mô tả | Trạng thái | Mã |
 | --- | --- | --- | --- |
-| Trang quản trị tiếng Việt | Toàn bộ nhãn, hướng dẫn tiếng Việt, menu chia theo nhóm công việc | Đang làm | E1-05 |
+| Trang quản trị tiếng Việt | Toàn bộ nhãn, hướng dẫn tiếng Việt, menu chia theo nhóm công việc | Đã xong | E1-05 |
 | Thư viện ảnh | Bắt buộc mô tả ảnh. Tự tạo 3 cỡ ảnh nhẹ. Chặn file sai định dạng hoặc quá 10 MB | Đã xong | E1-01 |
 | Địa điểm học, giảng viên | Quản lý sân bay, cơ sở và hồ sơ giảng viên | Đã xong | E1-01 |
 | Khóa học | Soạn nháp, xem trước, xuất bản. Giá tham khảo, SEO tự điền nếu để trống | Đã xong | E1-02 |
-| Lớp học | Ngày, địa điểm, sức chứa, học phí, hạn đăng ký, tạm hoãn, đóng đăng ký tay. Trạng thái tự tính theo ngày và số chỗ | Đang làm | E1-03 |
-| Bài viết, cảm nhận, dịch vụ, trang | Soạn nháp, xuất bản | Đang làm | E1-04 |
-| Dự án thực tế, câu chuyện học viên | Nhúng video YouTube. Câu chuyện học viên chỉ xuất bản được khi đã xác nhận có đồng ý của học viên | Kế hoạch | E1-07 |
+| Lớp học | Ngày, địa điểm, sức chứa, học phí, hạn đăng ký, tạm hoãn, đóng đăng ký tay. Trạng thái tự tính theo ngày và số chỗ | Đã xong | E1-03 |
+| Bài viết, cảm nhận, dịch vụ, trang | Soạn nháp, xuất bản | Đã xong | E1-04 |
+| Dự án thực tế, câu chuyện học viên | Nhúng video YouTube hoặc Vimeo. Câu chuyện học viên chỉ xuất bản được khi đã xác nhận có đồng ý của học viên | Đã xong | E1-07 |
+| Dữ liệu mẫu học viện | Tạo sẵn bộ khóa học, địa điểm, giảng viên, lớp học đủ trạng thái, dự án, câu chuyện học viên và bài viết mẫu để thử nghiệm; chạy lại không bị trùng, tự chặn trên môi trường chạy thật | Đã xong | E1-06 |
 | Danh mục động | Tự tạo nhóm, nhóm con cho khóa học và bài viết. Không xóa được nhóm đang dùng | Kế hoạch | E2-01 |
 | Sắp xếp nội dung hiển thị | Chọn nội dung nào hiện ở khối nào, thứ tự, từ ngày đến ngày. Có ngay trên trang sửa nội dung | Kế hoạch | E3-01, E3-05 |
 | Hủy lớp có xác nhận | Hiện danh sách học viên bị ảnh hưởng trước khi hủy | Kế hoạch | E4-04 |
@@ -87,3 +88,4 @@ Cột "Mã" là mã ticket trong `docs/backlog.md`, dùng để tra cứu với 
 | Ngày | Nội dung |
 | --- | --- |
 | 07/12/2026 | Tạo tài liệu theo backlog. E0, E1-01, E1-02 đã xong. Thêm nhóm tính năng video dự án và câu chuyện học viên |
+| 07/12/2026 | Hoàn thành nhóm quản lý nội dung (E1-03 đến E1-07): bổ sung dự án thực tế, câu chuyện học viên có kiểm tra xác nhận đồng ý, nhúng video YouTube/Vimeo và bộ dữ liệu mẫu học viện |

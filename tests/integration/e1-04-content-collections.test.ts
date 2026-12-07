@@ -483,7 +483,13 @@ describe('E1-04 — posts, testimonials, services, and pages collections', () =>
         data: {
           quote: 'Khóa học tuyệt vời!',
           authorName: 'Lê Minh Quân',
-          videoUrl: 'javascript:alert(1)',
+          videos: [
+            {
+              provider: 'youtube',
+              url: 'javascript:alert(1)',
+              title: 'Video không hợp lệ',
+            },
+          ],
           _status: 'published',
         },
         user: editor,
@@ -491,7 +497,7 @@ describe('E1-04 — posts, testimonials, services, and pages collections', () =>
       }),
     ).rejects.toThrow()
 
-    // Create draft testimonial linked to course + class + avatar (with alt) + photo
+    // Create draft testimonial linked to course + class + avatar (with alt) + photo + videos[]
     const draftTestimonial = await payload.create({
       collection: 'testimonials',
       draft: true,
@@ -502,7 +508,14 @@ describe('E1-04 — posts, testimonials, services, and pages collections', () =>
         course: course.id,
         class: cls.id,
         photo: photo.id,
-        videoUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+        videos: [
+          {
+            provider: 'youtube',
+            url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+            title: 'Cảm nhận học viên Lê Minh Quân',
+            poster: photo.id,
+          },
+        ],
         rating: 5,
         _status: 'draft',
       },
@@ -512,6 +525,7 @@ describe('E1-04 — posts, testimonials, services, and pages collections', () =>
 
     expect(draftTestimonial._status).toBe('draft')
     expect(draftTestimonial.rating).toBe(5)
+    expect(draftTestimonial.videos?.[0]?.videoId).toBe('dQw4w9WgXcQ')
 
     // Guest CANNOT see draft testimonial; consultant CAN read, CANNOT create/update/delete
     expect(
