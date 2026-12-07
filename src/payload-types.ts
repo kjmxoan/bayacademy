@@ -123,6 +123,15 @@ export interface UserAuthOperations {
  */
 export interface User {
   id: number;
+  name: string;
+  /**
+   * Một người dùng có thể có nhiều vai trò theo ma trận quyền.
+   */
+  roles: ('admin' | 'consultant' | 'editor')[];
+  /**
+   * Tắt để khóa quyền đăng nhập và thao tác mà không xóa lịch sử.
+   */
+  active: boolean;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -241,6 +250,9 @@ export interface PayloadMigration {
  * via the `definition` "users_select".
  */
 export interface UsersSelect<T extends boolean = true> {
+  name?: T;
+  roles?: T;
+  active?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;

@@ -1,15 +1,10 @@
-import type { Access, CollectionConfig } from 'payload'
+import type { CollectionConfig } from 'payload'
 
-const isAuthenticated: Access = ({ req }) => Boolean(req.user)
+import { mediaAccess } from '@/access'
 
 export const Media: CollectionConfig = {
   slug: 'media',
-  access: {
-    read: () => true,
-    create: isAuthenticated,
-    update: isAuthenticated,
-    delete: isAuthenticated,
-  },
+  access: mediaAccess,
   fields: [
     {
       name: 'alt',

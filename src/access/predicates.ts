@@ -1,0 +1,110 @@
+import type { Access, FieldAccess, PayloadRequest } from 'payload'
+
+import { hasAnyRole, isAdminUser, isConsultantUser, isEditorUser, isStaffUser } from './roles'
+
+export const anyone: Access = () => true
+
+export const nobody: Access = () => false
+
+export const isAdmin: Access = ({ req }) => isAdminUser(req.user)
+
+export const isAdminField: FieldAccess = ({ req }) => isAdminUser(req.user)
+
+export const isAdminOrConsultant: Access = ({ req }) =>
+  hasAnyRole(req.user, ['admin', 'consultant'])
+
+export const isEditorOrAdmin: Access = ({ req }) => hasAnyRole(req.user, ['admin', 'editor'])
+
+export const isStaff: Access = ({ req }) => isStaffUser(req.user)
+
+export const canAccessAdmin = ({ req }: { req: PayloadRequest }): boolean => isStaffUser(req.user)
+
+export const isAdminOrSelf: Access = ({ req }) => {
+  if (isAdminUser(req.user)) {
+    return true
+  }
+  if (isStaffUser(req.user) && req.user?.id !== undefined) {
+    return {
+      id: {
+        equals: req.user.id,
+      },
+    }
+  }
+  return false
+}
+
+export const publishedOnly: Access = () => ({
+  _status: {
+    equals: 'published',
+  },
+})
+
+export const publishedOrStaff: Access = ({ req }) => {
+  if (isStaffUser(req.user)) {
+    return true
+  }
+  return {
+    _status: {
+      equals: 'published',
+    },
+  }
+}
+
+export const visibleOrStaff: Access = ({ req }) => {
+  if (isStaffUser(req.user)) {
+    return true
+  }
+  return {
+    visible: {
+      equals: true,
+    },
+  }
+}
+
+export const activeOrStaff: Access = ({ req }) => {
+  if (isStaffUser(req.user)) {
+    return true
+  }
+  return {
+    active: {
+      equals: true,
+    },
+  }
+}
+
+export const canDeleteDraftOrAdmin: Access = ({ req }) => {
+  if (isAdminUser(req.user)) {
+    return true
+  }
+  if (isEditorUser(req.user)) {
+    return {
+      _status: {
+        equals: 'draft',
+      },
+    }
+  }
+  return false
+}
+
+export const canEditRegistration: Access = ({ req }) => {
+  if (isAdminUser(req.user)) {
+    return true
+  }
+  if (isConsultantUser(req.user) && req.user?.id !== undefined) {
+    return {
+      or: [
+        {
+          assignedTo: {
+            equals: req.user.id,
+          },
+        },
+        {
+          assignedTo: {
+            exists: false,
+          },
+        },
+      ],
+    }
+  }
+  return false
+}
