@@ -1,0 +1,948 @@
+import type { Payload } from 'payload'
+import sharp from 'sharp'
+
+import { getVnDateParts, parseVnDateTime, toUtcIso } from '@/lib/time'
+
+export interface CollectionSeedStats {
+  created: number
+  reused: number
+  ids: number[]
+}
+
+export interface SeedResult {
+  media: CollectionSeedStats
+  locations: CollectionSeedStats
+  people: CollectionSeedStats
+  courses: CollectionSeedStats
+  classes: CollectionSeedStats
+  projects: CollectionSeedStats
+  studentStories: CollectionSeedStats
+  posts: CollectionSeedStats
+}
+
+export interface SeedSampleOptions {
+  now?: Date
+}
+
+function createEmptyStats(): CollectionSeedStats {
+  return { created: 0, reused: 0, ids: [] }
+}
+
+function createRichText(paragraphs: readonly string[]) {
+  return {
+    root: {
+      type: 'root',
+      children: paragraphs.map((text) => ({
+        type: 'paragraph',
+        version: 1,
+        direction: 'ltr' as const,
+        format: '' as const,
+        indent: 0,
+        children: [
+          {
+            type: 'text',
+            version: 1,
+            detail: 0,
+            format: 0,
+            mode: 'normal',
+            style: '',
+            text,
+          },
+        ],
+      })),
+      direction: 'ltr' as const,
+      format: '' as const,
+      indent: 0,
+      version: 1,
+    },
+  }
+}
+
+function addVnDaysUtcIso(baseDate: Date, deltaDays: number): string {
+  const { year, month, day } = getVnDateParts(baseDate)
+  const shifted = new Date(Date.UTC(year, month - 1, day + deltaDays))
+  const yyyy = String(shifted.getUTCFullYear()).padStart(4, '0')
+  const mm = String(shifted.getUTCMonth() + 1).padStart(2, '0')
+  const dd = String(shifted.getUTCDate()).padStart(2, '0')
+  return toUtcIso(parseVnDateTime(`${yyyy}-${mm}-${dd}`, '00:00:00'))
+}
+
+async function createSamplePngBuffer(rgb: { r: number; g: number; b: number }): Promise<Buffer> {
+  return sharp({
+    create: {
+      width: 640,
+      height: 360,
+      channels: 3,
+      background: rgb,
+    },
+  })
+    .png()
+    .toBuffer()
+}
+
+interface SampleMediaSpec {
+  key: 'course' | 'instructor' | 'projectA' | 'projectB' | 'student' | 'post'
+  filename: string
+  alt: string
+  rgb: { r: number; g: number; b: number }
+}
+
+const SAMPLE_MEDIA_SPECS: readonly SampleMediaSpec[] = [
+  {
+    key: 'course',
+    filename: 'seed-mau-khoa-hoc.png',
+    alt: '[Mẫu] Ảnh bìa khóa học bay UAV tại BAY Academy',
+    rgb: { r: 15, g: 23, b: 42 },
+  },
+  {
+    key: 'instructor',
+    filename: 'seed-mau-giang-vien.png',
+    alt: '[Mẫu] Ảnh chân dung giảng viên BAY Academy',
+    rgb: { r: 30, g: 41, b: 59 },
+  },
+  {
+    key: 'projectA',
+    filename: 'seed-mau-du-an-fpv.png',
+    alt: '[Mẫu] Ảnh bìa dự án quay FPV sự kiện âm nhạc',
+    rgb: { r: 17, g: 24, b: 39 },
+  },
+  {
+    key: 'projectB',
+    filename: 'seed-mau-du-an-uav.png',
+    alt: '[Mẫu] Ảnh bìa dự án khảo sát UAV địa hình Đà Nẵng',
+    rgb: { r: 20, g: 38, b: 52 },
+  },
+  {
+    key: 'student',
+    filename: 'seed-mau-hoc-vien.png',
+    alt: '[Mẫu] Ảnh đại diện câu chuyện học viên BAY Academy',
+    rgb: { r: 24, g: 34, b: 48 },
+  },
+  {
+    key: 'post',
+    filename: 'seed-mau-bai-viet.png',
+    alt: '[Mẫu] Ảnh bìa bài viết kiến thức bay UAV',
+    rgb: { r: 12, g: 29, b: 46 },
+  },
+]
+
+async function ensureSampleMedia(
+  payload: Payload,
+): Promise<{ idsByKey: Record<SampleMediaSpec['key'], number>; stats: CollectionSeedStats }> {
+  const stats = createEmptyStats()
+  const idsByKey = {} as Record<SampleMediaSpec['key'], number>
+
+  for (const spec of SAMPLE_MEDIA_SPECS) {
+    const existing = await payload.find({
+      collection: 'media',
+      where: { alt: { equals: spec.alt } },
+      limit: 1,
+      depth: 0,
+      overrideAccess: true,
+    })
+
+    const existingDoc = existing.docs[0]
+    if (existingDoc) {
+      idsByKey[spec.key] = existingDoc.id
+      stats.reused += 1
+      stats.ids.push(existingDoc.id)
+      continue
+    }
+
+    const buffer = await createSamplePngBuffer(spec.rgb)
+    const created = await payload.create({
+      collection: 'media',
+      data: {
+        alt: spec.alt,
+      },
+      file: {
+        name: spec.filename,
+        data: buffer,
+        mimetype: 'image/png',
+        size: buffer.byteLength,
+      },
+      overrideAccess: true,
+    })
+
+    idsByKey[spec.key] = created.id
+    stats.created += 1
+    stats.ids.push(created.id)
+  }
+
+  return { idsByKey, stats }
+}
+
+export async function seedSampleData(
+  payload: Payload,
+  options: SeedSampleOptions = {},
+): Promise<SeedResult> {
+  const now = options.now ?? new Date()
+
+  // 1. Media
+  const { idsByKey: mediaIds, stats: mediaStats } = await ensureSampleMedia(payload)
+
+  // 2. Locations (Hà Nội, TP.HCM, Đà Nẵng)
+  const locationSpecs = [
+    {
+      slug: 'ha-noi',
+      name: '[Mẫu] Sân bay thực hành Hòa Lạc — Hà Nội',
+      city: 'Hà Nội',
+      address: '[Dữ liệu mẫu] Khu Công nghệ cao Hòa Lạc, huyện Thạch Thất, Hà Nội',
+      mapUrl: 'https://maps.google.com/?q=21.0124,105.5253',
+      active: true,
+    },
+    {
+      slug: 'tp-hcm',
+      name: '[Mẫu] Sân bay thực hành Thủ Đức — TP.HCM',
+      city: 'TP.HCM',
+      address: '[Dữ liệu mẫu] Khu đô thị Thủ Đức, TP. Hồ Chí Minh',
+      mapUrl: 'https://maps.google.com/?q=10.8411,106.8099',
+      active: true,
+    },
+    {
+      slug: 'da-nang',
+      name: '[Mẫu] Bãi bay thực hành Hòa Vang — Đà Nẵng',
+      city: 'Đà Nẵng',
+      address: '[Dữ liệu mẫu] Huyện Hòa Vang, TP. Đà Nẵng',
+      mapUrl: 'https://maps.google.com/?q=16.0544,108.2022',
+      active: true,
+    },
+  ] as const
+
+  const locationStats = createEmptyStats()
+  const locationIdBySlug = new Map<string, number>()
+
+  for (const spec of locationSpecs) {
+    const existing = await payload.find({
+      collection: 'locations',
+      where: { slug: { equals: spec.slug } },
+      limit: 1,
+      depth: 0,
+      overrideAccess: true,
+    })
+    const existingDoc = existing.docs[0]
+    if (existingDoc) {
+      locationIdBySlug.set(spec.slug, existingDoc.id)
+      locationStats.reused += 1
+      locationStats.ids.push(existingDoc.id)
+      continue
+    }
+
+    const created = await payload.create({
+      collection: 'locations',
+      data: {
+        name: spec.name,
+        slug: spec.slug,
+        city: spec.city,
+        address: spec.address,
+        mapUrl: spec.mapUrl,
+        active: spec.active,
+      },
+      overrideAccess: true,
+    })
+    locationIdBySlug.set(spec.slug, created.id)
+    locationStats.created += 1
+    locationStats.ids.push(created.id)
+  }
+
+  const hnId = locationIdBySlug.get('ha-noi')!
+  const hcmId = locationIdBySlug.get('tp-hcm')!
+  const dnId = locationIdBySlug.get('da-nang')!
+
+  // 3. People (Instructors)
+  const peopleSpecs = [
+    {
+      slug: 'gv-mau-nguyen-minh-quan',
+      name: '[Mẫu] Nguyễn Minh Quân',
+      roleTitle: 'Giảng viên trưởng UAV & Pháp lý bay',
+      kind: ['instructor', 'expert'] as ('instructor' | 'expert')[],
+      bio: '[Dữ liệu mẫu] Giảng viên mẫu phụ trách lý thuyết an toàn bay, pháp lý UAV và chứng chỉ hạng A/B.',
+    },
+    {
+      slug: 'gv-mau-tran-hoang-nam',
+      name: '[Mẫu] Trần Hoàng Nam',
+      roleTitle: 'Giảng viên FPV & Phi công sự kiện',
+      kind: ['instructor', 'pilot'] as ('instructor' | 'pilot')[],
+      bio: '[Dữ liệu mẫu] Giảng viên mẫu chuyên đào tạo điều khiển FPV Ready to Fly, FPV Cinematic và triển khai job sự kiện.',
+    },
+    {
+      slug: 'gv-mau-le-thu-ha',
+      name: '[Mẫu] Lê Thu Hà',
+      roleTitle: 'Giảng viên Flycam & Đạo diễn hình ảnh',
+      kind: ['instructor', 'pilot'] as ('instructor' | 'pilot')[],
+      bio: '[Dữ liệu mẫu] Giảng viên mẫu chuyên về vận hành Flycam an toàn, bố cục khung hình và dựng cảnh cinematic.',
+    },
+    {
+      slug: 'gv-mau-pham-quoc-bao',
+      name: '[Mẫu] Phạm Quốc Bảo',
+      roleTitle: 'Huấn luyện viên Dù lượn & Paramotor',
+      kind: ['instructor', 'expert'] as ('instructor' | 'expert')[],
+      bio: '[Dữ liệu mẫu] Huấn luyện viên mẫu phụ trách khí tượng cơ bản, kỹ thuật cất hạ cánh dù lượn không động cơ và Paramotor.',
+    },
+  ]
+
+  const peopleStats = createEmptyStats()
+  const personIdBySlug = new Map<string, number>()
+
+  for (const spec of peopleSpecs) {
+    const existing = await payload.find({
+      collection: 'people',
+      where: { slug: { equals: spec.slug } },
+      limit: 1,
+      depth: 0,
+      overrideAccess: true,
+    })
+    const existingDoc = existing.docs[0]
+    if (existingDoc) {
+      personIdBySlug.set(spec.slug, existingDoc.id)
+      peopleStats.reused += 1
+      peopleStats.ids.push(existingDoc.id)
+      continue
+    }
+
+    const created = await payload.create({
+      collection: 'people',
+      data: {
+        name: spec.name,
+        slug: spec.slug,
+        roleTitle: spec.roleTitle,
+        avatar: mediaIds.instructor,
+        bio: createRichText([spec.bio]),
+        kind: spec.kind,
+        _status: 'published',
+      },
+      overrideAccess: true,
+    })
+    personIdBySlug.set(spec.slug, created.id)
+    peopleStats.created += 1
+    peopleStats.ids.push(created.id)
+  }
+
+  const quanId = personIdBySlug.get('gv-mau-nguyen-minh-quan')!
+  const namId = personIdBySlug.get('gv-mau-tran-hoang-nam')!
+  const haId = personIdBySlug.get('gv-mau-le-thu-ha')!
+  const baoId = personIdBySlug.get('gv-mau-pham-quoc-bao')!
+
+  // 4. Courses (8 courses matching current academy structure)
+  const courseSpecs = [
+    {
+      slug: 'chung-chi-uav-hang-a',
+      title: '[Mẫu] Chứng chỉ điều khiển UAV Hạng A',
+      summary:
+        '[Dữ liệu mẫu] Khóa đào tạo và ôn luyện cấp chứng chỉ điều khiển UAV hạng A dành cho người vận hành thiết bị bay không người lái cơ bản.',
+      learningMode: 'hybrid' as const,
+      referencePriceVnd: 6500000,
+      instructors: [quanId],
+      availableLocations: [hnId, hcmId, dnId],
+      videos: [
+        {
+          provider: 'youtube' as const,
+          url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+          title: '[Mẫu] Tổng quan khóa Chứng chỉ UAV Hạng A',
+          poster: mediaIds.course,
+          durationSec: 120,
+          featured: true,
+        },
+      ],
+    },
+    {
+      slug: 'chung-chi-uav-hang-b',
+      title: '[Mẫu] Chứng chỉ điều khiển UAV Hạng B',
+      summary:
+        '[Dữ liệu mẫu] Khóa đào tạo nâng cao phục vụ vận hành UAV thương mại, khảo sát và nông nghiệp theo tiêu chuẩn hạng B.',
+      learningMode: 'hybrid' as const,
+      referencePriceVnd: 9500000,
+      instructors: [quanId, namId],
+      availableLocations: [hnId, hcmId, dnId],
+      videos: [
+        {
+          provider: 'youtube' as const,
+          url: 'https://youtu.be/M7lc1UVf-VE',
+          title: '[Mẫu] Thực hành bài bay Chứng chỉ UAV Hạng B',
+          poster: mediaIds.course,
+          durationSec: 165,
+          featured: true,
+        },
+      ],
+    },
+    {
+      slug: 'flycam-ready-to-fly',
+      title: '[Mẫu] Flycam Ready to Fly',
+      summary:
+        '[Dữ liệu mẫu] Khóa nhập môn giúp người mới làm chủ thao tác cất hạ cánh, kiểm soát an toàn và quay cơ bản với Flycam.',
+      learningMode: 'offline' as const,
+      referencePriceVnd: 4500000,
+      instructors: [haId],
+      availableLocations: [hnId, hcmId, dnId],
+      videos: [],
+    },
+    {
+      slug: 'flycam-cinematic',
+      title: '[Mẫu] Flycam Cinematic',
+      summary:
+        '[Dữ liệu mẫu] Nâng cao tư duy góc máy, chuyển động mượt, ánh sáng và quy trình hậu kỳ cho dự án thương mại bằng Flycam.',
+      learningMode: 'offline' as const,
+      referencePriceVnd: 7500000,
+      instructors: [haId, namId],
+      availableLocations: [hnId, hcmId],
+      videos: [
+        {
+          provider: 'youtube' as const,
+          url: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ',
+          title: '[Mẫu] Sản phẩm thực hành Flycam Cinematic',
+          poster: mediaIds.course,
+          durationSec: 140,
+          featured: true,
+        },
+      ],
+    },
+    {
+      slug: 'fpv-ready-to-fly',
+      title: '[Mẫu] FPV Ready to Fly',
+      summary:
+        '[Dữ liệu mẫu] Làm quen chế độ bay Acro/Manual từ mô phỏng đến sân bay thực tế, hiểu cấu tạo và thiết lập FPV cơ bản.',
+      learningMode: 'offline' as const,
+      referencePriceVnd: 6900000,
+      instructors: [namId],
+      availableLocations: [hnId, hcmId, dnId],
+      videos: [
+        {
+          provider: 'youtube' as const,
+          url: 'https://youtu.be/dQw4w9WgXcQ',
+          title: '[Mẫu] Buổi bay thực hành FPV Ready to Fly',
+          poster: mediaIds.course,
+          durationSec: 110,
+          featured: true,
+        },
+      ],
+    },
+    {
+      slug: 'fpv-cinematic',
+      title: '[Mẫu] FPV Cinematic',
+      summary:
+        '[Dữ liệu mẫu] Đào tạo phi công FPV quay xuyên không gian, sự kiện, bất động sản và xử lý ổn định hình ảnh chuyên sâu.',
+      learningMode: 'offline' as const,
+      referencePriceVnd: 11500000,
+      instructors: [namId, haId],
+      availableLocations: [hnId, hcmId],
+      videos: [
+        {
+          provider: 'vimeo' as const,
+          url: 'https://vimeo.com/76979871',
+          title: '[Mẫu] Showreel khóa FPV Cinematic',
+          poster: mediaIds.course,
+          durationSec: 135,
+          featured: true,
+        },
+      ],
+    },
+    {
+      slug: 'du-luon-khong-dong-co',
+      title: '[Mẫu] Dù lượn Không động cơ',
+      summary:
+        '[Dữ liệu mẫu] Khóa huấn luyện mặt đất, đọc gió, kiểm soát cánh dù và thực hành các chuyến bay đơn an toàn.',
+      learningMode: 'offline' as const,
+      referencePriceVnd: 14500000,
+      instructors: [baoId],
+      availableLocations: [hnId, dnId],
+      videos: [],
+    },
+    {
+      slug: 'du-luon-paramotor',
+      title: '[Mẫu] Dù lượn Paramotor',
+      summary:
+        '[Dữ liệu mẫu] Huấn luyện vận hành động cơ đeo lưng Paramotor, kiểm tra an toàn thiết bị và kỹ thuật cất hạ cánh bằng phẳng.',
+      learningMode: 'offline' as const,
+      referencePriceVnd: 24000000,
+      instructors: [baoId, quanId],
+      availableLocations: [hnId, dnId],
+      videos: [],
+    },
+  ]
+
+  const courseStats = createEmptyStats()
+  const courseIdBySlug = new Map<string, number>()
+
+  for (const spec of courseSpecs) {
+    const existing = await payload.find({
+      collection: 'courses',
+      where: { slug: { equals: spec.slug } },
+      limit: 1,
+      depth: 0,
+      overrideAccess: true,
+    })
+    const existingDoc = existing.docs[0]
+    if (existingDoc) {
+      courseIdBySlug.set(spec.slug, existingDoc.id)
+      courseStats.reused += 1
+      courseStats.ids.push(existingDoc.id)
+      continue
+    }
+
+    const created = await payload.create({
+      collection: 'courses',
+      data: {
+        title: spec.title,
+        slug: spec.slug,
+        summary: spec.summary,
+        heroImage: mediaIds.course,
+        intro: createRichText([
+          `[Dữ liệu mẫu] Giới thiệu chi tiết cho ${spec.title}. Nội dung này chỉ dùng để minh họa bố cục trước khi biên tập viên nhập nội dung chính thức.`,
+        ]),
+        outcomes: createRichText([
+          '[Dữ liệu mẫu] Nắm vững quy trình kiểm tra an toàn trước khi bay và hoàn thành bài thực hành chuẩn tại sân bay.',
+        ]),
+        prerequisites: createRichText([
+          '[Dữ liệu mẫu] Đủ 18 tuổi, sức khỏe ổn định và tuân thủ nội quy an toàn tại sân bay thực hành.',
+        ]),
+        curriculum: createRichText([
+          '[Dữ liệu mẫu] Buổi 1: Lý thuyết an toàn & pháp lý. Buổi 2: Thực hành cơ bản. Buổi 3: Bài bay tổng hợp.',
+        ]),
+        audienceNote: createRichText([
+          '[Dữ liệu mẫu] Phù hợp cho người mới bắt đầu hoặc kỹ thuật viên muốn nâng cao tay nghề bài bản.',
+        ]),
+        learningMode: spec.learningMode,
+        instructors: spec.instructors,
+        referencePriceVnd: spec.referencePriceVnd,
+        faq: [
+          {
+            question: '[Mẫu] Học viên chưa có thiết bị riêng có tham gia được không?',
+            answer:
+              '[Dữ liệu mẫu] Học viện có thiết bị thực hành mẫu tại lớp. Nội dung chính sách cụ thể sẽ được cập nhật bởi biên tập viên.',
+          },
+        ],
+        acceptsWaitlist: true,
+        availableLocations: spec.availableLocations,
+        videos: spec.videos,
+        _status: 'published',
+      },
+      overrideAccess: true,
+    })
+    courseIdBySlug.set(spec.slug, created.id)
+    courseStats.created += 1
+    courseStats.ids.push(created.id)
+  }
+
+  const uavAId = courseIdBySlug.get('chung-chi-uav-hang-a')!
+  const uavBId = courseIdBySlug.get('chung-chi-uav-hang-b')!
+  const flycamRtfId = courseIdBySlug.get('flycam-ready-to-fly')!
+  const flycamCineId = courseIdBySlug.get('flycam-cinematic')!
+  const fpvRtfId = courseIdBySlug.get('fpv-ready-to-fly')!
+  const fpvCineId = courseIdBySlug.get('fpv-cinematic')!
+  const paraId = courseIdBySlug.get('du-luon-khong-dong-co')!
+
+  // 5. Classes covering all statuses: open, almost_full, full/closed, past deadline, postponed
+  const classSpecs = [
+    {
+      name: '[Mẫu] Chứng chỉ UAV Hạng A – Hà Nội – Còn chỗ',
+      course: uavAId,
+      location: hnId,
+      instructors: [quanId],
+      startDate: addVnDaysUtcIso(now, 21),
+      endDate: addVnDaysUtcIso(now, 23),
+      registrationDeadline: addVnDaysUtcIso(now, 18),
+      scheduleNote: '[Dữ liệu mẫu — trạng thái Còn chỗ] Thứ 7–CN, 08:00–17:00 tại Hòa Lạc.',
+      capacity: 12,
+      priceVnd: 6500000,
+      manuallyClosed: false,
+      postponed: false,
+    },
+    {
+      name: '[Mẫu] FPV Ready to Fly – TP.HCM – Sắp đủ chỗ',
+      course: fpvRtfId,
+      location: hcmId,
+      instructors: [namId],
+      startDate: addVnDaysUtcIso(now, 14),
+      endDate: addVnDaysUtcIso(now, 16),
+      registrationDeadline: addVnDaysUtcIso(now, 11),
+      scheduleNote:
+        '[Dữ liệu mẫu — trạng thái Sắp đủ chỗ] Thứ 7–CN, 08:00–11:30. Sức chứa 2 chỗ khớp ngưỡng cảnh báo mặc định.',
+      capacity: 2,
+      priceVnd: 6900000,
+      manuallyClosed: false,
+      postponed: false,
+    },
+    {
+      name: '[Mẫu] Flycam Cinematic – Hà Nội – Đã đầy (đóng đăng ký)',
+      course: flycamCineId,
+      location: hnId,
+      instructors: [haId, namId],
+      startDate: addVnDaysUtcIso(now, 28),
+      endDate: addVnDaysUtcIso(now, 30),
+      registrationDeadline: addVnDaysUtcIso(now, 24),
+      scheduleNote:
+        '[Dữ liệu mẫu — trạng thái Đầy / Đóng đăng ký] Đánh dấu đóng đăng ký thủ công để mô phỏng lớp đã kín chỗ trước khi có phiếu giữ chỗ ở E5.',
+      capacity: 6,
+      priceVnd: 7500000,
+      manuallyClosed: true,
+      postponed: false,
+    },
+    {
+      name: '[Mẫu] Flycam Ready to Fly – Đà Nẵng – Quá hạn đăng ký',
+      course: flycamRtfId,
+      location: dnId,
+      instructors: [haId],
+      startDate: addVnDaysUtcIso(now, 5),
+      endDate: addVnDaysUtcIso(now, 7),
+      registrationDeadline: addVnDaysUtcIso(now, -2),
+      scheduleNote:
+        '[Dữ liệu mẫu — trạng thái Quá hạn đăng ký] Hạn đăng ký đã qua 2 ngày (giờ VN) dù lớp sắp khai giảng.',
+      capacity: 10,
+      priceVnd: 4500000,
+      manuallyClosed: false,
+      postponed: false,
+    },
+    {
+      name: '[Mẫu] Dù lượn Không động cơ – Đà Nẵng – Tạm hoãn',
+      course: paraId,
+      location: dnId,
+      instructors: [baoId],
+      startDate: addVnDaysUtcIso(now, 35),
+      endDate: addVnDaysUtcIso(now, 38),
+      registrationDeadline: addVnDaysUtcIso(now, 30),
+      scheduleNote: '[Dữ liệu mẫu — trạng thái Tạm hoãn] Lịch dự kiến cuối tuần.',
+      capacity: 8,
+      priceVnd: 14500000,
+      manuallyClosed: false,
+      postponed: true,
+      postponedNote: '[Dữ liệu mẫu] Tạm hoãn lịch bay do dự báo gió mạnh, sẽ thông báo lịch mới.',
+    },
+  ]
+
+  const classStats = createEmptyStats()
+  const classIdByName = new Map<string, number>()
+
+  for (const spec of classSpecs) {
+    const existing = await payload.find({
+      collection: 'classes',
+      where: {
+        and: [{ name: { equals: spec.name } }, { course: { equals: spec.course } }],
+      },
+      limit: 1,
+      depth: 0,
+      overrideAccess: true,
+    })
+    const existingDoc = existing.docs[0]
+    if (existingDoc) {
+      classIdByName.set(spec.name, existingDoc.id)
+      classStats.reused += 1
+      classStats.ids.push(existingDoc.id)
+      continue
+    }
+
+    const created = await payload.create({
+      collection: 'classes',
+      data: {
+        name: spec.name,
+        course: spec.course,
+        location: spec.location,
+        instructors: spec.instructors,
+        startDate: spec.startDate,
+        endDate: spec.endDate,
+        registrationDeadline: spec.registrationDeadline,
+        scheduleNote: spec.scheduleNote,
+        capacity: spec.capacity,
+        priceVnd: spec.priceVnd,
+        manuallyClosed: spec.manuallyClosed,
+        postponed: spec.postponed,
+        postponedNote: spec.postponedNote,
+        _status: 'published',
+      },
+      overrideAccess: true,
+    })
+    classIdByName.set(spec.name, created.id)
+    classStats.created += 1
+    classStats.ids.push(created.id)
+  }
+
+  const almostFullClassId = classIdByName.get('[Mẫu] FPV Ready to Fly – TP.HCM – Sắp đủ chỗ')
+
+  // 6. Projects (2 sample projects)
+  const projectSpecs = [
+    {
+      slug: 'du-an-mau-quay-fpv-le-hoi-am-nhac',
+      title: '[Mẫu] Quay FPV xuyên sân khấu Lễ hội Âm nhạc Hà Nội',
+      summary:
+        '[Dữ liệu mẫu] Triển khai ghi hình FPV tốc độ cao và Flycam toàn cảnh cho sự kiện âm nhạc ngoài trời quy mô lớn.',
+      clientName: '[Mẫu] Đối tác Sự kiện Văn hóa Hà Nội',
+      projectDate: addVnDaysUtcIso(now, -45),
+      cover: mediaIds.projectA,
+      videos: [
+        {
+          provider: 'youtube' as const,
+          url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+          title: '[Mẫu] Video highlight dự án FPV Lễ hội Âm nhạc',
+          poster: mediaIds.projectA,
+          durationSec: 120,
+          featured: true,
+        },
+      ],
+      gallery: [
+        {
+          image: mediaIds.projectA,
+          caption: '[Dữ liệu mẫu] Thiết lập tuyến bay an toàn trước giờ diễn.',
+        },
+      ],
+      body: createRichText([
+        '[Dữ liệu mẫu] Dự án minh họa năng lực quay FPV xuyên khu vực khán giả kết hợp Flycam toàn cảnh.',
+        '[Dữ liệu mẫu] Toàn bộ kịch bản bay được diễn tập kỹ lưỡng theo quy trình an toàn sự kiện.',
+      ]),
+      relatedCourses: [fpvCineId, flycamCineId],
+      crew: [namId, haId],
+    },
+    {
+      slug: 'du-an-mau-khao-sat-uav-nong-nghiep-da-nang',
+      title: '[Mẫu] Khảo sát địa hình và lập bản đồ UAV tại Đà Nẵng',
+      summary:
+        '[Dữ liệu mẫu] Ứng dụng UAV bay tự động thu thập ảnh trực giao phục vụ khảo sát hạ tầng và nông nghiệp công nghệ cao.',
+      clientName: '[Mẫu] Doanh nghiệp Hạ tầng Miền Trung',
+      projectDate: addVnDaysUtcIso(now, -30),
+      cover: mediaIds.projectB,
+      videos: [
+        {
+          provider: 'vimeo' as const,
+          url: 'https://vimeo.com/76979871',
+          title: '[Mẫu] Hậu trường triển khai bay khảo sát UAV tại Đà Nẵng',
+          poster: mediaIds.projectB,
+          durationSec: 150,
+          featured: true,
+        },
+      ],
+      gallery: [
+        {
+          image: mediaIds.projectB,
+          caption: '[Dữ liệu mẫu] Lập đường bay tự động trên khu vực khảo sát.',
+        },
+      ],
+      body: createRichText([
+        '[Dữ liệu mẫu] Dự án minh họa quy trình xin phép bay, thiết lập lưới ảnh trực giao và xuất dữ liệu địa hình.',
+      ]),
+      relatedCourses: [uavAId, uavBId],
+      crew: [quanId],
+    },
+  ]
+
+  const projectStats = createEmptyStats()
+
+  for (const spec of projectSpecs) {
+    const existing = await payload.find({
+      collection: 'projects',
+      where: { slug: { equals: spec.slug } },
+      limit: 1,
+      depth: 0,
+      overrideAccess: true,
+    })
+    const existingDoc = existing.docs[0]
+    if (existingDoc) {
+      projectStats.reused += 1
+      projectStats.ids.push(existingDoc.id)
+      continue
+    }
+
+    const created = await payload.create({
+      collection: 'projects',
+      data: {
+        title: spec.title,
+        slug: spec.slug,
+        summary: spec.summary,
+        clientName: spec.clientName,
+        projectDate: spec.projectDate,
+        cover: spec.cover,
+        videos: spec.videos,
+        gallery: spec.gallery,
+        body: spec.body,
+        relatedCourses: spec.relatedCourses,
+        crew: spec.crew,
+        _status: 'published',
+      },
+      overrideAccess: true,
+    })
+    projectStats.created += 1
+    projectStats.ids.push(created.id)
+  }
+
+  // 7. Student Stories (2 published sample stories with valid consent)
+  const storySpecs = [
+    {
+      slug: 'cau-chuyen-mau-anh-minh-phi-cong-fpv',
+      title: '[Mẫu] Anh Minh — từ người mới đến phi công FPV sự kiện',
+      studentName: '[Mẫu] Nguyễn Đức Minh',
+      avatar: mediaIds.student,
+      course: fpvCineId,
+      classId: almostFullClassId,
+      outcomeHeadline: '[Dữ liệu mẫu] Nhận dự án quay FPV thương mại đầu tiên sau 8 tuần luyện bay',
+      summary:
+        '[Dữ liệu mẫu] Chia sẻ hành trình luyện mô phỏng, thực hành tại sân bay và tham gia ekip quay sự kiện.',
+      body: createRichText([
+        '[Dữ liệu mẫu] Câu chuyện mẫu minh họa bố cục trang câu chuyện học viên gắn với khóa FPV Cinematic.',
+      ]),
+      videos: [
+        {
+          provider: 'youtube' as const,
+          url: 'https://youtu.be/M7lc1UVf-VE',
+          title: '[Mẫu] Video sản phẩm thực hành của học viên Minh',
+          poster: mediaIds.student,
+          durationSec: 95,
+          featured: true,
+        },
+      ],
+      consentConfirmed: true,
+      consentNote:
+        '[Dữ liệu mẫu] Học viên mẫu đã đồng ý công khai câu chuyện qua Zalo (01/12/2026).',
+      publishedAt: addVnDaysUtcIso(now, -15),
+    },
+    {
+      slug: 'cau-chuyen-mau-chi-lan-flycam-du-lich',
+      title: '[Mẫu] Chị Lan — sản xuất series du lịch bằng Flycam Cinematic',
+      studentName: '[Mẫu] Trần Ngọc Lan',
+      avatar: mediaIds.student,
+      course: flycamCineId,
+      classId: undefined,
+      outcomeHeadline:
+        '[Dữ liệu mẫu] Làm chủ Flycam an toàn và tự quay dựng series du lịch miền Trung',
+      summary:
+        '[Dữ liệu mẫu] Từ bỡ ngỡ với quy định bay đến tự tin lập kế hoạch quay ngoại cảnh bằng Flycam.',
+      body: createRichText([
+        '[Dữ liệu mẫu] Câu chuyện mẫu minh họa bố cục hiển thị câu chuyện học viên trên trang khóa Flycam Cinematic.',
+      ]),
+      videos: [
+        {
+          provider: 'vimeo' as const,
+          url: 'https://vimeo.com/148751763',
+          title: '[Mẫu] Clip thực hành Flycam Cinematic của học viên Lan',
+          poster: mediaIds.student,
+          durationSec: 110,
+          featured: true,
+        },
+      ],
+      consentConfirmed: true,
+      consentNote:
+        '[Dữ liệu mẫu] Học viên mẫu đã đồng ý công khai câu chuyện qua email (03/12/2026).',
+      publishedAt: addVnDaysUtcIso(now, -10),
+    },
+  ]
+
+  const storyStats = createEmptyStats()
+
+  for (const spec of storySpecs) {
+    const existing = await payload.find({
+      collection: 'student-stories',
+      where: { slug: { equals: spec.slug } },
+      limit: 1,
+      depth: 0,
+      overrideAccess: true,
+    })
+    const existingDoc = existing.docs[0]
+    if (existingDoc) {
+      storyStats.reused += 1
+      storyStats.ids.push(existingDoc.id)
+      continue
+    }
+
+    const created = await payload.create({
+      collection: 'student-stories',
+      data: {
+        title: spec.title,
+        slug: spec.slug,
+        studentName: spec.studentName,
+        avatar: spec.avatar,
+        course: spec.course,
+        class: spec.classId,
+        outcomeHeadline: spec.outcomeHeadline,
+        summary: spec.summary,
+        body: spec.body,
+        videos: spec.videos,
+        consentConfirmed: spec.consentConfirmed,
+        consentNote: spec.consentNote,
+        publishedAt: spec.publishedAt,
+        _status: 'published',
+      },
+      overrideAccess: true,
+    })
+    storyStats.created += 1
+    storyStats.ids.push(created.id)
+  }
+
+  // 8. Posts (3 sample posts)
+  const postSpecs = [
+    {
+      slug: 'bai-viet-mau-quy-dinh-phap-ly-bay-uav',
+      title: '[Mẫu] Tổng quan quy định pháp lý và chứng chỉ bay UAV tại Việt Nam',
+      excerpt:
+        '[Dữ liệu mẫu] Các điểm người mới cần biết về đăng ký thiết bị, khu vực hạn chế bay và chứng chỉ điều khiển UAV.',
+      author: quanId,
+      publishedAt: addVnDaysUtcIso(now, -20),
+      body: createRichText([
+        '[Dữ liệu mẫu] Bài viết minh họa nội dung kiến thức pháp lý bay UAV trên mục Tin tức / Blog của BAY Academy.',
+      ]),
+    },
+    {
+      slug: 'bai-viet-mau-chon-flycam-hay-fpv-cho-nguoi-moi',
+      title: '[Mẫu] Người mới nên bắt đầu từ Flycam hay FPV?',
+      excerpt:
+        '[Dữ liệu mẫu] So sánh mục đích sử dụng, thời gian làm quen và lộ trình luyện tập an toàn giữa Flycam và FPV.',
+      author: namId,
+      publishedAt: addVnDaysUtcIso(now, -12),
+      body: createRichText([
+        '[Dữ liệu mẫu] Bài viết minh họa nội dung tư vấn lộ trình học tập cho người mới tìm hiểu thiết bị bay.',
+      ]),
+    },
+    {
+      slug: 'bai-viet-mau-chuan-bi-truoc-buoi-bay-du-luon-dau-tien',
+      title: '[Mẫu] 5 điều cần chuẩn bị trước buổi thực hành Dù lượn đầu tiên',
+      excerpt:
+        '[Dữ liệu mẫu] Hướng dẫn chuẩn bị trang phục, thể lực, theo dõi thời tiết và quy tắc an toàn trên bãi bay.',
+      author: baoId,
+      publishedAt: addVnDaysUtcIso(now, -5),
+      body: createRichText([
+        '[Dữ liệu mẫu] Bài viết minh họa checklist an toàn trước khi học viên ra bãi thực hành Dù lượn.',
+      ]),
+    },
+  ]
+
+  const postStats = createEmptyStats()
+
+  for (const spec of postSpecs) {
+    const existing = await payload.find({
+      collection: 'posts',
+      where: { slug: { equals: spec.slug } },
+      limit: 1,
+      depth: 0,
+      overrideAccess: true,
+    })
+    const existingDoc = existing.docs[0]
+    if (existingDoc) {
+      postStats.reused += 1
+      postStats.ids.push(existingDoc.id)
+      continue
+    }
+
+    const created = await payload.create({
+      collection: 'posts',
+      data: {
+        title: spec.title,
+        slug: spec.slug,
+        excerpt: spec.excerpt,
+        cover: mediaIds.post,
+        body: spec.body,
+        author: spec.author,
+        publishedAt: spec.publishedAt,
+        _status: 'published',
+      },
+      overrideAccess: true,
+    })
+    postStats.created += 1
+    postStats.ids.push(created.id)
+  }
+
+  return {
+    media: mediaStats,
+    locations: locationStats,
+    people: peopleStats,
+    courses: courseStats,
+    classes: classStats,
+    projects: projectStats,
+    studentStories: storyStats,
+    posts: postStats,
+  }
+}
