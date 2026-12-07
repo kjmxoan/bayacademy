@@ -1,6 +1,6 @@
 # 03 — Hướng dẫn vận hành
 
-Cập nhật: 07/12/2026
+Cập nhật: 08/12/2026
 
 Tài liệu mô tả cách vận hành theo thiết kế. Các phần ghi "(E5)", "(E8)" sẽ được bổ sung ảnh chụp màn hình và thao tác chi tiết khi tính năng đó hoàn thành.
 
@@ -35,7 +35,7 @@ stateDiagram-v2
 
 1. Mở bảng điều khiển, xem khối cảnh báo: phiếu mới chưa gọi, lịch gọi lại hôm nay, giữ chỗ sắp quá hạn.
 2. Với phiếu mới: bấm "Nhận phiếu", gọi khách trong 24 giờ, ghi nội dung cuộc gọi, chuyển sang "Đã liên hệ".
-3. Khách chọn lớp: chuyển sang "Giữ chỗ". Gửi khách mã QR trên phiếu (số tiền và nội dung chuyển khoản đã điền sẵn).
+3. Khách chọn lớp: chuyển sang "Giữ chỗ". Gửi khách mã QR và nội dung chuyển khoản qua Zalo (có nút sao chép nhanh ngay trên màn hình chi tiết phiếu, số tiền và nội dung chuyển khoản đã điền sẵn).
 4. Khách chưa có lớp phù hợp: chuyển sang "Chờ lớp", ghi địa điểm và tháng mong muốn.
 5. Nhận được tiền: ghi khoản thu trên phiếu. Đủ tiền thì chuyển "Đã thanh toán".
 6. Khách hẹn gọi lại: đặt ngày gọi lại để hệ thống nhắc.
@@ -54,7 +54,7 @@ stateDiagram-v2
 | Đổi nội dung trang chủ | Biên tập viên | Hiển thị → chọn khối → thêm, bỏ, sắp xếp nội dung, đặt ngày bắt đầu và kết thúc |
 | Đăng video dự án | Biên tập viên | Đăng video lên YouTube BAY trước → Dự án thực tế → Tạo mới → dán link YouTube, chọn ảnh bìa |
 | Đăng câu chuyện học viên | Biên tập viên | Phải có đồng ý của học viên (tin nhắn hoặc văn bản) trước → Câu chuyện học viên → tick "Đã có đồng ý" |
-| Đổi hotline, tài khoản ngân hàng | Admin | Cài đặt hệ thống |
+| Đổi hotline, tài khoản ngân hàng, số liệu uy tín | Admin | Cài đặt hệ thống |
 
 **Quy tắc về video:** không tải video dài lên trang quản trị. Video luôn đăng lên YouTube rồi dán link. Chỉ clip nền trang chủ (dưới 15 giây, dưới 3 MB) được tải trực tiếp.
 
@@ -126,3 +126,4 @@ Khi bàn giao cho đối tác hoặc nhân sự mới, chuyển quyền sở h�
 | Ngày | Nội dung |
 | --- | --- |
 | 07/12/2026 | Tạo tài liệu theo thiết kế Giai đoạn 1 |
+| 08/12/2026 | Bổ sung thao tác sao chép nhanh tin nhắn gửi Zalo trên màn hình chi tiết phiếu và mục chỉnh dải số liệu uy tín trong cài đặt hệ thống |

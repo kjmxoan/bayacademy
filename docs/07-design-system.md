@@ -1,24 +1,51 @@
 # 07 — Design system
 
-Phong cách: Cinematic Dark Mode, điểm nhấn cam hàng không. Mọi giá trị dưới đây khai báo một lần trong `tailwind.config.ts` / CSS variables; component không dùng mã màu trực tiếp.
+Phong cách: **Tech-Aviation Hybrid** — kết hợp nền sáng mặc định cho nội dung thông tin (dễ đọc khóa học, lịch khai giảng, bài viết, biểu mẫu) với các khối tối (`data-theme="dark"`) tạo chiều sâu điện ảnh cho nội dung hình ảnh và điểm nhấn chuyển đổi.
 
-## Màu
+Mọi giá trị màu dưới đây khai báo một lần trong `tailwind.config.ts` / CSS variables theo 2 chế độ (`:root` mặc định cho Light và `[data-theme="dark"]` cho Dark). **Component chỉ đọc token theo theme, tuyệt đối không viết mã màu trực tiếp trong component.**
+
+## Phân vùng sáng / tối
+
+| Chế độ | Phạm vi áp dụng |
+| --- | --- |
+| Light (mặc định) | Trang thông tin: danh sách và chi tiết khóa học, lịch khai giảng, câu chuyện học viên, cảm nhận, bài viết, dịch vụ, trang nội dung tự do, form đăng ký |
+| Dark (`data-theme="dark"`) | Hero / Showreel, khối Dự án thực tế (`ProjectFeatureGrid`), dải số liệu uy tín (`TrustStrip`), dải kêu gọi hành động (CTA band), Footer |
+
+## Bộ token màu 2 chế độ
+
+### Chế độ sáng — Light (mặc định, `:root`)
 
 | Token | Giá trị | Dùng cho |
 | --- | --- | --- |
-| `--bg` | `#0B0D11` | Nền trang |
-| `--surface` | `#161922` | Thẻ, panel |
-| `--surface-2` | `#1F2330` | Ô nhập, hover |
-| `--border` | `#2A2F3D` | Viền |
-| `--text` | `#F5F6F8` | Chữ chính |
-| `--text-muted` | `#A3A9B8` | Chữ phụ |
-| `--accent` | `#FF5520` | Cam: chữ/biểu tượng nhấn trên nền tối, viền nổi bật |
-| `--accent-on` | `#0B0D11` | **Chữ trên nền cam** (chữ trắng trên `#FF5520` chỉ đạt ~3,2:1, không đạt AA) |
-| `--success` | `#10B981` | Trạng thái tốt, "Còn chỗ" |
-| `--warning` | `#F59E0B` | "Sắp đủ chỗ" |
-| `--danger` | `#EF4444` | Lỗi, "Đã đủ chỗ" |
+| `--bg` | `#FFFFFF` | Nền trang mặc định |
+| `--surface` | `#F6F7F9` | Thẻ, panel, khung bài viết, khối phụ |
+| `--border` | `#E3E6EC` | Viền thẻ, đường phân cách, viền ô nhập |
+| `--text` | `#0F1B2D` | Chữ chính (tiêu đề, đoạn văn) |
+| `--muted` | `#5B6475` | Chữ phụ, chú thích, nhãn phụ |
+| `--accent` | `#FF5520` | Nền nút CTA chính duy nhất (màu cam) |
+| `--accent-on` | `#0B0D11` | **Chữ trên nút cam** (chữ trắng trên nền `#FF5520` chỉ đạt ~3,2:1, không đạt AA) |
+| `--accent-text` | `#C73E0E` | Link và chữ nhấn trên nền sáng |
+| `--success` / `--success-bg` | `#047857` / `#ECFDF5` | Trạng thái tốt, badge "Còn chỗ" |
+| `--warning` / `--warning-bg` | `#B45309` / `#FFFBEB` | Cảnh báo, badge "Sắp đủ chỗ" |
+| `--danger` / `--danger-bg` | `#B91C1C` / `#FEF2F2` | Lỗi, badge "Đã đủ chỗ" / "Đóng đăng ký" |
 
-Kiểm tra tự động: AC-A11Y-01.
+### Chế độ tối — Dark (`[data-theme="dark"]`)
+
+| Token | Giá trị | Dùng cho |
+| --- | --- | --- |
+| `--bg` | `#0E1622` | Nền khối tối (Hero/Showreel, Dự án thực tế, dải số liệu, CTA band, Footer) |
+| `--surface` | `#172233` | Thẻ, panel trên khối tối |
+| `--border` | `#26344A` | Viền thẻ, đường phân cách trên khối tối |
+| `--text` | `#F5F6F8` | Chữ chính trên khối tối |
+| `--muted` | `#A3ADBF` | Chữ phụ, nhãn phụ trên khối tối |
+| `--accent` | `#FF5520` | Nền nút CTA chính (chữ trên nút vẫn dùng `--accent-on`: `#0B0D11`) |
+| `--accent-text` | `#FF8A5C` | Link và chữ nhấn trên nền tối |
+
+### Quy tắc màu sắc & độ tương phản
+- **Một màu nhấn duy nhất (cam)** dành cho CTA chính; không pha thêm màu nhấn thứ hai làm nhiễu phân cấp hành động.
+- **Không dùng `#FF5520` làm màu chữ trên nền sáng.** Luôn dùng `--accent-text` (`#C73E0E` trên Light, `#FF8A5C` trên Dark) cho link và chữ nhấn.
+- **Mọi cặp chữ/nền đều phải đạt chuẩn WCAG AA** (tối thiểu `4,5:1` cho chữ thường, `3:1` cho chữ lớn / biểu tượng giao diện). Kiểm tra tự động bằng unit test theo **AC-A11Y-01**.
+- **Không hard-code mã màu trong component**: component dùng biến CSS/class token (`bg-[var(--surface)]`, `text-[var(--text)]`, v.v.) để tự thích nghi khi đặt trong vùng Light hoặc `data-theme="dark"`.
 
 ## Chữ
 - Font: Be Vietnam Pro (hỗ trợ tiếng Việt tốt), tự host qua `next/font`.
@@ -30,11 +57,17 @@ Kiểm tra tự động: AC-A11Y-01.
 - Lưới 12 cột desktop (max 1200px), 4 cột mobile, lề 16px mobile.
 
 ## Component chuẩn
-Button (primary cam, secondary viền, ghost) · Badge trạng thái lớp · CourseCard · ClassCard · ProductCard (GĐ2) · PostCard · TestimonialCard · SectionHeader · Carousel vuốt ngang (Hot Trend) · Form field có nhãn, gợi ý, lỗi · Sticky CTA mobile ("Chọn lớp"/"Đăng ký sớm") · Nút nổi Zalo/Fanpage.
+- **Cơ bản**: Button (primary cam `--accent` / `--accent-on`, secondary viền, ghost) · Badge trạng thái lớp (dùng cặp `--success`/`--warning`/`--danger`) · SectionHeader · Form field có nhãn, gợi ý, lỗi · Sticky CTA mobile ("Chọn lớp"/"Đăng ký sớm") · Nút nổi Zalo/Fanpage.
+- **Thẻ nội dung**: CourseCard · ClassCard · ProductCard (GĐ2) · PostCard · TestimonialCard · Carousel vuốt ngang (Hot Trend).
+- **Video, Dự án & Niềm tin**:
+  - **`VideoCard`**: hiển thị ảnh `poster` (từ `media`, có `alt`) + nút phát đạt chuẩn truy cập + nhãn thời lượng (`durationSec`). Áp dụng façade click-to-play (chỉ nạp `<iframe>` YouTube/Vimeo khi người dùng bấm phát theo `BR-VID-02`).
+  - **`StoryCard`**: thể hiện hành trình **"khóa đã học → job đã làm"** của học viên (ảnh/tên học viên, nhãn khóa đã học, kết quả/job thực tế đạt được, kèm `VideoCard` hoặc ảnh sản phẩm nếu có).
+  - **`ProjectFeatureGrid`**: bố cục nổi bật **1 lớn + 2 nhỏ** (desktop: 1 dự án tiêu điểm lớn + 2 dự án phụ xếp gọn; mobile: xếp dọc dễ thao tác) đặt trên khối `data-theme="dark"`.
+  - **`TrustStrip`**: dải số liệu uy tín đặt trên khối `data-theme="dark"`, đọc động danh sách `{nhãn, số}` từ `site-settings.trustStats` (bổ sung ở E3-06), **không hard-code** số liệu trong code giao diện.
 
 ## Quy tắc UI
 - Mobile trước: thiết kế 375px rồi mới mở rộng.
 - Mọi danh sách có trạng thái rỗng, đang tải, lỗi.
-- Hero: ảnh poster tải trước, video nhúng không tự phát trên mạng chậm, có `prefers-reduced-motion`.
-- Thẻ trong Hot Trend cùng kích thước, có nhãn loại (Khóa học / Bài viết / Thiết bị).
+- Hero / Showreel: ảnh poster tải trước, video nhúng không tự phát trên mạng chậm, tôn trọng `prefers-reduced-motion` (`BR-VID-02`).
+- Thẻ trong Hot Trend cùng kích thước, có nhãn loại (Khóa học / Bài viết / Dự án / Thiết bị).
 - Ảnh luôn có `alt`. Biểu tượng kèm nhãn chữ hoặc `aria-label`.

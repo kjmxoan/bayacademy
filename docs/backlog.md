@@ -44,7 +44,7 @@ Làm theo thứ tự epic. Trong epic, làm theo thứ tự ticket. Mỗi ticket
 - E3-03 Block: Hero, HotTrend carousel, CourseGrid, ScheduleList, WhyBay, Community.
 - E3-04 Trang chủ render theo slot, slot rỗng tự ẩn, revalidate (AC-PLC-04, 07).
 - E3-05 Placement Drawer trên trang sửa nội dung (BR-PLC-05).
-- E3-06 Header, footer, nút nổi Zalo/Fanpage, design token (AC-A11Y-01).
+- E3-06 Header, footer (nền tối), nút nổi Zalo/Fanpage, design token 2 chế độ sáng/tối (Tech-Aviation Hybrid, AC-A11Y-01) và bổ sung nhóm `trustStats` (nhãn + số) vào `site-settings` cho `TrustStrip`.
 - E3-07 Block Showreel nền trang chủ (`home.showreel`), Dự án thực tế (`home.projects`), Câu chuyện học viên (`home.student_stories`), trang danh sách & chi tiết `/projects/{slug}/` với façade click-to-play (BR-VID-02; AC-VID-03).
 
 ## E4 — Khóa học & Lớp
@@ -62,7 +62,7 @@ Làm theo thứ tự epic. Trong epic, làm theo thứ tự ticket. Mỗi ticket
 - E5-05 Giữ chỗ an toàn bằng transaction khóa dòng (AC-REG-05).
 - E5-06 Phân công, "Nhận phiếu", quyền sửa theo người phụ trách (AC-REG-11).
 - E5-07 Ghi khoản thu, VietQR, điều kiện PAID (AC-REG-08, 13).
-- E5-08 Màn danh sách phiếu: lọc trạng thái/khóa/lớp/người phụ trách, tìm theo SĐT/mã.
+- E5-08 Màn danh sách phiếu (lọc trạng thái/khóa/lớp/người phụ trách, tìm theo SĐT/mã) và màn chi tiết phiếu dạng 1 màn hình (custom view Payload): thông tin khách, mã phiếu, lịch sử hoạt động, nút chuyển trạng thái hợp lệ theo vai trò, VietQR + nút copy nội dung gửi Zalo.
 - E5-09 Dashboard cảnh báo (AC-REG-07, 14).
 - E5-10 Nhập phiếu tay cho khách gọi điện/Zalo (BR-REG-10).
 
