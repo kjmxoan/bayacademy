@@ -1,21 +1,36 @@
-import Link from 'next/link'
 import React from 'react'
 
-export default function HomePage() {
+import { TrustStrip } from '@/components/layout'
+import { Button, Container, SectionHeader } from '@/components/ui'
+import { loadSiteLayoutProps } from '@/lib/site-layout'
+
+export const dynamic = 'force-dynamic'
+
+export default async function HomePage() {
+  const layoutProps = await loadSiteLayoutProps()
+
   return (
-    <section className="shell">
-      <div className="card">
-        <p className="eyebrow">BAY Academy 2.0</p>
-        <h1>Hệ thống đang được khởi tạo</h1>
-        <p className="subtitle">
-          Nền tảng Next.js, Payload CMS 3 và PostgreSQL đã sẵn sàng cho các bước cấu hình tiếp theo.
-        </p>
-        <div className="actions">
-          <Link className="button-primary" href="/admin">
-            Mở trang quản trị
-          </Link>
-        </div>
-      </div>
-    </section>
+    <>
+      <section className="py-12 sm:py-16">
+        <Container>
+          <div className="rounded-card border border-border bg-surface p-6 sm:p-10">
+            <SectionHeader
+              headingAs="h1"
+              eyebrow={layoutProps.header.siteName}
+              title="Học viện đào tạo bay thực chiến"
+              subtitle="Khung giao diện công khai sáng – tối kết hợp đã sẵn sàng cho các khối nội dung trang chủ tiếp theo."
+            />
+
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              <Button variant="primary" size="md" href="/admin">
+                Mở trang quản trị
+              </Button>
+            </div>
+          </div>
+        </Container>
+      </section>
+
+      <TrustStrip {...layoutProps.trustStrip} />
+    </>
   )
 }

@@ -1,0 +1,222 @@
+import type { ClassEnrollmentStatus } from '@/domain/class'
+import {
+  isSafeNavigationUrl,
+  type ResolvedFooterColumn,
+  type ResolvedNavigation,
+  type ResolvedNavigationItem,
+} from '@/domain/navigation'
+
+export interface SiteSettingsLayoutInput {
+  siteName?: string | null
+  contact?: {
+    hotline?: string | null
+    email?: string | null
+    address?: string | null
+    zaloUrl?: string | null
+    fanpageUrl?: string | null
+    youtubeUrl?: string | null
+    tiktokUrl?: string | null
+  } | null
+  trustStats?: ReadonlyArray<{
+    value?: string | null
+    label?: string | null
+  }> | null
+}
+
+export interface SocialLinkItem {
+  label: string
+  href: string
+}
+
+export interface TrustStatItem {
+  value: string
+  label: string
+}
+
+export interface SiteHeaderProps {
+  siteName: string
+  navItems: ResolvedNavigationItem[]
+  hotline: string | null
+  hotlineHref: string | null
+  ctaLabel: string
+  ctaHref: string
+  ctaExternal: boolean
+}
+
+export interface SiteFooterProps {
+  siteName: string
+  address: string | null
+  columns: ResolvedFooterColumn[]
+  contact: {
+    hotline: string | null
+    hotlineHref: string | null
+    email: string | null
+    socialLinks: SocialLinkItem[]
+  }
+}
+
+export interface FloatingContactsProps {
+  zaloUrl: string | null
+  hotline: string | null
+  hotlineHref: string | null
+  visible: boolean
+}
+
+export interface TrustStripProps {
+  stats: TrustStatItem[]
+}
+
+export interface SiteLayoutProps {
+  header: SiteHeaderProps
+  footer: SiteFooterProps
+  floating: FloatingContactsProps
+  trustStrip: TrustStripProps
+}
+
+export function buildTelHref(rawPhone: string | null | undefined): string | null {
+  if (!rawPhone) {
+    return null
+  }
+  const digits = rawPhone.replace(/[^\d+]/g, '')
+  if (digits.length < 8) {
+    return null
+  }
+  return `tel:${digits}`
+}
+
+function cleanSafeUrl(raw: string | null | undefined): string | null {
+  if (!raw || !isSafeNavigationUrl(raw)) {
+    return null
+  }
+  return raw.trim()
+}
+
+/**
+ * Pure mapper transforming resolved CMS navigation + site-settings into serializable layout props.
+ */
+export function buildSiteLayoutProps(params: {
+  navigation: ResolvedNavigation
+  settings: SiteSettingsLayoutInput
+}): SiteLayoutProps {
+  const siteName = params.settings.siteName?.trim() || 'BAY Academy'
+  const contact = params.settings.contact ?? {}
+
+  const hotline = contact.hotline?.trim() || null
+  const hotlineHref = buildTelHref(hotline)
+  const email = contact.email?.trim() || null
+  const address = contact.address?.trim() || null
+  const zaloUrl = cleanSafeUrl(contact.zaloUrl)
+  const fanpageUrl = cleanSafeUrl(contact.fanpageUrl)
+  const youtubeUrl = cleanSafeUrl(contact.youtubeUrl)
+  const tiktokUrl = cleanSafeUrl(contact.tiktokUrl)
+
+  const socialLinks: SocialLinkItem[] = []
+  if (fanpageUrl) {
+    socialLinks.push({ label: 'Fanpage', href: fanpageUrl })
+  }
+  if (youtubeUrl) {
+    socialLinks.push({ label: 'YouTube', href: youtubeUrl })
+  }
+  if (tiktokUrl) {
+    socialLinks.push({ label: 'TikTok', href: tiktokUrl })
+  }
+  if (zaloUrl) {
+    socialLinks.push({ label: 'Zalo', href: zaloUrl })
+  }
+
+  let ctaHref = '/courses/'
+  let ctaExternal = false
+  if (zaloUrl) {
+    ctaHref = zaloUrl
+    ctaExternal = zaloUrl.startsWith('http://') || zaloUrl.startsWith('https://')
+  } else if (hotlineHref) {
+    ctaHref = hotlineHref
+    ctaExternal = false
+  }
+
+  const stats: TrustStatItem[] = []
+  for (const item of params.settings.trustStats ?? []) {
+    const value = item.value?.trim()
+    const label = item.label?.trim()
+    if (value && label) {
+      stats.push({ value, label })
+    }
+  }
+
+  return {
+    header: {
+      siteName,
+      navItems: params.navigation.header,
+      hotline,
+      hotlineHref,
+      ctaLabel: 'Đăng ký tư vấn',
+      ctaHref,
+      ctaExternal,
+    },
+    footer: {
+      siteName,
+      address,
+      columns: params.navigation.footer,
+      contact: {
+        hotline,
+        hotlineHref,
+        email,
+        socialLinks,
+      },
+    },
+    floating: {
+      zaloUrl,
+      hotline,
+      hotlineHref,
+      visible: Boolean(zaloUrl || hotlineHref),
+    },
+    trustStrip: {
+      stats,
+    },
+  }
+}
+
+export type ClassStatusBadgeTone = 'success' | 'warning' | 'danger' | 'neutral'
+
+export interface ClassStatusBadgeSpec {
+  label: string
+  tone: ClassStatusBadgeTone
+}
+
+/**
+ * Pure mapper from class enrollment status (BR-CLS-03/04/05) to semantic badge tone and label.
+ */
+export function getClassStatusBadgeSpec(params: {
+  status: ClassEnrollmentStatus | 'waitlist'
+  seatsLeft?: number | null
+  postponed?: boolean | null
+}): ClassStatusBadgeSpec {
+  if (params.postponed) {
+    return { label: 'Tạm hoãn', tone: 'warning' }
+  }
+
+  switch (params.status) {
+    case 'open':
+      return {
+        label:
+          typeof params.seatsLeft === 'number' && params.seatsLeft > 0
+            ? `Còn ${params.seatsLeft} chỗ`
+            : 'Còn chỗ',
+        tone: 'success',
+      }
+    case 'almost_full':
+      return {
+        label:
+          typeof params.seatsLeft === 'number' && params.seatsLeft > 0
+            ? `Còn ${params.seatsLeft} chỗ`
+            : 'Sắp đủ chỗ',
+        tone: 'warning',
+      }
+    case 'full':
+      return { label: 'Đã đủ chỗ', tone: 'danger' }
+    case 'closed':
+      return { label: 'Đóng đăng ký', tone: 'danger' }
+    case 'waitlist':
+      return { label: 'Đăng ký sớm', tone: 'neutral' }
+  }
+}
