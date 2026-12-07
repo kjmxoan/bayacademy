@@ -1,16 +1,125 @@
-import type { CollectionConfig } from 'payload'
+import { type CollectionConfig, ValidationError } from 'payload'
 
 import { mediaAccess } from '@/access'
 
+export const ALLOWED_MEDIA_MIME_TYPES = [
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/avif',
+] as const
+
+export const MAX_MEDIA_FILE_SIZE_BYTES = 10 * 1024 * 1024 // 10MB
+
+export function resolveMediaDir(env: Record<string, string | undefined> = process.env): string {
+  const configured = env.MEDIA_DIR?.trim()
+  return configured && configured.length > 0 ? configured : './media'
+}
+
+function validateAltText(value: string | null | undefined): true | string {
+  if (!value || value.trim().length === 0) {
+    return 'Vui lòng nhập mô tả ảnh (alt) để hỗ trợ SEO và người dùng khiếm thị.'
+  }
+  return true
+}
+
 export const Media: CollectionConfig = {
   slug: 'media',
+  labels: {
+    singular: 'Tệp media',
+    plural: 'Thư viện media',
+  },
+  admin: {
+    group: 'Nội dung',
+    defaultColumns: ['filename', 'alt', 'mimeType', 'filesize', 'updatedAt'],
+  },
   access: mediaAccess,
+  hooks: {
+    beforeOperation: [
+      ({ args, operation, req }) => {
+        if ((operation === 'create' || operation === 'update') && req.file) {
+          if (req.file.size > MAX_MEDIA_FILE_SIZE_BYTES) {
+            throw new ValidationError({
+              collection: 'media',
+              errors: [
+                {
+                  message: 'Dung lượng tệp ảnh tối đa là 10MB.',
+                  path: 'file',
+                },
+              ],
+              req,
+            })
+          }
+
+          if (
+            !(ALLOWED_MEDIA_MIME_TYPES as readonly string[]).includes(
+              req.file.mimetype.toLowerCase(),
+            )
+          ) {
+            throw new ValidationError({
+              collection: 'media',
+              errors: [
+                {
+                  message: 'Chỉ chấp nhận định dạng ảnh JPG, PNG, WebP hoặc AVIF (chặn SVG).',
+                  path: 'file',
+                },
+              ],
+              req,
+            })
+          }
+        }
+        return args
+      },
+    ],
+  },
   fields: [
     {
       name: 'alt',
       type: 'text',
+      label: 'Văn bản thay thế (Alt)',
       required: true,
+      validate: validateAltText,
+      admin: {
+        description: 'Mô tả ngắn nội dung ảnh bằng tiếng Việt (bắt buộc cho SEO và truy cập).',
+      },
     },
   ],
-  upload: true,
+  upload: {
+    staticDir: resolveMediaDir(),
+    focalPoint: true,
+    mimeTypes: [...ALLOWED_MEDIA_MIME_TYPES],
+    adminThumbnail: 'thumbnail',
+    imageSizes: [
+      {
+        name: 'thumbnail',
+        width: 400,
+        height: 300,
+        position: 'centre',
+        formatOptions: {
+          format: 'webp',
+          options: { quality: 80 },
+        },
+      },
+      {
+        name: 'card',
+        width: 800,
+        height: 600,
+        position: 'centre',
+        formatOptions: {
+          format: 'webp',
+          options: { quality: 82 },
+        },
+      },
+      {
+        name: 'hero',
+        width: 1600,
+        height: undefined,
+        position: 'centre',
+        formatOptions: {
+          format: 'webp',
+          options: { quality: 85 },
+        },
+      },
+    ],
+  },
 }

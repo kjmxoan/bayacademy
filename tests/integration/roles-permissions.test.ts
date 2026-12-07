@@ -1,6 +1,3 @@
-import fs from 'node:fs'
-import path from 'node:path'
-
 import type { Payload } from 'payload'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
@@ -9,11 +6,20 @@ import { buildUserInput, createUser } from '../factories/user.factory'
 import { destroyTestPayload, initTestPayload, resetDatabase } from './helpers/payload'
 
 let payload: Payload
-const uploadedFilenames: string[] = []
+const createdMediaIds: number[] = []
 
-function trackUploadedFile(filename: string | null | undefined): void {
-  if (filename) {
-    uploadedFilenames.push(filename)
+async function cleanupMedia(): Promise<void> {
+  while (createdMediaIds.length > 0) {
+    const id = createdMediaIds.pop()
+    if (id !== undefined) {
+      await payload
+        .delete({
+          collection: 'media',
+          id,
+          overrideAccess: true,
+        })
+        .catch(() => {})
+    }
   }
 }
 
@@ -23,16 +29,12 @@ describe('E0-05 — Roles & Permissions integration matrix (PostgreSQL + Payload
   })
 
   beforeEach(async () => {
+    await cleanupMedia()
     await resetDatabase(payload)
   })
 
   afterAll(async () => {
-    for (const filename of uploadedFilenames) {
-      const filePath = path.resolve(process.cwd(), 'media', filename)
-      if (fs.existsSync(filePath)) {
-        fs.unlinkSync(filePath)
-      }
-    }
+    await cleanupMedia()
     await destroyTestPayload(payload)
   })
 
@@ -294,7 +296,7 @@ describe('E0-05 — Roles & Permissions integration matrix (PostgreSQL + Payload
         user: editor,
         overrideAccess: false,
       })
-      trackUploadedFile(editorMedia.filename)
+      createdMediaIds.push(editorMedia.id)
 
       const updatedByEditor = await payload.update({
         collection: 'media',
@@ -388,7 +390,7 @@ describe('E0-05 — Roles & Permissions integration matrix (PostgreSQL + Payload
 
       // Admin can create & delete
       const seededMedia = await createMedia(payload, { alt: 'Admin delete target' })
-      trackUploadedFile(seededMedia.filename)
+      createdMediaIds.push(seededMedia.id)
 
       const deletedByAdmin = await payload.delete({
         collection: 'media',

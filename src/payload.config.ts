@@ -5,7 +5,9 @@ import { buildConfig } from 'payload'
 import sharp from 'sharp'
 import { fileURLToPath } from 'url'
 
-import { Media } from './collections/Media'
+import { Locations } from './collections/Locations'
+import { MAX_MEDIA_FILE_SIZE_BYTES, Media } from './collections/Media'
+import { People } from './collections/People'
 import { Users } from './collections/Users'
 import { SiteSettings } from './globals/SiteSettings'
 import { resolvePayloadRuntimeEnv } from './lib/payload-env'
@@ -22,10 +24,15 @@ export default buildConfig({
       baseDir: path.resolve(dirname),
     },
   },
-  collections: [Users, Media],
+  collections: [Users, Media, Locations, People],
   globals: [SiteSettings],
   editor: lexicalEditor(),
   secret,
+  upload: {
+    limits: {
+      fileSize: MAX_MEDIA_FILE_SIZE_BYTES,
+    },
+  },
   typescript: {
     outputFile: path.resolve(dirname, 'payload-types.ts'),
   },
