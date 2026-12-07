@@ -1,0 +1,15 @@
+www.bayacademy.com.vn {
+	redir https://bayacademy.com.vn{uri} permanent
+}
+
+{$SITE_DOMAIN:bayacademy.com.vn} {
+	encode zstd gzip
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options SAMEORIGIN
+	}
+
+	reverse_proxy app:3000
+}
