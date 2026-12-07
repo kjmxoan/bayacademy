@@ -2,7 +2,7 @@ import type { CollectionConfig } from 'payload'
 
 import { contentAccess } from '@/access'
 import { createSeoFallbackBeforeValidateHook } from '@/hooks/seo'
-import { createSlugBeforeValidateHook } from '@/hooks/slug'
+import { createSlugBeforeValidateHook, createSlugLockedField } from '@/hooks/slug'
 import { isValidVnd } from '@/lib/money'
 
 export const LEARNING_MODE_OPTIONS = [
@@ -50,7 +50,7 @@ export const Courses: CollectionConfig = {
     beforeValidate: [
       createSlugBeforeValidateHook({
         sourceField: 'title',
-        isPublishedDoc: (doc) => doc?._status === 'published',
+        shouldLockSlug: (data) => data._status === 'published',
       }),
       createSeoFallbackBeforeValidateHook({
         titleField: 'title',
@@ -78,6 +78,7 @@ export const Courses: CollectionConfig = {
           'URL công khai /courses/{slug}/. Tự sinh lần đầu; không được sửa sau khi đã xuất bản.',
       },
     },
+    createSlugLockedField(),
     {
       name: 'summary',
       type: 'textarea',

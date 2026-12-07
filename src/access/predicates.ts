@@ -6,9 +6,13 @@ export const anyone: Access = () => true
 
 export const nobody: Access = () => false
 
+export const nobodyField: FieldAccess = () => false
+
 export const isAdmin: Access = ({ req }) => isAdminUser(req.user)
 
 export const isAdminField: FieldAccess = ({ req }) => isAdminUser(req.user)
+
+export const isStaffField: FieldAccess = ({ req }) => isStaffUser(req.user)
 
 export const isAdminOrConsultant: Access = ({ req }) =>
   hasAnyRole(req.user, ['admin', 'consultant'])

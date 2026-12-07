@@ -364,4 +364,164 @@ describe('E1-02 — courses collection (permissions, drafts, slug lock, VND pric
         : withCustomMeta.meta?.image
     expect(customImageId).toBe(customOg.id)
   })
+
+  it('permanently locks slug once published across draft edits, unpublish, and API slugLocked spoofing', async () => {
+    const admin = await createUser(payload, { roles: ['admin'], name: 'Admin' })
+    const editor = await createUser(payload, { roles: ['editor'], name: 'Editor' })
+
+    // 1. Draft starts unlocked (even if caller attempts to spoof slugLocked=true on create)
+    const draftCourse = await payload.create({
+      collection: 'courses',
+      draft: true,
+      data: {
+        title: 'Khóa Bay Flycam Chuyên Nghiệp',
+        slug: '',
+        acceptsWaitlist: true,
+        slugLocked: true,
+        _status: 'draft',
+      },
+      user: editor,
+      overrideAccess: false,
+    })
+    expect(draftCourse.slug).toBe('khoa-bay-flycam-chuyen-nghiep')
+    expect(draftCourse.slugLocked).toBe(false)
+
+    // Publish locks slug permanently (even if caller sends slugLocked=false)
+    const publishedCourse = await payload.update({
+      collection: 'courses',
+      id: draftCourse.id,
+      data: {
+        _status: 'published',
+        slugLocked: false,
+      },
+      user: editor,
+      overrideAccess: false,
+    })
+    expect(publishedCourse._status).toBe('published')
+    expect(publishedCourse.slugLocked).toBe(true)
+
+    // Public anonymous reads do not expose internal slugLocked field
+    const guestDoc = await payload.findByID({
+      collection: 'courses',
+      id: publishedCourse.id,
+      overrideAccess: false,
+    })
+    expect(guestDoc.slugLocked).toBeUndefined()
+
+    // Bypass attempt 1: publish -> save draft -> change slug -> must be blocked
+    const savedDraftAfterPublish = await payload.update({
+      collection: 'courses',
+      id: publishedCourse.id,
+      draft: true,
+      data: {
+        title: 'Khóa Bay Flycam Chuyên Nghiệp (bản nháp mới)',
+      },
+      user: editor,
+      overrideAccess: false,
+    })
+    expect(savedDraftAfterPublish._status).toBe('draft')
+    expect(savedDraftAfterPublish.slugLocked).toBe(true)
+
+    await expect(
+      payload.update({
+        collection: 'courses',
+        id: publishedCourse.id,
+        draft: true,
+        data: { slug: 'bypass-qua-ban-nhap' },
+        user: editor,
+        overrideAccess: false,
+      }),
+    ).rejects.toThrow()
+
+    await expect(
+      payload.update({
+        collection: 'courses',
+        id: publishedCourse.id,
+        data: { slug: 'bypass-publish-lai', _status: 'published' },
+        user: admin,
+        overrideAccess: false,
+      }),
+    ).rejects.toThrow()
+
+    // Bypass attempt 2: unpublish (_status='draft') -> change slug -> must be blocked
+    const unpublishedCourse = await payload.update({
+      collection: 'courses',
+      id: publishedCourse.id,
+      data: { _status: 'draft' },
+      user: admin,
+      overrideAccess: false,
+    })
+    expect(unpublishedCourse._status).toBe('draft')
+    expect(unpublishedCourse.slugLocked).toBe(true)
+
+    await expect(
+      payload.update({
+        collection: 'courses',
+        id: publishedCourse.id,
+        data: { slug: 'bypass-sau-unpublish' },
+        user: admin,
+        overrideAccess: false,
+      }),
+    ).rejects.toThrow()
+
+    await expect(
+      payload.update({
+        collection: 'courses',
+        id: publishedCourse.id,
+        draft: true,
+        data: { slug: 'bypass-sau-unpublish-draft' },
+        user: editor,
+        overrideAccess: false,
+      }),
+    ).rejects.toThrow()
+
+    // Bypass attempt 3: sending slugLocked=false via API (even as admin) is ignored
+    const spoofAttempt = await payload.update({
+      collection: 'courses',
+      id: publishedCourse.id,
+      data: {
+        summary: 'Cập nhật hợp lệ nhưng cố mở khóa slug',
+        slugLocked: false,
+      },
+      user: admin,
+      overrideAccess: false,
+    })
+    expect(spoofAttempt.slugLocked).toBe(true)
+
+    // Combined slugLocked=false + slug change in one request is also blocked
+    await expect(
+      payload.update({
+        collection: 'courses',
+        id: publishedCourse.id,
+        data: {
+          slug: 'bypass-qua-slug-locked-false',
+          slugLocked: false,
+        },
+        user: admin,
+        overrideAccess: false,
+      }),
+    ).rejects.toThrow()
+
+    // Even Local API overrideAccess=true cannot reset slugLocked to false
+    const localOverrideAttempt = await payload.update({
+      collection: 'courses',
+      id: publishedCourse.id,
+      data: {
+        slugLocked: false,
+      },
+      overrideAccess: true,
+    })
+    expect(localOverrideAttempt.slugLocked).toBe(true)
+
+    // Re-verifying persisted slug remained untouched throughout all bypass attempts
+    const finalCourse = await payload.findByID({
+      collection: 'courses',
+      id: publishedCourse.id,
+      draft: true,
+      user: admin,
+      overrideAccess: false,
+    })
+    expect(finalCourse.slug).toBe('khoa-bay-flycam-chuyen-nghiep')
+    expect(finalCourse.slugLocked).toBe(true)
+  })
 })
