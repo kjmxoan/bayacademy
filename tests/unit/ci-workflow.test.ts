@@ -64,10 +64,11 @@ describe('E0-04 — GitHub Actions CI workflow', () => {
     expect(ci).not.toContain('secrets.DATABASE_URI')
   })
 
-  it('includes a Docker image build job without pushing to a registry', () => {
+  it('includes a Docker image build job without pushing to a registry and validates Caddyfile', () => {
     const ci = readWorkflow()
 
     expect(ci).toMatch(/^\s{2}docker:/m)
+    expect(ci).toContain('caddy validate')
     expect(ci).toContain('docker/build-push-action@')
     expect(ci).toContain('push: false')
   })

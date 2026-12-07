@@ -101,6 +101,22 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
+      - name: Validate Caddyfile
+        run: |
+          CERT_DIR=$(mktemp -d)
+          trap 'rm -rf "$CERT_DIR"' EXIT
+          openssl req -x509 -newkey rsa:2048 -nodes \
+            -keyout "$CERT_DIR/origin-key.pem" \
+            -out "$CERT_DIR/origin.pem" \
+            -days 1 \
+            -subj "/CN=bayacademy.com.vn" \
+            -addext "subjectAltName=DNS:bayacademy.com.vn,DNS:*.bayacademy.com.vn"
+          chmod 644 "$CERT_DIR/origin.pem" "$CERT_DIR/origin-key.pem"
+          docker run --rm \
+            -v "$PWD/Caddyfile:/etc/caddy/Caddyfile:ro" \
+            -v "$CERT_DIR:/etc/caddy/certs:ro" \
+            caddy:2 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+
       - name: Setup Docker Buildx
         uses: docker/setup-buildx-action@v4
 
