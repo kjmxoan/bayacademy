@@ -101,12 +101,15 @@ describe('E0-05 — Roles & Permissions integration matrix (PostgreSQL + Payload
       expect(deleted.id).toBe(created.id)
     })
 
-    it('limits consultant and editor to reading only themselves and denies C/U/D on users', async () => {
+    it('allows consultant and editor to read/update own name and password, while blocking roles/active escalation and other users', async () => {
       const admin = await createUser(payload, { roles: ['admin'], name: 'Admin' })
       const consultant = await createUser(payload, { roles: ['consultant'], name: 'Consultant' })
       const editor = await createUser(payload, { roles: ['editor'], name: 'Editor' })
 
       for (const staff of [consultant, editor]) {
+        const originalRoles = [...staff.roles]
+
+        // Allowed: read only self
         const list = await payload.find({
           collection: 'users',
           user: staff,
@@ -123,6 +126,45 @@ describe('E0-05 — Roles & Permissions integration matrix (PostgreSQL + Payload
         })
         expect(ownDoc.id).toBe(staff.id)
 
+        // Allowed: update own name & password (>= 12 chars); field-level access keeps roles/active unchanged
+        const newPassword = `UpdatedPass!2026#${staff.id}`
+        const updatedSelf = await payload.update({
+          collection: 'users',
+          id: staff.id,
+          data: {
+            name: `${staff.name} Updated`,
+            password: newPassword,
+            roles: ['admin'],
+            active: false,
+          },
+          user: staff,
+          overrideAccess: false,
+        })
+        expect(updatedSelf.name).toBe(`${staff.name} Updated`)
+        expect(updatedSelf.roles).toEqual(originalRoles)
+        expect(updatedSelf.active).toBe(true)
+
+        const loginResult = await payload.login({
+          collection: 'users',
+          data: {
+            email: staff.email,
+            password: newPassword,
+          },
+        })
+        expect(loginResult.user?.id).toBe(staff.id)
+
+        // Denied: weak password (< 12 chars) on self-update
+        await expect(
+          payload.update({
+            collection: 'users',
+            id: staff.id,
+            data: { password: 'short' },
+            user: staff,
+            overrideAccess: false,
+          }),
+        ).rejects.toThrow()
+
+        // Denied: read another user
         await expect(
           payload.findByID({
             collection: 'users',
@@ -132,20 +174,22 @@ describe('E0-05 — Roles & Permissions integration matrix (PostgreSQL + Payload
           }),
         ).rejects.toThrow()
 
+        // Denied: update another user
         await expect(
-          payload.create({
+          payload.update({
             collection: 'users',
-            data: buildUserInput({ roles: ['consultant'] }),
+            id: admin.id,
+            data: { name: 'Tampered Admin' },
             user: staff,
             overrideAccess: false,
           }),
         ).rejects.toThrow()
 
+        // Denied: create or delete any user (including self)
         await expect(
-          payload.update({
+          payload.create({
             collection: 'users',
-            id: staff.id,
-            data: { roles: ['admin'] },
+            data: buildUserInput({ roles: ['consultant'] }),
             user: staff,
             overrideAccess: false,
           }),

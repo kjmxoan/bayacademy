@@ -98,6 +98,6 @@ export const userAccess = {
   admin: canAccessAdmin,
   read: isAdminOrSelf,
   create: isAdmin,
-  update: isAdmin,
+  update: isAdminOrSelf,
   delete: isAdmin,
 }

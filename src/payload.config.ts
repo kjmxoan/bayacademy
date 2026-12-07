@@ -7,10 +7,12 @@ import { fileURLToPath } from 'url'
 
 import { Media } from './collections/Media'
 import { Users } from './collections/Users'
+import { resolvePayloadRuntimeEnv } from './lib/payload-env'
 import { migrations } from './migrations'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
+const { secret, databaseUri } = resolvePayloadRuntimeEnv()
 
 export default buildConfig({
   admin: {
@@ -21,13 +23,13 @@ export default buildConfig({
   },
   collections: [Users, Media],
   editor: lexicalEditor(),
-  secret: process.env.PAYLOAD_SECRET ?? '',
+  secret,
   typescript: {
     outputFile: path.resolve(dirname, 'payload-types.ts'),
   },
   db: postgresAdapter({
     pool: {
-      connectionString: process.env.DATABASE_URI ?? '',
+      connectionString: databaseUri,
     },
     migrationDir: path.resolve(dirname, 'migrations'),
     prodMigrations: migrations,
