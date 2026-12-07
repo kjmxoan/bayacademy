@@ -25,6 +25,7 @@ import { Testimonials } from './collections/Testimonials'
 import { Users } from './collections/Users'
 import { Vocabularies } from './collections/Vocabularies'
 import { URL_COLLECTION_SLUGS } from './domain/redirects'
+import { Navigation } from './globals/Navigation'
 import { SiteSettings } from './globals/SiteSettings'
 import { createRedirectBeforeValidateHook } from './hooks/redirects'
 import { resolvePayloadRuntimeEnv } from './lib/payload-env'
@@ -71,7 +72,7 @@ export default buildConfig({
     Vocabularies,
     Terms,
   ],
-  globals: [SiteSettings],
+  globals: [SiteSettings, Navigation],
   editor: lexicalEditor(),
   secret,
   upload: {

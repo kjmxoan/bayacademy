@@ -115,9 +115,11 @@ export interface Config {
   fallbackLocale: null;
   globals: {
     'site-settings': SiteSetting;
+    navigation: Navigation;
   };
   globalsSelect: {
     'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
+    navigation: NavigationSelect<false> | NavigationSelect<true>;
   };
   locale: null;
   widgets: {
@@ -2105,6 +2107,241 @@ export interface SiteSetting {
   createdAt?: string | null;
 }
 /**
+ * Cấu hình động menu đầu trang (tối đa 2 cấp) và các cột liên kết chân trang. Mục hỏng hoặc cờ tính năng đang tắt sẽ tự ẩn (BR-NAV-01, BR-NAV-02).
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "navigation".
+ */
+export interface Navigation {
+  id: number;
+  /**
+   * Kéo thả để sắp xếp thứ tự mục menu đầu trang. Hỗ trợ tối đa 2 cấp (mục chính và mục con).
+   */
+  header?:
+    | {
+        /**
+         * Tên mục menu hiển thị cho khách truy cập (không hard-code trong giao diện).
+         */
+        label: string;
+        /**
+         * Chọn kiểu đích đến. Mục trỏ tới nội dung chưa xuất bản hoặc term bị ẩn sẽ tự động ẩn trên website.
+         */
+        linkType: 'term' | 'content' | 'page' | 'url';
+        /**
+         * Trỏ tới danh sách lọc theo mục phân loại (và toàn bộ mục con của nó).
+         */
+        termTarget?: (number | null) | Term;
+        /**
+         * Trỏ tới khóa học, dự án, bài viết, dịch vụ, giảng viên hoặc câu chuyện học viên.
+         */
+        contentTarget?:
+          | ({
+              relationTo: 'courses';
+              value: number | Course;
+            } | null)
+          | ({
+              relationTo: 'projects';
+              value: number | Project;
+            } | null)
+          | ({
+              relationTo: 'posts';
+              value: number | Post;
+            } | null)
+          | ({
+              relationTo: 'services';
+              value: number | Service;
+            } | null)
+          | ({
+              relationTo: 'people';
+              value: number | Person;
+            } | null)
+          | ({
+              relationTo: 'student-stories';
+              value: number | StudentStory;
+            } | null);
+        /**
+         * Trỏ tới một trang tĩnh đã xuất bản (ví dụ: Giới thiệu, Chính sách bảo mật).
+         */
+        pageTarget?: (number | null) | Page;
+        /**
+         * Đường dẫn nội bộ bắt đầu bằng "/" (ví dụ: /courses/) hoặc liên kết ngoài http(s)://.
+         */
+        url?: string | null;
+        /**
+         * Bật nếu muốn liên kết mở ở tab trình duyệt mới (thường dùng cho URL ngoài).
+         */
+        openInNewTab?: boolean | null;
+        /**
+         * Tắt để tạm ẩn mục này khỏi thanh điều hướng công khai.
+         */
+        visible: boolean;
+        /**
+         * Để trống nếu luôn hiển thị; chọn cờ tính năng để chỉ hiện mục này khi cờ được bật trong Cài đặt hệ thống.
+         */
+        featureFlag?: ('store' | 'accounts' | 'onlinePayment') | null;
+        /**
+         * Danh sách mục con xổ xuống dưới mục này (tối đa 2 cấp theo BR-NAV-01).
+         */
+        children?:
+          | {
+              /**
+               * Tên mục menu hiển thị cho khách truy cập (không hard-code trong giao diện).
+               */
+              label: string;
+              /**
+               * Chọn kiểu đích đến. Mục trỏ tới nội dung chưa xuất bản hoặc term bị ẩn sẽ tự động ẩn trên website.
+               */
+              linkType: 'term' | 'content' | 'page' | 'url';
+              /**
+               * Trỏ tới danh sách lọc theo mục phân loại (và toàn bộ mục con của nó).
+               */
+              termTarget?: (number | null) | Term;
+              /**
+               * Trỏ tới khóa học, dự án, bài viết, dịch vụ, giảng viên hoặc câu chuyện học viên.
+               */
+              contentTarget?:
+                | ({
+                    relationTo: 'courses';
+                    value: number | Course;
+                  } | null)
+                | ({
+                    relationTo: 'projects';
+                    value: number | Project;
+                  } | null)
+                | ({
+                    relationTo: 'posts';
+                    value: number | Post;
+                  } | null)
+                | ({
+                    relationTo: 'services';
+                    value: number | Service;
+                  } | null)
+                | ({
+                    relationTo: 'people';
+                    value: number | Person;
+                  } | null)
+                | ({
+                    relationTo: 'student-stories';
+                    value: number | StudentStory;
+                  } | null);
+              /**
+               * Trỏ tới một trang tĩnh đã xuất bản (ví dụ: Giới thiệu, Chính sách bảo mật).
+               */
+              pageTarget?: (number | null) | Page;
+              /**
+               * Đường dẫn nội bộ bắt đầu bằng "/" (ví dụ: /courses/) hoặc liên kết ngoài http(s)://.
+               */
+              url?: string | null;
+              /**
+               * Bật nếu muốn liên kết mở ở tab trình duyệt mới (thường dùng cho URL ngoài).
+               */
+              openInNewTab?: boolean | null;
+              /**
+               * Tắt để tạm ẩn mục này khỏi thanh điều hướng công khai.
+               */
+              visible: boolean;
+              /**
+               * Để trống nếu luôn hiển thị; chọn cờ tính năng để chỉ hiện mục này khi cờ được bật trong Cài đặt hệ thống.
+               */
+              featureFlag?: ('store' | 'accounts' | 'onlinePayment') | null;
+              id?: string | null;
+            }[]
+          | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Tổ chức các cột liên kết ở chân trang. Cột bị ẩn hoặc không còn liên kết hợp lệ sẽ tự động ẩn.
+   */
+  footer?:
+    | {
+        /**
+         * Tên nhóm liên kết hiển thị ở đầu cột chân trang (ví dụ: Khóa học, Hỗ trợ).
+         */
+        title: string;
+        /**
+         * Tắt để tạm ẩn toàn bộ cột này ở chân trang.
+         */
+        visible: boolean;
+        /**
+         * Tùy chọn gắn cờ tính năng để chỉ hiện cột này khi phân hệ được bật.
+         */
+        featureFlag?: ('store' | 'accounts' | 'onlinePayment') | null;
+        /**
+         * Các mục liên kết hiển thị bên dưới tiêu đề cột chân trang.
+         */
+        items?:
+          | {
+              /**
+               * Tên mục menu hiển thị cho khách truy cập (không hard-code trong giao diện).
+               */
+              label: string;
+              /**
+               * Chọn kiểu đích đến. Mục trỏ tới nội dung chưa xuất bản hoặc term bị ẩn sẽ tự động ẩn trên website.
+               */
+              linkType: 'term' | 'content' | 'page' | 'url';
+              /**
+               * Trỏ tới danh sách lọc theo mục phân loại (và toàn bộ mục con của nó).
+               */
+              termTarget?: (number | null) | Term;
+              /**
+               * Trỏ tới khóa học, dự án, bài viết, dịch vụ, giảng viên hoặc câu chuyện học viên.
+               */
+              contentTarget?:
+                | ({
+                    relationTo: 'courses';
+                    value: number | Course;
+                  } | null)
+                | ({
+                    relationTo: 'projects';
+                    value: number | Project;
+                  } | null)
+                | ({
+                    relationTo: 'posts';
+                    value: number | Post;
+                  } | null)
+                | ({
+                    relationTo: 'services';
+                    value: number | Service;
+                  } | null)
+                | ({
+                    relationTo: 'people';
+                    value: number | Person;
+                  } | null)
+                | ({
+                    relationTo: 'student-stories';
+                    value: number | StudentStory;
+                  } | null);
+              /**
+               * Trỏ tới một trang tĩnh đã xuất bản (ví dụ: Giới thiệu, Chính sách bảo mật).
+               */
+              pageTarget?: (number | null) | Page;
+              /**
+               * Đường dẫn nội bộ bắt đầu bằng "/" (ví dụ: /courses/) hoặc liên kết ngoài http(s)://.
+               */
+              url?: string | null;
+              /**
+               * Bật nếu muốn liên kết mở ở tab trình duyệt mới (thường dùng cho URL ngoài).
+               */
+              openInNewTab?: boolean | null;
+              /**
+               * Tắt để tạm ẩn mục này khỏi thanh điều hướng công khai.
+               */
+              visible: boolean;
+              /**
+               * Để trống nếu luôn hiển thị; chọn cờ tính năng để chỉ hiện mục này khi cờ được bật trong Cài đặt hệ thống.
+               */
+              featureFlag?: ('store' | 'accounts' | 'onlinePayment') | null;
+              id?: string | null;
+            }[]
+          | null;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "site-settings_select".
  */
@@ -2147,6 +2384,65 @@ export interface SiteSettingsSelect<T extends boolean = true> {
     | T
     | {
         consentText?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "navigation_select".
+ */
+export interface NavigationSelect<T extends boolean = true> {
+  header?:
+    | T
+    | {
+        label?: T;
+        linkType?: T;
+        termTarget?: T;
+        contentTarget?: T;
+        pageTarget?: T;
+        url?: T;
+        openInNewTab?: T;
+        visible?: T;
+        featureFlag?: T;
+        children?:
+          | T
+          | {
+              label?: T;
+              linkType?: T;
+              termTarget?: T;
+              contentTarget?: T;
+              pageTarget?: T;
+              url?: T;
+              openInNewTab?: T;
+              visible?: T;
+              featureFlag?: T;
+              id?: T;
+            };
+        id?: T;
+      };
+  footer?:
+    | T
+    | {
+        title?: T;
+        visible?: T;
+        featureFlag?: T;
+        items?:
+          | T
+          | {
+              label?: T;
+              linkType?: T;
+              termTarget?: T;
+              contentTarget?: T;
+              pageTarget?: T;
+              url?: T;
+              openInNewTab?: T;
+              visible?: T;
+              featureFlag?: T;
+              id?: T;
+            };
+        id?: T;
       };
   updatedAt?: T;
   createdAt?: T;
