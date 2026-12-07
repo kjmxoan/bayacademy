@@ -1,5 +1,6 @@
 import * as migration_20261207_080554_add_user_roles from './20261207_080554_add_user_roles';
 import * as migration_20261207_083832_add_site_settings from './20261207_083832_add_site_settings';
+import * as migration_20261207_092512_add_media_sizes_locations_people from './20261207_092512_add_media_sizes_locations_people';
 
 export const migrations = [
   {
@@ -10,6 +11,11 @@ export const migrations = [
   {
     up: migration_20261207_083832_add_site_settings.up,
     down: migration_20261207_083832_add_site_settings.down,
-    name: '20261207_083832_add_site_settings'
+    name: '20261207_083832_add_site_settings',
+  },
+  {
+    up: migration_20261207_092512_add_media_sizes_locations_people.up,
+    down: migration_20261207_092512_add_media_sizes_locations_people.down,
+    name: '20261207_092512_add_media_sizes_locations_people'
   },
 ];
