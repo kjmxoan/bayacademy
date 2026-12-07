@@ -4,6 +4,7 @@ import * as migration_20261207_092512_add_media_sizes_locations_people from './2
 import * as migration_20261207_095343_add_courses_and_seo from './20261207_095343_add_courses_and_seo';
 import * as migration_20261207_101749_add_slug_locked from './20261207_101749_add_slug_locked';
 import * as migration_20261207_150416_add_classes from './20261207_150416_add_classes';
+import * as migration_20261207_155210_add_posts_testimonials_services_pages from './20261207_155210_add_posts_testimonials_services_pages';
 
 export const migrations = [
   {
@@ -34,6 +35,11 @@ export const migrations = [
   {
     up: migration_20261207_150416_add_classes.up,
     down: migration_20261207_150416_add_classes.down,
-    name: '20261207_150416_add_classes'
+    name: '20261207_150416_add_classes',
+  },
+  {
+    up: migration_20261207_155210_add_posts_testimonials_services_pages.up,
+    down: migration_20261207_155210_add_posts_testimonials_services_pages.down,
+    name: '20261207_155210_add_posts_testimonials_services_pages'
   },
 ];

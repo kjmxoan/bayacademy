@@ -4,8 +4,8 @@ import { applySeoFallback, type SeoMetaInput } from '@/lib/seo'
 
 interface SeoFallbackHookOptions {
   titleField: string
-  descriptionField: string
-  imageField: string
+  descriptionField?: string
+  imageField?: string
 }
 
 export function createSeoFallbackBeforeValidateHook(
@@ -28,17 +28,19 @@ export function createSeoFallbackBeforeValidateHook(
           ? (originalRecord[options.titleField] as string)
           : undefined
 
-    const summary =
-      typeof data[options.descriptionField] === 'string'
+    const summary = options.descriptionField
+      ? typeof data[options.descriptionField] === 'string'
         ? (data[options.descriptionField] as string)
         : typeof originalRecord?.[options.descriptionField] === 'string'
           ? (originalRecord[options.descriptionField] as string)
           : undefined
+      : undefined
 
-    const image =
-      data[options.imageField] !== undefined
+    const image = options.imageField
+      ? data[options.imageField] !== undefined
         ? data[options.imageField]
         : originalRecord?.[options.imageField]
+      : undefined
 
     const incomingMeta =
       data.meta && typeof data.meta === 'object' ? (data.meta as SeoMetaInput) : undefined

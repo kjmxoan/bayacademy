@@ -1,0 +1,76 @@
+import type { CollectionConfig } from 'payload'
+
+import { contentAccess } from '@/access'
+import { createSeoFallbackBeforeValidateHook } from '@/hooks/seo'
+import { createSlugBeforeValidateHook, createSlugLockedField } from '@/hooks/slug'
+
+export const Pages: CollectionConfig = {
+  slug: 'pages',
+  labels: {
+    singular: 'Trang tĩnh',
+    plural: 'Trang tĩnh',
+  },
+  admin: {
+    useAsTitle: 'title',
+    defaultColumns: ['title', 'slug', '_status', 'updatedAt'],
+    group: 'Nội dung',
+    description:
+      'Quản lý các trang độc lập (Giới thiệu, Chính sách bảo mật, Điều khoản...) tại /p/{slug}/.',
+  },
+  versions: {
+    drafts: true,
+  },
+  access: contentAccess,
+  hooks: {
+    beforeValidate: [
+      createSlugBeforeValidateHook({
+        sourceField: 'title',
+        shouldLockSlug: (data) => data._status === 'published',
+      }),
+      createSeoFallbackBeforeValidateHook({
+        titleField: 'title',
+        descriptionField: 'summary',
+      }),
+    ],
+  },
+  fields: [
+    {
+      name: 'title',
+      type: 'text',
+      label: 'Tiêu đề trang',
+      required: true,
+      admin: {
+        description: 'Tiêu đề chính hiển thị trên trang và làm tiêu đề SEO mặc định.',
+      },
+    },
+    {
+      name: 'slug',
+      type: 'text',
+      label: 'Đường dẫn (Slug)',
+      required: true,
+      unique: true,
+      index: true,
+      admin: {
+        description:
+          'URL công khai /p/{slug}/. Tự sinh từ tiêu đề; khóa vĩnh viễn sau lần đầu xuất bản.',
+      },
+    },
+    createSlugLockedField(),
+    {
+      name: 'summary',
+      type: 'textarea',
+      label: 'Mô tả ngắn',
+      admin: {
+        description: 'Mô tả tóm tắt nội dung trang và dùng làm mô tả SEO mặc định.',
+      },
+    },
+    {
+      name: 'body',
+      type: 'richText',
+      label: 'Nội dung trang',
+      admin: {
+        description: 'Nội dung chi tiết của trang tĩnh (các slot hiển thị động sẽ gắn thêm ở E3).',
+      },
+    },
+  ],
+}

@@ -10,15 +10,20 @@ import { Classes } from './collections/Classes'
 import { Courses } from './collections/Courses'
 import { Locations } from './collections/Locations'
 import { MAX_MEDIA_FILE_SIZE_BYTES, Media } from './collections/Media'
+import { Pages } from './collections/Pages'
 import { People } from './collections/People'
+import { Posts } from './collections/Posts'
+import { Services } from './collections/Services'
+import { Testimonials } from './collections/Testimonials'
 import { Users } from './collections/Users'
 import { SiteSettings } from './globals/SiteSettings'
 import { resolvePayloadRuntimeEnv } from './lib/payload-env'
 import {
-  buildCourseCanonicalUrl,
+  buildContentCanonicalUrl,
   buildDefaultSeoDescription,
   buildDefaultSeoTitle,
   extractRelationId,
+  type SeoCollectionSlug,
 } from './lib/seo'
 import { migrations } from './migrations'
 
@@ -33,7 +38,18 @@ export default buildConfig({
       baseDir: path.resolve(dirname),
     },
   },
-  collections: [Users, Media, Locations, People, Courses, Classes],
+  collections: [
+    Users,
+    Media,
+    Locations,
+    People,
+    Courses,
+    Classes,
+    Posts,
+    Testimonials,
+    Services,
+    Pages,
+  ],
   globals: [SiteSettings],
   editor: lexicalEditor(),
   secret,
@@ -55,7 +71,7 @@ export default buildConfig({
   sharp,
   plugins: [
     seoPlugin({
-      collections: ['courses'],
+      collections: ['courses', 'posts', 'services', 'pages'],
       uploadsCollection: 'media',
       tabbedUI: true,
       generateTitle: ({ doc }) => {
@@ -65,17 +81,26 @@ export default buildConfig({
       },
       generateDescription: ({ doc }) => {
         const record = doc as Record<string, unknown> | undefined
-        const summary = typeof record?.summary === 'string' ? record.summary : ''
+        const summary =
+          typeof record?.summary === 'string'
+            ? record.summary
+            : typeof record?.excerpt === 'string'
+              ? record.excerpt
+              : ''
         return buildDefaultSeoDescription(summary)
       },
       generateImage: ({ doc }) => {
         const record = doc as Record<string, unknown> | undefined
-        return extractRelationId(record?.heroImage) ?? ''
+        return extractRelationId(record?.heroImage ?? record?.cover) ?? ''
       },
-      generateURL: ({ doc }) => {
+      generateURL: ({ collectionConfig, doc }) => {
         const record = doc as Record<string, unknown> | undefined
         const slug = typeof record?.slug === 'string' ? record.slug : ''
-        return slug ? buildCourseCanonicalUrl(slug) : ''
+        const collectionSlug = collectionConfig?.slug as SeoCollectionSlug | undefined
+        if (!slug || !collectionSlug) {
+          return ''
+        }
+        return buildContentCanonicalUrl(collectionSlug, slug)
       },
     }),
   ],

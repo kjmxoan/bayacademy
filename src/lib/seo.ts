@@ -48,12 +48,30 @@ export function buildDefaultSeoDescription(summary: string | null | undefined): 
   return `${cleaned.slice(0, MAX_SEO_DESCRIPTION_LENGTH - 1).trimEnd()}…`
 }
 
-export function buildCourseCanonicalUrl(
+export type SeoCollectionSlug = 'courses' | 'posts' | 'services' | 'pages'
+
+const COLLECTION_URL_PREFIX: Record<SeoCollectionSlug, string> = {
+  courses: '/courses',
+  posts: '/blog',
+  services: '/service',
+  pages: '/p',
+}
+
+export function buildContentCanonicalUrl(
+  collectionSlug: SeoCollectionSlug,
   slug: string,
   siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://bayacademy.com.vn',
 ): string {
   const base = siteUrl.replace(/\/+$/, '')
-  return `${base}/courses/${slug}/`
+  const prefix = COLLECTION_URL_PREFIX[collectionSlug]
+  return `${base}${prefix}/${slug}/`
+}
+
+export function buildCourseCanonicalUrl(
+  slug: string,
+  siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://bayacademy.com.vn',
+): string {
+  return buildContentCanonicalUrl('courses', slug, siteUrl)
 }
 
 export function applySeoFallback(params: {

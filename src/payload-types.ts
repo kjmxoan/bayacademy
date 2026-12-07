@@ -73,6 +73,10 @@ export interface Config {
     people: Person;
     courses: Course;
     classes: Class;
+    posts: Post;
+    testimonials: Testimonial;
+    services: Service;
+    pages: Page;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -86,6 +90,10 @@ export interface Config {
     people: PeopleSelect<false> | PeopleSelect<true>;
     courses: CoursesSelect<false> | CoursesSelect<true>;
     classes: ClassesSelect<false> | ClassesSelect<true>;
+    posts: PostsSelect<false> | PostsSelect<true>;
+    testimonials: TestimonialsSelect<false> | TestimonialsSelect<true>;
+    services: ServicesSelect<false> | ServicesSelect<true>;
+    pages: PagesSelect<false> | PagesSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -448,6 +456,227 @@ export interface Class {
   _status?: ('draft' | 'published') | null;
 }
 /**
+ * Quản lý bài viết blog, kiến thức bay UAV và tin tức của BAY Academy.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "posts".
+ */
+export interface Post {
+  id: number;
+  /**
+   * Tiêu đề chính của bài viết hiển thị trên trang blog và thẻ bài viết.
+   */
+  title: string;
+  /**
+   * URL công khai /blog/{slug}/. Tự sinh từ tiêu đề; khóa vĩnh viễn sau lần đầu xuất bản.
+   */
+  slug: string;
+  slugLocked?: boolean | null;
+  /**
+   * Đoạn mô tả 1–2 câu hiển thị trên danh sách bài viết và làm mô tả SEO mặc định.
+   */
+  excerpt?: string | null;
+  /**
+   * Ảnh đại diện bài viết và dùng làm ảnh chia sẻ SEO mặc định.
+   */
+  cover?: (number | null) | Media;
+  /**
+   * Nội dung chi tiết của bài viết.
+   */
+  body?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Chọn tác giả từ danh sách Đội ngũ & Nhân sự.
+   */
+  author?: (number | null) | Person;
+  /**
+   * Lưu theo chuẩn UTC. Tự động điền thời điểm xuất bản lần đầu nếu để trống.
+   */
+  publishedAt?: string | null;
+  meta?: {
+    title?: string | null;
+    description?: string | null;
+    /**
+     * Maximum upload file size: 12MB. Recommended file size for images is <500KB.
+     */
+    image?: (number | null) | Media;
+  };
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * Lời chia sẻ, đánh giá thực tế của học viên (chỉ hiển thị công khai khi đã xuất bản).
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "testimonials".
+ */
+export interface Testimonial {
+  id: number;
+  /**
+   * Trích dẫn lời chia sẻ của học viên về khóa học hoặc trải nghiệm bay.
+   */
+  quote: string;
+  /**
+   * Họ tên học viên hoặc khách hàng hiển thị dưới trích dẫn.
+   */
+  authorName: string;
+  /**
+   * Tùy chọn liên kết tới hồ sơ chi tiết trong Đội ngũ & Nhân sự.
+   */
+  author?: (number | null) | Person;
+  /**
+   * Chọn từ Thư viện media (bắt buộc có mô tả alt tiếng Việt).
+   */
+  avatar?: (number | null) | Media;
+  /**
+   * Tùy chọn gắn với khóa học để hiển thị trên trang chi tiết khóa học.
+   */
+  course?: (number | null) | Course;
+  /**
+   * Tùy chọn gắn với đợt/lớp học cụ thể mà học viên đã tham gia.
+   */
+  class?: (number | null) | Class;
+  /**
+   * Ảnh học viên thực hành hoặc tốt nghiệp (tùy chọn, có alt tiếng Việt).
+   */
+  photo?: (number | null) | Media;
+  /**
+   * Đường dẫn YouTube/Facebook/TikTok hợp lệ (http:// hoặc https://, tùy chọn).
+   */
+  videoUrl?: string | null;
+  /**
+   * Số nguyên từ 1 đến 5 sao (tùy chọn).
+   */
+  rating?: number | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * Quản lý các dịch vụ của BAY Academy (xin giấy phép bay, cung cấp pilot, quay phim UAV...).
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "services".
+ */
+export interface Service {
+  id: number;
+  /**
+   * Tên gói dịch vụ hiển thị trên website.
+   */
+  title: string;
+  /**
+   * URL công khai /service/{slug}/. Tự sinh từ tên dịch vụ; khóa vĩnh viễn sau lần đầu xuất bản.
+   */
+  slug: string;
+  slugLocked?: boolean | null;
+  /**
+   * Tóm tắt 1–2 câu hiển thị trên thẻ dịch vụ và làm mô tả SEO mặc định.
+   */
+  summary?: string | null;
+  /**
+   * Mô tả quy trình, phạm vi công việc và cam kết của dịch vụ.
+   */
+  body?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Ví dụ: "Từ 3.500.000 ₫ / hồ sơ" hoặc "Báo giá theo dự án".
+   */
+  priceNote?: string | null;
+  /**
+   * Chọn hành động chính cho khách hàng trên trang dịch vụ.
+   */
+  ctaType: 'contact' | 'form';
+  meta?: {
+    title?: string | null;
+    description?: string | null;
+    /**
+     * Maximum upload file size: 12MB. Recommended file size for images is <500KB.
+     */
+    image?: (number | null) | Media;
+  };
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * Quản lý các trang độc lập (Giới thiệu, Chính sách bảo mật, Điều khoản...) tại /p/{slug}/.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "pages".
+ */
+export interface Page {
+  id: number;
+  /**
+   * Tiêu đề chính hiển thị trên trang và làm tiêu đề SEO mặc định.
+   */
+  title: string;
+  /**
+   * URL công khai /p/{slug}/. Tự sinh từ tiêu đề; khóa vĩnh viễn sau lần đầu xuất bản.
+   */
+  slug: string;
+  slugLocked?: boolean | null;
+  /**
+   * Mô tả tóm tắt nội dung trang và dùng làm mô tả SEO mặc định.
+   */
+  summary?: string | null;
+  /**
+   * Nội dung chi tiết của trang tĩnh (các slot hiển thị động sẽ gắn thêm ở E3).
+   */
+  body?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  meta?: {
+    title?: string | null;
+    description?: string | null;
+    /**
+     * Maximum upload file size: 12MB. Recommended file size for images is <500KB.
+     */
+    image?: (number | null) | Media;
+  };
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
@@ -494,6 +723,22 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'classes';
         value: number | Class;
+      } | null)
+    | ({
+        relationTo: 'posts';
+        value: number | Post;
+      } | null)
+    | ({
+        relationTo: 'testimonials';
+        value: number | Testimonial;
+      } | null)
+    | ({
+        relationTo: 'services';
+        value: number | Service;
+      } | null)
+    | ({
+        relationTo: 'pages';
+        value: number | Page;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -703,6 +948,92 @@ export interface ClassesSelect<T extends boolean = true> {
   manuallyClosed?: T;
   postponed?: T;
   postponedNote?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "posts_select".
+ */
+export interface PostsSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  slugLocked?: T;
+  excerpt?: T;
+  cover?: T;
+  body?: T;
+  author?: T;
+  publishedAt?: T;
+  meta?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        image?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "testimonials_select".
+ */
+export interface TestimonialsSelect<T extends boolean = true> {
+  quote?: T;
+  authorName?: T;
+  author?: T;
+  avatar?: T;
+  course?: T;
+  class?: T;
+  photo?: T;
+  videoUrl?: T;
+  rating?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "services_select".
+ */
+export interface ServicesSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  slugLocked?: T;
+  summary?: T;
+  body?: T;
+  priceNote?: T;
+  ctaType?: T;
+  meta?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        image?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "pages_select".
+ */
+export interface PagesSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  slugLocked?: T;
+  summary?: T;
+  body?: T;
+  meta?:
+    | T
+    | {
+        title?: T;
+        description?: T;
+        image?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
