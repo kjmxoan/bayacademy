@@ -8,8 +8,7 @@ export default function HomePage() {
         <p className="eyebrow">BAY Academy 2.0</p>
         <h1>Hệ thống đang được khởi tạo</h1>
         <p className="subtitle">
-          Nền tảng Next.js, Payload CMS 3 và PostgreSQL đã sẵn sàng cho các bước cấu hình tiếp
-          theo.
+          Nền tảng Next.js, Payload CMS 3 và PostgreSQL đã sẵn sàng cho các bước cấu hình tiếp theo.
         </p>
         <div className="actions">
           <Link className="button-primary" href="/admin">

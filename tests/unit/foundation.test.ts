@@ -54,7 +54,9 @@ describe('E0-01 — Project Foundation (Next.js + Payload 3 + PostgreSQL + TS st
     expect(tsconfig.compilerOptions?.noUncheckedIndexedAccess).toBe(true)
     expect(tsconfig.compilerOptions?.noEmit).toBe(true)
     expect(tsconfig.compilerOptions?.paths?.['@/*']).toEqual(['./src/*'])
-    expect(tsconfig.compilerOptions?.paths?.['@payload-config']).toEqual(['./src/payload.config.ts'])
+    expect(tsconfig.compilerOptions?.paths?.['@payload-config']).toEqual([
+      './src/payload.config.ts',
+    ])
   })
 
   it('provides .env.example matching docs and ignores .env in .gitignore', () => {
@@ -106,7 +108,9 @@ describe('E0-01 — Project Foundation (Next.js + Payload 3 + PostgreSQL + TS st
     expect(Users.access?.delete).toBeTypeOf('function')
 
     const anonReq = { req: { user: null } } as unknown as AccessArgs
-    const authedReq = { req: { user: { id: 1, email: 'admin@bayacademy.com.vn' } } } as unknown as AccessArgs
+    const authedReq = {
+      req: { user: { id: 1, email: 'admin@bayacademy.com.vn' } },
+    } as unknown as AccessArgs
 
     expect(await Users.access?.read?.(anonReq)).toBe(false)
     expect(await Users.access?.create?.(anonReq)).toBe(false)
@@ -130,7 +134,9 @@ describe('E0-01 — Project Foundation (Next.js + Payload 3 + PostgreSQL + TS st
     expect(altField && 'required' in altField ? altField.required : false).toBe(true)
 
     const anonReq = { req: { user: null } } as unknown as AccessArgs
-    const authedReq = { req: { user: { id: 1, email: 'admin@bayacademy.com.vn' } } } as unknown as AccessArgs
+    const authedReq = {
+      req: { user: { id: 1, email: 'admin@bayacademy.com.vn' } },
+    } as unknown as AccessArgs
 
     expect(await Media.access?.read?.(anonReq)).toBe(true)
     expect(await Media.access?.create?.(anonReq)).toBe(false)
