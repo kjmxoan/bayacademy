@@ -22,11 +22,13 @@ RUN pnpm run build
 FROM base AS runner
 WORKDIR /app
 
+ARG GIT_SHA=""
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV TZ=UTC
 ENV PORT=3000
 ENV HOSTNAME="0.0.0.0"
+ENV GIT_SHA=$GIT_SHA
 
 RUN addgroup --system --gid 1001 nodejs \
   && adduser --system --uid 1001 nextjs
