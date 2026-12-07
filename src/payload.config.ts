@@ -1,16 +1,24 @@
 import { postgresAdapter } from '@payloadcms/db-postgres'
+import { seoPlugin } from '@payloadcms/plugin-seo'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import path from 'path'
 import { buildConfig } from 'payload'
 import sharp from 'sharp'
 import { fileURLToPath } from 'url'
 
+import { Courses } from './collections/Courses'
 import { Locations } from './collections/Locations'
 import { MAX_MEDIA_FILE_SIZE_BYTES, Media } from './collections/Media'
 import { People } from './collections/People'
 import { Users } from './collections/Users'
 import { SiteSettings } from './globals/SiteSettings'
 import { resolvePayloadRuntimeEnv } from './lib/payload-env'
+import {
+  buildCourseCanonicalUrl,
+  buildDefaultSeoDescription,
+  buildDefaultSeoTitle,
+  extractRelationId,
+} from './lib/seo'
 import { migrations } from './migrations'
 
 const filename = fileURLToPath(import.meta.url)
@@ -24,7 +32,7 @@ export default buildConfig({
       baseDir: path.resolve(dirname),
     },
   },
-  collections: [Users, Media, Locations, People],
+  collections: [Users, Media, Locations, People, Courses],
   globals: [SiteSettings],
   editor: lexicalEditor(),
   secret,
@@ -44,5 +52,30 @@ export default buildConfig({
     prodMigrations: migrations,
   }),
   sharp,
-  plugins: [],
+  plugins: [
+    seoPlugin({
+      collections: ['courses'],
+      uploadsCollection: 'media',
+      tabbedUI: true,
+      generateTitle: ({ doc }) => {
+        const record = doc as Record<string, unknown> | undefined
+        const title = typeof record?.title === 'string' ? record.title : ''
+        return buildDefaultSeoTitle(title)
+      },
+      generateDescription: ({ doc }) => {
+        const record = doc as Record<string, unknown> | undefined
+        const summary = typeof record?.summary === 'string' ? record.summary : ''
+        return buildDefaultSeoDescription(summary)
+      },
+      generateImage: ({ doc }) => {
+        const record = doc as Record<string, unknown> | undefined
+        return extractRelationId(record?.heroImage) ?? ''
+      },
+      generateURL: ({ doc }) => {
+        const record = doc as Record<string, unknown> | undefined
+        const slug = typeof record?.slug === 'string' ? record.slug : ''
+        return slug ? buildCourseCanonicalUrl(slug) : ''
+      },
+    }),
+  ],
 })

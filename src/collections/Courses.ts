@@ -1,0 +1,190 @@
+import type { CollectionConfig } from 'payload'
+
+import { contentAccess } from '@/access'
+import { createSeoFallbackBeforeValidateHook } from '@/hooks/seo'
+import { createSlugBeforeValidateHook } from '@/hooks/slug'
+import { isValidVnd } from '@/lib/money'
+
+export const LEARNING_MODE_OPTIONS = [
+  { label: 'Trực tiếp (Offline)', value: 'offline' },
+  { label: 'Trực tuyến (Online)', value: 'online' },
+  { label: 'Kết hợp (Hybrid)', value: 'hybrid' },
+]
+
+function validateOptionalVnd(value: number | null | undefined): true | string {
+  if (value === null || value === undefined) {
+    return true
+  }
+  if (!isValidVnd(value)) {
+    return 'Học phí tham khảo phải là số nguyên VND không âm.'
+  }
+  return true
+}
+
+function validateOptionalPositiveInteger(value: number | null | undefined): true | string {
+  if (value === null || value === undefined) {
+    return true
+  }
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 1) {
+    return 'Ngưỡng gom lớp phải là số nguyên dương lớn hơn hoặc bằng 1.'
+  }
+  return true
+}
+
+export const Courses: CollectionConfig = {
+  slug: 'courses',
+  labels: {
+    singular: 'Khóa học',
+    plural: 'Khóa học',
+  },
+  admin: {
+    useAsTitle: 'title',
+    defaultColumns: ['title', 'slug', 'learningMode', 'referencePriceVnd', '_status'],
+    group: 'Nội dung',
+  },
+  versions: {
+    drafts: true,
+  },
+  access: contentAccess,
+  hooks: {
+    beforeValidate: [
+      createSlugBeforeValidateHook({
+        sourceField: 'title',
+        isPublishedDoc: (doc) => doc?._status === 'published',
+      }),
+      createSeoFallbackBeforeValidateHook({
+        titleField: 'title',
+        descriptionField: 'summary',
+        imageField: 'heroImage',
+      }),
+    ],
+  },
+  fields: [
+    {
+      name: 'title',
+      type: 'text',
+      label: 'Tên khóa học',
+      required: true,
+    },
+    {
+      name: 'slug',
+      type: 'text',
+      label: 'Đường dẫn (Slug)',
+      required: true,
+      unique: true,
+      index: true,
+      admin: {
+        description:
+          'URL công khai /courses/{slug}/. Tự sinh lần đầu; không được sửa sau khi đã xuất bản.',
+      },
+    },
+    {
+      name: 'summary',
+      type: 'textarea',
+      label: 'Mô tả ngắn',
+      admin: {
+        description: '1–2 câu hiển thị trên thẻ khóa học và làm mô tả SEO mặc định.',
+      },
+    },
+    {
+      name: 'heroImage',
+      type: 'upload',
+      relationTo: 'media',
+      label: 'Ảnh bìa khóa học',
+    },
+    {
+      name: 'intro',
+      type: 'richText',
+      label: 'Giới thiệu',
+    },
+    {
+      name: 'outcomes',
+      type: 'richText',
+      label: 'Đầu ra sau khóa học',
+    },
+    {
+      name: 'prerequisites',
+      type: 'richText',
+      label: 'Điều kiện đầu vào',
+    },
+    {
+      name: 'curriculum',
+      type: 'richText',
+      label: 'Nội dung chương trình',
+    },
+    {
+      name: 'audienceNote',
+      type: 'richText',
+      label: 'Đối tượng phù hợp',
+    },
+    {
+      name: 'learningMode',
+      type: 'select',
+      label: 'Hình thức học',
+      options: LEARNING_MODE_OPTIONS,
+    },
+    {
+      name: 'instructors',
+      type: 'relationship',
+      relationTo: 'people',
+      hasMany: true,
+      label: 'Giảng viên',
+    },
+    {
+      name: 'referencePriceVnd',
+      type: 'number',
+      label: 'Học phí tham khảo (VND)',
+      min: 0,
+      validate: validateOptionalVnd,
+      admin: {
+        description: 'Số nguyên VND không âm. Dùng hiển thị khi chưa có lớp đang tuyển sinh.',
+      },
+    },
+    {
+      name: 'faq',
+      type: 'array',
+      label: 'Câu hỏi thường gặp (FAQ)',
+      fields: [
+        {
+          name: 'question',
+          type: 'text',
+          label: 'Câu hỏi',
+          required: true,
+        },
+        {
+          name: 'answer',
+          type: 'textarea',
+          label: 'Trả lời',
+          required: true,
+        },
+      ],
+    },
+    {
+      name: 'acceptsWaitlist',
+      type: 'checkbox',
+      label: 'Cho phép đăng ký sớm / gom lớp chờ',
+      defaultValue: true,
+      required: true,
+      admin: {
+        description: 'Bật để hiện form đăng ký sớm khi khóa chưa có lớp mở.',
+      },
+    },
+    {
+      name: 'waitlistThreshold',
+      type: 'number',
+      label: 'Ngưỡng gom lớp riêng',
+      min: 1,
+      validate: validateOptionalPositiveInteger,
+      admin: {
+        description: 'Để trống để dùng ngưỡng mặc định trong Cài đặt hệ thống.',
+      },
+    },
+    {
+      name: 'availableLocations',
+      type: 'relationship',
+      relationTo: 'locations',
+      hasMany: true,
+      label: 'Địa điểm tổ chức (cho form chờ)',
+    },
+  ],
+}
