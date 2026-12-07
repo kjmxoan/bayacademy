@@ -79,6 +79,8 @@ export interface Config {
     testimonials: Testimonial;
     services: Service;
     pages: Page;
+    vocabularies: Vocabulary;
+    terms: Term;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -98,6 +100,8 @@ export interface Config {
     testimonials: TestimonialsSelect<false> | TestimonialsSelect<true>;
     services: ServicesSelect<false> | ServicesSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
+    vocabularies: VocabulariesSelect<false> | VocabulariesSelect<true>;
+    terms: TermsSelect<false> | TermsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -483,6 +487,10 @@ export interface Course {
    */
   availableLocations?: (number | Location)[] | null;
   /**
+   * Chọn các mục phân loại áp dụng cho nội dung này. Bộ phân loại đơn trị (multiple = false) chỉ cho phép chọn tối đa 1 mục.
+   */
+  terms?: (number | Term)[] | null;
+  /**
    * Nhúng video YouTube hoặc Vimeo (không tải file video dài lên máy chủ theo BR-VID-01).
    */
   videos?:
@@ -542,6 +550,88 @@ export interface Course {
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
+}
+/**
+ * Quản lý các mục phân loại dạng cây theo từng bộ phân loại. Không xóa mục đang được nội dung dùng — hãy tắt Hiển thị để ẩn (BR-TAX-02).
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "terms".
+ */
+export interface Term {
+  id: number;
+  /**
+   * Chọn bộ phân loại mà mục này thuộc về (ví dụ: Lĩnh vực, Loại job).
+   */
+  vocabulary: number | Vocabulary;
+  /**
+   * Tên hiển thị trên menu, bộ lọc và thẻ nội dung (có thể đổi mà không đổi URL nội dung).
+   */
+  name: string;
+  /**
+   * Duy nhất trong cùng bộ phân loại. Tự sinh từ tên khi tạo mới; tự khóa sau khi có nội dung sử dụng.
+   */
+  slug: string;
+  /**
+   * Tự động bật sau khi xuất bản hoặc kích hoạt lần đầu để cố định URL.
+   */
+  slugLocked?: boolean | null;
+  /**
+   * Chọn mục cha cùng bộ phân loại nếu bộ phân loại cho phép cây cha – con (tự chặn vòng lặp).
+   */
+  parent?: (number | null) | Term;
+  /**
+   * Số nguyên nhỏ hơn đứng trước khi hiển thị bộ lọc và danh sách.
+   */
+  order?: number | null;
+  /**
+   * Tắt để ẩn mục phân loại khỏi website thay vì xóa khi đang có nội dung sử dụng.
+   */
+  visible: boolean;
+  /**
+   * Mô tả ngắn giới thiệu nhóm khóa học hoặc nhóm nội dung này (tùy chọn).
+   */
+  description?: string | null;
+  /**
+   * Tên biểu tượng giao diện tùy chọn (ví dụ: compass, drone, video).
+   */
+  icon?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Định nghĩa các bộ phân loại động (Lĩnh vực, Đối tượng, Loại job...) áp dụng cho nội dung.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "vocabularies".
+ */
+export interface Vocabulary {
+  id: number;
+  /**
+   * Tên hiển thị của nhóm phân loại (ví dụ: Lĩnh vực, Đối tượng, Loại job).
+   */
+  name: string;
+  /**
+   * Mã duy nhất dùng làm tham số lọc URL (ví dụ: linh-vuc → /courses/?linh-vuc=fpv). Tự sinh nếu để trống.
+   */
+  key: string;
+  /**
+   * Chọn các loại nội dung được phép gắn mục phân loại từ bộ này.
+   */
+  appliesTo: ('courses' | 'posts' | 'projects' | 'services' | 'products')[];
+  /**
+   * Bật để tổ chức mục phân loại theo dạng cây cha – con (ví dụ: Chứng chỉ UAV → Hạng A, Hạng B).
+   */
+  hierarchical: boolean;
+  /**
+   * Tắt nếu mỗi nội dung chỉ được chọn tối đa 1 mục thuộc bộ phân loại này (BR-TAX-01).
+   */
+  multiple: boolean;
+  /**
+   * Tắt để ẩn bộ phân loại khỏi bộ lọc công khai mà không làm mất dữ liệu cũ.
+   */
+  visible: boolean;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * Quản lý từng đợt khai giảng, lịch học, sức chứa và học phí thực tế của khóa học.
@@ -657,6 +747,10 @@ export interface Post {
    * Chọn tác giả từ danh sách Đội ngũ & Nhân sự.
    */
   author?: (number | null) | Person;
+  /**
+   * Chọn các mục phân loại áp dụng cho nội dung này. Bộ phân loại đơn trị (multiple = false) chỉ cho phép chọn tối đa 1 mục.
+   */
+  terms?: (number | Term)[] | null;
   /**
    * Lưu theo chuẩn UTC. Tự động điền thời điểm xuất bản lần đầu nếu để trống.
    */
@@ -792,6 +886,10 @@ export interface Project {
     };
     [k: string]: unknown;
   } | null;
+  /**
+   * Chọn các mục phân loại áp dụng cho nội dung này. Bộ phân loại đơn trị (multiple = false) chỉ cho phép chọn tối đa 1 mục.
+   */
+  terms?: (number | Term)[] | null;
   /**
    * Gắn các khóa học đào tạo kỹ năng để thực hiện dạng dự án này.
    */
@@ -1111,6 +1209,10 @@ export interface Service {
    */
   ctaType: 'contact' | 'form';
   /**
+   * Chọn các mục phân loại áp dụng cho nội dung này. Bộ phân loại đơn trị (multiple = false) chỉ cho phép chọn tối đa 1 mục.
+   */
+  terms?: (number | Term)[] | null;
+  /**
    * Thông tin hiển thị trên Google và khi chia sẻ liên kết lên mạng xã hội (Facebook, Zalo).
    */
   meta?: {
@@ -1265,6 +1367,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'pages';
         value: number | Page;
+      } | null)
+    | ({
+        relationTo: 'vocabularies';
+        value: number | Vocabulary;
+      } | null)
+    | ({
+        relationTo: 'terms';
+        value: number | Term;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -1445,6 +1555,7 @@ export interface CoursesSelect<T extends boolean = true> {
   acceptsWaitlist?: T;
   waitlistThreshold?: T;
   availableLocations?: T;
+  terms?: T;
   videos?:
     | T
     | {
@@ -1503,6 +1614,7 @@ export interface PostsSelect<T extends boolean = true> {
   cover?: T;
   body?: T;
   author?: T;
+  terms?: T;
   publishedAt?: T;
   meta?:
     | T
@@ -1548,6 +1660,7 @@ export interface ProjectsSelect<T extends boolean = true> {
         id?: T;
       };
   body?: T;
+  terms?: T;
   relatedCourses?: T;
   crew?: T;
   meta?:
@@ -1653,6 +1766,7 @@ export interface ServicesSelect<T extends boolean = true> {
   body?: T;
   priceNote?: T;
   ctaType?: T;
+  terms?: T;
   meta?:
     | T
     | {
@@ -1684,6 +1798,37 @@ export interface PagesSelect<T extends boolean = true> {
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "vocabularies_select".
+ */
+export interface VocabulariesSelect<T extends boolean = true> {
+  name?: T;
+  key?: T;
+  appliesTo?: T;
+  hierarchical?: T;
+  multiple?: T;
+  visible?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "terms_select".
+ */
+export interface TermsSelect<T extends boolean = true> {
+  vocabulary?: T;
+  name?: T;
+  slug?: T;
+  slugLocked?: T;
+  parent?: T;
+  order?: T;
+  visible?: T;
+  description?: T;
+  icon?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

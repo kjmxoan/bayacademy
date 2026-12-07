@@ -2,6 +2,11 @@ import { type CollectionConfig, ValidationError } from 'payload'
 
 import { contentAccess } from '@/access'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
+import {
+  createTermsAfterChangeHook,
+  createTermsBeforeValidateHook,
+  createTermsField,
+} from '@/fields/terms'
 import { createSeoFallbackBeforeValidateHook } from '@/hooks/seo'
 import { createSlugBeforeValidateHook, createSlugLockedField } from '@/hooks/slug'
 import { type DateInput, toUtcIso } from '@/lib/time'
@@ -78,7 +83,9 @@ export const Posts: CollectionConfig = {
 
         return data
       },
+      createTermsBeforeValidateHook(),
     ],
+    afterChange: [createTermsAfterChangeHook()],
   },
   fields: [
     {
@@ -138,6 +145,7 @@ export const Posts: CollectionConfig = {
         description: 'Chọn tác giả từ danh sách Đội ngũ & Nhân sự.',
       },
     },
+    createTermsField(),
     {
       name: 'publishedAt',
       type: 'date',

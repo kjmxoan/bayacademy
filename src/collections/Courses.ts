@@ -2,6 +2,11 @@ import type { CollectionConfig } from 'payload'
 
 import { contentAccess } from '@/access'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
+import {
+  createTermsAfterChangeHook,
+  createTermsBeforeValidateHook,
+  createTermsField,
+} from '@/fields/terms'
 import { createVideosField } from '@/fields/videos'
 import { createSeoFallbackBeforeValidateHook } from '@/hooks/seo'
 import { createSlugBeforeValidateHook, createSlugLockedField } from '@/hooks/slug'
@@ -60,7 +65,9 @@ export const Courses: CollectionConfig = {
         descriptionField: 'summary',
         imageField: 'heroImage',
       }),
+      createTermsBeforeValidateHook(),
     ],
+    afterChange: [createTermsAfterChangeHook()],
   },
   fields: [
     {
@@ -231,6 +238,7 @@ export const Courses: CollectionConfig = {
         description: 'Các địa điểm dự kiến mở lớp để học viên chọn khi gửi form đăng ký chờ.',
       },
     },
+    createTermsField(),
     createVideosField(),
   ],
 }

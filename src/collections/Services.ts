@@ -2,6 +2,11 @@ import type { CollectionConfig } from 'payload'
 
 import { contentAccess } from '@/access'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
+import {
+  createTermsAfterChangeHook,
+  createTermsBeforeValidateHook,
+  createTermsField,
+} from '@/fields/terms'
 import { createSeoFallbackBeforeValidateHook } from '@/hooks/seo'
 import { createSlugBeforeValidateHook, createSlugLockedField } from '@/hooks/slug'
 
@@ -37,7 +42,9 @@ export const Services: CollectionConfig = {
         titleField: 'title',
         descriptionField: 'summary',
       }),
+      createTermsBeforeValidateHook(),
     ],
+    afterChange: [createTermsAfterChangeHook()],
   },
   fields: [
     {
@@ -97,5 +104,6 @@ export const Services: CollectionConfig = {
         description: 'Chọn hành động chính cho khách hàng trên trang dịch vụ.',
       },
     },
+    createTermsField(),
   ],
 }

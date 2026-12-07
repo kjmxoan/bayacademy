@@ -2,6 +2,11 @@ import { type CollectionConfig, ValidationError } from 'payload'
 
 import { contentAccess } from '@/access'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
+import {
+  createTermsAfterChangeHook,
+  createTermsBeforeValidateHook,
+  createTermsField,
+} from '@/fields/terms'
 import { createVideosField } from '@/fields/videos'
 import { createSeoFallbackBeforeValidateHook } from '@/hooks/seo'
 import { createSlugBeforeValidateHook, createSlugLockedField } from '@/hooks/slug'
@@ -67,7 +72,9 @@ export const Projects: CollectionConfig = {
         }
         return data
       },
+      createTermsBeforeValidateHook(),
     ],
+    afterChange: [createTermsAfterChangeHook()],
   },
   fields: [
     {
@@ -169,6 +176,7 @@ export const Projects: CollectionConfig = {
         description: 'Bối cảnh triển khai, thiết bị bay sử dụng, thách thức và kết quả đạt được.',
       },
     },
+    createTermsField(),
     {
       name: 'relatedCourses',
       type: 'relationship',

@@ -17,8 +17,10 @@ import { Posts } from './collections/Posts'
 import { Projects } from './collections/Projects'
 import { Services } from './collections/Services'
 import { StudentStories } from './collections/StudentStories'
+import { Terms } from './collections/Terms'
 import { Testimonials } from './collections/Testimonials'
 import { Users } from './collections/Users'
+import { Vocabularies } from './collections/Vocabularies'
 import { SiteSettings } from './globals/SiteSettings'
 import { resolvePayloadRuntimeEnv } from './lib/payload-env'
 import {
@@ -61,6 +63,8 @@ export default buildConfig({
     Testimonials,
     Services,
     Pages,
+    Vocabularies,
+    Terms,
   ],
   globals: [SiteSettings],
   editor: lexicalEditor(),
