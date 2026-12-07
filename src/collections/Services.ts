@@ -7,8 +7,13 @@ import {
   createTermsBeforeValidateHook,
   createTermsField,
 } from '@/fields/terms'
+import { createSlugRedirectAfterChangeHook } from '@/hooks/redirects'
 import { createSeoFallbackBeforeValidateHook } from '@/hooks/seo'
-import { createSlugBeforeValidateHook, createSlugLockedField } from '@/hooks/slug'
+import {
+  createAllowSlugChangeField,
+  createSlugBeforeValidateHook,
+  createSlugLockedField,
+} from '@/hooks/slug'
 
 export const SERVICE_CTA_TYPE_OPTIONS = [
   { label: 'Liên hệ trực tiếp (Zalo / Hotline)', value: 'contact' },
@@ -37,6 +42,7 @@ export const Services: CollectionConfig = {
       createSlugBeforeValidateHook({
         sourceField: 'title',
         shouldLockSlug: (data) => data._status === 'published',
+        urlCollection: 'services',
       }),
       createSeoFallbackBeforeValidateHook({
         titleField: 'title',
@@ -44,7 +50,7 @@ export const Services: CollectionConfig = {
       }),
       createTermsBeforeValidateHook(),
     ],
-    afterChange: [createTermsAfterChangeHook()],
+    afterChange: [createTermsAfterChangeHook(), createSlugRedirectAfterChangeHook('services')],
   },
   fields: [
     {
@@ -69,6 +75,7 @@ export const Services: CollectionConfig = {
       },
     },
     createSlugLockedField(),
+    createAllowSlugChangeField(),
     {
       name: 'summary',
       type: 'textarea',

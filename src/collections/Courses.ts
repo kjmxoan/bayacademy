@@ -8,8 +8,13 @@ import {
   createTermsField,
 } from '@/fields/terms'
 import { createVideosField } from '@/fields/videos'
+import { createSlugRedirectAfterChangeHook } from '@/hooks/redirects'
 import { createSeoFallbackBeforeValidateHook } from '@/hooks/seo'
-import { createSlugBeforeValidateHook, createSlugLockedField } from '@/hooks/slug'
+import {
+  createAllowSlugChangeField,
+  createSlugBeforeValidateHook,
+  createSlugLockedField,
+} from '@/hooks/slug'
 import { isValidVnd } from '@/lib/money'
 
 export const LEARNING_MODE_OPTIONS = [
@@ -59,6 +64,7 @@ export const Courses: CollectionConfig = {
       createSlugBeforeValidateHook({
         sourceField: 'title',
         shouldLockSlug: (data) => data._status === 'published',
+        urlCollection: 'courses',
       }),
       createSeoFallbackBeforeValidateHook({
         titleField: 'title',
@@ -67,7 +73,7 @@ export const Courses: CollectionConfig = {
       }),
       createTermsBeforeValidateHook(),
     ],
-    afterChange: [createTermsAfterChangeHook()],
+    afterChange: [createTermsAfterChangeHook(), createSlugRedirectAfterChangeHook('courses')],
   },
   fields: [
     {
@@ -92,6 +98,7 @@ export const Courses: CollectionConfig = {
       },
     },
     createSlugLockedField(),
+    createAllowSlugChangeField(),
     {
       name: 'summary',
       type: 'textarea',

@@ -1,11 +1,19 @@
 import { type CheckboxField, type CollectionBeforeValidateHook, ValidationError } from 'payload'
 
-import { isStaffField, nobodyField } from '@/access'
+import { isAdminField, isAdminUser, isStaffField, nobodyField } from '@/access'
+import {
+  buildContentPath,
+  detectRedirectLoop,
+  REDIRECT_ERROR_CODES,
+  type UrlCollectionSlug,
+} from '@/domain/redirects'
+import { loadExistingRedirectEdges } from '@/hooks/redirects'
 import { canChangeSlug, computeNextSlugLocked, isValidSlug, slugifyVi } from '@/lib/slug'
 
 interface SlugHookOptions {
   sourceField: string
   shouldLockSlug: (data: Record<string, unknown>) => boolean
+  urlCollection?: UrlCollectionSlug
 }
 
 export function createSlugLockedField(): CheckboxField {
@@ -27,10 +35,28 @@ export function createSlugLockedField(): CheckboxField {
   }
 }
 
+export function createAllowSlugChangeField(): CheckboxField {
+  return {
+    name: 'allowSlugChange',
+    type: 'checkbox',
+    label: 'Cho phép đổi đường dẫn (tự tạo chuyển hướng 301)',
+    defaultValue: false,
+    admin: {
+      description:
+        'Chỉ quản trị viên mới thấy và bật được. Đánh dấu khi bắt buộc đổi slug đã xuất bản; hệ thống sẽ tự tạo chuyển hướng 301 từ URL cũ sang URL mới rồi tự tắt lại.',
+    },
+    access: {
+      read: isAdminField,
+      create: nobodyField,
+      update: isAdminField,
+    },
+  }
+}
+
 export function createSlugBeforeValidateHook(
   options: SlugHookOptions,
 ): CollectionBeforeValidateHook {
-  return ({ collection, data, operation, originalDoc, req }) => {
+  return async ({ collection, context, data, operation, originalDoc, req }) => {
     if (!data) {
       return data
     }
@@ -47,7 +73,14 @@ export function createSlugBeforeValidateHook(
 
     const rawNextSlug = typeof data.slug === 'string' ? data.slug.trim() : undefined
 
-    if (operation === 'update' && rawNextSlug !== undefined) {
+    // One-shot Admin override for authorized slug change (BR-URL-02)
+    const contextRecord = context as Record<string, unknown> | undefined
+    const allowSlugChangeAuthorized =
+      Boolean(options.urlCollection) &&
+      ((data.allowSlugChange === true && isAdminUser(req.user)) ||
+        contextRecord?.allowSlugChange === true)
+
+    if (operation === 'update' && rawNextSlug !== undefined && !allowSlugChangeAuthorized) {
       const check = canChangeSlug({
         isLocked: wasLocked,
         currentSlug,
@@ -60,6 +93,11 @@ export function createSlugBeforeValidateHook(
           req,
         })
       }
+    }
+
+    // Always reset one-shot confirmation checkbox so subsequent saves remain protected
+    if (options.urlCollection && 'allowSlugChange' in data) {
+      data.allowSlugChange = false
     }
 
     let resolvedSlug = rawNextSlug
@@ -89,6 +127,63 @@ export function createSlugBeforeValidateHook(
         })
       }
       data.slug = resolvedSlug
+    }
+
+    // BR-URL-02: Block setting a slug whose canonical URL collides with an active redirect
+    // and pre-check loop safety when renaming a previously published document.
+    if (options.urlCollection && resolvedSlug) {
+      const candidatePath = buildContentPath(options.urlCollection, resolvedSlug)
+      const isSlugSetOrChanged = operation === 'create' || resolvedSlug !== currentSlug
+
+      if (isSlugSetOrChanged) {
+        const conflict = await req.payload.find({
+          collection: 'redirects',
+          where: {
+            from: {
+              equals: candidatePath,
+            },
+          },
+          limit: 1,
+          depth: 0,
+          overrideAccess: true,
+          req,
+        })
+
+        if (conflict.totalDocs > 0) {
+          throw new ValidationError({
+            collection: collection.slug,
+            errors: [
+              {
+                message: `${REDIRECT_ERROR_CODES.SLUG_CONFLICTS_WITH_REDIRECT}: Đường dẫn "${candidatePath}" đang trùng với một chuyển hướng URL đang hoạt động.`,
+                path: 'slug',
+              },
+            ],
+            req,
+          })
+        }
+      }
+
+      if (operation === 'update' && wasLocked && currentSlug && resolvedSlug !== currentSlug) {
+        const oldPath = buildContentPath(options.urlCollection, currentSlug)
+        const existingEdges = await loadExistingRedirectEdges(req)
+        const loopCheck = detectRedirectLoop({
+          candidate: { from: oldPath, to: candidatePath },
+          existing: existingEdges,
+        })
+
+        if (loopCheck.hasLoop) {
+          throw new ValidationError({
+            collection: collection.slug,
+            errors: [
+              {
+                message: `${REDIRECT_ERROR_CODES.REDIRECT_LOOP}: Đổi slug sẽ tạo vòng lặp chuyển hướng (${loopCheck.chain.join(' → ')}).`,
+                path: 'slug',
+              },
+            ],
+            req,
+          })
+        }
+      }
     }
 
     // Permanently lock slug once published/active; never allow resetting back to false

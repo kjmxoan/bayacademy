@@ -7,8 +7,13 @@ import {
   createTermsBeforeValidateHook,
   createTermsField,
 } from '@/fields/terms'
+import { createSlugRedirectAfterChangeHook } from '@/hooks/redirects'
 import { createSeoFallbackBeforeValidateHook } from '@/hooks/seo'
-import { createSlugBeforeValidateHook, createSlugLockedField } from '@/hooks/slug'
+import {
+  createAllowSlugChangeField,
+  createSlugBeforeValidateHook,
+  createSlugLockedField,
+} from '@/hooks/slug'
 import { type DateInput, toUtcIso } from '@/lib/time'
 
 function isDateInput(value: unknown): value is DateInput {
@@ -36,6 +41,7 @@ export const Posts: CollectionConfig = {
       createSlugBeforeValidateHook({
         sourceField: 'title',
         shouldLockSlug: (data) => data._status === 'published',
+        urlCollection: 'posts',
       }),
       createSeoFallbackBeforeValidateHook({
         titleField: 'title',
@@ -85,7 +91,7 @@ export const Posts: CollectionConfig = {
       },
       createTermsBeforeValidateHook(),
     ],
-    afterChange: [createTermsAfterChangeHook()],
+    afterChange: [createTermsAfterChangeHook(), createSlugRedirectAfterChangeHook('posts')],
   },
   fields: [
     {
@@ -110,6 +116,7 @@ export const Posts: CollectionConfig = {
       },
     },
     createSlugLockedField(),
+    createAllowSlugChangeField(),
     {
       name: 'excerpt',
       type: 'textarea',

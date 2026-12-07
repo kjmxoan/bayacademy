@@ -81,6 +81,7 @@ export interface Config {
     pages: Page;
     vocabularies: Vocabulary;
     terms: Term;
+    redirects: Redirect;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -102,6 +103,7 @@ export interface Config {
     pages: PagesSelect<false> | PagesSelect<true>;
     vocabularies: VocabulariesSelect<false> | VocabulariesSelect<true>;
     terms: TermsSelect<false> | TermsSelect<true>;
+    redirects: RedirectsSelect<false> | RedirectsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -295,6 +297,10 @@ export interface Person {
    */
   slugLocked?: boolean | null;
   /**
+   * Chỉ quản trị viên mới thấy và bật được. Đánh dấu khi bắt buộc đổi slug đã xuất bản; hệ thống sẽ tự tạo chuyển hướng 301 từ URL cũ sang URL mới rồi tự tắt lại.
+   */
+  allowSlugChange?: boolean | null;
+  /**
    * Ví dụ: Giảng viên trưởng FPV, Phi công UAV thương mại.
    */
   roleTitle?: string | null;
@@ -348,6 +354,10 @@ export interface Course {
    * Tự động bật sau khi xuất bản hoặc kích hoạt lần đầu để cố định URL.
    */
   slugLocked?: boolean | null;
+  /**
+   * Chỉ quản trị viên mới thấy và bật được. Đánh dấu khi bắt buộc đổi slug đã xuất bản; hệ thống sẽ tự tạo chuyển hướng 301 từ URL cũ sang URL mới rồi tự tắt lại.
+   */
+  allowSlugChange?: boolean | null;
   /**
    * 1–2 câu hiển thị trên thẻ khóa học và làm mô tả SEO mặc định.
    */
@@ -718,6 +728,10 @@ export interface Post {
    */
   slugLocked?: boolean | null;
   /**
+   * Chỉ quản trị viên mới thấy và bật được. Đánh dấu khi bắt buộc đổi slug đã xuất bản; hệ thống sẽ tự tạo chuyển hướng 301 từ URL cũ sang URL mới rồi tự tắt lại.
+   */
+  allowSlugChange?: boolean | null;
+  /**
    * Đoạn mô tả 1–2 câu hiển thị trên danh sách bài viết và làm mô tả SEO mặc định.
    */
   excerpt?: string | null;
@@ -796,6 +810,10 @@ export interface Project {
    * Tự động bật sau khi xuất bản hoặc kích hoạt lần đầu để cố định URL.
    */
   slugLocked?: boolean | null;
+  /**
+   * Chỉ quản trị viên mới thấy và bật được. Đánh dấu khi bắt buộc đổi slug đã xuất bản; hệ thống sẽ tự tạo chuyển hướng 301 từ URL cũ sang URL mới rồi tự tắt lại.
+   */
+  allowSlugChange?: boolean | null;
   /**
    * Tóm tắt 1–2 câu hiển thị trên thẻ dự án và dùng làm mô tả SEO mặc định.
    */
@@ -939,6 +957,10 @@ export interface StudentStory {
    * Tự động bật sau khi xuất bản hoặc kích hoạt lần đầu để cố định URL.
    */
   slugLocked?: boolean | null;
+  /**
+   * Chỉ quản trị viên mới thấy và bật được. Đánh dấu khi bắt buộc đổi slug đã xuất bản; hệ thống sẽ tự tạo chuyển hướng 301 từ URL cũ sang URL mới rồi tự tắt lại.
+   */
+  allowSlugChange?: boolean | null;
   /**
    * Tên học viên hiển thị công khai trên câu chuyện (theo đúng phạm vi đã đồng ý).
    */
@@ -1179,6 +1201,10 @@ export interface Service {
    */
   slugLocked?: boolean | null;
   /**
+   * Chỉ quản trị viên mới thấy và bật được. Đánh dấu khi bắt buộc đổi slug đã xuất bản; hệ thống sẽ tự tạo chuyển hướng 301 từ URL cũ sang URL mới rồi tự tắt lại.
+   */
+  allowSlugChange?: boolean | null;
+  /**
    * Tóm tắt 1–2 câu hiển thị trên thẻ dịch vụ và làm mô tả SEO mặc định.
    */
   summary?: string | null;
@@ -1254,6 +1280,10 @@ export interface Page {
    */
   slugLocked?: boolean | null;
   /**
+   * Chỉ quản trị viên mới thấy và bật được. Đánh dấu khi bắt buộc đổi slug đã xuất bản; hệ thống sẽ tự tạo chuyển hướng 301 từ URL cũ sang URL mới rồi tự tắt lại.
+   */
+  allowSlugChange?: boolean | null;
+  /**
    * Mô tả tóm tắt nội dung trang và dùng làm mô tả SEO mặc định.
    */
   summary?: string | null;
@@ -1295,6 +1325,70 @@ export interface Page {
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
+}
+/**
+ * Quản lý quy tắc chuyển hướng 301/302 (BR-URL-02). Tự động sinh 301 khi quản trị viên đổi đường dẫn nội dung đã xuất bản và tự chặn vòng lặp.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "redirects".
+ */
+export interface Redirect {
+  id: number;
+  /**
+   * Đường dẫn cũ trên website, bắt đầu bằng "/" (ví dụ: /courses/fpv-co-ban/).
+   */
+  from: string;
+  /**
+   * Chọn nội dung đích trong hệ thống hoặc nhập đường dẫn đích tùy chỉnh.
+   */
+  to?: {
+    /**
+     * Ưu tiên chọn "Liên kết nội dung trong CMS" để tự cập nhật nếu nội dung đích tiếp tục đổi đường dẫn.
+     */
+    type?: ('reference' | 'custom') | null;
+    /**
+     * Chọn khóa học, dự án, bài viết, dịch vụ hoặc trang đích.
+     */
+    reference?:
+      | ({
+          relationTo: 'courses';
+          value: number | Course;
+        } | null)
+      | ({
+          relationTo: 'projects';
+          value: number | Project;
+        } | null)
+      | ({
+          relationTo: 'posts';
+          value: number | Post;
+        } | null)
+      | ({
+          relationTo: 'services';
+          value: number | Service;
+        } | null)
+      | ({
+          relationTo: 'pages';
+          value: number | Page;
+        } | null)
+      | ({
+          relationTo: 'people';
+          value: number | Person;
+        } | null)
+      | ({
+          relationTo: 'student-stories';
+          value: number | StudentStory;
+        } | null);
+    /**
+     * Nhập đường dẫn nội bộ (ví dụ: /courses/fpv-ready-to-fly/) hoặc URL http(s):// hợp lệ.
+     */
+    url?: string | null;
+  };
+  /**
+   * Chọn 301 khi chuyển địa chỉ vĩnh viễn để giữ thứ hạng tìm kiếm, hoặc 302 khi chuyển tạm thời.
+   */
+  type: '301' | '302';
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1375,6 +1469,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'terms';
         value: number | Term;
+      } | null)
+    | ({
+        relationTo: 'redirects';
+        value: number | Redirect;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -1519,6 +1617,7 @@ export interface PeopleSelect<T extends boolean = true> {
   name?: T;
   slug?: T;
   slugLocked?: T;
+  allowSlugChange?: T;
   roleTitle?: T;
   avatar?: T;
   bio?: T;
@@ -1535,6 +1634,7 @@ export interface CoursesSelect<T extends boolean = true> {
   title?: T;
   slug?: T;
   slugLocked?: T;
+  allowSlugChange?: T;
   summary?: T;
   heroImage?: T;
   intro?: T;
@@ -1610,6 +1710,7 @@ export interface PostsSelect<T extends boolean = true> {
   title?: T;
   slug?: T;
   slugLocked?: T;
+  allowSlugChange?: T;
   excerpt?: T;
   cover?: T;
   body?: T;
@@ -1635,6 +1736,7 @@ export interface ProjectsSelect<T extends boolean = true> {
   title?: T;
   slug?: T;
   slugLocked?: T;
+  allowSlugChange?: T;
   summary?: T;
   clientName?: T;
   projectDate?: T;
@@ -1682,6 +1784,7 @@ export interface StudentStoriesSelect<T extends boolean = true> {
   title?: T;
   slug?: T;
   slugLocked?: T;
+  allowSlugChange?: T;
   studentName?: T;
   student?: T;
   avatar?: T;
@@ -1762,6 +1865,7 @@ export interface ServicesSelect<T extends boolean = true> {
   title?: T;
   slug?: T;
   slugLocked?: T;
+  allowSlugChange?: T;
   summary?: T;
   body?: T;
   priceNote?: T;
@@ -1786,6 +1890,7 @@ export interface PagesSelect<T extends boolean = true> {
   title?: T;
   slug?: T;
   slugLocked?: T;
+  allowSlugChange?: T;
   summary?: T;
   body?: T;
   meta?:
@@ -1827,6 +1932,23 @@ export interface TermsSelect<T extends boolean = true> {
   visible?: T;
   description?: T;
   icon?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "redirects_select".
+ */
+export interface RedirectsSelect<T extends boolean = true> {
+  from?: T;
+  to?:
+    | T
+    | {
+        type?: T;
+        reference?: T;
+        url?: T;
+      };
+  type?: T;
   updatedAt?: T;
   createdAt?: T;
 }

@@ -1,4 +1,5 @@
 import { postgresAdapter } from '@payloadcms/db-postgres'
+import { redirectsPlugin } from '@payloadcms/plugin-redirects'
 import { seoPlugin } from '@payloadcms/plugin-seo'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { vi } from '@payloadcms/translations/languages/vi'
@@ -7,6 +8,8 @@ import { buildConfig, type Field } from 'payload'
 import sharp from 'sharp'
 import { fileURLToPath } from 'url'
 
+import { redirectAccess } from './access'
+import { ADMIN_GROUPS } from './collections/admin-groups'
 import { Classes } from './collections/Classes'
 import { Courses } from './collections/Courses'
 import { Locations } from './collections/Locations'
@@ -21,7 +24,9 @@ import { Terms } from './collections/Terms'
 import { Testimonials } from './collections/Testimonials'
 import { Users } from './collections/Users'
 import { Vocabularies } from './collections/Vocabularies'
+import { URL_COLLECTION_SLUGS } from './domain/redirects'
 import { SiteSettings } from './globals/SiteSettings'
+import { createRedirectBeforeValidateHook } from './hooks/redirects'
 import { resolvePayloadRuntimeEnv } from './lib/payload-env'
 import {
   buildContentCanonicalUrl,
@@ -86,6 +91,102 @@ export default buildConfig({
   }),
   sharp,
   plugins: [
+    redirectsPlugin({
+      collections: [...URL_COLLECTION_SLUGS],
+      redirectTypes: ['301', '302'],
+      redirectTypeFieldOverride: {
+        label: 'Loại chuyển hướng',
+        defaultValue: '301',
+        options: [
+          { label: '301 — Vĩnh viễn (khuyến nghị cho SEO)', value: '301' },
+          { label: '302 — Tạm thời', value: '302' },
+        ],
+        admin: {
+          description:
+            'Chọn 301 khi chuyển địa chỉ vĩnh viễn để giữ thứ hạng tìm kiếm, hoặc 302 khi chuyển tạm thời.',
+        },
+      },
+      overrides: {
+        labels: {
+          singular: 'Chuyển hướng URL',
+          plural: 'Chuyển hướng URL',
+        },
+        admin: {
+          group: ADMIN_GROUPS.NAVIGATION,
+          defaultColumns: ['from', 'to.type', 'type', 'updatedAt'],
+          description:
+            'Quản lý quy tắc chuyển hướng 301/302 (BR-URL-02). Tự động sinh 301 khi quản trị viên đổi đường dẫn nội dung đã xuất bản và tự chặn vòng lặp.',
+        },
+        access: redirectAccess,
+        hooks: {
+          beforeValidate: [createRedirectBeforeValidateHook()],
+        },
+        fields: ({ defaultFields }) =>
+          defaultFields.map((field): Field => {
+            if (field.type === 'text' && field.name === 'from') {
+              return {
+                ...field,
+                label: 'Đường dẫn nguồn (From)',
+                admin: {
+                  ...field.admin,
+                  description:
+                    'Đường dẫn cũ trên website, bắt đầu bằng "/" (ví dụ: /courses/fpv-co-ban/).',
+                },
+              }
+            }
+            if (field.type === 'group' && 'name' in field && field.name === 'to') {
+              return {
+                ...field,
+                label: 'Đích chuyển hướng (To)',
+                admin: {
+                  ...field.admin,
+                  description:
+                    'Chọn nội dung đích trong hệ thống hoặc nhập đường dẫn đích tùy chỉnh.',
+                },
+                fields: field.fields.map((subField): Field => {
+                  if (subField.type === 'radio' && subField.name === 'type') {
+                    return {
+                      ...subField,
+                      label: 'Kiểu liên kết đích',
+                      options: [
+                        { label: 'Liên kết nội dung trong CMS', value: 'reference' },
+                        { label: 'Đường dẫn tùy chỉnh (URL)', value: 'custom' },
+                      ],
+                      admin: {
+                        ...subField.admin,
+                        description:
+                          'Ưu tiên chọn "Liên kết nội dung trong CMS" để tự cập nhật nếu nội dung đích tiếp tục đổi đường dẫn.',
+                      },
+                    }
+                  }
+                  if (subField.type === 'relationship' && subField.name === 'reference') {
+                    return Object.assign({}, subField, {
+                      label: 'Nội dung đích',
+                      admin: {
+                        ...subField.admin,
+                        description: 'Chọn khóa học, dự án, bài viết, dịch vụ hoặc trang đích.',
+                      },
+                    })
+                  }
+                  if (subField.type === 'text' && subField.name === 'url') {
+                    return {
+                      ...subField,
+                      label: 'Đường dẫn đích tùy chỉnh',
+                      admin: {
+                        ...subField.admin,
+                        description:
+                          'Nhập đường dẫn nội bộ (ví dụ: /courses/fpv-ready-to-fly/) hoặc URL http(s):// hợp lệ.',
+                      },
+                    }
+                  }
+                  return subField
+                }),
+              }
+            }
+            return field
+          }),
+      },
+    }),
     seoPlugin({
       collections: ['courses', 'posts', 'services', 'pages', 'projects', 'student-stories'],
       uploadsCollection: 'media',
