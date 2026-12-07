@@ -13,7 +13,7 @@ Website `bayacademy.com.vn` của BAY Academy: đào tạo bay UAV/Flycam/FPV/D�
 1. **Không hard-code cấu trúc kinh doanh.** Menu, nhóm khóa học, quan hệ cha/con, nội dung Homepage, nội dung nổi bật, thứ tự hiển thị đều lấy từ CMS. Không được viết tên nhóm, tên khóa, danh sách menu trong code giao diện.
 2. **5 lớp tách biệt:** Content (là gì) · Taxonomy (thuộc nhóm nào) · Placement (hiện ở đâu) · Navigation (đi đến bằng cách nào) · Commerce/CRM (ai đăng ký, trả gì). Không trộn lớp này vào lớp khác. Xem `docs/02-domain-model.md`.
 3. **Một dữ liệu gốc.** Một khóa học, một lời chia sẻ, một giảng viên chỉ tồn tại 1 bản ghi, xuất hiện nhiều nơi qua Placement/quan hệ.
-4. **URL phẳng, không phụ thuộc phân loại:** `/courses/{slug}/`, `/store/{slug}/`, `/service/{slug}/`, `/blog/{slug}/`, `/p/{slug}/`. Đổi slug phải tự tạo redirect 301.
+4. **URL phẳng, không phụ thuộc phân loại:** `/courses/{slug}/`, `/projects/{slug}/`, `/store/{slug}/`, `/service/{slug}/`, `/blog/{slug}/`, `/p/{slug}/`. Đổi slug phải tự tạo redirect 301.
 5. **ID bất biến.** Mọi liên kết nội bộ (và LMS sau này) dùng ID, không dùng slug.
 6. **Quy tắc nghiệp vụ chỉ nằm ở server.** Giao diện có thể kiểm tra trước cho tiện, nhưng server luôn kiểm tra lại.
 7. **Số chỗ lớp học là dữ liệu tài chính.** Mọi thao tác trừ/trả chỗ chạy trong transaction có khóa dòng. Xem BR-REG-05.
@@ -78,6 +78,7 @@ docs/                  # Đặc tả. Nguồn sự thật cho nghiệp vụ
 - [ ] Có migration nếu đổi schema; chạy được trên DB trống và DB có dữ liệu seed.
 - [ ] Trang công khai mới có metadata SEO, chạy được trên mobile 375px.
 - [ ] Cập nhật `docs/` nếu hành vi khác đặc tả (và nêu rõ trong PR).
+- [ ] PR thêm/sửa/bỏ tính năng người dùng thấy, hoặc thay đổi vận hành, phải cập nhật `docs/product/` trong cùng PR theo quy tắc trong `docs/product/README.md` (đổi Trạng thái trong `02-tinh-nang.md`, ghi Lịch sử cập nhật).
 
 ## 7. Những điều tuyệt đối không làm
 
@@ -101,6 +102,7 @@ docs/                  # Đặc tả. Nguồn sự thật cho nghiệp vụ
 | `docs/07-design-system.md` | Màu, chữ, khoảng cách, quy tắc UI |
 | `docs/backlog.md` | Epic, ticket, thứ tự làm |
 | `docs/adr/` | Các quyết định kiến trúc đã chốt |
+| `docs/product/` | Tài liệu sản phẩm, danh sách tính năng và hướng dẫn vận hành cho người không làm kỹ thuật |
 
 Khi tài liệu và code mâu thuẫn: tài liệu thắng, trừ khi người dùng nói khác. Khi tài liệu mơ hồ: dừng lại và hỏi người dùng, ghi câu hỏi vào PR.
 

@@ -137,9 +137,9 @@ Mọi chuyển khác bị từ chối với lỗi `INVALID_TRANSITION`. Mỗi ch
 
 ## G. URL & SEO
 
-**BR-URL-01** — Mẫu URL: `/courses/{slug}/`, `/blog/{slug}/`, `/service/{slug}/`, `/store/{slug}/` (GĐ2), `/p/{slug}/`, `/team/{slug}/`. Có dấu `/` cuối.
+**BR-URL-01** — Mẫu URL: `/courses/{slug}/`, `/projects/{slug}/`, `/blog/{slug}/`, `/service/{slug}/`, `/store/{slug}/` (GĐ2), `/p/{slug}/`, `/team/{slug}/`. Có dấu `/` cuối.
 **BR-URL-02** — Đổi slug tạo redirect 301 từ slug cũ. Không cho đặt slug trùng một redirect đang hoạt động.
-**BR-SEO-01** — Mọi trang công khai có title, description, ảnh OG, canonical. Trang khóa học có schema.org `Course`; mỗi lớp có `CourseInstance`/`Event` với ngày, địa điểm, giá.
+**BR-SEO-01** — Mọi trang công khai có title, description, ảnh OG, canonical. Trang khóa học có schema.org `Course`; mỗi lớp có `CourseInstance`/`Event` với ngày, địa điểm, giá; trang dự án (`/projects/{slug}/`), câu chuyện học viên và khóa học có video xuất schema.org `VideoObject`.
 **BR-SEO-02** — `sitemap.xml` tự sinh từ nội dung published; `robots.txt` chặn `/admin`.
 
 ## H. Feature flag (FLG)
@@ -150,3 +150,11 @@ Mọi chuyển khác bị từ chối với lỗi `INVALID_TRANSITION`. Mỗi ch
 
 **BR-PRV-01** — Form có ô đồng ý (chưa tick không gửi được) và link chính sách bảo mật.
 **BR-PRV-02** — Admin xuất được dữ liệu của một SĐT và xóa/ẩn danh phiếu theo yêu cầu; thao tác ghi log.
+
+## J. Video, Dự án & Câu chuyện học viên (VID, STY)
+
+**BR-VID-01 — Lưu trữ và kiểm tra nguồn video.** Không tải file video dài lên máy chủ/Admin. Mọi video dài trong `videos[]` phải đăng lên YouTube (hoặc Vimeo), dán link hợp lệ và được server kiểm tra + trích `videoId`; từ chối mọi URL không thuộc provider được phép hoặc dùng giao thức không an toàn. **Ngoại lệ duy nhất:** clip nền trang chủ (`home.showreel`) được phép tải trực tiếp định dạng MP4/WebM, thời lượng tối đa 15 giây, dung lượng tối đa 3 MB và bắt buộc kèm ảnh `poster` (có `alt` tiếng Việt).
+
+**BR-VID-02 — Phát video tối ưu hiệu năng (façade click-to-play).** Không nạp sẵn `<iframe>` YouTube/Vimeo khi mới tải trang để giữ điểm Lighthouse/LCP. Giao diện hiển thị ảnh `poster` và nút phát đạt chuẩn truy cập; chỉ nạp `<iframe>` (dùng `youtube-nocookie.com` với YouTube, `loading="lazy"`) khi người dùng bấm phát. Clip nền `home.showreel` chạy `muted`, `playsInline`, `loop` và tự dừng ở ảnh `poster` khi người dùng bật `prefers-reduced-motion` hoặc mạng chậm.
+
+**BR-STY-01 — Đồng ý xuất bản câu chuyện học viên.** Một bản ghi `student-stories` chỉ được chuyển sang `published` khi `consentConfirmed = true` và có `consentNote` ghi rõ nguồn xác nhận đồng ý của học viên (tin nhắn Zalo, email hoặc văn bản). Khi thiếu xác nhận đồng ý, vẫn lưu được bản nháp (`draft`) nhưng server từ chối xuất bản với lỗi `CONSENT_REQUIRED`. Khi học viên yêu cầu gỡ (liên kết `BR-PRV-02`), Admin chuyển về `draft`/xóa và làm mới cache trang liên quan.

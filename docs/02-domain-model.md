@@ -13,6 +13,12 @@ erDiagram
   CLASS }o--o{ PERSON : "giảng viên"
   TESTIMONIAL }o--o| COURSE : "về khóa"
   TESTIMONIAL }o--o| PERSON : "của"
+  PROJECT }o--o{ TERM : "phân loại"
+  PROJECT }o--o{ COURSE : "liên quan"
+  PROJECT }o--o{ PERSON : "phi công/ekip"
+  STUDENT_STORY }o--|| COURSE : "đã học"
+  STUDENT_STORY }o--o| CLASS : "đợt học"
+  STUDENT_STORY }o--o| PERSON : "học viên"
   POST }o--o{ TERM : "phân loại"
   VOCABULARY ||--o{ TERM : "gồm"
   TERM o|--o{ TERM : "cha-con"
@@ -30,7 +36,7 @@ erDiagram
   PRODUCT ||--o{ PRODUCT_VARIANT : "biến thể (GĐ2)"
 ```
 
-`CONTENT_ANY` = một trong: courses, classes, posts, services, products, testimonials, people, pages.
+`CONTENT_ANY` = một trong: courses, classes, posts, projects, student-stories, services, products, testimonials, people, pages.
 
 ## 2. Lớp Content
 
@@ -51,6 +57,7 @@ erDiagram
 | acceptsWaitlist | checkbox, mặc định true | Cho phép form chờ khi không có lớp |
 | waitlistThreshold | number, để trống = dùng SiteSettings | Ngưỡng gom lớp |
 | availableLocations | relationship → locations, nhiều | Địa điểm hiện trong form chờ |
+| videos | array (`videos[]`) | Video giới thiệu/thực hành của khóa học (xem định nghĩa `videos[]` bên dưới) |
 | seo | group (plugin SEO) | |
 
 ### `classes` (GĐ1)
@@ -73,6 +80,55 @@ erDiagram
 | *enrollmentStatus* | tính toán | open · almost_full · full · closed |
 | *progressStatus* | tính toán | upcoming · ongoing · finished |
 
+### Trường dùng chung `videos[]` (GĐ1)
+Mảng video nhúng dùng trên `courses`, `projects`, `student-stories` (và tuỳ chọn trên `services`, `posts`). Video dài luôn lưu trên YouTube/Vimeo, không upload trực tiếp lên máy chủ (xem `BR-VID-01`, `BR-VID-02`).
+
+| Trường con | Kiểu | Ghi chú |
+| --- | --- | --- |
+| provider | select: youtube, vimeo | Mặc định `youtube` |
+| url | text, bắt buộc | Link YouTube/Vimeo hợp lệ; server validate và chuẩn hóa |
+| videoId | text, tự trích xuất | Mã video trích từ `url` khi lưu |
+| title | text, bắt buộc | Tiêu đề video (hiển thị & JSON-LD `VideoObject`) |
+| poster | upload → media | Ảnh đại diện/thumbnail (có `alt` tiếng Việt) cho façade click-to-play |
+| durationSec | number (int > 0, tuỳ chọn) | Thời lượng giây cho JSON-LD `VideoObject` |
+| caption | textarea | Mô tả ngắn video |
+| featured | checkbox, mặc định false | Đánh dấu video nổi bật nhất của bản ghi |
+
+### `projects` (GĐ1, drafts) — dự án thực tế
+| Trường | Kiểu | Ghi chú |
+| --- | --- | --- |
+| title | text, bắt buộc | Tên dự án / job thực tế |
+| slug | text, unique | URL `/projects/{slug}/`, khóa bất biến sau lần đầu xuất bản |
+| summary | textarea | 1–2 câu cho thẻ dự án và mô tả SEO mặc định |
+| clientName | text | Tên khách hàng/đối tác (tuỳ chọn) |
+| projectDate | date | Thời điểm triển khai dự án (lưu UTC) |
+| cover | upload → media, bắt buộc | Ảnh bìa dự án (bắt buộc có `alt` tiếng Việt) |
+| videos | array (`videos[]`) | Video sản phẩm/hậu trường dự án (BR-VID-01, BR-VID-02) |
+| gallery | array `{image → media, caption}` | Bộ ảnh thực tế dự án |
+| body | richText | Bối cảnh, thiết bị bay, thách thức và kết quả |
+| terms | relationship → terms, nhiều | Phân loại lĩnh vực (cinematic, sự kiện, khảo sát, nông nghiệp…) |
+| relatedCourses | relationship → courses, nhiều | Khóa học liên quan giúp học viên làm được job tương tự |
+| crew | relationship → people, nhiều | Phi công / ekip thực hiện |
+| seo | group (plugin SEO) | |
+
+### `student-stories` (GĐ1, drafts) — câu chuyện học viên
+| Trường | Kiểu | Ghi chú |
+| --- | --- | --- |
+| title | text, bắt buộc | Tiêu đề câu chuyện |
+| studentName | text, bắt buộc | Tên học viên hiển thị |
+| student | relationship → people, tuỳ chọn | Hồ sơ cựu học viên (nếu có) |
+| avatar | upload → media | Ảnh đại diện học viên (có `alt` tiếng Việt) |
+| course | relationship → courses, bắt buộc | Khóa học đã học; dùng để tự hiển thị trong slot `course.stories` |
+| class | relationship → classes, tuỳ chọn | Đợt học học viên tham gia |
+| outcomeHeadline | text, bắt buộc | Kết quả/job thật đạt được sau khóa học |
+| summary | textarea | Tóm tắt ngắn câu chuyện |
+| body | richText | Hành trình từ lúc học tới lúc đi làm job thực tế |
+| videos | array (`videos[]`) | Video phỏng vấn hoặc sản phẩm thực tế của học viên |
+| gallery | array `{image → media, caption}` | Ảnh sản phẩm / hậu trường |
+| consentConfirmed | checkbox, mặc định false | **Bắt buộc `true` mới được xuất bản** (BR-STY-01) |
+| consentNote | text | Ghi nguồn xác nhận đồng ý của học viên (Zalo/email/văn bản), bắt buộc khi `consentConfirmed = true` |
+| publishedAt | date | Thời điểm xuất bản (UTC) |
+
 ### Các collection nội dung khác
 | Collection | GĐ | Trường chính |
 | --- | --- | --- |
@@ -90,7 +146,7 @@ erDiagram
 
 | Collection | Trường |
 | --- | --- |
-| `vocabularies` | name ("Lĩnh vực", "Đối tượng", "Hình thức", "Tag"), key, appliesTo (multi: courses, posts, products, services), hierarchical (bool), multiple (bool), visible (bool) |
+| `vocabularies` | name ("Lĩnh vực", "Đối tượng", "Hình thức", "Tag"), key, appliesTo (multi: courses, posts, projects, products, services), hierarchical (bool), multiple (bool), visible (bool) |
 | `terms` | vocabulary, name, slug (unique trong vocabulary), parent → terms, order, visible, description, icon |
 
 Ví dụ seed: vocabulary "Lĩnh vực" (cây): Chứng chỉ UAV › Hạng A, Hạng B · Flycam › Ready to Fly, Cinematic · FPV › Ready to Fly, Cinematic · Dù lượn › Không động cơ, Paramotor.
@@ -102,7 +158,7 @@ Ví dụ seed: vocabulary "Lĩnh vực" (cây): Chứng chỉ UAV › Hạng A, 
 | `slots` | key (unique, ví dụ `home.hot_trend`), label, enabled, mode (manual, auto, mixed), allowedTypes (multi), limit, autoRule (group: source type, filter theo term/trạng thái, sort), emptyBehavior (hide), title/subtitle hiển thị |
 | `placement-items` | slot, content (polymorphic), order (int), startAt, endAt, note |
 
-Slot mặc định trang chủ (seed): `home.hero`, `home.hot_trend`, `home.courses`, `home.schedule` (lịch khai giảng, auto), `home.why_bay`, `home.community`, `home.store` (ẩn khi tắt Store). Slot trang khóa học: `course.testimonials`.
+Slot mặc định trang chủ (seed): `home.hero`, `home.showreel` (video nền ngắn ≤ 15s, ≤ 3 MB kèm ảnh poster), `home.hot_trend`, `home.courses`, `home.schedule` (lịch khai giảng, auto), `home.projects` (dự án thực tế nổi bật), `home.student_stories` (câu chuyện học viên), `home.why_bay`, `home.community`, `home.store` (ẩn khi tắt Store). Slot trang khóa học: `course.testimonials`, `course.stories` (câu chuyện học viên theo khóa học hiện tại).
 
 ## 5. Lớp Navigation
 

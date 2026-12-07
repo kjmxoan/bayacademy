@@ -1,0 +1,128 @@
+# 03 — Hướng dẫn vận hành
+
+Cập nhật: 07/12/2026
+
+Tài liệu mô tả cách vận hành theo thiết kế. Các phần ghi "(E5)", "(E8)" sẽ được bổ sung ảnh chụp màn hình và thao tác chi tiết khi tính năng đó hoàn thành.
+
+## 1. Vai trò và trách nhiệm
+
+| Vai trò | Số người | Việc hằng ngày | Không được làm |
+| --- | --- | --- | --- |
+| Quản trị viên | 1 | Xem bảng điều khiển, xử lý trả chỗ, hủy, hoàn tiền, quyết định mở lớp, quản lý tài khoản | — |
+| Tư vấn viên | 1–2 | Nhận phiếu, gọi khách, cập nhật trạng thái, giữ chỗ, ghi khoản thu | Trả chỗ, hủy phiếu đã trả tiền, sửa hoặc xóa khoản thu, sửa nội dung web |
+| Biên tập viên | 1 | Cập nhật khóa học, lớp, bài viết, video, sắp xếp trang chủ | Xem phiếu đăng ký và thông tin khách |
+
+Mỗi người dùng một tài khoản riêng. Không dùng chung tài khoản, vì mọi thao tác trên phiếu đều ghi tên người làm.
+
+## 2. Quy trình xử lý phiếu đăng ký (E5)
+
+```mermaid
+stateDiagram-v2
+  [*] --> Moi: khách gửi form
+  Moi --> DaLienHe: đã gọi
+  Moi --> Huy: spam, sai số
+  DaLienHe --> ChoLop: chưa có lớp hợp
+  DaLienHe --> GiuCho: chọn lớp
+  DaLienHe --> Huy: không học
+  ChoLop --> DaLienHe: có lớp mới
+  GiuCho --> DaThanhToan: đủ tiền
+  GiuCho --> DaLienHe: admin trả chỗ
+  DaThanhToan --> HoanThanh: lớp kết thúc
+  DaThanhToan --> Huy: admin hoàn tiền
+```
+
+**Tư vấn viên, mỗi ngày:**
+
+1. Mở bảng điều khiển, xem khối cảnh báo: phiếu mới chưa gọi, lịch gọi lại hôm nay, giữ chỗ sắp quá hạn.
+2. Với phiếu mới: bấm "Nhận phiếu", gọi khách trong 24 giờ, ghi nội dung cuộc gọi, chuyển sang "Đã liên hệ".
+3. Khách chọn lớp: chuyển sang "Giữ chỗ". Gửi khách mã QR trên phiếu (số tiền và nội dung chuyển khoản đã điền sẵn).
+4. Khách chưa có lớp phù hợp: chuyển sang "Chờ lớp", ghi địa điểm và tháng mong muốn.
+5. Nhận được tiền: ghi khoản thu trên phiếu. Đủ tiền thì chuyển "Đã thanh toán".
+6. Khách hẹn gọi lại: đặt ngày gọi lại để hệ thống nhắc.
+
+**Quản trị viên:**
+
+- Mỗi ngày: xem cảnh báo giữ chỗ quá 3 ngày chưa trả tiền, quyết định gia hạn hay trả chỗ. Hệ thống không tự trả chỗ.
+- Mỗi tuần: xem khối "Đủ ngưỡng mở lớp". Bấm "Tạo lớp" để mở lớp mới, tư vấn viên gọi danh sách chờ.
+- Khi hủy lớp: hệ thống liệt kê học viên bị ảnh hưởng. Người đã giữ chỗ quay về "Đã liên hệ". Người đã trả tiền hiện trong danh sách cần hoàn tiền hoặc chuyển lớp.
+
+## 3. Cập nhật nội dung
+
+| Việc | Ai | Ở đâu |
+| --- | --- | --- |
+| Mở lớp mới | Biên tập viên hoặc admin | Lớp học → Tạo mới → chọn khóa, địa điểm, ngày, sức chứa, học phí → Xuất bản |
+| Đổi nội dung trang chủ | Biên tập viên | Hiển thị → chọn khối → thêm, bỏ, sắp xếp nội dung, đặt ngày bắt đầu và kết thúc |
+| Đăng video dự án | Biên tập viên | Đăng video lên YouTube BAY trước → Dự án thực tế → Tạo mới → dán link YouTube, chọn ảnh bìa |
+| Đăng câu chuyện học viên | Biên tập viên | Phải có đồng ý của học viên (tin nhắn hoặc văn bản) trước → Câu chuyện học viên → tick "Đã có đồng ý" |
+| Đổi hotline, tài khoản ngân hàng | Admin | Cài đặt hệ thống |
+
+**Quy tắc về video:** không tải video dài lên trang quản trị. Video luôn đăng lên YouTube rồi dán link. Chỉ clip nền trang chủ (dưới 15 giây, dưới 3 MB) được tải trực tiếp.
+
+**Quy tắc về đường dẫn:** sau khi xuất bản, đường dẫn khóa học, giảng viên, địa điểm bị khóa để không mất link đã chia sẻ và thứ hạng Google.
+
+## 4. Hạ tầng và chi phí
+
+| Thành phần | Nhà cung cấp | Chi phí hằng tháng |
+| --- | --- | --- |
+| Máy chủ 2 GB RAM, 60 GB ổ cứng, 3 TB băng thông | AWS Lightsail, Singapore | 12 USD |
+| Ảnh chụp toàn máy chủ hằng ngày | AWS Lightsail | khoảng 1–3 USD |
+| Sao lưu cơ sở dữ liệu ra ngoài | Cloudflare R2 hoặc Lightsail bucket | 0–1 USD |
+| DNS, HTTPS, chống tấn công | Cloudflare Free | 0 |
+| Lưu video | YouTube | 0 |
+| Tên miền bayacademy.com.vn | iNET | Phí gia hạn theo năm |
+| Mã nguồn, kiểm thử tự động | GitHub | 0 (gói miễn phí) |
+
+Tổng khoảng 13–16 USD mỗi tháng, chưa tính tên miền. Hướng dẫn cài đặt chi tiết: tài liệu "Hướng dẫn cấu hình domain iNET + Cloudflare + AWS Lightsail" và `docs/06-deployment-ops.md`.
+
+## 5. Sao lưu và khôi phục (E8)
+
+- **Cơ sở dữ liệu:** sao lưu tự động mỗi ngày lúc 2 giờ sáng, lưu ra ngoài máy chủ, giữ 14 bản gần nhất.
+- **Toàn bộ máy chủ:** AWS tự chụp mỗi ngày, giữ 7 bản.
+- **Ảnh tải lên:** nằm trong ảnh chụp máy chủ và được sao lưu cùng cơ sở dữ liệu.
+- **Kiểm tra khôi phục:** mỗi tháng thử khôi phục một bản sao lưu lên máy thử, để chắc chắn bản sao lưu dùng được.
+
+Chi tiết lệnh khôi phục: `docs/06-deployment-ops.md`.
+
+## 6. Cập nhật phần mềm
+
+- Mọi thay đổi đi qua quy trình: yêu cầu → nhánh code → kiểm thử tự động → duyệt → gộp → tự động đưa lên web.
+- Nếu bản mới lỗi, hệ thống tự quay về bản trước (E8).
+- Hệ điều hành máy chủ tự cài bản vá bảo mật.
+- Không sửa code trực tiếp trên máy chủ.
+
+## 7. Xử lý sự cố thường gặp
+
+| Hiện tượng | Kiểm tra trước | Ai xử lý |
+| --- | --- | --- |
+| Web không vào được | Trang trạng thái Cloudflare, AWS Lightsail còn chạy không, email cảnh báo giám sát | Người phụ trách kỹ thuật |
+| Báo lỗi 502 | Ứng dụng bị dừng. Xem nhật ký ứng dụng | Người phụ trách kỹ thuật |
+| Không đăng nhập được trang quản trị | Sai mật khẩu 5 lần bị khóa 15 phút. Admin có thể mở khóa | Admin |
+| Khách báo đã gửi form nhưng không thấy phiếu | Tìm theo số điện thoại. Có thể khách gửi trùng và phiếu cũ đã được đưa lên đầu | Tư vấn viên |
+| Giữ chỗ báo "Hết chỗ" | Lớp đã đủ, có người khác vừa giữ chỗ cuối. Chuyển khách sang lớp khác hoặc danh sách chờ | Tư vấn viên |
+
+## 8. Danh mục tài khoản cần bàn giao
+
+Khi bàn giao cho đối tác hoặc nhân sự mới, chuyển quyền sở hữu các tài khoản sau. Không gửi mật khẩu qua chat; dùng trình quản lý mật khẩu chia sẻ.
+
+| Tài khoản | Dùng để | Ghi chú |
+| --- | --- | --- |
+| iNET | Quản lý tên miền | Chủ thể tên miền phải đúng tổ chức sở hữu |
+| Cloudflare | DNS, HTTPS | Bật xác thực 2 lớp |
+| AWS | Máy chủ, sao lưu | Bật xác thực 2 lớp, thẻ thanh toán của tổ chức sở hữu |
+| GitHub | Mã nguồn, kiểm thử, triển khai | Chuyển repo sang tổ chức của bên nhận |
+| YouTube | Kênh video | Thêm quản trị viên kênh |
+| Quản trị viên website | Toàn quyền nội dung và phiếu | Tạo tài khoản mới cho bên nhận, khóa tài khoản cũ |
+| File khóa SSH, chứng chỉ, file cấu hình bí mật | Truy cập máy chủ | Tạo mới sau bàn giao |
+
+## 9. Bảo mật và dữ liệu cá nhân
+
+- Thông tin khách (tên, số điện thoại, email) chỉ admin và tư vấn viên thấy. Biên tập viên không thấy.
+- Khách đồng ý xử lý dữ liệu khi gửi form. Thời điểm đồng ý được lưu.
+- Khi khách yêu cầu, admin xuất hoặc xóa dữ liệu theo số điện thoại (E7). Thao tác được ghi lại.
+- Ảnh và video học viên chỉ đăng khi có đồng ý của học viên.
+
+## Lịch sử cập nhật
+
+| Ngày | Nội dung |
+| --- | --- |
+| 07/12/2026 | Tạo tài liệu theo thiết kế Giai đoạn 1 |

@@ -1,0 +1,89 @@
+# 02 — Danh sách tính năng
+
+Cập nhật: 07/12/2026
+
+Trạng thái: **Đã xong** = đã có trên nhánh chính và qua kiểm thử · **Đang làm** = đang trong PR · **Kế hoạch** = thuộc Giai đoạn 1, chưa làm · **GĐ2** = để Giai đoạn 2.
+
+Cột "Mã" là mã ticket trong `docs/backlog.md`, dùng để tra cứu với đội phát triển.
+
+## A. Website cho khách truy cập
+
+| Tính năng | Mô tả | Trạng thái | Mã |
+| --- | --- | --- | --- |
+| Trang chủ cấu hình động | Các khối Hero, Đang được quan tâm, Bạn muốn học gì, Lịch khai giảng, Vì sao chọn BAY, Cộng đồng. Admin bật, tắt, sắp xếp, hẹn giờ hiển thị từng nội dung. Khối trống tự ẩn | Kế hoạch | E3-01 → E3-04 |
+| Menu đầu trang và chân trang | Tối đa 2 cấp, admin kéo thả sắp xếp. Mục trỏ tới nội dung bị ẩn tự biến mất | Kế hoạch | E2-03 |
+| Nút nổi Zalo và gọi điện | Luôn hiện ở góc màn hình, số và link lấy từ cài đặt | Kế hoạch | E3-06 |
+| Danh sách khóa học có bộ lọc | Lọc theo nhóm (Chứng chỉ UAV, Flycam, FPV, Dù lượn) và nhóm con | Kế hoạch | E2-02 |
+| Trang chi tiết khóa học | Giới thiệu, đầu ra, đối tượng, lộ trình, giảng viên, câu hỏi thường gặp, cảm nhận học viên, giá "Từ …" | Kế hoạch | E4-01 |
+| Danh sách lớp trên trang khóa học | Ngày khai giảng, địa điểm, lịch học, học phí, nhãn Còn chỗ / Còn N chỗ / Đã đủ chỗ / Tạm hoãn | Kế hoạch | E4-02 |
+| Đăng ký sớm khi chưa có lớp | Khóa chưa có lớp thì hiện form chờ: chọn địa điểm, tháng, khung giờ mong muốn | Kế hoạch | E4-03 |
+| Form đăng ký học | Họ tên, số Zalo, khóa, lớp, ghi chú, ô đồng ý xử lý dữ liệu. Chống spam, chống gửi trùng | Kế hoạch | E5-02, E5-03 |
+| Video dự án thực tế | Trang danh sách và trang chi tiết các job BAY đã làm (cinematic, sự kiện, khảo sát, nông nghiệp…), có video và ảnh | Kế hoạch | E1-07, E3-07 |
+| Câu chuyện học viên | Học viên đã học khóa nào, sau đó làm được job gì, kèm video. Tự hiện trên trang khóa học tương ứng | Kế hoạch | E1-07, E4-05 |
+| Video nền trang chủ (showreel) | Clip ngắn tự chạy không tiếng, có ảnh thay thế khi mạng chậm | Kế hoạch | E3-07 |
+| Bài viết và tin tức | Kiến thức bay, pháp lý UAV, sự kiện | Kế hoạch | E1-04 |
+| Trang dịch vụ, trang giới thiệu | Trang nội dung tự do do biên tập viên tạo | Kế hoạch | E1-04 |
+| SEO | Tiêu đề, mô tả, ảnh chia sẻ mạng xã hội cho mọi trang. Dữ liệu cấu trúc cho khóa học, lớp, video. Sitemap tự sinh | Kế hoạch | E7-01, E7-02, E7-05 |
+| Đổi đường dẫn không mất SEO | Đường dẫn khóa học bị khóa sau khi xuất bản. Nếu bắt buộc đổi, tự chuyển hướng 301 từ link cũ | Một phần đã xong | E1-02, E2-04 |
+| Chính sách bảo mật | Trang chính sách, link từ form đăng ký | Kế hoạch | E7-03 |
+| Hiển thị tốt trên điện thoại | Thiết kế cho màn hình điện thoại trước, kiểm tra tốc độ tự động | Kế hoạch | E7-04 |
+
+## B. Quản lý nội dung (biên tập viên, quản trị viên)
+
+| Tính năng | Mô tả | Trạng thái | Mã |
+| --- | --- | --- | --- |
+| Trang quản trị tiếng Việt | Toàn bộ nhãn, hướng dẫn tiếng Việt, menu chia theo nhóm công việc | Đang làm | E1-05 |
+| Thư viện ảnh | Bắt buộc mô tả ảnh. Tự tạo 3 cỡ ảnh nhẹ. Chặn file sai định dạng hoặc quá 10 MB | Đã xong | E1-01 |
+| Địa điểm học, giảng viên | Quản lý sân bay, cơ sở và hồ sơ giảng viên | Đã xong | E1-01 |
+| Khóa học | Soạn nháp, xem trước, xuất bản. Giá tham khảo, SEO tự điền nếu để trống | Đã xong | E1-02 |
+| Lớp học | Ngày, địa điểm, sức chứa, học phí, hạn đăng ký, tạm hoãn, đóng đăng ký tay. Trạng thái tự tính theo ngày và số chỗ | Đang làm | E1-03 |
+| Bài viết, cảm nhận, dịch vụ, trang | Soạn nháp, xuất bản | Đang làm | E1-04 |
+| Dự án thực tế, câu chuyện học viên | Nhúng video YouTube. Câu chuyện học viên chỉ xuất bản được khi đã xác nhận có đồng ý của học viên | Kế hoạch | E1-07 |
+| Danh mục động | Tự tạo nhóm, nhóm con cho khóa học và bài viết. Không xóa được nhóm đang dùng | Kế hoạch | E2-01 |
+| Sắp xếp nội dung hiển thị | Chọn nội dung nào hiện ở khối nào, thứ tự, từ ngày đến ngày. Có ngay trên trang sửa nội dung | Kế hoạch | E3-01, E3-05 |
+| Hủy lớp có xác nhận | Hiện danh sách học viên bị ảnh hưởng trước khi hủy | Kế hoạch | E4-04 |
+
+## C. Quản lý tuyển sinh (tư vấn viên, quản trị viên)
+
+| Tính năng | Mô tả | Trạng thái | Mã |
+| --- | --- | --- | --- |
+| Danh sách phiếu đăng ký | Lọc theo trạng thái, khóa, lớp, người phụ trách. Tìm theo số điện thoại hoặc mã phiếu | Kế hoạch | E5-08 |
+| Mã phiếu | Dạng BAY-2612-XXXX, dùng làm nội dung chuyển khoản | Kế hoạch | E5-03 |
+| Nhận phiếu, phân công | Tư vấn viên bấm "Nhận phiếu". Admin giao hoặc đổi người phụ trách | Kế hoạch | E5-06 |
+| Trạng thái phiếu | Mới → Đã liên hệ → Chờ lớp / Giữ chỗ → Đã thanh toán → Hoàn thành, hoặc Hủy. Mọi thay đổi ghi nhật ký: ai, lúc nào, lý do | Kế hoạch | E5-04 |
+| Giữ chỗ an toàn | Không bao giờ giữ quá số chỗ, kể cả khi hai người bấm cùng lúc. Chỉ admin được trả chỗ | Kế hoạch | E5-05 |
+| Ghi nhận thanh toán, VietQR | Ghi từng khoản tiền đã nhận. Mã QR tự điền số tiền còn thiếu và nội dung chuyển khoản | Kế hoạch | E5-07 |
+| Nhập phiếu tay | Cho khách gọi điện hoặc nhắn Zalo | Kế hoạch | E5-10 |
+| Bảng điều khiển và cảnh báo | Phiếu mới quá 24 giờ chưa gọi, giữ chỗ quá 3 ngày chưa trả tiền, lịch gọi lại hôm nay, học viên đã trả tiền nhưng lớp bị hủy | Kế hoạch | E5-09 |
+| Gom lớp chờ | Đếm người chờ theo khóa, địa điểm, tháng. Đủ ngưỡng (mặc định 5) thì báo. Bấm "Tạo lớp" là có danh sách người cần gọi | Kế hoạch | E6-01 → E6-03 |
+
+## D. Quản trị hệ thống
+
+| Tính năng | Mô tả | Trạng thái | Mã |
+| --- | --- | --- | --- |
+| Tài khoản và phân quyền | 3 vai trò: quản trị viên, tư vấn viên, biên tập viên. Khóa tài khoản sau 5 lần sai mật khẩu, mật khẩu tối thiểu 12 ký tự | Đã xong | E0-05 |
+| Cài đặt chung | Tên web, hotline, email, địa chỉ, mạng xã hội, tài khoản ngân hàng, ngưỡng cảnh báo, công tắc tính năng | Đã xong | E0-06 |
+| Công tắc tính năng | Bật hoặc tắt cửa hàng, tài khoản học viên, thanh toán online. Mặc định tắt | Đã xong | E0-06 |
+| Xuất hoặc xóa dữ liệu cá nhân | Theo yêu cầu của khách, tra theo số điện thoại. Thao tác được ghi lại | Kế hoạch | E7-03 |
+| Kiểm tra sức khỏe hệ thống | Địa chỉ kiểm tra cho công cụ giám sát | Đã xong | E0-07 |
+| Triển khai tự động, tự quay lại khi lỗi | Mỗi bản cập nhật tự đưa lên web. Nếu lỗi tự quay về bản trước | Kế hoạch | E8-01 |
+| Sao lưu hằng ngày | Sao lưu cơ sở dữ liệu và ảnh, giữ nhiều ngày, có hướng dẫn khôi phục | Kế hoạch | E8-02 |
+| Giám sát | Báo khi web ngừng hoạt động | Kế hoạch | E8-03 |
+| HTTPS và chống tấn công | Chứng chỉ bảo mật, Cloudflare chặn truy cập xấu | Đã xong | Infra |
+
+## E. Giai đoạn 2
+
+| Tính năng | Mô tả | Trạng thái |
+| --- | --- | --- |
+| Tài khoản học viên | Đăng nhập bằng mã OTP, trang "Khóa học của tôi" | GĐ2 |
+| BAY Store | Cửa hàng thiết bị DJI. Đã có công tắc bật tắt sẵn | GĐ2 |
+| Thanh toán online | Cổng thanh toán | GĐ2 |
+| Đối soát ngân hàng tự động | Tự chuyển phiếu sang Đã thanh toán khi nhận tiền | GĐ2 |
+| Gửi tin Zalo tự động | Xác nhận đăng ký, nhắc lịch học | GĐ2 |
+| Bán chéo, voucher | Mua thiết bị tặng khóa học và ngược lại | GĐ2 |
+
+## Lịch sử cập nhật
+
+| Ngày | Nội dung |
+| --- | --- |
+| 07/12/2026 | Tạo tài liệu theo backlog. E0, E1-01, E1-02 đã xong. Thêm nhóm tính năng video dự án và câu chuyện học viên |
