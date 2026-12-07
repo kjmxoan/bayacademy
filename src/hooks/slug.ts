@@ -1,10 +1,28 @@
-import { type CollectionBeforeValidateHook, ValidationError } from 'payload'
+import { type CheckboxField, type CollectionBeforeValidateHook, ValidationError } from 'payload'
 
-import { canChangeSlug, isValidSlug, slugifyVi } from '@/lib/slug'
+import { isStaffField, nobodyField } from '@/access'
+import { canChangeSlug, computeNextSlugLocked, isValidSlug, slugifyVi } from '@/lib/slug'
 
 interface SlugHookOptions {
   sourceField: string
-  isPublishedDoc: (doc: Record<string, unknown> | undefined) => boolean
+  shouldLockSlug: (data: Record<string, unknown>) => boolean
+}
+
+export function createSlugLockedField(): CheckboxField {
+  return {
+    name: 'slugLocked',
+    type: 'checkbox',
+    defaultValue: false,
+    admin: {
+      hidden: true,
+      readOnly: true,
+    },
+    access: {
+      read: isStaffField,
+      create: nobodyField,
+      update: nobodyField,
+    },
+  }
 }
 
 export function createSlugBeforeValidateHook(
@@ -21,11 +39,15 @@ export function createSlugBeforeValidateHook(
         : undefined
     const currentSlug = typeof originalRecord?.slug === 'string' ? originalRecord.slug : undefined
 
+    // Always read lock state strictly from persisted originalDoc (never from incoming data).
+    // On create (including duplicate), the new record starts unlocked until published/activated.
+    const wasLocked = operation === 'update' && originalRecord?.slugLocked === true
+
     const rawNextSlug = typeof data.slug === 'string' ? data.slug.trim() : undefined
 
     if (operation === 'update' && rawNextSlug !== undefined) {
       const check = canChangeSlug({
-        isPublished: options.isPublishedDoc(originalRecord),
+        isLocked: wasLocked,
         currentSlug,
         nextSlug: rawNextSlug,
       })
@@ -66,6 +88,14 @@ export function createSlugBeforeValidateHook(
       }
       data.slug = resolvedSlug
     }
+
+    // Permanently lock slug once published/active; never allow resetting back to false
+    // (including via Local API overrideAccess: true).
+    const shouldLockNow = options.shouldLockSlug(data as Record<string, unknown>)
+    data.slugLocked = computeNextSlugLocked({
+      wasLocked,
+      shouldLockNow,
+    })
 
     return data
   }

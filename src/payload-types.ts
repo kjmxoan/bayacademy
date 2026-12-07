@@ -221,6 +221,7 @@ export interface Location {
    * Tự động sinh từ tên khi tạo mới. Không thể thay đổi sau khi địa điểm đang hoạt động.
    */
   slug: string;
+  slugLocked?: boolean | null;
   city: string;
   address?: string | null;
   mapUrl?: string | null;
@@ -242,6 +243,7 @@ export interface Person {
    * URL công khai /team/{slug}/. Tự sinh lần đầu; không được sửa sau khi đã xuất bản.
    */
   slug: string;
+  slugLocked?: boolean | null;
   roleTitle?: string | null;
   avatar?: (number | null) | Media;
   bio?: {
@@ -275,6 +277,7 @@ export interface Course {
    * URL công khai /courses/{slug}/. Tự sinh lần đầu; không được sửa sau khi đã xuất bản.
    */
   slug: string;
+  slugLocked?: boolean | null;
   /**
    * 1–2 câu hiển thị trên thẻ khóa học và làm mô tả SEO mặc định.
    */
@@ -560,6 +563,7 @@ export interface MediaSelect<T extends boolean = true> {
 export interface LocationsSelect<T extends boolean = true> {
   name?: T;
   slug?: T;
+  slugLocked?: T;
   city?: T;
   address?: T;
   mapUrl?: T;
@@ -574,6 +578,7 @@ export interface LocationsSelect<T extends boolean = true> {
 export interface PeopleSelect<T extends boolean = true> {
   name?: T;
   slug?: T;
+  slugLocked?: T;
   roleTitle?: T;
   avatar?: T;
   bio?: T;
@@ -589,6 +594,7 @@ export interface PeopleSelect<T extends boolean = true> {
 export interface CoursesSelect<T extends boolean = true> {
   title?: T;
   slug?: T;
+  slugLocked?: T;
   summary?: T;
   heroImage?: T;
   intro?: T;

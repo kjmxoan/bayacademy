@@ -1,7 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { locationAccess } from '@/access'
-import { createSlugBeforeValidateHook } from '@/hooks/slug'
+import { createSlugBeforeValidateHook, createSlugLockedField } from '@/hooks/slug'
 
 function validateOptionalHttpUrl(value: string | null | undefined): true | string {
   if (!value || value.trim() === '') {
@@ -34,7 +34,7 @@ export const Locations: CollectionConfig = {
     beforeValidate: [
       createSlugBeforeValidateHook({
         sourceField: 'name',
-        isPublishedDoc: (doc) => doc?.active === true,
+        shouldLockSlug: (data) => data.active === true,
       }),
     ],
   },
@@ -57,6 +57,7 @@ export const Locations: CollectionConfig = {
           'Tự động sinh từ tên khi tạo mới. Không thể thay đổi sau khi địa điểm đang hoạt động.',
       },
     },
+    createSlugLockedField(),
     {
       name: 'city',
       type: 'text',
