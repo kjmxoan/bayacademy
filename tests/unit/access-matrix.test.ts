@@ -220,10 +220,14 @@ describe('E0-05 — Role helpers & permission matrix (docs/05-roles-permissions.
     expect(paymentAccess.delete(makeArgs(consultantUser))).toBe(false)
     expect(paymentAccess.delete(makeArgs(adminUser))).toBe(true)
 
-    // Users: admin CRUD, consultant/editor R self only, guest denied
+    // Users: admin CRUD, consultant/editor RU self only (name, password), guest denied
     expect(userAccess.create(makeArgs(adminUser))).toBe(true)
     expect(userAccess.create(makeArgs(consultantUser))).toBe(false)
-    expect(userAccess.update(makeArgs(editorUser))).toBe(false)
+    expect(userAccess.update(makeArgs(adminUser))).toBe(true)
+    expect(userAccess.update(makeArgs(consultantUser))).toEqual({ id: { equals: 2 } })
+    expect(userAccess.update(makeArgs(editorUser))).toEqual({ id: { equals: 3 } })
+    expect(userAccess.update(makeArgs(inactiveAdmin))).toBe(false)
+    expect(userAccess.update(makeArgs(null))).toBe(false)
     expect(userAccess.delete(makeArgs(consultantUser))).toBe(false)
   })
 

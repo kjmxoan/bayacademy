@@ -24,7 +24,7 @@ R = xem, C = tạo, U = sửa, D = xóa, — = không có quyền.
 | Chuyển trạng thái phiếu | Mọi chuyển hợp lệ | Theo bảng BR-REG-04 (không trả chỗ) | — | — |
 | registration-activities | R, C | R, C (không sửa/xóa) | — | — |
 | payments | CRUD | R, C | — | — |
-| users | CRUD | R chính mình | R chính mình | — |
+| users | CRUD | RU chính mình (họ tên, mật khẩu) | RU chính mình (họ tên, mật khẩu) | — |
 | Xuất/xóa dữ liệu cá nhân (BR-PRV-02) | ✓ | — | — | — |
 
 ## Quy tắc triển khai quyền
