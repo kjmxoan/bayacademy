@@ -87,8 +87,12 @@ export interface Config {
     defaultIDType: number;
   };
   fallbackLocale: null;
-  globals: {};
-  globalsSelect: {};
+  globals: {
+    'site-settings': SiteSetting;
+  };
+  globalsSelect: {
+    'site-settings': SiteSettingsSelect<false> | SiteSettingsSelect<true>;
+  };
   locale: null;
   widgets: {
     collections: CollectionsWidget;
@@ -328,6 +332,101 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
   batch?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "site-settings".
+ */
+export interface SiteSetting {
+  id: number;
+  siteName: string;
+  contact?: {
+    hotline?: string | null;
+    email?: string | null;
+    address?: string | null;
+    zaloUrl?: string | null;
+    fanpageUrl?: string | null;
+    youtubeUrl?: string | null;
+    tiktokUrl?: string | null;
+  };
+  bank?: {
+    /**
+     * Mã BIN 6 chữ số theo chuẩn NAPAS, ví dụ 970436 (Vietcombank).
+     */
+    bankBin?: string | null;
+    accountNumber?: string | null;
+    /**
+     * Viết in hoa không dấu như hiển thị trên tài khoản ngân hàng.
+     */
+    accountName?: string | null;
+  };
+  thresholds: {
+    waitlistThresholdDefault: number;
+    almostFullSeats: number;
+    alertNewHours: number;
+    alertHeldDays: number;
+  };
+  features: {
+    /**
+     * Mặc định tắt ở giai đoạn 1 (Học viện).
+     */
+    store: boolean;
+    accounts: boolean;
+    onlinePayment: boolean;
+  };
+  legal?: {
+    consentText?: string | null;
+  };
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "site-settings_select".
+ */
+export interface SiteSettingsSelect<T extends boolean = true> {
+  siteName?: T;
+  contact?:
+    | T
+    | {
+        hotline?: T;
+        email?: T;
+        address?: T;
+        zaloUrl?: T;
+        fanpageUrl?: T;
+        youtubeUrl?: T;
+        tiktokUrl?: T;
+      };
+  bank?:
+    | T
+    | {
+        bankBin?: T;
+        accountNumber?: T;
+        accountName?: T;
+      };
+  thresholds?:
+    | T
+    | {
+        waitlistThresholdDefault?: T;
+        almostFullSeats?: T;
+        alertNewHours?: T;
+        alertHeldDays?: T;
+      };
+  features?:
+    | T
+    | {
+        store?: T;
+        accounts?: T;
+        onlinePayment?: T;
+      };
+  legal?:
+    | T
+    | {
+        consentText?: T;
+      };
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

@@ -7,6 +7,7 @@ import { fileURLToPath } from 'url'
 
 import { Media } from './collections/Media'
 import { Users } from './collections/Users'
+import { SiteSettings } from './globals/SiteSettings'
 import { resolvePayloadRuntimeEnv } from './lib/payload-env'
 import { migrations } from './migrations'
 
@@ -22,6 +23,7 @@ export default buildConfig({
     },
   },
   collections: [Users, Media],
+  globals: [SiteSettings],
   editor: lexicalEditor(),
   secret,
   typescript: {
