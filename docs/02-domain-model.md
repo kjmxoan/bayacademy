@@ -210,6 +210,7 @@ registration, amountVnd, method (bank_transfer, cash), paidAt, bankRef, recorded
 | thresholds | waitlistThresholdDefault (5), almostFullSeats (2), alertNewHours (24), alertHeldDays (3) |
 | bank | bankBin, accountNumber, accountName (cho VietQR) |
 | contact | hotline, zaloUrl, fanpageUrl, address |
+| trustStats | array `{label, value}` (bổ sung ở E3-06) — dải số liệu uy tín cho `TrustStrip`, không hard-code |
 | legal | privacyPolicyPage → pages, consentText |
 
 ## 8. Người dùng Admin `users`

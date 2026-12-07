@@ -1,6 +1,6 @@
 # 02 — Danh sách tính năng
 
-Cập nhật: 07/12/2026
+Cập nhật: 08/12/2026
 
 Trạng thái: **Đã xong** = đã có trên nhánh chính và qua kiểm thử · **Đang làm** = đang trong PR · **Kế hoạch** = thuộc Giai đoạn 1, chưa làm · **GĐ2** = để Giai đoạn 2.
 
@@ -10,7 +10,8 @@ Cột "Mã" là mã ticket trong `docs/backlog.md`, dùng để tra cứu với 
 
 | Tính năng | Mô tả | Trạng thái | Mã |
 | --- | --- | --- | --- |
-| Trang chủ cấu hình động | Các khối Hero, Đang được quan tâm, Bạn muốn học gì, Lịch khai giảng, Vì sao chọn BAY, Cộng đồng. Admin bật, tắt, sắp xếp, hẹn giờ hiển thị từng nội dung. Khối trống tự ẩn | Kế hoạch | E3-01 → E3-04 |
+| Trang chủ cấu hình động | Các khối Hero/Showreel, Đang được quan tâm, Bạn muốn học gì, Lịch khai giảng, Dự án thực tế, Câu chuyện học viên, Vì sao chọn BAY, Cộng đồng theo giao diện sáng – tối kết hợp. Admin bật, tắt, sắp xếp, hẹn giờ hiển thị từng nội dung. Khối trống tự ẩn | Kế hoạch | E3-01 → E3-04 |
+| Dải số liệu uy tín | Khối số liệu nổi bật trên nền tối ở trang chủ (ví dụ số học viên, giờ bay, đối tác), quản trị viên tự chỉnh trong cài đặt chung | Kế hoạch | E3-06 |
 | Menu đầu trang và chân trang | Tối đa 2 cấp, admin kéo thả sắp xếp. Mục trỏ tới nội dung bị ẩn tự biến mất | Kế hoạch | E2-03 |
 | Nút nổi Zalo và gọi điện | Luôn hiện ở góc màn hình, số và link lấy từ cài đặt | Kế hoạch | E3-06 |
 | Danh sách khóa học có bộ lọc | Lọc theo nhóm (Chứng chỉ UAV, Flycam, FPV, Dù lượn) và nhóm con | Kế hoạch | E2-02 |
@@ -48,7 +49,7 @@ Cột "Mã" là mã ticket trong `docs/backlog.md`, dùng để tra cứu với 
 
 | Tính năng | Mô tả | Trạng thái | Mã |
 | --- | --- | --- | --- |
-| Danh sách phiếu đăng ký | Lọc theo trạng thái, khóa, lớp, người phụ trách. Tìm theo số điện thoại hoặc mã phiếu | Kế hoạch | E5-08 |
+| Danh sách và chi tiết phiếu đăng ký | Lọc theo trạng thái, khóa, lớp, người phụ trách; tìm theo số điện thoại hoặc mã phiếu. Trang chi tiết gói gọn trên một màn hình: thông tin khách, mã phiếu, lịch sử trao đổi, nút chuyển trạng thái hợp lệ theo vai trò, mã VietQR và nút sao chép nhanh tin nhắn gửi Zalo | Kế hoạch | E5-08 |
 | Mã phiếu | Dạng BAY-2612-XXXX, dùng làm nội dung chuyển khoản | Kế hoạch | E5-03 |
 | Nhận phiếu, phân công | Tư vấn viên bấm "Nhận phiếu". Admin giao hoặc đổi người phụ trách | Kế hoạch | E5-06 |
 | Trạng thái phiếu | Mới → Đã liên hệ → Chờ lớp / Giữ chỗ → Đã thanh toán → Hoàn thành, hoặc Hủy. Mọi thay đổi ghi nhật ký: ai, lúc nào, lý do | Kế hoạch | E5-04 |
@@ -89,3 +90,4 @@ Cột "Mã" là mã ticket trong `docs/backlog.md`, dùng để tra cứu với 
 | --- | --- |
 | 07/12/2026 | Tạo tài liệu theo backlog. E0, E1-01, E1-02 đã xong. Thêm nhóm tính năng video dự án và câu chuyện học viên |
 | 07/12/2026 | Hoàn thành nhóm quản lý nội dung (E1-03 đến E1-07): bổ sung dự án thực tế, câu chuyện học viên có kiểm tra xác nhận đồng ý, nhúng video YouTube/Vimeo và bộ dữ liệu mẫu học viện |
+| 08/12/2026 | Cập nhật thiết kế giao diện sáng – tối kết hợp, bổ sung dải số liệu uy tín cấu hình được trong cài đặt và làm rõ màn hình chi tiết phiếu đăng ký gọn trên một màn hình kèm nút sao chép tin nhắn gửi Zalo |
