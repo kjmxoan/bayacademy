@@ -6,6 +6,7 @@ import { buildConfig } from 'payload'
 import sharp from 'sharp'
 import { fileURLToPath } from 'url'
 
+import { Classes } from './collections/Classes'
 import { Courses } from './collections/Courses'
 import { Locations } from './collections/Locations'
 import { MAX_MEDIA_FILE_SIZE_BYTES, Media } from './collections/Media'
@@ -32,7 +33,7 @@ export default buildConfig({
       baseDir: path.resolve(dirname),
     },
   },
-  collections: [Users, Media, Locations, People, Courses],
+  collections: [Users, Media, Locations, People, Courses, Classes],
   globals: [SiteSettings],
   editor: lexicalEditor(),
   secret,

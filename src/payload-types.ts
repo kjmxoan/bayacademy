@@ -72,6 +72,7 @@ export interface Config {
     locations: Location;
     people: Person;
     courses: Course;
+    classes: Class;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -84,6 +85,7 @@ export interface Config {
     locations: LocationsSelect<false> | LocationsSelect<true>;
     people: PeopleSelect<false> | PeopleSelect<true>;
     courses: CoursesSelect<false> | CoursesSelect<true>;
+    classes: ClassesSelect<false> | ClassesSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -394,6 +396,59 @@ export interface Course {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "classes".
+ */
+export interface Class {
+  id: number;
+  course: number | Course;
+  /**
+   * Để trống sẽ tự gợi ý theo mẫu "{Khóa học} – {Địa điểm} – {MM/YYYY}".
+   */
+  name: string;
+  location: number | Location;
+  /**
+   * Lưu UTC; ranh giới ngày tính theo giờ Việt Nam (Asia/Ho_Chi_Minh).
+   */
+  startDate: string;
+  /**
+   * Phải lớn hơn hoặc bằng ngày khai giảng. Để trống nếu học trong 1 ngày.
+   */
+  endDate?: string | null;
+  /**
+   * Ví dụ: Thứ 7–CN, 8:00–11:30.
+   */
+  scheduleNote?: string | null;
+  instructors?: (number | Person)[] | null;
+  /**
+   * Số nguyên dương ≥ 1; không được giảm xuống dưới số chỗ đã giữ.
+   */
+  capacity: number;
+  /**
+   * Số nguyên VND không âm (ví dụ: 7500000).
+   */
+  priceVnd: number;
+  /**
+   * Sau ngày này (giờ Việt Nam) lớp tự chuyển sang Đóng đăng ký.
+   */
+  registrationDeadline?: string | null;
+  /**
+   * Bật để đóng nhận đăng ký sớm dù còn chỗ và chưa quá hạn.
+   */
+  manuallyClosed?: boolean | null;
+  /**
+   * Bật sẽ hiển thị nhãn "Tạm hoãn" và coi lớp là đã đóng đăng ký.
+   */
+  postponed?: boolean | null;
+  /**
+   * Thông báo lý do hoặc lịch dự kiến mới khi tạm hoãn lớp.
+   */
+  postponedNote?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "payload-kv".
  */
 export interface PayloadKv {
@@ -435,6 +490,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'courses';
         value: number | Course;
+      } | null)
+    | ({
+        relationTo: 'classes';
+        value: number | Class;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -622,6 +681,28 @@ export interface CoursesSelect<T extends boolean = true> {
         description?: T;
         image?: T;
       };
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "classes_select".
+ */
+export interface ClassesSelect<T extends boolean = true> {
+  course?: T;
+  name?: T;
+  location?: T;
+  startDate?: T;
+  endDate?: T;
+  scheduleNote?: T;
+  instructors?: T;
+  capacity?: T;
+  priceVnd?: T;
+  registrationDeadline?: T;
+  manuallyClosed?: T;
+  postponed?: T;
+  postponedNote?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
