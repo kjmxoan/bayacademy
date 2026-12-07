@@ -1222,6 +1222,172 @@ export async function seedSampleData(
     slotStats.ids.push(created.id)
   }
 
+  // 10. Sample SiteSettings (contact & trustStats) and Navigation (header & footer) — idempotent
+  const currentSettings = await payload.findGlobal({
+    slug: 'site-settings',
+    depth: 0,
+    overrideAccess: true,
+  })
+  const needsSettingsSeed =
+    !currentSettings.contact?.hotline &&
+    (!Array.isArray(currentSettings.trustStats) || currentSettings.trustStats.length === 0)
+
+  if (needsSettingsSeed) {
+    await payload.updateGlobal({
+      slug: 'site-settings',
+      data: {
+        siteName: 'BAY Academy',
+        contact: {
+          hotline: '0900 000 000',
+          email: 'lienhe@bayacademy.com.vn',
+          address: '[Dữ liệu mẫu] Hà Nội · TP.HCM · Đà Nẵng',
+          zaloUrl: 'https://zalo.me/0900000000',
+          fanpageUrl: 'https://facebook.com/bayacademy.vn',
+          youtubeUrl: 'https://youtube.com/@bayacademy',
+        },
+        trustStats: [
+          { value: '1.200+', label: '[Mẫu] học viên tốt nghiệp' },
+          { value: '350+', label: '[Mẫu] dự án bay thực tế' },
+          { value: '4', label: '[Mẫu] nhóm khóa học' },
+          { value: '3', label: '[Mẫu] sân bay thực hành' },
+        ],
+      },
+      overrideAccess: true,
+    })
+  }
+
+  const currentNavigation = await payload.findGlobal({
+    slug: 'navigation',
+    depth: 0,
+    overrideAccess: true,
+  })
+  const needsNavigationSeed =
+    (!Array.isArray(currentNavigation.header) || currentNavigation.header.length === 0) &&
+    (!Array.isArray(currentNavigation.footer) || currentNavigation.footer.length === 0)
+
+  if (needsNavigationSeed) {
+    const uavTermId = termId('linh-vuc', 'chung-chi-uav')
+    const flycamTermId = termId('linh-vuc', 'flycam')
+    const fpvTermId = termId('linh-vuc', 'fpv')
+    const paraTermId = termId('linh-vuc', 'du-luon')
+
+    await payload.updateGlobal({
+      slug: 'navigation',
+      data: {
+        header: [
+          {
+            label: 'Khóa học',
+            linkType: 'url',
+            url: '/courses/',
+            visible: true,
+            children: [
+              {
+                label: 'Chứng chỉ UAV',
+                linkType: 'term',
+                termTarget: uavTermId,
+                visible: true,
+              },
+              {
+                label: 'Flycam',
+                linkType: 'term',
+                termTarget: flycamTermId,
+                visible: true,
+              },
+              {
+                label: 'FPV',
+                linkType: 'term',
+                termTarget: fpvTermId,
+                visible: true,
+              },
+              {
+                label: 'Dù lượn',
+                linkType: 'term',
+                termTarget: paraTermId,
+                visible: true,
+              },
+            ],
+          },
+          {
+            label: 'Dự án thực tế',
+            linkType: 'url',
+            url: '/projects/',
+            visible: true,
+          },
+          {
+            label: 'Cộng đồng',
+            linkType: 'url',
+            url: '/blog/',
+            visible: true,
+          },
+          {
+            label: 'BAY Store',
+            linkType: 'url',
+            url: '/store/',
+            visible: true,
+            featureFlag: 'store',
+          },
+        ],
+        footer: [
+          {
+            title: 'Khóa học',
+            visible: true,
+            items: [
+              {
+                label: 'Chứng chỉ UAV',
+                linkType: 'term',
+                termTarget: uavTermId,
+                visible: true,
+              },
+              {
+                label: 'Flycam',
+                linkType: 'term',
+                termTarget: flycamTermId,
+                visible: true,
+              },
+              {
+                label: 'FPV',
+                linkType: 'term',
+                termTarget: fpvTermId,
+                visible: true,
+              },
+              {
+                label: 'Dù lượn',
+                linkType: 'term',
+                termTarget: paraTermId,
+                visible: true,
+              },
+            ],
+          },
+          {
+            title: 'Thông tin',
+            visible: true,
+            items: [
+              {
+                label: 'Dự án thực tế',
+                linkType: 'url',
+                url: '/projects/',
+                visible: true,
+              },
+              {
+                label: 'Cộng đồng & Bài viết',
+                linkType: 'url',
+                url: '/blog/',
+                visible: true,
+              },
+              {
+                label: 'Tất cả khóa học',
+                linkType: 'url',
+                url: '/courses/',
+                visible: true,
+              },
+            ],
+          },
+        ],
+      },
+      overrideAccess: true,
+    })
+  }
+
   return {
     media: mediaStats,
     vocabularies: vocabularyStats,

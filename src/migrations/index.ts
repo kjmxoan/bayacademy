@@ -10,6 +10,7 @@ import * as migration_20261207_175650_add_vocabularies_and_terms from './2026120
 import * as migration_20261207_180346_add_redirects_and_slug_change from './20261207_180346_add_redirects_and_slug_change';
 import * as migration_20261207_182334_add_navigation_global from './20261207_182334_add_navigation_global';
 import * as migration_20261207_182602_add_slots_and_placement_items from './20261207_182602_add_slots_and_placement_items';
+import * as migration_20261207_185053_add_site_settings_trust_stats from './20261207_185053_add_site_settings_trust_stats';
 
 export const migrations = [
   {
@@ -70,6 +71,11 @@ export const migrations = [
   {
     up: migration_20261207_182602_add_slots_and_placement_items.up,
     down: migration_20261207_182602_add_slots_and_placement_items.down,
-    name: '20261207_182602_add_slots_and_placement_items'
+    name: '20261207_182602_add_slots_and_placement_items',
+  },
+  {
+    up: migration_20261207_185053_add_site_settings_trust_stats.up,
+    down: migration_20261207_185053_add_site_settings_trust_stats.down,
+    name: '20261207_185053_add_site_settings_trust_stats'
   },
 ];

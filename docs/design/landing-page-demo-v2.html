@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>BAY Academy — Demo v2 (sáng xen tối)</title>
+<link rel="stylesheet" href="font.css">
+<style>
+:root{
+ /* light */
+ --bg:#FFFFFF;--surface:#F6F7F9;--card:#FFFFFF;--border:#E3E6EC;--text:#0F1B2D;--muted:#5B6475;
+ --accent:#FF5520;--accent-on:#0B0D11;--accent-text:#C73E0E;
+ --ok:#047857;--ok-bg:#ECFDF5;--warn:#B45309;--warn-bg:#FFFBEB;--bad:#B91C1C;--bad-bg:#FEF2F2;--soon-bg:#EEF0F4;
+ /* dark blocks */
+ --d-bg:#0E1622;--d-surface:#172233;--d-border:#26344A;--d-text:#F5F6F8;--d-muted:#A3ADBF;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'Be Vietnam Pro',system-ui,sans-serif;font-size:16px;line-height:1.5}
+.wrap{max-width:1200px;margin:0 auto;padding:0 24px}
+a{color:inherit;text-decoration:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 22px;border-radius:10px;font-weight:700;font-size:16px;white-space:nowrap}
+.btn-primary{background:var(--accent);color:var(--accent-on)}
+.btn-secondary{border:1.5px solid var(--border);color:var(--text);background:#fff}
+.dark .btn-secondary{border-color:var(--d-border);color:var(--d-text);background:rgba(255,255,255,.04)}
+.chip{white-space:nowrap;display:inline-flex;align-items:center;height:28px;padding:0 12px;border-radius:999px;font-size:12px;font-weight:700}
+.ok{background:var(--ok-bg);color:var(--ok)}.warn{background:var(--warn-bg);color:var(--warn)}.bad{background:var(--bad-bg);color:var(--bad)}.soon{background:var(--soon-bg);color:var(--muted)}
+.dark{background:var(--d-bg);color:var(--d-text)}
+/* header */
+header{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.96);border-bottom:1px solid var(--border)}
+header .wrap{display:flex;align-items:center;height:72px;gap:32px}
+.logo{white-space:nowrap;display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;letter-spacing:.5px}
+.mark{width:34px;height:34px;border-radius:9px;background:var(--accent);display:grid;place-items:center}
+nav{display:flex;gap:22px;font-size:15px;white-space:nowrap;color:var(--muted);font-weight:500}
+nav a.active{color:var(--text);font-weight:700}
+header .right{margin-left:auto;display:flex;align-items:center;gap:16px}
+.hotline{white-space:nowrap;font-size:14px;color:var(--muted)} .hotline b{color:var(--text)}
+header .btn{height:40px;font-size:14px;padding:0 16px}
+/* hero */
+.hero{position:relative;height:620px;overflow:hidden}
+.hero .frame{position:absolute;inset:0;background:
+ radial-gradient(700px 380px at 72% 38%,rgba(255,140,60,.35),transparent 60%),
+ linear-gradient(180deg,#22324a 0%,#0E1622 75%)}
+.hero svg.scene{position:absolute;inset:0;width:100%;height:100%}
+.hero .shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(14,22,34,.92) 0%,rgba(14,22,34,.6) 45%,rgba(14,22,34,0) 75%)}
+.hero .wrap{position:relative;height:100%;display:flex;flex-direction:column;justify-content:center}
+.eyebrow{color:#FF8A5C;font-weight:700;font-size:14px;letter-spacing:2px;text-transform:uppercase;margin-bottom:18px}
+.hero h1{font-size:56px;line-height:1.1;font-weight:800;max-width:640px}
+.hero h1 span{color:var(--accent)}
+.hero p{margin-top:20px;font-size:18px;color:var(--d-muted);max-width:540px}
+.ctas{margin-top:32px;display:flex;gap:14px}
+.reel{position:absolute;right:24px;bottom:24px;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--d-muted);background:rgba(14,22,34,.7);border:1px solid var(--d-border);padding:8px 14px;border-radius:999px}
+.reel i{width:8px;height:8px;border-radius:9px;background:#EF4444}
+/* trust strip */
+.trust{background:var(--d-surface);border-top:1px solid var(--d-border)}
+.trust .wrap{display:grid;grid-template-columns:repeat(4,1fr);padding:28px 24px}
+.trust div b{display:block;font-size:30px;font-weight:800;color:var(--d-text)}
+.trust div span{font-size:14px;color:var(--d-muted)}
+/* sections */
+section{padding:80px 0}
+section.alt{background:var(--surface)}
+.sh{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:32px}
+.k{color:var(--accent-text);font-size:13px;font-weight:700;letter-spacing:2px;text-transform:uppercase}
+.dark .k{color:#FF8A5C}
+.sh h2{font-size:32px;font-weight:800;margin-top:6px}
+.sh a{color:var(--accent-text);font-size:15px;font-weight:700}
+.dark .sh a{color:#FF8A5C}
+.sub{color:var(--muted);margin-top:6px;font-size:16px}.dark .sub{color:var(--d-muted)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.thumb{height:170px;position:relative;overflow:hidden}
+.tag{position:absolute;top:12px;left:12px;background:rgba(255,255,255,.95);color:var(--text)}
+.body{padding:18px}
+.body h3{font-size:17px;font-weight:700;line-height:1.35}
+.meta{margin-top:8px;font-size:14px;color:var(--muted)}
+.g1{background:linear-gradient(160deg,#3b4d6b,#0E1622)}.g2{background:linear-gradient(160deg,#e8ecf2,#c9d2df)}.g3{background:linear-gradient(160deg,#6b8f71,#1f3326)}.g4{background:linear-gradient(160deg,#d89a4a,#5a3416)}
+.thumb svg{position:absolute;inset:0;width:100%;height:100%}
+/* groups */
+.group{background:#fff;border:1px solid var(--border);border-radius:12px;padding:24px;display:flex;flex-direction:column;min-height:290px}
+.ic{width:52px;height:52px;border-radius:12px;background:#FFF1EB;display:grid;place-items:center;margin-bottom:18px}
+.group h3{font-size:19px;font-weight:700}.group p{font-size:14px;color:var(--muted);margin-top:8px}
+.group ul{list-style:none;margin-top:16px;display:flex;flex-direction:column;gap:8px}
+.group li{font-size:15px;display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:10px;background:var(--surface)}
+.price{margin-top:auto;padding-top:18px;font-size:14px;color:var(--muted)}.price b{color:var(--text);font-size:16px}
+/* schedule */
+.sched{background:#fff;border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.row{display:grid;grid-template-columns:110px 1.6fr 1fr 1fr 140px 170px;align-items:center;gap:16px;padding:16px 24px;border-top:1px solid var(--border)}
+.row:first-child{border-top:0}
+.row.head{background:var(--surface);font-size:12px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:1px}
+.date b{display:block;font-size:22px;font-weight:800;line-height:1}.date span{font-size:13px;color:var(--muted)}
+.name{font-weight:700}.name small{display:block;font-weight:400;color:var(--muted);font-size:13px}
+.row .btn{height:40px;font-size:14px;padding:0 14px}
+/* projects (dark) */
+.vcard{background:var(--d-surface);border:1px solid var(--d-border);border-radius:12px;overflow:hidden}
+.poster{height:210px;position:relative;overflow:hidden}
+.poster svg{position:absolute;inset:0;width:100%;height:100%}
+.play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:64px;height:64px;border-radius:50%;background:rgba(255,85,32,.95);display:grid;place-items:center;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.dur{position:absolute;right:12px;bottom:12px;background:rgba(0,0,0,.7);color:#fff;font-size:12px;font-weight:600;padding:3px 8px;border-radius:6px}
+.vtag{position:absolute;left:12px;top:12px;background:rgba(14,22,34,.8);color:var(--d-text);border:1px solid var(--d-border)}
+.vcard .body h3{color:var(--d-text)}.vcard .meta{color:var(--d-muted)}
+.big{grid-column:span 2}.big .poster{height:340px}
+.pgrid{display:grid;grid-template-columns:2fr 1fr;grid-template-rows:auto auto;gap:20px}
+.pgrid .side{display:flex;flex-direction:column;gap:20px}
+.pgrid .side .poster{height:130px}
+/* stories */
+.story{display:grid;grid-template-columns:1fr 1fr;background:#fff;border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.story .poster{height:100%;min-height:260px}
+.story .txt{padding:24px;display:flex;flex-direction:column}
+.journey{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;margin-bottom:14px;flex-wrap:wrap}
+.journey span{padding:4px 10px;border-radius:999px;background:var(--surface)}
+.journey .to{color:var(--accent-text)}
+.story h3{font-size:20px;font-weight:800;line-height:1.3}
+.story p{font-size:15px;color:var(--muted);margin-top:10px}
+.who{display:flex;align-items:center;gap:12px;margin-top:auto;padding-top:16px}
+.av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px;color:#fff;background:#0F1B2D}
+.who b{display:block;font-size:14px}.who span{font-size:12px;color:var(--muted)}
+/* why */
+.points{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+.pt{padding:24px;border-radius:12px;background:#fff;border:1px solid var(--border)}
+.pt .n{color:var(--accent-text);font-weight:800;font-size:14px}
+.pt b{display:block;font-size:17px;margin:10px 0 6px}.pt span{font-size:14px;color:var(--muted)}
+/* band + footer */
+.band{border-radius:16px;padding:44px 48px;display:flex;align-items:center;justify-content:space-between}
+.band h2{font-size:30px;font-weight:800}.band p{color:var(--d-muted);margin-top:8px;font-size:17px}
+footer{padding:56px 0 32px}
+.fgrid{display:grid;grid-template-columns:1.4fr 1fr 1fr 1.2fr;gap:40px}
+footer h4{font-size:13px;text-transform:uppercase;letter-spacing:1.5px;color:var(--d-muted);margin-bottom:16px}
+footer li{list-style:none;font-size:15px;margin-bottom:10px;color:#d6d9e0}
+.copy{margin-top:40px;padding-top:24px;border-top:1px solid var(--d-border);display:flex;justify-content:space-between;font-size:13px;color:var(--d-muted)}
+.float{position:fixed;right:24px;bottom:24px;display:flex;flex-direction:column;gap:12px;z-index:20}
+.float a{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:13px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.note{position:fixed;left:24px;bottom:24px;z-index:20;background:#FFF3B0;color:#222;font-size:13px;font-weight:600;padding:8px 14px;border-radius:8px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+ <a class="logo" href="#"><span class="mark"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0B0D11" stroke-width="2.4" stroke-linecap="round"><path d="M4 12h16M12 4l8 8-8 8"/></svg></span>BAY ACADEMY</a>
+ <nav><a class="active" href="#">Khóa học</a><a href="#">Lịch khai giảng</a><a href="#">Dự án thực tế</a><a href="#">Giấy phép bay</a><a href="#">Cộng đồng</a><a href="#">Về BAY</a></nav>
+ <div class="right"><span class="hotline">Hotline <b>0900 000 000</b></span><a class="btn btn-primary" href="#">Đăng ký tư vấn</a></div>
+</div></header>
+
+<div class="hero dark">
+ <div class="frame"></div>
+ <svg class="scene" viewBox="0 0 1440 620" preserveAspectRatio="xMidYMid slice">
+  <circle cx="1040" cy="230" r="70" fill="#FFB27A" opacity=".55"/>
+  <path d="M0 470 L200 400 L360 440 L560 360 L760 430 L940 380 L1120 440 L1300 370 L1440 420 V620 H0Z" fill="#1a2638"/>
+  <path d="M0 530 L260 480 L480 520 L700 470 L940 525 L1160 485 L1440 515 V620 H0Z" fill="#121c2b"/>
+  <path d="M560 620 C 760 540, 900 520, 1440 560" stroke="#FF8A5C" stroke-width="2" stroke-dasharray="6 10" fill="none" opacity=".6"/>
+  <g transform="translate(980 300) rotate(-8)">
+   <g stroke="#0b111b" stroke-width="7" stroke-linecap="round"><path d="M-60 0 L-100 -30"/><path d="M60 0 L100 -30"/><path d="M-60 14 L-100 44"/><path d="M60 14 L100 44"/></g>
+   <g fill="#0b111b" opacity=".85"><ellipse cx="-100" cy="-32" rx="38" ry="6"/><ellipse cx="100" cy="-32" rx="38" ry="6"/><ellipse cx="-100" cy="46" rx="38" ry="6"/><ellipse cx="100" cy="46" rx="38" ry="6"/></g>
+   <rect x="-62" y="-18" width="124" height="46" rx="16" fill="#0b111b"/><rect x="-46" y="-8" width="50" height="6" rx="3" fill="#FF5520"/>
+  </g>
+ </svg>
+ <div class="shade"></div>
+ <div class="wrap">
+  <div class="eyebrow">Học viện bay UAV · Flycam · FPV · Dù lượn</div>
+  <h1>Học để bay thật, <span>làm được job thật</span></h1>
+  <p>Đào tạo thực hành từ cơ bản đến chuyên nghiệp. Học viên BAY đã đi quay sự kiện, khảo sát, nông nghiệp ngay sau khóa học.</p>
+  <div class="ctas"><a class="btn btn-primary" href="#">Khám phá khóa học →</a><a class="btn btn-secondary" href="#">▶ Xem showreel</a></div>
+ </div>
+ <div class="reel"><i></i>Video nền showreel 15 giây · tự chạy, không tiếng</div>
+</div>
+<div class="trust dark"><div class="wrap">
+ <div><b>1.200+</b><span>học viên tốt nghiệp</span></div><div><b>350+</b><span>dự án bay thực tế</span></div><div><b>4</b><span>nhóm khóa học</span></div><div><b>3</b><span>sân bay thực hành</span></div>
+</div></div>
+
+<section><div class="wrap">
+ <div class="sh"><div><div class="k">Hot trend</div><h2>Đang được quan tâm</h2></div><a href="#">Xem tất cả →</a></div>
+ <div class="grid4">
+  <div class="card"><div class="thumb g1"><span class="chip tag">Khóa học</span><svg viewBox="0 0 280 170"><path d="M0 170 L80 110 L140 140 L210 90 L280 130 V170Z" fill="#0E1622" opacity=".7"/><circle cx="210" cy="50" r="22" fill="#FF8A5C" opacity=".7"/></svg></div><div class="body"><h3>FPV Cinematic: quay cảnh lướt sát địa hình</h3><div class="meta">Khai giảng 21/12 · Hà Nội</div></div></div>
+  <div class="card"><div class="thumb g2"><span class="chip tag">Bài viết</span><svg viewBox="0 0 280 170"><rect x="80" y="40" width="130" height="100" rx="8" fill="#fff"/><path d="M98 66h94M98 86h70M98 106h84" stroke="#9aa3b5" stroke-width="7" stroke-linecap="round"/></svg></div><div class="body"><h3>Quy định cấp phép bay flycam 2026: những điều cần biết</h3><div class="meta">Pháp lý UAV · 6 phút đọc</div></div></div>
+  <div class="card"><div class="thumb g3"><span class="chip tag">Dự án</span><svg viewBox="0 0 280 170"><g stroke="#cfe3c8" stroke-width="3" opacity=".6"><path d="M0 120 L280 90"/><path d="M0 140 L280 110"/><path d="M0 160 L280 130"/></g><circle cx="150" cy="60" r="10" fill="#fff"/></svg></div><div class="body"><h3>Phun thuốc 120 ha lúa bằng drone nông nghiệp tại An Giang</h3><div class="meta">Nông nghiệp · Video 2:40</div></div></div>
+  <div class="card"><div class="thumb g4"><span class="chip tag">Sự kiện</span><svg viewBox="0 0 280 170"><circle cx="100" cy="95" r="26" fill="#fff" opacity=".5"/><circle cx="160" cy="80" r="18" fill="#FF5520" opacity=".7"/><circle cx="200" cy="105" r="13" fill="#fff" opacity=".6"/></svg></div><div class="body"><h3>Fly Day tháng 12: bay giao lưu cộng đồng BAY</h3><div class="meta">Chủ nhật 28/12 · Miễn phí</div></div></div>
+ </div>
+</div></section>
+
+<section class="alt"><div class="wrap">
+ <div class="sh"><div><div class="k">Khóa học</div><h2>Bạn muốn học gì?</h2></div><a href="#">Tất cả khóa học →</a></div>
+ <div class="grid4">
+  <div class="group"><div class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#C73E0E" stroke-width="2"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></div><h3>Chứng chỉ điều khiển UAV</h3><p>Học và thi chứng chỉ, đủ điều kiện bay hợp pháp.</p><ul><li>Hạng A <span class="chip ok">Còn chỗ</span></li><li>Hạng B <span class="chip warn">Còn 2 chỗ</span></li></ul><div class="price">Từ <b>3.500.000 ₫</b></div></div>
+  <div class="group"><div class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#C73E0E" stroke-width="2"><rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 11l5-3v8l-5-3"/></svg></div><h3>Flycam</h3><p>Điều khiển DJI an toàn, bố cục và chuyển động máy quay.</p><ul><li>Ready to Fly <span class="chip ok">Còn chỗ</span></li><li>Cinematic <span class="chip ok">Còn chỗ</span></li></ul><div class="price">Từ <b>2.900.000 ₫</b></div></div>
+  <div class="group"><div class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#C73E0E" stroke-width="2"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="18" r="3"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg></div><h3>FPV</h3><p>Bay góc nhìn thứ nhất, từ mô phỏng đến quay cinematic.</p><ul><li>Ready to Fly <span class="chip bad">Đã đủ</span></li><li>Cinematic <span class="chip warn">Còn 2 chỗ</span></li></ul><div class="price">Từ <b>4.500.000 ₫</b></div></div>
+  <div class="group"><div class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#C73E0E" stroke-width="2"><path d="M3 10c4-6 14-6 18 0"/><path d="M5 10l7 10 7-10"/></svg></div><h3>Dù lượn</h3><p>Bay dù không động cơ và paramotor cùng huấn luyện viên.</p><ul><li>Không động cơ <span class="chip soon">Đăng ký sớm</span></li><li>Paramotor <span class="chip soon">Đăng ký sớm</span></li></ul><div class="price">Liên hệ để được tư vấn</div></div>
+ </div>
+</div></section>
+
+<section><div class="wrap">
+ <div class="sh"><div><div class="k">Lịch khai giảng</div><h2>Lớp sắp mở</h2></div><a href="#">Xem toàn bộ lịch →</a></div>
+ <div class="sched">
+  <div class="row head"><span>Ngày</span><span>Lớp</span><span>Địa điểm</span><span>Lịch học</span><span>Trạng thái</span><span></span></div>
+  <div class="row"><div class="date"><b>14/12</b><span>Chủ nhật</span></div><div class="name">Chứng chỉ UAV hạng A · K12<small>5 buổi · 3.500.000 ₫</small></div><div>Hà Nội</div><div>Cuối tuần</div><div><span class="chip ok">Còn 6 chỗ</span></div><a class="btn btn-primary" href="#">Đăng ký</a></div>
+  <div class="row"><div class="date"><b>21/12</b><span>Chủ nhật</span></div><div class="name">FPV Cinematic · K05<small>8 buổi · 6.900.000 ₫</small></div><div>Hà Nội</div><div>Cuối tuần</div><div><span class="chip warn">Còn 2 chỗ</span></div><a class="btn btn-primary" href="#">Đăng ký</a></div>
+  <div class="row"><div class="date"><b>05/01</b><span>Thứ Hai</span></div><div class="name">Flycam Ready to Fly · K20<small>4 buổi · 2.900.000 ₫</small></div><div>TP. Hồ Chí Minh</div><div>Tối 2-4-6</div><div><span class="chip ok">Còn 8 chỗ</span></div><a class="btn btn-primary" href="#">Đăng ký</a></div>
+  <div class="row"><div class="date"><b>10/01</b><span>Thứ Bảy</span></div><div class="name">FPV Ready to Fly · K09<small>6 buổi · 4.500.000 ₫</small></div><div>Đà Nẵng</div><div>Cuối tuần</div><div><span class="chip bad">Đã đủ chỗ</span></div><a class="btn btn-secondary" href="#">Đăng ký đợt sau</a></div>
+ </div>
+</div></section>
+
+<section class="dark"><div class="wrap">
+ <div class="sh"><div><div class="k">Dự án thực tế</div><h2>Những job BAY đã bay</h2><div class="sub">Video thật từ các dự án đội BAY triển khai cho khách hàng</div></div><a href="#">Tất cả dự án →</a></div>
+ <div class="pgrid">
+  <div class="vcard"><div class="poster" style="height:360px;background:linear-gradient(160deg,#3d5a80,#0E1622)"><svg viewBox="0 0 700 360" preserveAspectRatio="xMidYMid slice"><path d="M0 360 L0 250 L120 200 L120 150 L170 150 L170 210 L260 180 L260 110 L320 110 L320 190 L420 160 L420 90 L470 90 L470 170 L560 200 L700 180 V360Z" fill="#0b1320"/><g fill="#FFD28A" opacity=".8"><rect x="275" y="125" width="8" height="8"/><rect x="295" y="140" width="8" height="8"/><rect x="435" y="105" width="8" height="8"/><rect x="450" y="125" width="8" height="8"/><rect x="135" y="165" width="8" height="8"/></g></svg><span class="chip vtag">Cinematic · Sự kiện</span><div class="play"><svg width="22" height="22" viewBox="0 0 24 24" fill="#0B0D11"><path d="M7 4l14 8-14 8z"/></svg></div><span class="dur">3:12</span></div>
+   <div class="body"><h3>Quay khai trương tòa nhà bằng FPV xuyên sảnh, một cú máy liền mạch</h3><div class="meta">Khách hàng: Tập đoàn bất động sản · Hà Nội · 10/2026</div></div></div>
+  <div class="side">
+   <div class="vcard"><div class="poster" style="height:118px;background:linear-gradient(160deg,#6b8f71,#1f3326)"><span class="chip vtag">Nông nghiệp</span><div class="play" style="width:44px;height:44px"><svg width="16" height="16" viewBox="0 0 24 24" fill="#0B0D11"><path d="M7 4l14 8-14 8z"/></svg></div><span class="dur">2:40</span></div><div class="body" style="padding:14px 16px"><h3 style="font-size:15px">Phun thuốc 120 ha lúa tại An Giang</h3></div></div>
+   <div class="vcard"><div class="poster" style="height:118px;background:linear-gradient(160deg,#8a6f4e,#2b2116)"><span class="chip vtag">Khảo sát</span><div class="play" style="width:44px;height:44px"><svg width="16" height="16" viewBox="0 0 24 24" fill="#0B0D11"><path d="M7 4l14 8-14 8z"/></svg></div><span class="dur">1:55</span></div><div class="body" style="padding:14px 16px"><h3 style="font-size:15px">Bay chụp bản đồ 3D mỏ đá 40 ha</h3></div></div>
+  </div>
+ </div>
+</div></section>
+
+<section class="alt"><div class="wrap">
+ <div class="sh"><div><div class="k">Học viên đi làm thật</div><h2>Học xong ở BAY, họ đã làm gì?</h2><div class="sub">Mỗi câu chuyện gắn với khóa học học viên đã theo</div></div><a href="#">Xem thêm câu chuyện →</a></div>
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+  <div class="story"><div class="poster" style="background:linear-gradient(160deg,#4a3a5e,#141022)"><div class="play"><svg width="22" height="22" viewBox="0 0 24 24" fill="#0B0D11"><path d="M7 4l14 8-14 8z"/></svg></div><span class="dur">1:48</span></div>
+   <div class="txt"><div class="journey"><span>FPV Cinematic K03</span><span class="to">→ Quay MV ca nhạc</span></div><h3>Từ chưa cầm tay điều khiển đến nhận job MV đầu tiên sau 3 tháng</h3><p>"Thầy sửa từng đường bay. Khóa học xong là có portfolio để đi gặp khách."</p><div class="who"><span class="av">TM</span><div><b>Trần Minh</b><span>Phi công FPV tự do · Hà Nội</span></div></div></div></div>
+  <div class="story"><div class="poster" style="background:linear-gradient(160deg,#5b7a52,#142014)"><div class="play"><svg width="22" height="22" viewBox="0 0 24 24" fill="#0B0D11"><path d="M7 4l14 8-14 8z"/></svg></div><span class="dur">2:05</span></div>
+   <div class="txt"><div class="journey"><span>Chứng chỉ UAV hạng A</span><span class="to">→ Dịch vụ phun thuốc</span></div><h3>Mở dịch vụ drone nông nghiệp tại quê nhà sau khóa chứng chỉ</h3><p>"Có chứng chỉ, có hướng dẫn xin phép bay, giờ nhận phun cho cả xã."</p><div class="who"><span class="av">LH</span><div><b>Lê Hùng</b><span>Chủ dịch vụ drone · Đồng Tháp</span></div></div></div></div>
+ </div>
+</div></section>
+
+<section><div class="wrap">
+ <div class="sh"><div><div class="k">Vì sao chọn BAY?</div><h2>Học để bay thật, không chỉ để có chứng chỉ</h2></div></div>
+ <div class="points">
+  <div class="pt"><span class="n">01</span><b>Bay thật mỗi buổi</b><span>Tối đa 6 học viên mỗi huấn luyện viên.</span></div>
+  <div class="pt"><span class="n">02</span><b>Giảng viên đang hành nghề</b><span>Đang làm quay phim, khảo sát, nông nghiệp.</span></div>
+  <div class="pt"><span class="n">03</span><b>Thiết bị được cấp</b><span>Không cần mua máy trước khi học.</span></div>
+  <div class="pt"><span class="n">04</span><b>Hỗ trợ pháp lý và việc làm</b><span>Hướng dẫn xin phép bay, giới thiệu job.</span></div>
+ </div>
+</div></section>
+
+<div class="wrap" style="padding-bottom:80px"><div class="band dark"><div><h2>Chưa chọn được khóa phù hợp?</h2><p>Để lại số Zalo, tư vấn viên BAY gọi lại trong giờ làm việc.</p></div><a class="btn btn-primary" href="#">Đăng ký tư vấn miễn phí</a></div></div>
+
+<footer class="dark"><div class="wrap">
+ <div class="fgrid">
+  <div><a class="logo" href="#"><span class="mark"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0B0D11" stroke-width="2.4" stroke-linecap="round"><path d="M4 12h16M12 4l8 8-8 8"/></svg></span>BAY ACADEMY</a><p style="color:var(--d-muted);font-size:14px;margin-top:16px;max-width:300px">Học viện đào tạo UAV, Flycam, FPV và dù lượn.</p></div>
+  <div><h4>Khóa học</h4><ul><li>Chứng chỉ UAV</li><li>Flycam</li><li>FPV</li><li>Dù lượn</li></ul></div>
+  <div><h4>Thông tin</h4><ul><li>Dự án thực tế</li><li>Về BAY</li><li>Giấy phép bay</li><li>Chính sách bảo mật</li></ul></div>
+  <div><h4>Liên hệ</h4><ul><li>Hotline: 0900 000 000</li><li>Email: lienhe@bayacademy.com.vn</li><li>Fanpage · YouTube · TikTok · Zalo</li></ul></div>
+ </div>
+ <div class="copy"><span>© 2026 BAY Academy</span><span>bayacademy.com.vn</span></div>
+</div></footer>
+<div class="float"><a style="background:#0068FF;color:#fff" href="#">Zalo</a><a style="background:var(--accent);color:var(--accent-on)" href="#">Gọi</a></div>
+<div class="note">BẢN DEMO v2 · nội dung, số liệu, giá, ngày là dữ liệu mẫu</div>
+</body></html>

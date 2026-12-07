@@ -17,8 +17,12 @@ async function main(): Promise<void> {
       .join(' | ')
     console.log(`[seed] Completed sample seed — ${summary}`)
   } finally {
-    await payload.destroy()
+    await Promise.race([
+      payload.destroy(),
+      new Promise<void>((resolve) => setTimeout(resolve, 5_000).unref()),
+    ])
   }
+  process.exit(0)
 }
 
 main().catch((error: unknown) => {

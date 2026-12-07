@@ -2254,6 +2254,22 @@ export interface SiteSetting {
     tiktokUrl?: string | null;
   };
   /**
+   * Các con số nổi bật hiển thị trên dải số liệu nền tối (ví dụ: học viên tốt nghiệp, dự án bay thực tế, sân bay thực hành). Để trống sẽ tự ẩn khối.
+   */
+  trustStats?:
+    | {
+        /**
+         * Con số hiển thị nổi bật (ví dụ: 1.200+, 350+, 3).
+         */
+        value: string;
+        /**
+         * Nhãn ngắn giải thích con số (ví dụ: học viên tốt nghiệp, sân bay thực hành).
+         */
+        label: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
    * Dùng sinh mã VietQR chuẩn NAPAS trên trang chi tiết phiếu đăng ký.
    */
   bank?: {
@@ -2571,6 +2587,13 @@ export interface SiteSettingsSelect<T extends boolean = true> {
         fanpageUrl?: T;
         youtubeUrl?: T;
         tiktokUrl?: T;
+      };
+  trustStats?:
+    | T
+    | {
+        value?: T;
+        label?: T;
+        id?: T;
       };
   bank?:
     | T

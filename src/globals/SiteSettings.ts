@@ -107,6 +107,36 @@ export const SiteSettings: GlobalConfig = {
       ],
     },
     {
+      name: 'trustStats',
+      type: 'array',
+      label: 'Dải số liệu uy tín (TrustStrip)',
+      admin: {
+        description:
+          'Các con số nổi bật hiển thị trên dải số liệu nền tối (ví dụ: học viên tốt nghiệp, dự án bay thực tế, sân bay thực hành). Để trống sẽ tự ẩn khối.',
+      },
+      fields: [
+        {
+          name: 'value',
+          type: 'text',
+          label: 'Giá trị số liệu',
+          required: true,
+          admin: {
+            description: 'Con số hiển thị nổi bật (ví dụ: 1.200+, 350+, 3).',
+          },
+        },
+        {
+          name: 'label',
+          type: 'text',
+          label: 'Nhãn mô tả',
+          required: true,
+          admin: {
+            description:
+              'Nhãn ngắn giải thích con số (ví dụ: học viên tốt nghiệp, sân bay thực hành).',
+          },
+        },
+      ],
+    },
+    {
       name: 'bank',
       type: 'group',
       label: 'Thông tin chuyển khoản VietQR',

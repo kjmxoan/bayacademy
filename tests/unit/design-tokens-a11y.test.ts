@@ -1,0 +1,179 @@
+import fs from 'node:fs'
+import path from 'node:path'
+
+import { describe, expect, it } from 'vitest'
+
+import {
+  computeContrastRatio,
+  DARK_TOKENS,
+  LIGHT_TOKENS,
+  WCAG_AA_NORMAL_TEXT_RATIO,
+} from '@/lib/design-tokens'
+
+const COMPONENTS_DIR = path.resolve(import.meta.dirname, '../../src/components')
+
+function collectTsxFiles(dir: string): string[] {
+  if (!fs.existsSync(dir)) {
+    return []
+  }
+  const files: string[] = []
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name)
+    if (entry.isDirectory()) {
+      files.push(...collectTsxFiles(full))
+    } else if (entry.name.endsWith('.tsx')) {
+      files.push(full)
+    }
+  }
+  return files
+}
+
+describe('E3-06 — Design tokens & AC-A11Y-01 WCAG AA contrast verification', () => {
+  it('matches exact Light & Dark Tech-Aviation Hybrid hex values from docs/07-design-system.md', () => {
+    expect(LIGHT_TOKENS).toMatchObject({
+      bg: '#FFFFFF',
+      surface: '#F6F7F9',
+      border: '#E3E6EC',
+      text: '#0F1B2D',
+      muted: '#5B6475',
+      accent: '#FF5520',
+      accentOn: '#0B0D11',
+      accentText: '#C73E0E',
+      success: '#047857',
+      successBg: '#ECFDF5',
+      warning: '#B45309',
+      warningBg: '#FFFBEB',
+      danger: '#B91C1C',
+      dangerBg: '#FEF2F2',
+    })
+
+    expect(DARK_TOKENS).toMatchObject({
+      bg: '#0E1622',
+      surface: '#172233',
+      border: '#26344A',
+      text: '#F5F6F8',
+      muted: '#A3ADBF',
+      accent: '#FF5520',
+      accentOn: '#0B0D11',
+      accentText: '#FF8A5C',
+    })
+  })
+
+  it('AC-A11Y-01: verifies every Light & Dark text/background token pair achieves WCAG AA (>= 4.5:1)', () => {
+    const pairs: Array<{ label: string; fg: string; bg: string }> = [
+      // Light mode pairs
+      { label: 'light text on bg', fg: LIGHT_TOKENS.text, bg: LIGHT_TOKENS.bg },
+      { label: 'light text on surface', fg: LIGHT_TOKENS.text, bg: LIGHT_TOKENS.surface },
+      { label: 'light muted on bg', fg: LIGHT_TOKENS.muted, bg: LIGHT_TOKENS.bg },
+      { label: 'light muted on surface', fg: LIGHT_TOKENS.muted, bg: LIGHT_TOKENS.surface },
+      {
+        label: 'primary CTA accentOn on accent',
+        fg: LIGHT_TOKENS.accentOn,
+        bg: LIGHT_TOKENS.accent,
+      },
+      { label: 'light accentText on bg', fg: LIGHT_TOKENS.accentText, bg: LIGHT_TOKENS.bg },
+      {
+        label: 'light accentText on surface',
+        fg: LIGHT_TOKENS.accentText,
+        bg: LIGHT_TOKENS.surface,
+      },
+      { label: 'light success badge', fg: LIGHT_TOKENS.success, bg: LIGHT_TOKENS.successBg },
+      { label: 'light warning badge', fg: LIGHT_TOKENS.warning, bg: LIGHT_TOKENS.warningBg },
+      { label: 'light danger badge', fg: LIGHT_TOKENS.danger, bg: LIGHT_TOKENS.dangerBg },
+      { label: 'floating Zalo button', fg: LIGHT_TOKENS.zaloOn, bg: LIGHT_TOKENS.zalo },
+      // Dark mode pairs
+      { label: 'dark text on bg', fg: DARK_TOKENS.text, bg: DARK_TOKENS.bg },
+      { label: 'dark text on surface', fg: DARK_TOKENS.text, bg: DARK_TOKENS.surface },
+      { label: 'dark muted on bg', fg: DARK_TOKENS.muted, bg: DARK_TOKENS.bg },
+      { label: 'dark muted on surface', fg: DARK_TOKENS.muted, bg: DARK_TOKENS.surface },
+      {
+        label: 'dark primary CTA accentOn on accent',
+        fg: DARK_TOKENS.accentOn,
+        bg: DARK_TOKENS.accent,
+      },
+      { label: 'dark accentText on bg', fg: DARK_TOKENS.accentText, bg: DARK_TOKENS.bg },
+      { label: 'dark accentText on surface', fg: DARK_TOKENS.accentText, bg: DARK_TOKENS.surface },
+    ]
+
+    for (const pair of pairs) {
+      const ratio = computeContrastRatio(pair.fg, pair.bg)
+      expect(
+        ratio,
+        `Expected ${pair.label} (${pair.fg} on ${pair.bg}) to achieve >= ${WCAG_AA_NORMAL_TEXT_RATIO}:1, got ${ratio.toFixed(2)}:1`,
+      ).toBeGreaterThanOrEqual(WCAG_AA_NORMAL_TEXT_RATIO)
+    }
+
+    // Confirm #FF5520 as text on white fails AA (reinforcing docs/07 prohibition)
+    expect(computeContrastRatio(LIGHT_TOKENS.accent, LIGHT_TOKENS.bg)).toBeLessThan(
+      WCAG_AA_NORMAL_TEXT_RATIO,
+    )
+  })
+
+  it('keeps CSS custom properties in src/app/(site)/styles.css synchronized with LIGHT_TOKENS and DARK_TOKENS', () => {
+    const cssPath = path.resolve(import.meta.dirname, '../../src/app/(site)/styles.css')
+    const css = fs.readFileSync(cssPath, 'utf8').toLowerCase()
+
+    const lightCssVars: Record<string, string> = {
+      '--bg': LIGHT_TOKENS.bg,
+      '--surface': LIGHT_TOKENS.surface,
+      '--border': LIGHT_TOKENS.border,
+      '--text': LIGHT_TOKENS.text,
+      '--muted': LIGHT_TOKENS.muted,
+      '--accent': LIGHT_TOKENS.accent,
+      '--accent-on': LIGHT_TOKENS.accentOn,
+      '--accent-text': LIGHT_TOKENS.accentText,
+      '--success': LIGHT_TOKENS.success,
+      '--success-bg': LIGHT_TOKENS.successBg,
+      '--warning': LIGHT_TOKENS.warning,
+      '--warning-bg': LIGHT_TOKENS.warningBg,
+      '--danger': LIGHT_TOKENS.danger,
+      '--danger-bg': LIGHT_TOKENS.dangerBg,
+      '--zalo': LIGHT_TOKENS.zalo,
+      '--zalo-on': LIGHT_TOKENS.zaloOn,
+    }
+
+    for (const [varName, hex] of Object.entries(lightCssVars)) {
+      expect(css).toContain(`${varName}: ${hex.toLowerCase()};`)
+    }
+
+    const darkSectionStart = css.indexOf("[data-theme='dark']")
+    expect(darkSectionStart).toBeGreaterThan(-1)
+    const darkCss = css.slice(darkSectionStart)
+
+    const darkCssVars: Record<string, string> = {
+      '--bg': DARK_TOKENS.bg,
+      '--surface': DARK_TOKENS.surface,
+      '--border': DARK_TOKENS.border,
+      '--text': DARK_TOKENS.text,
+      '--muted': DARK_TOKENS.muted,
+      '--accent': DARK_TOKENS.accent,
+      '--accent-on': DARK_TOKENS.accentOn,
+      '--accent-text': DARK_TOKENS.accentText,
+    }
+
+    for (const [varName, hex] of Object.entries(darkCssVars)) {
+      expect(darkCss).toContain(`${varName}: ${hex.toLowerCase()};`)
+    }
+  })
+
+  it('enforces zero hardcoded hex color literals in src/components/**/*.tsx', () => {
+    const componentFiles = collectTsxFiles(COMPONENTS_DIR)
+    expect(componentFiles.length).toBeGreaterThan(0)
+
+    const hexPattern = /#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\b/g
+    const violations: Array<{ file: string; matches: string[] }> = []
+
+    for (const file of componentFiles) {
+      const source = fs.readFileSync(file, 'utf8')
+      const matches = source.match(hexPattern)
+      if (matches && matches.length > 0) {
+        violations.push({
+          file: path.relative(COMPONENTS_DIR, file),
+          matches,
+        })
+      }
+    }
+
+    expect(violations).toEqual([])
+  })
+})

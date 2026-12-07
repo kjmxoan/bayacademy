@@ -91,6 +91,7 @@ export default buildConfig({
     pool: {
       connectionString: databaseUri,
     },
+    push: process.env.PAYLOAD_DB_PUSH === 'true' || process.env.NODE_ENV === 'test',
     migrationDir: path.resolve(dirname, 'migrations'),
     prodMigrations: migrations,
   }),

@@ -11,9 +11,9 @@ Cột "Mã" là mã ticket trong `docs/backlog.md`, dùng để tra cứu với 
 | Tính năng | Mô tả | Trạng thái | Mã |
 | --- | --- | --- | --- |
 | Trang chủ cấu hình động | Các khối Hero/Showreel, Đang được quan tâm, Bạn muốn học gì, Lịch khai giảng, Dự án thực tế, Câu chuyện học viên, Vì sao chọn BAY, Cộng đồng theo giao diện sáng – tối kết hợp. Admin bật, tắt, sắp xếp, hẹn giờ hiển thị từng nội dung. Khối trống tự ẩn | Kế hoạch | E3-01 → E3-04 |
-| Dải số liệu uy tín | Khối số liệu nổi bật trên nền tối ở trang chủ (ví dụ số học viên, giờ bay, đối tác), quản trị viên tự chỉnh trong cài đặt chung | Kế hoạch | E3-06 |
-| Menu đầu trang và chân trang | Tối đa 2 cấp, admin kéo thả sắp xếp. Mục trỏ tới nội dung chưa xuất bản, mục phân loại bị ẩn hoặc tính năng đang tắt tự biến mất | Một phần đã xong | E2-03 |
-| Nút nổi Zalo và gọi điện | Luôn hiện ở góc màn hình, số và link lấy từ cài đặt | Kế hoạch | E3-06 |
+| Dải số liệu uy tín | Khối số liệu nổi bật trên nền tối ở trang chủ (ví dụ số học viên, giờ bay, đối tác), quản trị viên tự chỉnh trong cài đặt chung | Đã xong | E3-06 |
+| Menu đầu trang và chân trang | Tối đa 2 cấp, admin kéo thả sắp xếp. Mục trỏ tới nội dung chưa xuất bản, mục phân loại bị ẩn hoặc tính năng đang tắt tự biến mất | Đã xong | E2-03, E3-06 |
+| Nút nổi Zalo và gọi điện | Luôn hiện ở góc màn hình, số và link lấy từ cài đặt | Đã xong | E3-06 |
 | Danh sách khóa học có bộ lọc | Lọc theo nhóm (Chứng chỉ UAV, Flycam, FPV, Dù lượn) và nhóm con | Kế hoạch | E2-02 |
 | Trang chi tiết khóa học | Giới thiệu, đầu ra, đối tượng, lộ trình, giảng viên, câu hỏi thường gặp, cảm nhận học viên, giá "Từ …" | Kế hoạch | E4-01 |
 | Danh sách lớp trên trang khóa học | Ngày khai giảng, địa điểm, lịch học, học phí, nhãn Còn chỗ / Còn N chỗ / Đã đủ chỗ / Tạm hoãn | Kế hoạch | E4-02 |
@@ -93,3 +93,4 @@ Cột "Mã" là mã ticket trong `docs/backlog.md`, dùng để tra cứu với 
 | 08/12/2026 | Cập nhật thiết kế giao diện sáng – tối kết hợp, bổ sung dải số liệu uy tín cấu hình được trong cài đặt và làm rõ màn hình chi tiết phiếu đăng ký gọn trên một màn hình kèm nút sao chép tin nhắn gửi Zalo |
 | 08/12/2026 | Hoàn thành danh mục phân loại động dạng cây (E2-01) và hệ thống chuyển hướng đường dẫn 301 tự động kèm chống vòng lặp (E2-04) |
 | 08/12/2026 | Hoàn thành cấu hình menu điều hướng tự ẩn mục hỏng/cờ tắt (E2-03), 12 vị trí hiển thị mặc định và bộ chọn nội dung động theo thứ tự và lịch hẹn giờ (E3-01, E3-02) |
+| 08/12/2026 | Hoàn thành giao diện khung trang công khai sáng – tối kết hợp, bộ màu chuẩn tương phản, menu đầu trang/chân trang có ngăn kéo di động, dải số liệu uy tín cấu hình trong cài đặt và nút nổi Zalo/gọi điện (E3-06) |
