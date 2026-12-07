@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   applySeoFallback,
+  buildContentCanonicalUrl,
   buildCourseCanonicalUrl,
   buildDefaultSeoDescription,
   buildDefaultSeoTitle,
@@ -31,13 +32,25 @@ describe('E1-02 — src/lib/seo.ts (SEO fallback & canonical URL helpers)', () =
     expect(buildDefaultSeoDescription(null)).toBe('')
   })
 
-  it('builds flat course URL with trailing slash per BR-URL-01', () => {
+  it('builds flat canonical URLs with trailing slash per BR-URL-01', () => {
     expect(buildCourseCanonicalUrl('fpv-cinematic', 'https://bayacademy.com.vn')).toBe(
       'https://bayacademy.com.vn/courses/fpv-cinematic/',
     )
     expect(buildCourseCanonicalUrl('fpv-cinematic', 'https://bayacademy.com.vn/')).toBe(
       'https://bayacademy.com.vn/courses/fpv-cinematic/',
     )
+    expect(buildContentCanonicalUrl('courses', 'fpv-cinematic', 'https://bayacademy.com.vn')).toBe(
+      'https://bayacademy.com.vn/courses/fpv-cinematic/',
+    )
+    expect(
+      buildContentCanonicalUrl('posts', 'kinh-nghiem-bay-fpv', 'https://bayacademy.com.vn'),
+    ).toBe('https://bayacademy.com.vn/blog/kinh-nghiem-bay-fpv/')
+    expect(
+      buildContentCanonicalUrl('services', 'xin-giay-phep-bay', 'https://bayacademy.com.vn'),
+    ).toBe('https://bayacademy.com.vn/service/xin-giay-phep-bay/')
+    expect(
+      buildContentCanonicalUrl('pages', 'chinh-sach-bao-mat', 'https://bayacademy.com.vn'),
+    ).toBe('https://bayacademy.com.vn/p/chinh-sach-bao-mat/')
   })
 
   it('fills missing meta fields from title, summary, and heroImage while preserving explicit custom values', () => {

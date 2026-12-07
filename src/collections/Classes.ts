@@ -1,0 +1,175 @@
+import type { CollectionConfig } from 'payload'
+
+import { classAccess } from '@/access'
+import { ADMIN_GROUPS } from '@/collections/admin-groups'
+import { validateClassCapacity, validateClassPriceVnd } from '@/domain/class'
+import { createClassBeforeValidateHook } from '@/hooks/class'
+
+function validateCapacityField(value: number | null | undefined): true | string {
+  const result = validateClassCapacity({ capacity: value, seatsTaken: 0 })
+  return result.valid ? true : result.message
+}
+
+function validatePriceVndField(value: number | null | undefined): true | string {
+  const result = validateClassPriceVnd(value)
+  return result.valid ? true : result.message
+}
+
+export const Classes: CollectionConfig = {
+  slug: 'classes',
+  labels: {
+    singular: 'Lớp học',
+    plural: 'Lớp học',
+  },
+  admin: {
+    useAsTitle: 'name',
+    defaultColumns: ['name', 'course', 'location', 'startDate', 'capacity', 'priceVnd', '_status'],
+    group: ADMIN_GROUPS.CONTENT,
+    description: 'Quản lý từng đợt khai giảng, lịch học, sức chứa và học phí thực tế của khóa học.',
+  },
+  versions: {
+    drafts: true,
+  },
+  access: classAccess,
+  hooks: {
+    beforeValidate: [createClassBeforeValidateHook()],
+  },
+  fields: [
+    {
+      name: 'course',
+      type: 'relationship',
+      relationTo: 'courses',
+      label: 'Khóa học',
+      required: true,
+      index: true,
+      admin: {
+        description: 'Chọn khóa học gốc mà lớp này thuộc về.',
+      },
+    },
+    {
+      name: 'name',
+      type: 'text',
+      label: 'Tên lớp học',
+      required: true,
+      admin: {
+        description: 'Để trống sẽ tự gợi ý theo mẫu "{Khóa học} – {Địa điểm} – {MM/YYYY}".',
+      },
+    },
+    {
+      name: 'location',
+      type: 'relationship',
+      relationTo: 'locations',
+      label: 'Địa điểm tổ chức',
+      required: true,
+      index: true,
+      admin: {
+        description: 'Cơ sở hoặc sân bay nơi tổ chức đợt học này.',
+      },
+    },
+    {
+      name: 'startDate',
+      type: 'date',
+      label: 'Ngày khai giảng',
+      required: true,
+      index: true,
+      admin: {
+        date: {
+          pickerAppearance: 'dayOnly',
+          displayFormat: 'dd/MM/yyyy',
+        },
+        description: 'Lưu UTC; ranh giới ngày tính theo giờ Việt Nam (Asia/Ho_Chi_Minh).',
+      },
+    },
+    {
+      name: 'endDate',
+      type: 'date',
+      label: 'Ngày kết thúc',
+      admin: {
+        date: {
+          pickerAppearance: 'dayOnly',
+          displayFormat: 'dd/MM/yyyy',
+        },
+        description: 'Phải lớn hơn hoặc bằng ngày khai giảng. Để trống nếu học trong 1 ngày.',
+      },
+    },
+    {
+      name: 'scheduleNote',
+      type: 'textarea',
+      label: 'Lịch học chi tiết',
+      admin: {
+        description: 'Ví dụ: Thứ 7–CN, 8:00–11:30.',
+      },
+    },
+    {
+      name: 'instructors',
+      type: 'relationship',
+      relationTo: 'people',
+      hasMany: true,
+      label: 'Giảng viên',
+      admin: {
+        description: 'Chọn giảng viên trực tiếp đứng lớp cho đợt học này (tùy chọn).',
+      },
+    },
+    {
+      name: 'capacity',
+      type: 'number',
+      label: 'Sức chứa (chỗ)',
+      required: true,
+      min: 1,
+      validate: validateCapacityField,
+      admin: {
+        description: 'Số nguyên dương ≥ 1; không được giảm xuống dưới số chỗ đã giữ.',
+      },
+    },
+    {
+      name: 'priceVnd',
+      type: 'number',
+      label: 'Học phí thực tế (VND)',
+      required: true,
+      min: 0,
+      validate: validatePriceVndField,
+      admin: {
+        description: 'Số nguyên VND không âm (ví dụ: 7500000).',
+      },
+    },
+    {
+      name: 'registrationDeadline',
+      type: 'date',
+      label: 'Hạn chót đăng ký',
+      admin: {
+        date: {
+          pickerAppearance: 'dayOnly',
+          displayFormat: 'dd/MM/yyyy',
+        },
+        description: 'Sau ngày này (giờ Việt Nam) lớp tự chuyển sang Đóng đăng ký.',
+      },
+    },
+    {
+      name: 'manuallyClosed',
+      type: 'checkbox',
+      label: 'Đóng đăng ký thủ công',
+      defaultValue: false,
+      admin: {
+        description: 'Bật để đóng nhận đăng ký sớm dù còn chỗ và chưa quá hạn.',
+      },
+    },
+    {
+      name: 'postponed',
+      type: 'checkbox',
+      label: 'Tạm hoãn lớp',
+      defaultValue: false,
+      admin: {
+        description: 'Bật sẽ hiển thị nhãn "Tạm hoãn" và coi lớp là đã đóng đăng ký.',
+      },
+    },
+    {
+      name: 'postponedNote',
+      type: 'textarea',
+      label: 'Ghi chú tạm hoãn',
+      admin: {
+        condition: (data) => Boolean(data?.postponed),
+        description: 'Thông báo lý do hoặc lịch dự kiến mới khi tạm hoãn lớp.',
+      },
+    },
+  ],
+}

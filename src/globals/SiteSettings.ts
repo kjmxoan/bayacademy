@@ -1,6 +1,7 @@
 import type { GlobalConfig } from 'payload'
 
 import { isAdminField, siteSettingsAccess } from '@/access'
+import { ADMIN_GROUPS } from '@/collections/admin-groups'
 
 function validatePositiveInteger(value: number | null | undefined): true | string {
   if (typeof value !== 'number' || !Number.isInteger(value) || value < 1) {
@@ -23,7 +24,9 @@ export const SiteSettings: GlobalConfig = {
   slug: 'site-settings',
   label: 'Cài đặt hệ thống',
   admin: {
-    group: 'Hệ thống',
+    group: ADMIN_GROUPS.SYSTEM,
+    description:
+      'Cấu hình chung toàn hệ thống: thông tin liên hệ, tài khoản VietQR, ngưỡng vận hành và cờ tính năng.',
   },
   access: siteSettingsAccess,
   fields: [
@@ -33,46 +36,73 @@ export const SiteSettings: GlobalConfig = {
       label: 'Tên website',
       required: true,
       defaultValue: 'BAY Academy',
+      admin: {
+        description: 'Tên thương hiệu hiển thị trên tiêu đề trang, chân trang và siêu dữ liệu SEO.',
+      },
     },
     {
       name: 'contact',
       type: 'group',
       label: 'Thông tin liên hệ & Mạng xã hội',
+      admin: {
+        description: 'Hiển thị ở chân trang, nút nổi Zalo/Fanpage và trang liên hệ.',
+      },
       fields: [
         {
           name: 'hotline',
           type: 'text',
           label: 'Hotline',
+          admin: {
+            description: 'Số điện thoại tư vấn chính thức của học viện.',
+          },
         },
         {
           name: 'email',
           type: 'email',
           label: 'Email liên hệ',
+          admin: {
+            description: 'Địa chỉ email nhận phản hồi và liên hệ đối tác.',
+          },
         },
         {
           name: 'address',
           type: 'textarea',
           label: 'Địa chỉ',
+          admin: {
+            description: 'Địa chỉ trụ sở hoặc văn phòng tiếp đón học viên.',
+          },
         },
         {
           name: 'zaloUrl',
           type: 'text',
           label: 'Liên kết Zalo',
+          admin: {
+            description: 'Đường dẫn Zalo OA hoặc Zalo tư vấn (ví dụ: https://zalo.me/...).',
+          },
         },
         {
           name: 'fanpageUrl',
           type: 'text',
           label: 'Liên kết Fanpage Facebook',
+          admin: {
+            description: 'Đường dẫn trang Facebook chính thức của BAY Academy.',
+          },
         },
         {
           name: 'youtubeUrl',
           type: 'text',
           label: 'Liên kết YouTube',
+          admin: {
+            description: 'Đường dẫn kênh YouTube của học viện (tùy chọn).',
+          },
         },
         {
           name: 'tiktokUrl',
           type: 'text',
           label: 'Liên kết TikTok',
+          admin: {
+            description: 'Đường dẫn kênh TikTok của học viện (tùy chọn).',
+          },
         },
       ],
     },
@@ -80,6 +110,9 @@ export const SiteSettings: GlobalConfig = {
       name: 'bank',
       type: 'group',
       label: 'Thông tin chuyển khoản VietQR',
+      admin: {
+        description: 'Dùng sinh mã VietQR chuẩn NAPAS trên trang chi tiết phiếu đăng ký.',
+      },
       fields: [
         {
           name: 'bankBin',
@@ -94,6 +127,9 @@ export const SiteSettings: GlobalConfig = {
           name: 'accountNumber',
           type: 'text',
           label: 'Số tài khoản',
+          admin: {
+            description: 'Số tài khoản ngân hàng nhận học phí.',
+          },
         },
         {
           name: 'accountName',
@@ -109,6 +145,10 @@ export const SiteSettings: GlobalConfig = {
       name: 'thresholds',
       type: 'group',
       label: 'Ngưỡng vận hành',
+      admin: {
+        description:
+          'Các mốc số lượng và thời gian phục vụ gom lớp chờ, nhãn sắp đầy và cảnh báo CRM.',
+      },
       fields: [
         {
           name: 'waitlistThresholdDefault',
@@ -118,6 +158,10 @@ export const SiteSettings: GlobalConfig = {
           defaultValue: 5,
           min: 1,
           validate: validatePositiveInteger,
+          admin: {
+            description:
+              'Số học viên chờ tối thiểu để báo đủ ngưỡng mở lớp nếu khóa không đặt riêng.',
+          },
         },
         {
           name: 'almostFullSeats',
@@ -127,6 +171,10 @@ export const SiteSettings: GlobalConfig = {
           defaultValue: 2,
           min: 1,
           validate: validatePositiveInteger,
+          admin: {
+            description:
+              'Khi số chỗ còn lại nhỏ hơn hoặc bằng mốc này, lớp hiện nhãn "Sắp đủ chỗ".',
+          },
         },
         {
           name: 'alertNewHours',
@@ -136,6 +184,10 @@ export const SiteSettings: GlobalConfig = {
           defaultValue: 24,
           min: 1,
           validate: validatePositiveInteger,
+          admin: {
+            description:
+              'Số giờ tối đa trước khi phiếu trạng thái Mới xuất hiện cảnh báo trên Dashboard.',
+          },
         },
         {
           name: 'alertHeldDays',
@@ -145,6 +197,10 @@ export const SiteSettings: GlobalConfig = {
           defaultValue: 3,
           min: 1,
           validate: validatePositiveInteger,
+          admin: {
+            description:
+              'Số ngày nhắc tư vấn viên theo dõi phiếu giữ chỗ chưa chuyển khoản (không tự trả chỗ).',
+          },
         },
       ],
     },
@@ -152,6 +208,9 @@ export const SiteSettings: GlobalConfig = {
       name: 'features',
       type: 'group',
       label: 'Cờ tính năng (Feature Flags)',
+      admin: {
+        description: 'Bật hoặc tắt từng phân hệ theo lộ trình giai đoạn (chỉ Quản trị viên thấy).',
+      },
       access: {
         read: isAdminField,
       },
@@ -172,6 +231,9 @@ export const SiteSettings: GlobalConfig = {
           label: 'Bật tài khoản học viên',
           required: true,
           defaultValue: false,
+          admin: {
+            description: 'Tính năng giai đoạn 2; giữ tắt ở giai đoạn 1.',
+          },
         },
         {
           name: 'onlinePayment',
@@ -179,6 +241,9 @@ export const SiteSettings: GlobalConfig = {
           label: 'Bật thanh toán trực tuyến',
           required: true,
           defaultValue: false,
+          admin: {
+            description: 'Tính năng giai đoạn 2; giai đoạn 1 xác nhận chuyển khoản thủ công.',
+          },
         },
       ],
     },
@@ -186,6 +251,9 @@ export const SiteSettings: GlobalConfig = {
       name: 'legal',
       type: 'group',
       label: 'Pháp lý & Dữ liệu cá nhân',
+      admin: {
+        description: 'Nội dung cam kết bảo vệ dữ liệu cá nhân hiển thị trên biểu mẫu đăng ký.',
+      },
       access: {
         read: isAdminField,
       },
@@ -196,6 +264,10 @@ export const SiteSettings: GlobalConfig = {
           label: 'Nội dung đồng ý xử lý dữ liệu cá nhân',
           defaultValue:
             'Tôi đồng ý cho BAY Academy thu thập và xử lý thông tin cá nhân để tư vấn khóa học theo Chính sách bảo mật.',
+          admin: {
+            description:
+              'Câu hiển thị cạnh ô bắt buộc đánh dấu đồng ý trên biểu mẫu đăng ký công khai.',
+          },
         },
       ],
     },

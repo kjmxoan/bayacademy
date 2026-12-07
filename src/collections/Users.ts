@@ -1,6 +1,7 @@
 import { APIError, type CollectionConfig, ValidationError } from 'payload'
 
 import { isAdminField, USER_ROLE_OPTIONS, userAccess, validatePasswordStrength } from '@/access'
+import { ADMIN_GROUPS } from '@/collections/admin-groups'
 
 const LOCK_TIME_MS = 15 * 60 * 1000
 
@@ -13,7 +14,8 @@ export const Users: CollectionConfig = {
   admin: {
     useAsTitle: 'email',
     defaultColumns: ['name', 'email', 'roles', 'active'],
-    group: 'Hệ thống',
+    group: ADMIN_GROUPS.SYSTEM,
+    description: 'Quản lý tài khoản nhân sự đăng nhập trang quản trị và phân quyền theo vai trò.',
   },
   auth: {
     maxLoginAttempts: 5,
@@ -77,6 +79,9 @@ export const Users: CollectionConfig = {
       type: 'text',
       label: 'Họ tên',
       required: true,
+      admin: {
+        description: 'Tên hiển thị của nhân sự trong hệ thống quản trị và nhật ký xử lý phiếu.',
+      },
     },
     {
       name: 'roles',

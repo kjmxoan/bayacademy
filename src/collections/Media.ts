@@ -1,6 +1,7 @@
 import { type CollectionConfig, ValidationError } from 'payload'
 
 import { mediaAccess } from '@/access'
+import { ADMIN_GROUPS } from '@/collections/admin-groups'
 
 export const ALLOWED_MEDIA_MIME_TYPES = [
   'image/jpeg',
@@ -30,8 +31,9 @@ export const Media: CollectionConfig = {
     plural: 'Thư viện media',
   },
   admin: {
-    group: 'Nội dung',
+    group: ADMIN_GROUPS.CONTENT,
     defaultColumns: ['filename', 'alt', 'mimeType', 'filesize', 'updatedAt'],
+    description: 'Thư viện hình ảnh dùng chung cho khóa học, bài viết, giảng viên và trang tĩnh.',
   },
   access: mediaAccess,
   hooks: {
