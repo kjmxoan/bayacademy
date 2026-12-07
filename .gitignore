@@ -17,6 +17,9 @@
 
 # Misc
 .DS_Store
+
+# TLS certificates (never commit)
+certs/
 *.pem
 
 # Debug

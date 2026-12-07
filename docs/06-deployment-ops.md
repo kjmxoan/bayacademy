@@ -34,15 +34,18 @@ TZ=UTC
 1. Tạo Lightsail Ubuntu LTS, gói 12 USD, region Singapore. Gắn Static IP (miễn phí khi gắn vào máy đang chạy).
 2. Firewall Lightsail: chỉ mở 22, 80, 443. SSH chỉ bằng key, tắt đăng nhập mật khẩu và root.
 3. Cài Docker + Compose plugin, `unattended-upgrades`, `fail2ban`. Tạo swap 2 GB.
-4. Tạo user `deploy` (nhóm docker), thư mục `/srv/bay` chứa `docker-compose.prod.yml`, `Caddyfile`, `.env` (quyền 600).
-5. DNS ở Cloudflare: bản ghi A `@` và `www` → Static IP, bật proxy (mây cam), SSL mode **Full (strict)**. `www` chuyển 301 về domain gốc.
+4. Tạo user `deploy` (nhóm docker), thư mục `/srv/bay` chứa `docker-compose.prod.yml`, `Caddyfile`, `.env` (quyền `600`) và thư mục `certs/` chứa chứng chỉ Cloudflare Origin (`origin.pem` quyền `644`, `origin-key.pem` quyền `600` — **tuyệt đối không commit vào Git**, đã chặn trong `.gitignore`).
+5. Chứng chỉ SSL và DNS ở Cloudflare:
+   - Trong Cloudflare Dashboard → **SSL/TLS → Origin Server → Create Certificate**: tạo Cloudflare Origin Certificate (RSA 2048, hostnames `bayacademy.com.vn` và `*.bayacademy.com.vn`, thời hạn 15 năm), lưu certificate vào `/srv/bay/certs/origin.pem` và private key vào `/srv/bay/certs/origin-key.pem`.
+   - DNS: bản ghi A `@` và `www` → Static IP, bật proxy (mây cam), SSL/TLS encryption mode **Full (strict)**. `www` chuyển 301 về domain gốc.
+   - Caddy sử dụng trực tiếp chứng chỉ Origin này (không xin ACME/Let's Encrypt), chỉ tin tưởng header `CF-Connecting-IP` từ dải IP chính thức của Cloudflare (`trusted_proxies static` IPv4 + IPv6 trong `Caddyfile`) và truyền `X-Real-IP` xuống `app` để chống giả mạo IP khi rate-limit/ghi log.
 6. Bật Cloudflare: cache tĩnh, Brotli, WAF managed rules mức cơ bản. Tuỳ chọn: Cloudflare Access bảo vệ `/admin`.
 
 ## 4. Docker Compose production
 
 | Service | Image | Ghi chú |
 | --- | --- | --- |
-| caddy | caddy:2 | Reverse proxy, HTTPS, nén; volume `caddy_data` |
+| caddy | caddy:2 | Reverse proxy, HTTPS bằng Cloudflare Origin Certificate (`./certs:/etc/caddy/certs:ro`), nén, `trusted_proxies` Cloudflare (`CF-Connecting-IP`); volume `caddy_data` |
 | app | `ghcr.io/<org>/bay-academy:<sha>` | Next.js standalone + Payload; `mem_limit: 1g`; healthcheck `/api/health`; volume `media` |
 | db | postgres:16 | `mem_limit: 512m`; volume `pgdata`; không mở cổng ra ngoài |
 
@@ -90,6 +93,7 @@ flowchart LR
 | Máy chủ hết RAM | Kiểm tra swap, khởi động lại app; nếu lặp lại thì nâng gói |
 | Bị spam form | Siết `RATE_LIMIT_FORM_PER_10MIN`, bật Cloudflare challenge cho trang có form |
 | Lộ mật khẩu Admin | Đổi mật khẩu, đổi `PAYLOAD_SECRET` (đăng xuất mọi phiên), xem activity log |
+| Lỗi SSL 525/526 từ Cloudflare | Kiểm tra `/srv/bay/certs/origin.pem` và `origin-key.pem` (đúng PEM, chưa bị thu hồi/hết hạn), xác nhận Cloudflare SSL mode là **Full (strict)**, chạy `docker compose -f docker-compose.prod.yml exec caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile` |
 
 ## 9. Checklist trước ngày ra mắt
 
