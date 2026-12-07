@@ -74,6 +74,7 @@
 | AC-SEO-01 | Trang khóa học có title, meta description, OG image, canonical và JSON-LD `Course` hợp lệ (kiểm bằng schema validator trong test). | I |
 | AC-SEO-02 | `sitemap.xml` chứa mọi khóa học/bài viết published, không chứa draft. | I |
 | AC-SEO-03 | `/admin` bị chặn trong robots.txt. | I |
+| AC-SEO-04 | Cho trang dự án `/projects/{slug}/` có video YouTube. Khi kiểm tra HTML. Thì có metadata OG, canonical `/projects/{slug}/` và JSON-LD `VideoObject` hợp lệ (`name`, `description`, `thumbnailUrl`, `embedUrl`). | I |
 | AC-PERF-01 | Lighthouse mobile trang chủ và trang khóa học ≥ 85 Performance, ≥ 90 Accessibility trên build production (chạy trong CI). | E |
 | AC-A11Y-01 | Nút chính (cam) đạt tương phản ≥ 4,5:1 cho chữ thường. | U |
 | AC-RESP-01 | Luồng xem khóa → gửi form hoàn thành được ở viewport 375 × 812. | E |
@@ -85,3 +86,13 @@
 | AC-OPS-01 | `GET /api/health` trả 200 kèm trạng thái kết nối DB; trả 503 khi DB ngắt. | I |
 | AC-OPS-02 | Script backup tạo file dump + media nén, đẩy ra lưu trữ ngoài, giữ 14 bản gần nhất. Script restore dựng lại được trên máy trống. | Thủ công, có checklist |
 | AC-OPS-03 | Deploy lỗi healthcheck thì tự quay về image trước trong ≤ 2 phút. | Thủ công trên staging cục bộ |
+
+## Video, Dự án thực tế & Câu chuyện học viên (E1-07, E3-07, E4-05)
+
+| Mã | Tiêu chí | Quy tắc | Loại |
+| --- | --- | --- | --- |
+| AC-VID-01 | Cho link YouTube hợp lệ (`youtu.be/…`, `youtube.com/watch?v=…`, `youtube.com/shorts/…`). Khi validate và chuẩn hóa ở server. Thì trích đúng `videoId`; link sai định dạng, giao thức `javascript:` hoặc domain ngoài provider cho phép bị từ chối. | BR-VID-01 | U |
+| AC-VID-02 | Cho clip nền `home.showreel` upload trực tiếp > 3 MB, sai định dạng (không phải MP4/WebM) hoặc thiếu ảnh `poster`. Khi lưu. Thì server từ chối. | BR-VID-01 | I |
+| AC-VID-03 | Cho trang dự án hoặc trang khóa học có video YouTube. Khi tải trang ban đầu. Thì không có `<iframe>` YouTube trong DOM (chỉ hiện ảnh `poster` và nút phát); khi bấm phát mới nạp `<iframe>` `youtube-nocookie.com`. | BR-VID-02 | E |
+| AC-STY-01 | Cho bản ghi `student-stories` có `consentConfirmed = false` hoặc thiếu `consentNote`. Khi xuất bản (`_status = published`). Thì server từ chối (`CONSENT_REQUIRED`), vẫn cho lưu bản nháp (`draft`); khi có đủ xác nhận đồng ý thì xuất bản thành công. | BR-STY-01 | I |
+| AC-STY-02 | Cho câu chuyện học viên đã xuất bản gắn với khóa A. Khi xem trang khóa A (slot `course.stories`). Thì hiển thị câu chuyện đó; câu chuyện đang `draft` hoặc gắn khóa B không hiển thị. | BR-STY-01 | I |

@@ -15,6 +15,9 @@ E?-??
 
 ## Rủi ro / cần người dùng quyết
 
+## Tài liệu sản phẩm (`docs/product/`)
+- [ ] Đã cập nhật `docs/product/` theo `docs/product/README.md` (đổi Trạng thái trong `02-tinh-nang.md`, ghi Lịch sử cập nhật) — hoặc N/A (không thay đổi tính năng người dùng thấy hay cách vận hành)
+
 ## Đã chạy
 - [ ] pnpm lint
 - [ ] pnpm typecheck

@@ -14,7 +14,7 @@ R = xem, C = tạo, U = sửa, D = xóa, — = không có quyền.
 
 | Dữ liệu | admin | consultant | editor | Khách |
 | --- | --- | --- | --- | --- |
-| courses, posts, services, people, testimonials, pages, media | CRUD | R | CRU (D bản nháp) | R (published) |
+| courses, posts, projects, student-stories, services, people, testimonials, pages, media | CRUD | R | CRU (D bản nháp) | R (published) |
 | classes | CRUD | R | CRU | R (published) |
 | locations, vocabularies, terms | CRUD | R | CRU | R (visible) |
 | slots, placement-items | CRUD | — | CRUD | gián tiếp qua trang |

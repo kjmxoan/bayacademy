@@ -30,6 +30,7 @@ Làm theo thứ tự epic. Trong epic, làm theo thứ tự ticket. Mỗi ticket
 - E1-04 `posts`, `testimonials`, `services`, `pages`.
 - E1-05 Admin tiếng Việt: nhãn, mô tả trường, nhóm menu Admin theo 5 lớp.
 - E1-06 Seed dữ liệu mẫu theo cấu trúc khóa học hiện tại.
+- E1-07 `projects`, `student-stories` và trường dùng chung `videos[]` (BR-VID-01, BR-STY-01; AC-VID-01, AC-VID-02, AC-STY-01).
 
 ## E2 — Taxonomy & Menu
 - E2-01 `vocabularies`, `terms` (cây, không xóa khi đang dùng) (AC-TAX-03).
@@ -44,12 +45,14 @@ Làm theo thứ tự epic. Trong epic, làm theo thứ tự ticket. Mỗi ticket
 - E3-04 Trang chủ render theo slot, slot rỗng tự ẩn, revalidate (AC-PLC-04, 07).
 - E3-05 Placement Drawer trên trang sửa nội dung (BR-PLC-05).
 - E3-06 Header, footer, nút nổi Zalo/Fanpage, design token (AC-A11Y-01).
+- E3-07 Block Showreel nền trang chủ (`home.showreel`), Dự án thực tế (`home.projects`), Câu chuyện học viên (`home.student_stories`), trang danh sách & chi tiết `/projects/{slug}/` với façade click-to-play (BR-VID-02; AC-VID-03).
 
 ## E4 — Khóa học & Lớp
 - E4-01 Trang `/courses/{slug}/`: thông tin, giảng viên, FAQ, testimonial slot.
 - E4-02 Danh sách lớp + nhãn trạng thái + giá "Từ" (AC-CLS-03, AC-CRS-01).
 - E4-03 Trạng thái không có lớp → CTA đăng ký sớm (AC-CRS-02).
 - E4-04 Hủy lớp có xác nhận (AC-CLS-04).
+- E4-05 Khối Câu chuyện học viên (`course.stories`) và video thực tế trên trang chi tiết khóa học (AC-STY-02).
 
 ## E5 — Phiếu & CRM
 - E5-01 `registrations`, `registration-activities`, `payments` + quyền (AC-REG-12).
@@ -73,6 +76,7 @@ Làm theo thứ tự epic. Trong epic, làm theo thứ tự ticket. Mỗi ticket
 - E7-02 Sitemap, robots (AC-SEO-02, 03).
 - E7-03 Trang chính sách bảo mật, xuất/xóa dữ liệu theo SĐT (BR-PRV-02).
 - E7-04 Lighthouse CI (AC-PERF-01), kiểm tra mobile (AC-RESP-01).
+- E7-05 JSON-LD `VideoObject` cho dự án, câu chuyện học viên và khóa học có video; bổ sung `/projects/{slug}/` vào sitemap (AC-SEO-04).
 
 ## E8 — Vận hành
 - E8-01 Workflow deploy + rollback (AC-OPS-03).
