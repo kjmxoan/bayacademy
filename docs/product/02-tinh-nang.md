@@ -25,7 +25,7 @@ Cột "Mã" là mã ticket trong `docs/backlog.md`, dùng để tra cứu với 
 | Bài viết và tin tức | Kiến thức bay, pháp lý UAV, sự kiện | Kế hoạch | E1-04 |
 | Trang dịch vụ, trang giới thiệu | Trang nội dung tự do do biên tập viên tạo | Kế hoạch | E1-04 |
 | SEO | Tiêu đề, mô tả, ảnh chia sẻ mạng xã hội cho mọi trang. Dữ liệu cấu trúc cho khóa học, lớp, video. Sitemap tự sinh | Kế hoạch | E7-01, E7-02, E7-05 |
-| Đổi đường dẫn không mất SEO | Đường dẫn khóa học bị khóa sau khi xuất bản. Nếu bắt buộc đổi, tự chuyển hướng 301 từ link cũ | Một phần đã xong | E1-02, E2-04 |
+| Đổi đường dẫn không mất SEO | Đường dẫn bị khóa sau khi xuất bản; nếu quản trị viên bắt buộc đổi, hệ thống tự tạo chuyển hướng 301 từ link cũ, chặn đặt trùng link cũ và chặn vòng lặp | Đã xong | E1-02, E2-04 |
 | Chính sách bảo mật | Trang chính sách, link từ form đăng ký | Kế hoạch | E7-03 |
 | Hiển thị tốt trên điện thoại | Thiết kế cho màn hình điện thoại trước, kiểm tra tốc độ tự động | Kế hoạch | E7-04 |
 
@@ -41,7 +41,7 @@ Cột "Mã" là mã ticket trong `docs/backlog.md`, dùng để tra cứu với 
 | Bài viết, cảm nhận, dịch vụ, trang | Soạn nháp, xuất bản | Đã xong | E1-04 |
 | Dự án thực tế, câu chuyện học viên | Nhúng video YouTube hoặc Vimeo. Câu chuyện học viên chỉ xuất bản được khi đã xác nhận có đồng ý của học viên | Đã xong | E1-07 |
 | Dữ liệu mẫu học viện | Tạo sẵn bộ khóa học, địa điểm, giảng viên, lớp học đủ trạng thái, dự án, câu chuyện học viên và bài viết mẫu để thử nghiệm; chạy lại không bị trùng, tự chặn trên môi trường chạy thật | Đã xong | E1-06 |
-| Danh mục động | Tự tạo nhóm, nhóm con cho khóa học và bài viết. Không xóa được nhóm đang dùng | Kế hoạch | E2-01 |
+| Danh mục động | Tự tạo bộ phân loại và cây nhóm – nhóm con cho khóa học, bài viết, dự án, dịch vụ; tự chặn vòng lặp và không cho xóa mục đang được sử dụng (chỉ cho ẩn) | Đã xong | E2-01 |
 | Sắp xếp nội dung hiển thị | Chọn nội dung nào hiện ở khối nào, thứ tự, từ ngày đến ngày. Có ngay trên trang sửa nội dung | Kế hoạch | E3-01, E3-05 |
 | Hủy lớp có xác nhận | Hiện danh sách học viên bị ảnh hưởng trước khi hủy | Kế hoạch | E4-04 |
 
@@ -91,3 +91,4 @@ Cột "Mã" là mã ticket trong `docs/backlog.md`, dùng để tra cứu với 
 | 07/12/2026 | Tạo tài liệu theo backlog. E0, E1-01, E1-02 đã xong. Thêm nhóm tính năng video dự án và câu chuyện học viên |
 | 07/12/2026 | Hoàn thành nhóm quản lý nội dung (E1-03 đến E1-07): bổ sung dự án thực tế, câu chuyện học viên có kiểm tra xác nhận đồng ý, nhúng video YouTube/Vimeo và bộ dữ liệu mẫu học viện |
 | 08/12/2026 | Cập nhật thiết kế giao diện sáng – tối kết hợp, bổ sung dải số liệu uy tín cấu hình được trong cài đặt và làm rõ màn hình chi tiết phiếu đăng ký gọn trên một màn hình kèm nút sao chép tin nhắn gửi Zalo |
+| 08/12/2026 | Hoàn thành danh mục phân loại động dạng cây (E2-01) và hệ thống chuyển hướng đường dẫn 301 tự động kèm chống vòng lặp (E2-04) |

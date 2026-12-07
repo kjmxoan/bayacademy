@@ -2,9 +2,19 @@ import type { CollectionConfig } from 'payload'
 
 import { contentAccess } from '@/access'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
+import {
+  createTermsAfterChangeHook,
+  createTermsBeforeValidateHook,
+  createTermsField,
+} from '@/fields/terms'
 import { createVideosField } from '@/fields/videos'
+import { createSlugRedirectAfterChangeHook } from '@/hooks/redirects'
 import { createSeoFallbackBeforeValidateHook } from '@/hooks/seo'
-import { createSlugBeforeValidateHook, createSlugLockedField } from '@/hooks/slug'
+import {
+  createAllowSlugChangeField,
+  createSlugBeforeValidateHook,
+  createSlugLockedField,
+} from '@/hooks/slug'
 import { isValidVnd } from '@/lib/money'
 
 export const LEARNING_MODE_OPTIONS = [
@@ -54,13 +64,16 @@ export const Courses: CollectionConfig = {
       createSlugBeforeValidateHook({
         sourceField: 'title',
         shouldLockSlug: (data) => data._status === 'published',
+        urlCollection: 'courses',
       }),
       createSeoFallbackBeforeValidateHook({
         titleField: 'title',
         descriptionField: 'summary',
         imageField: 'heroImage',
       }),
+      createTermsBeforeValidateHook(),
     ],
+    afterChange: [createTermsAfterChangeHook(), createSlugRedirectAfterChangeHook('courses')],
   },
   fields: [
     {
@@ -85,6 +98,7 @@ export const Courses: CollectionConfig = {
       },
     },
     createSlugLockedField(),
+    createAllowSlugChangeField(),
     {
       name: 'summary',
       type: 'textarea',
@@ -231,6 +245,7 @@ export const Courses: CollectionConfig = {
         description: 'Các địa điểm dự kiến mở lớp để học viên chọn khi gửi form đăng ký chờ.',
       },
     },
+    createTermsField(),
     createVideosField(),
   ],
 }

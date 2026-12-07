@@ -4,8 +4,13 @@ import { contentAccess } from '@/access'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
 import { validateStudentStoryPublishConsent } from '@/domain/story/consent'
 import { createVideosField } from '@/fields/videos'
+import { createSlugRedirectAfterChangeHook } from '@/hooks/redirects'
 import { createSeoFallbackBeforeValidateHook } from '@/hooks/seo'
-import { createSlugBeforeValidateHook, createSlugLockedField } from '@/hooks/slug'
+import {
+  createAllowSlugChangeField,
+  createSlugBeforeValidateHook,
+  createSlugLockedField,
+} from '@/hooks/slug'
 import { type DateInput, toUtcIso } from '@/lib/time'
 
 function isDateInput(value: unknown): value is DateInput {
@@ -34,6 +39,7 @@ export const StudentStories: CollectionConfig = {
       createSlugBeforeValidateHook({
         sourceField: 'title',
         shouldLockSlug: (data) => data._status === 'published',
+        urlCollection: 'student-stories',
       }),
       createSeoFallbackBeforeValidateHook({
         titleField: 'title',
@@ -108,6 +114,7 @@ export const StudentStories: CollectionConfig = {
         return data
       },
     ],
+    afterChange: [createSlugRedirectAfterChangeHook('student-stories')],
   },
   fields: [
     {
@@ -132,6 +139,7 @@ export const StudentStories: CollectionConfig = {
       },
     },
     createSlugLockedField(),
+    createAllowSlugChangeField(),
     {
       name: 'studentName',
       type: 'text',

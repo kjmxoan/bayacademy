@@ -58,7 +58,7 @@ stateDiagram-v2
 
 **Quy tắc về video:** không tải video dài lên trang quản trị. Video luôn đăng lên YouTube rồi dán link. Chỉ clip nền trang chủ (dưới 15 giây, dưới 3 MB) được tải trực tiếp.
 
-**Quy tắc về đường dẫn:** sau khi xuất bản, đường dẫn khóa học, giảng viên, địa điểm bị khóa để không mất link đã chia sẻ và thứ hạng Google.
+**Quy tắc về đường dẫn:** sau khi xuất bản, đường dẫn khóa học, dự án, bài viết, giảng viên, địa điểm bị khóa để không mất link đã chia sẻ và thứ hạng Google. Nếu bắt buộc đổi, chỉ quản trị viên được phép bật xác nhận đổi đường dẫn; hệ thống sẽ tự tạo chuyển hướng 301 từ link cũ sang link mới và chặn vòng lặp.
 
 ## 4. Hạ tầng và chi phí
 
@@ -127,3 +127,4 @@ Khi bàn giao cho đối tác hoặc nhân sự mới, chuyển quyền sở h�
 | --- | --- |
 | 07/12/2026 | Tạo tài liệu theo thiết kế Giai đoạn 1 |
 | 08/12/2026 | Bổ sung thao tác sao chép nhanh tin nhắn gửi Zalo trên màn hình chi tiết phiếu và mục chỉnh dải số liệu uy tín trong cài đặt hệ thống |
+| 08/12/2026 | Bổ sung quy tắc quản trị viên đổi đường dẫn có kiểm soát kèm tự động tạo chuyển hướng 301 |

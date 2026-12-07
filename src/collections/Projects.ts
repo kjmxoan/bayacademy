@@ -2,9 +2,19 @@ import { type CollectionConfig, ValidationError } from 'payload'
 
 import { contentAccess } from '@/access'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
+import {
+  createTermsAfterChangeHook,
+  createTermsBeforeValidateHook,
+  createTermsField,
+} from '@/fields/terms'
 import { createVideosField } from '@/fields/videos'
+import { createSlugRedirectAfterChangeHook } from '@/hooks/redirects'
 import { createSeoFallbackBeforeValidateHook } from '@/hooks/seo'
-import { createSlugBeforeValidateHook, createSlugLockedField } from '@/hooks/slug'
+import {
+  createAllowSlugChangeField,
+  createSlugBeforeValidateHook,
+  createSlugLockedField,
+} from '@/hooks/slug'
 import { type DateInput, toUtcIso } from '@/lib/time'
 
 function isDateInput(value: unknown): value is DateInput {
@@ -33,6 +43,7 @@ export const Projects: CollectionConfig = {
       createSlugBeforeValidateHook({
         sourceField: 'title',
         shouldLockSlug: (data) => data._status === 'published',
+        urlCollection: 'projects',
       }),
       createSeoFallbackBeforeValidateHook({
         titleField: 'title',
@@ -67,7 +78,9 @@ export const Projects: CollectionConfig = {
         }
         return data
       },
+      createTermsBeforeValidateHook(),
     ],
+    afterChange: [createTermsAfterChangeHook(), createSlugRedirectAfterChangeHook('projects')],
   },
   fields: [
     {
@@ -92,6 +105,7 @@ export const Projects: CollectionConfig = {
       },
     },
     createSlugLockedField(),
+    createAllowSlugChangeField(),
     {
       name: 'summary',
       type: 'textarea',
@@ -169,6 +183,7 @@ export const Projects: CollectionConfig = {
         description: 'Bối cảnh triển khai, thiết bị bay sử dụng, thách thức và kết quả đạt được.',
       },
     },
+    createTermsField(),
     {
       name: 'relatedCourses',
       type: 'relationship',

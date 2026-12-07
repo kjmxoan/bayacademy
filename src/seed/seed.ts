@@ -11,6 +11,8 @@ export interface CollectionSeedStats {
 
 export interface SeedResult {
   media: CollectionSeedStats
+  vocabularies: CollectionSeedStats
+  terms: CollectionSeedStats
   locations: CollectionSeedStats
   people: CollectionSeedStats
   courses: CollectionSeedStats
@@ -323,6 +325,239 @@ export async function seedSampleData(
   const haId = personIdBySlug.get('gv-mau-le-thu-ha')!
   const baoId = personIdBySlug.get('gv-mau-pham-quoc-bao')!
 
+  // 3b. Vocabularies & Terms (E2-01)
+  const vocabularySpecs = [
+    {
+      key: 'linh-vuc',
+      name: 'Lĩnh vực',
+      appliesTo: ['courses', 'posts'] as ('courses' | 'posts')[],
+      hierarchical: true,
+      multiple: true,
+      visible: true,
+    },
+    {
+      key: 'loai-job',
+      name: 'Loại job',
+      appliesTo: ['projects'] as 'projects'[],
+      hierarchical: false,
+      multiple: true,
+      visible: true,
+    },
+  ]
+
+  const vocabularyStats = createEmptyStats()
+  const vocabularyIdByKey = new Map<string, number>()
+
+  for (const spec of vocabularySpecs) {
+    const existing = await payload.find({
+      collection: 'vocabularies',
+      where: { key: { equals: spec.key } },
+      limit: 1,
+      depth: 0,
+      overrideAccess: true,
+    })
+    const existingDoc = existing.docs[0]
+    if (existingDoc) {
+      vocabularyIdByKey.set(spec.key, existingDoc.id)
+      vocabularyStats.reused += 1
+      vocabularyStats.ids.push(existingDoc.id)
+      continue
+    }
+
+    const created = await payload.create({
+      collection: 'vocabularies',
+      data: {
+        name: spec.name,
+        key: spec.key,
+        appliesTo: spec.appliesTo,
+        hierarchical: spec.hierarchical,
+        multiple: spec.multiple,
+        visible: spec.visible,
+      },
+      overrideAccess: true,
+    })
+    vocabularyIdByKey.set(spec.key, created.id)
+    vocabularyStats.created += 1
+    vocabularyStats.ids.push(created.id)
+  }
+
+  const linhVucVocabId = vocabularyIdByKey.get('linh-vuc')!
+  const loaiJobVocabId = vocabularyIdByKey.get('loai-job')!
+
+  const termSpecs: Array<{
+    vocabKey: 'linh-vuc' | 'loai-job'
+    slug: string
+    name: string
+    parentSlug?: string
+    order: number
+    description?: string
+  }> = [
+    // Lĩnh vực: Chứng chỉ UAV (Hạng A, Hạng B), Flycam, FPV, Dù lượn
+    {
+      vocabKey: 'linh-vuc',
+      slug: 'chung-chi-uav',
+      name: 'Chứng chỉ UAV',
+      order: 1,
+      description: '[Dữ liệu mẫu] Nhóm khóa đào tạo và ôn luyện cấp chứng chỉ điều khiển UAV.',
+    },
+    {
+      vocabKey: 'linh-vuc',
+      slug: 'hang-a',
+      name: 'Hạng A',
+      parentSlug: 'chung-chi-uav',
+      order: 1,
+      description: '[Dữ liệu mẫu] Chứng chỉ điều khiển UAV hạng A.',
+    },
+    {
+      vocabKey: 'linh-vuc',
+      slug: 'hang-b',
+      name: 'Hạng B',
+      parentSlug: 'chung-chi-uav',
+      order: 2,
+      description: '[Dữ liệu mẫu] Chứng chỉ điều khiển UAV hạng B.',
+    },
+    {
+      vocabKey: 'linh-vuc',
+      slug: 'flycam',
+      name: 'Flycam',
+      order: 2,
+      description: '[Dữ liệu mẫu] Nhóm khóa học điều khiển và quay phim bằng Flycam.',
+    },
+    {
+      vocabKey: 'linh-vuc',
+      slug: 'flycam-ready-to-fly',
+      name: 'Ready to Fly',
+      parentSlug: 'flycam',
+      order: 1,
+    },
+    {
+      vocabKey: 'linh-vuc',
+      slug: 'flycam-cinematic',
+      name: 'Cinematic',
+      parentSlug: 'flycam',
+      order: 2,
+    },
+    {
+      vocabKey: 'linh-vuc',
+      slug: 'fpv',
+      name: 'FPV',
+      order: 3,
+      description: '[Dữ liệu mẫu] Nhóm khóa học bay và quay phim bằng drone FPV.',
+    },
+    {
+      vocabKey: 'linh-vuc',
+      slug: 'fpv-ready-to-fly',
+      name: 'Ready to Fly',
+      parentSlug: 'fpv',
+      order: 1,
+    },
+    {
+      vocabKey: 'linh-vuc',
+      slug: 'fpv-cinematic',
+      name: 'Cinematic',
+      parentSlug: 'fpv',
+      order: 2,
+    },
+    {
+      vocabKey: 'linh-vuc',
+      slug: 'du-luon',
+      name: 'Dù lượn',
+      order: 4,
+      description: '[Dữ liệu mẫu] Nhóm khóa huấn luyện Dù lượn không động cơ và Paramotor.',
+    },
+    {
+      vocabKey: 'linh-vuc',
+      slug: 'khong-dong-co',
+      name: 'Không động cơ',
+      parentSlug: 'du-luon',
+      order: 1,
+    },
+    {
+      vocabKey: 'linh-vuc',
+      slug: 'paramotor',
+      name: 'Paramotor',
+      parentSlug: 'du-luon',
+      order: 2,
+    },
+    // Loại job cho projects
+    {
+      vocabKey: 'loai-job',
+      slug: 'cinematic',
+      name: 'Cinematic',
+      order: 1,
+      description: '[Dữ liệu mẫu] Dự án quay phim quảng cáo, TVC và hình ảnh điện ảnh.',
+    },
+    {
+      vocabKey: 'loai-job',
+      slug: 'su-kien',
+      name: 'Sự kiện',
+      order: 2,
+      description: '[Dữ liệu mẫu] Dự án ghi hình trực tiếp lễ hội, concert và sự kiện lớn.',
+    },
+    {
+      vocabKey: 'loai-job',
+      slug: 'khao-sat',
+      name: 'Khảo sát',
+      order: 3,
+      description: '[Dữ liệu mẫu] Dự án khảo sát địa hình, lập bản đồ và hạ tầng bằng UAV.',
+    },
+    {
+      vocabKey: 'loai-job',
+      slug: 'nong-nghiep',
+      name: 'Nông nghiệp',
+      order: 4,
+      description: '[Dữ liệu mẫu] Dự án ứng dụng UAV trong nông nghiệp công nghệ cao.',
+    },
+  ]
+
+  const termStats = createEmptyStats()
+  const termIdByCompositeKey = new Map<string, number>()
+
+  for (const spec of termSpecs) {
+    const vocabularyId = spec.vocabKey === 'linh-vuc' ? linhVucVocabId : loaiJobVocabId
+    const compositeKey = `${spec.vocabKey}:${spec.slug}`
+    const existing = await payload.find({
+      collection: 'terms',
+      where: {
+        and: [{ vocabulary: { equals: vocabularyId } }, { slug: { equals: spec.slug } }],
+      },
+      limit: 1,
+      depth: 0,
+      overrideAccess: true,
+    })
+    const existingDoc = existing.docs[0]
+    if (existingDoc) {
+      termIdByCompositeKey.set(compositeKey, existingDoc.id)
+      termStats.reused += 1
+      termStats.ids.push(existingDoc.id)
+      continue
+    }
+
+    const parentId = spec.parentSlug
+      ? termIdByCompositeKey.get(`${spec.vocabKey}:${spec.parentSlug}`)
+      : undefined
+
+    const created = await payload.create({
+      collection: 'terms',
+      data: {
+        vocabulary: vocabularyId,
+        name: spec.name,
+        slug: spec.slug,
+        parent: parentId,
+        order: spec.order,
+        visible: true,
+        description: spec.description,
+      },
+      overrideAccess: true,
+    })
+    termIdByCompositeKey.set(compositeKey, created.id)
+    termStats.created += 1
+    termStats.ids.push(created.id)
+  }
+
+  const termId = (vocabKey: 'linh-vuc' | 'loai-job', slug: string): number =>
+    termIdByCompositeKey.get(`${vocabKey}:${slug}`)!
+
   // 4. Courses (8 courses matching current academy structure)
   const courseSpecs = [
     {
@@ -334,6 +569,7 @@ export async function seedSampleData(
       referencePriceVnd: 6500000,
       instructors: [quanId],
       availableLocations: [hnId, hcmId, dnId],
+      terms: [termId('linh-vuc', 'hang-a')],
       videos: [
         {
           provider: 'youtube' as const,
@@ -354,6 +590,7 @@ export async function seedSampleData(
       referencePriceVnd: 9500000,
       instructors: [quanId, namId],
       availableLocations: [hnId, hcmId, dnId],
+      terms: [termId('linh-vuc', 'hang-b')],
       videos: [
         {
           provider: 'youtube' as const,
@@ -374,6 +611,7 @@ export async function seedSampleData(
       referencePriceVnd: 4500000,
       instructors: [haId],
       availableLocations: [hnId, hcmId, dnId],
+      terms: [termId('linh-vuc', 'flycam-ready-to-fly')],
       videos: [],
     },
     {
@@ -385,6 +623,7 @@ export async function seedSampleData(
       referencePriceVnd: 7500000,
       instructors: [haId, namId],
       availableLocations: [hnId, hcmId],
+      terms: [termId('linh-vuc', 'flycam-cinematic')],
       videos: [
         {
           provider: 'youtube' as const,
@@ -405,6 +644,7 @@ export async function seedSampleData(
       referencePriceVnd: 6900000,
       instructors: [namId],
       availableLocations: [hnId, hcmId, dnId],
+      terms: [termId('linh-vuc', 'fpv-ready-to-fly')],
       videos: [
         {
           provider: 'youtube' as const,
@@ -425,6 +665,7 @@ export async function seedSampleData(
       referencePriceVnd: 11500000,
       instructors: [namId, haId],
       availableLocations: [hnId, hcmId],
+      terms: [termId('linh-vuc', 'fpv-cinematic')],
       videos: [
         {
           provider: 'vimeo' as const,
@@ -445,6 +686,7 @@ export async function seedSampleData(
       referencePriceVnd: 14500000,
       instructors: [baoId],
       availableLocations: [hnId, dnId],
+      terms: [termId('linh-vuc', 'khong-dong-co')],
       videos: [],
     },
     {
@@ -456,6 +698,7 @@ export async function seedSampleData(
       referencePriceVnd: 24000000,
       instructors: [baoId, quanId],
       availableLocations: [hnId, dnId],
+      terms: [termId('linh-vuc', 'paramotor')],
       videos: [],
     },
   ]
@@ -513,6 +756,7 @@ export async function seedSampleData(
         ],
         acceptsWaitlist: true,
         availableLocations: spec.availableLocations,
+        terms: spec.terms,
         videos: spec.videos,
         _status: 'published',
       },
@@ -688,6 +932,7 @@ export async function seedSampleData(
         '[Dữ liệu mẫu] Toàn bộ kịch bản bay được diễn tập kỹ lưỡng theo quy trình an toàn sự kiện.',
       ]),
       relatedCourses: [fpvCineId, flycamCineId],
+      terms: [termId('loai-job', 'cinematic'), termId('loai-job', 'su-kien')],
       crew: [namId, haId],
     },
     {
@@ -718,6 +963,7 @@ export async function seedSampleData(
         '[Dữ liệu mẫu] Dự án minh họa quy trình xin phép bay, thiết lập lưới ảnh trực giao và xuất dữ liệu địa hình.',
       ]),
       relatedCourses: [uavAId, uavBId],
+      terms: [termId('loai-job', 'khao-sat'), termId('loai-job', 'nong-nghiep')],
       crew: [quanId],
     },
   ]
@@ -751,6 +997,7 @@ export async function seedSampleData(
         videos: spec.videos,
         gallery: spec.gallery,
         body: spec.body,
+        terms: spec.terms,
         relatedCourses: spec.relatedCourses,
         crew: spec.crew,
         _status: 'published',
@@ -937,6 +1184,8 @@ export async function seedSampleData(
 
   return {
     media: mediaStats,
+    vocabularies: vocabularyStats,
+    terms: termStats,
     locations: locationStats,
     people: peopleStats,
     courses: courseStats,

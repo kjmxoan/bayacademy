@@ -2,8 +2,13 @@ import type { CollectionConfig } from 'payload'
 
 import { contentAccess } from '@/access'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
+import { createSlugRedirectAfterChangeHook } from '@/hooks/redirects'
 import { createSeoFallbackBeforeValidateHook } from '@/hooks/seo'
-import { createSlugBeforeValidateHook, createSlugLockedField } from '@/hooks/slug'
+import {
+  createAllowSlugChangeField,
+  createSlugBeforeValidateHook,
+  createSlugLockedField,
+} from '@/hooks/slug'
 
 export const Pages: CollectionConfig = {
   slug: 'pages',
@@ -27,12 +32,14 @@ export const Pages: CollectionConfig = {
       createSlugBeforeValidateHook({
         sourceField: 'title',
         shouldLockSlug: (data) => data._status === 'published',
+        urlCollection: 'pages',
       }),
       createSeoFallbackBeforeValidateHook({
         titleField: 'title',
         descriptionField: 'summary',
       }),
     ],
+    afterChange: [createSlugRedirectAfterChangeHook('pages')],
   },
   fields: [
     {
@@ -57,6 +64,7 @@ export const Pages: CollectionConfig = {
       },
     },
     createSlugLockedField(),
+    createAllowSlugChangeField(),
     {
       name: 'summary',
       type: 'textarea',

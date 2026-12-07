@@ -215,6 +215,9 @@ describe('E1-06 — idempotent sample data seed integration tests', () => {
     // Snapshot counts before 2nd run
     const countsBeforeSecondRun = {
       media: (await payload.count({ collection: 'media', overrideAccess: true })).totalDocs,
+      vocabularies: (await payload.count({ collection: 'vocabularies', overrideAccess: true }))
+        .totalDocs,
+      terms: (await payload.count({ collection: 'terms', overrideAccess: true })).totalDocs,
       locations: locations.totalDocs,
       people: people.totalDocs,
       courses: courses.totalDocs,
@@ -231,6 +234,8 @@ describe('E1-06 — idempotent sample data seed integration tests', () => {
     }
 
     expect(secondRun.media.created).toBe(0)
+    expect(secondRun.vocabularies.created).toBe(0)
+    expect(secondRun.terms.created).toBe(0)
     expect(secondRun.locations.created).toBe(0)
     expect(secondRun.people.created).toBe(0)
     expect(secondRun.courses.created).toBe(0)
@@ -240,6 +245,8 @@ describe('E1-06 — idempotent sample data seed integration tests', () => {
     expect(secondRun.posts.created).toBe(0)
 
     expect(secondRun.media.reused).toBe(countsBeforeSecondRun.media)
+    expect(secondRun.vocabularies.reused).toBe(countsBeforeSecondRun.vocabularies)
+    expect(secondRun.terms.reused).toBe(countsBeforeSecondRun.terms)
     expect(secondRun.locations.reused).toBe(countsBeforeSecondRun.locations)
     expect(secondRun.people.reused).toBe(countsBeforeSecondRun.people)
     expect(secondRun.courses.reused).toBe(countsBeforeSecondRun.courses)
@@ -250,6 +257,9 @@ describe('E1-06 — idempotent sample data seed integration tests', () => {
 
     const countsAfterSecondRun = {
       media: (await payload.count({ collection: 'media', overrideAccess: true })).totalDocs,
+      vocabularies: (await payload.count({ collection: 'vocabularies', overrideAccess: true }))
+        .totalDocs,
+      terms: (await payload.count({ collection: 'terms', overrideAccess: true })).totalDocs,
       locations: (await payload.count({ collection: 'locations', overrideAccess: true })).totalDocs,
       people: (await payload.count({ collection: 'people', overrideAccess: true })).totalDocs,
       courses: (await payload.count({ collection: 'courses', overrideAccess: true })).totalDocs,

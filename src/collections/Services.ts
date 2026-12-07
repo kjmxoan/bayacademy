@@ -2,8 +2,18 @@ import type { CollectionConfig } from 'payload'
 
 import { contentAccess } from '@/access'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
+import {
+  createTermsAfterChangeHook,
+  createTermsBeforeValidateHook,
+  createTermsField,
+} from '@/fields/terms'
+import { createSlugRedirectAfterChangeHook } from '@/hooks/redirects'
 import { createSeoFallbackBeforeValidateHook } from '@/hooks/seo'
-import { createSlugBeforeValidateHook, createSlugLockedField } from '@/hooks/slug'
+import {
+  createAllowSlugChangeField,
+  createSlugBeforeValidateHook,
+  createSlugLockedField,
+} from '@/hooks/slug'
 
 export const SERVICE_CTA_TYPE_OPTIONS = [
   { label: 'Liên hệ trực tiếp (Zalo / Hotline)', value: 'contact' },
@@ -32,12 +42,15 @@ export const Services: CollectionConfig = {
       createSlugBeforeValidateHook({
         sourceField: 'title',
         shouldLockSlug: (data) => data._status === 'published',
+        urlCollection: 'services',
       }),
       createSeoFallbackBeforeValidateHook({
         titleField: 'title',
         descriptionField: 'summary',
       }),
+      createTermsBeforeValidateHook(),
     ],
+    afterChange: [createTermsAfterChangeHook(), createSlugRedirectAfterChangeHook('services')],
   },
   fields: [
     {
@@ -62,6 +75,7 @@ export const Services: CollectionConfig = {
       },
     },
     createSlugLockedField(),
+    createAllowSlugChangeField(),
     {
       name: 'summary',
       type: 'textarea',
@@ -97,5 +111,6 @@ export const Services: CollectionConfig = {
         description: 'Chọn hành động chính cho khách hàng trên trang dịch vụ.',
       },
     },
+    createTermsField(),
   ],
 }

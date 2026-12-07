@@ -6,6 +6,8 @@ import * as migration_20261207_101749_add_slug_locked from './20261207_101749_ad
 import * as migration_20261207_150416_add_classes from './20261207_150416_add_classes';
 import * as migration_20261207_155210_add_posts_testimonials_services_pages from './20261207_155210_add_posts_testimonials_services_pages';
 import * as migration_20261207_164427_add_videos_projects_student_stories from './20261207_164427_add_videos_projects_student_stories';
+import * as migration_20261207_175650_add_vocabularies_and_terms from './20261207_175650_add_vocabularies_and_terms';
+import * as migration_20261207_180346_add_redirects_and_slug_change from './20261207_180346_add_redirects_and_slug_change';
 
 export const migrations = [
   {
@@ -46,6 +48,16 @@ export const migrations = [
   {
     up: migration_20261207_164427_add_videos_projects_student_stories.up,
     down: migration_20261207_164427_add_videos_projects_student_stories.down,
-    name: '20261207_164427_add_videos_projects_student_stories'
+    name: '20261207_164427_add_videos_projects_student_stories',
+  },
+  {
+    up: migration_20261207_175650_add_vocabularies_and_terms.up,
+    down: migration_20261207_175650_add_vocabularies_and_terms.down,
+    name: '20261207_175650_add_vocabularies_and_terms',
+  },
+  {
+    up: migration_20261207_180346_add_redirects_and_slug_change.up,
+    down: migration_20261207_180346_add_redirects_and_slug_change.down,
+    name: '20261207_180346_add_redirects_and_slug_change'
   },
 ];

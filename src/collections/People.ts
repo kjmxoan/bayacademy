@@ -2,7 +2,12 @@ import type { CollectionConfig } from 'payload'
 
 import { contentAccess } from '@/access'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
-import { createSlugBeforeValidateHook, createSlugLockedField } from '@/hooks/slug'
+import { createSlugRedirectAfterChangeHook } from '@/hooks/redirects'
+import {
+  createAllowSlugChangeField,
+  createSlugBeforeValidateHook,
+  createSlugLockedField,
+} from '@/hooks/slug'
 
 export const PERSON_KIND_OPTIONS = [
   { label: 'Giảng viên', value: 'instructor' },
@@ -33,8 +38,10 @@ export const People: CollectionConfig = {
       createSlugBeforeValidateHook({
         sourceField: 'name',
         shouldLockSlug: (data) => data._status === 'published',
+        urlCollection: 'people',
       }),
     ],
+    afterChange: [createSlugRedirectAfterChangeHook('people')],
   },
   fields: [
     {
@@ -59,6 +66,7 @@ export const People: CollectionConfig = {
       },
     },
     createSlugLockedField(),
+    createAllowSlugChangeField(),
     {
       name: 'roleTitle',
       type: 'text',
