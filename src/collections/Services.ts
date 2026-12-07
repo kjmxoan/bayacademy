@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { contentAccess } from '@/access'
+import { ADMIN_GROUPS } from '@/collections/admin-groups'
 import { createSeoFallbackBeforeValidateHook } from '@/hooks/seo'
 import { createSlugBeforeValidateHook, createSlugLockedField } from '@/hooks/slug'
 
@@ -18,7 +19,7 @@ export const Services: CollectionConfig = {
   admin: {
     useAsTitle: 'title',
     defaultColumns: ['title', 'slug', 'priceNote', 'ctaType', '_status'],
-    group: 'Nội dung',
+    group: ADMIN_GROUPS.CONTENT,
     description:
       'Quản lý các dịch vụ của BAY Academy (xin giấy phép bay, cung cấp pilot, quay phim UAV...).',
   },

@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { locationAccess } from '@/access'
+import { ADMIN_GROUPS } from '@/collections/admin-groups'
 import { createSlugBeforeValidateHook, createSlugLockedField } from '@/hooks/slug'
 
 function validateOptionalHttpUrl(value: string | null | undefined): true | string {
@@ -27,7 +28,8 @@ export const Locations: CollectionConfig = {
   admin: {
     useAsTitle: 'name',
     defaultColumns: ['name', 'city', 'slug', 'active'],
-    group: 'Nội dung',
+    group: ADMIN_GROUPS.CONTENT,
+    description: 'Quản lý các cơ sở, sân bay thực hành và địa điểm tổ chức lớp học.',
   },
   access: locationAccess,
   hooks: {
@@ -44,6 +46,10 @@ export const Locations: CollectionConfig = {
       type: 'text',
       label: 'Tên địa điểm',
       required: true,
+      admin: {
+        description:
+          'Tên gọi dễ nhận biết của cơ sở hoặc sân bay thực hành (ví dụ: Sân bay Hòa Lạc).',
+      },
     },
     {
       name: 'slug',
@@ -63,17 +69,28 @@ export const Locations: CollectionConfig = {
       type: 'text',
       label: 'Tỉnh / Thành phố',
       required: true,
+      admin: {
+        description:
+          'Tỉnh hoặc thành phố nơi đặt địa điểm đào tạo (ví dụ: Hà Nội, TP. Hồ Chí Minh).',
+      },
     },
     {
       name: 'address',
       type: 'textarea',
       label: 'Địa chỉ chi tiết',
+      admin: {
+        description: 'Địa chỉ cụ thể gửi cho học viên trước ngày khai giảng.',
+      },
     },
     {
       name: 'mapUrl',
       type: 'text',
       label: 'Liên kết bản đồ (Google Maps)',
       validate: validateOptionalHttpUrl,
+      admin: {
+        description:
+          'Đường dẫn Google Maps (http:// hoặc https://) giúp học viên tra cứu chỉ đường.',
+      },
     },
     {
       name: 'active',

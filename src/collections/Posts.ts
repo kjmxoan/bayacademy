@@ -1,6 +1,7 @@
 import { type CollectionConfig, ValidationError } from 'payload'
 
 import { contentAccess } from '@/access'
+import { ADMIN_GROUPS } from '@/collections/admin-groups'
 import { createSeoFallbackBeforeValidateHook } from '@/hooks/seo'
 import { createSlugBeforeValidateHook, createSlugLockedField } from '@/hooks/slug'
 import { type DateInput, toUtcIso } from '@/lib/time'
@@ -18,7 +19,7 @@ export const Posts: CollectionConfig = {
   admin: {
     useAsTitle: 'title',
     defaultColumns: ['title', 'slug', 'author', 'publishedAt', '_status'],
-    group: 'Nội dung',
+    group: ADMIN_GROUPS.CONTENT,
     description: 'Quản lý bài viết blog, kiến thức bay UAV và tin tức của BAY Academy.',
   },
   versions: {

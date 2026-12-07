@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { contentAccess } from '@/access'
+import { ADMIN_GROUPS } from '@/collections/admin-groups'
 import { createSeoFallbackBeforeValidateHook } from '@/hooks/seo'
 import { createSlugBeforeValidateHook, createSlugLockedField } from '@/hooks/slug'
 import { isValidVnd } from '@/lib/money'
@@ -40,7 +41,8 @@ export const Courses: CollectionConfig = {
   admin: {
     useAsTitle: 'title',
     defaultColumns: ['title', 'slug', 'learningMode', 'referencePriceVnd', '_status'],
-    group: 'Nội dung',
+    group: ADMIN_GROUPS.CONTENT,
+    description: 'Danh mục khóa học đào tạo UAV, Flycam, FPV và Dù lượn của BAY Academy.',
   },
   versions: {
     drafts: true,
@@ -65,6 +67,9 @@ export const Courses: CollectionConfig = {
       type: 'text',
       label: 'Tên khóa học',
       required: true,
+      admin: {
+        description: 'Tên khóa học hiển thị trên website và làm tiêu đề SEO mặc định.',
+      },
     },
     {
       name: 'slug',
@@ -92,37 +97,60 @@ export const Courses: CollectionConfig = {
       type: 'upload',
       relationTo: 'media',
       label: 'Ảnh bìa khóa học',
+      admin: {
+        description: 'Ảnh chính trên đầu trang khóa học và dùng làm ảnh chia sẻ SEO mặc định.',
+      },
     },
     {
       name: 'intro',
       type: 'richText',
       label: 'Giới thiệu',
+      admin: {
+        description: 'Tổng quan điểm nổi bật và mục tiêu của khóa học.',
+      },
     },
     {
       name: 'outcomes',
       type: 'richText',
       label: 'Đầu ra sau khóa học',
+      admin: {
+        description: 'Kỹ năng, chứng chỉ hoặc sản phẩm học viên đạt được sau khi hoàn thành.',
+      },
     },
     {
       name: 'prerequisites',
       type: 'richText',
       label: 'Điều kiện đầu vào',
+      admin: {
+        description:
+          'Yêu cầu về độ tuổi, thiết bị, sức khỏe hoặc kinh nghiệm bay trước đó (nếu có).',
+      },
     },
     {
       name: 'curriculum',
       type: 'richText',
       label: 'Nội dung chương trình',
+      admin: {
+        description: 'Lộ trình học theo từng buổi lý thuyết, mô phỏng và thực hành sân bay.',
+      },
     },
     {
       name: 'audienceNote',
       type: 'richText',
       label: 'Đối tượng phù hợp',
+      admin: {
+        description: 'Nhóm học viên được khuyến nghị tham gia khóa học này.',
+      },
     },
     {
       name: 'learningMode',
       type: 'select',
       label: 'Hình thức học',
       options: LEARNING_MODE_OPTIONS,
+      admin: {
+        description:
+          'Chọn hình thức giảng dạy chính của khóa học (Trực tiếp, Trực tuyến hoặc Kết hợp).',
+      },
     },
     {
       name: 'instructors',
@@ -130,6 +158,9 @@ export const Courses: CollectionConfig = {
       relationTo: 'people',
       hasMany: true,
       label: 'Giảng viên',
+      admin: {
+        description: 'Danh sách giảng viên chính giảng dạy khóa học này.',
+      },
     },
     {
       name: 'referencePriceVnd',
@@ -145,18 +176,27 @@ export const Courses: CollectionConfig = {
       name: 'faq',
       type: 'array',
       label: 'Câu hỏi thường gặp (FAQ)',
+      admin: {
+        description: 'Các thắc mắc phổ biến của học viên về khóa học này.',
+      },
       fields: [
         {
           name: 'question',
           type: 'text',
           label: 'Câu hỏi',
           required: true,
+          admin: {
+            description: 'Câu hỏi ngắn gọn thường gặp của học viên.',
+          },
         },
         {
           name: 'answer',
           type: 'textarea',
           label: 'Trả lời',
           required: true,
+          admin: {
+            description: 'Câu trả lời rõ ràng, đầy đủ thông tin.',
+          },
         },
       ],
     },
@@ -186,6 +226,9 @@ export const Courses: CollectionConfig = {
       relationTo: 'locations',
       hasMany: true,
       label: 'Địa điểm tổ chức (cho form chờ)',
+      admin: {
+        description: 'Các địa điểm dự kiến mở lớp để học viên chọn khi gửi form đăng ký chờ.',
+      },
     },
   ],
 }

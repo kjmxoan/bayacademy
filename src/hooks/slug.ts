@@ -12,10 +12,12 @@ export function createSlugLockedField(): CheckboxField {
   return {
     name: 'slugLocked',
     type: 'checkbox',
+    label: 'Khóa đường dẫn (Slug)',
     defaultValue: false,
     admin: {
       hidden: true,
       readOnly: true,
+      description: 'Tự động bật sau khi xuất bản hoặc kích hoạt lần đầu để cố định URL.',
     },
     access: {
       read: isStaffField,

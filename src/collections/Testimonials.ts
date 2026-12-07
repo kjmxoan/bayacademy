@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { contentAccess } from '@/access'
+import { ADMIN_GROUPS } from '@/collections/admin-groups'
 
 function validateOptionalHttpUrl(value: string | null | undefined): true | string {
   if (!value || value.trim() === '') {
@@ -36,7 +37,7 @@ export const Testimonials: CollectionConfig = {
   admin: {
     useAsTitle: 'authorName',
     defaultColumns: ['authorName', 'course', 'class', 'rating', '_status'],
-    group: 'Nội dung',
+    group: ADMIN_GROUPS.CONTENT,
     description:
       'Lời chia sẻ, đánh giá thực tế của học viên (chỉ hiển thị công khai khi đã xuất bản).',
   },

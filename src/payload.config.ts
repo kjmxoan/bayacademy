@@ -1,8 +1,9 @@
 import { postgresAdapter } from '@payloadcms/db-postgres'
 import { seoPlugin } from '@payloadcms/plugin-seo'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
+import { vi } from '@payloadcms/translations/languages/vi'
 import path from 'path'
-import { buildConfig } from 'payload'
+import { buildConfig, type Field } from 'payload'
 import sharp from 'sharp'
 import { fileURLToPath } from 'url'
 
@@ -34,9 +35,16 @@ const { secret, databaseUri } = resolvePayloadRuntimeEnv()
 export default buildConfig({
   admin: {
     user: Users.slug,
+    meta: {
+      titleSuffix: ' — Quản trị BAY Academy',
+    },
     importMap: {
       baseDir: path.resolve(dirname),
     },
+  },
+  i18n: {
+    fallbackLanguage: 'vi',
+    supportedLanguages: { vi },
   },
   collections: [
     Users,
@@ -74,6 +82,42 @@ export default buildConfig({
       collections: ['courses', 'posts', 'services', 'pages'],
       uploadsCollection: 'media',
       tabbedUI: true,
+      fields: ({ defaultFields }) =>
+        defaultFields.map((field): Field => {
+          if (field.type === 'text' && field.name === 'title') {
+            return {
+              ...field,
+              label: 'Tiêu đề SEO (Meta Title)',
+              admin: {
+                ...field.admin,
+                description:
+                  'Tiêu đề hiển thị trên Google. Để trống sẽ tự suy ra từ tên nội dung (khuyến nghị 50–60 ký tự).',
+              },
+            }
+          }
+          if (field.type === 'textarea' && field.name === 'description') {
+            return {
+              ...field,
+              label: 'Mô tả SEO (Meta Description)',
+              admin: {
+                ...field.admin,
+                description:
+                  'Đoạn mô tả hiển thị trên kết quả tìm kiếm. Để trống sẽ tự suy ra từ mô tả ngắn (khuyến nghị 120–160 ký tự).',
+              },
+            }
+          }
+          if (field.type === 'upload' && field.name === 'image') {
+            return Object.assign({}, field, {
+              label: 'Ảnh chia sẻ (OG Image)',
+              admin: {
+                ...field.admin,
+                description:
+                  'Ảnh hiển thị khi chia sẻ liên kết lên Facebook/Zalo. Để trống sẽ tự dùng ảnh bìa.',
+              },
+            })
+          }
+          return field
+        }),
       generateTitle: ({ doc }) => {
         const record = doc as Record<string, unknown> | undefined
         const title = typeof record?.title === 'string' ? record.title : ''
@@ -102,6 +146,37 @@ export default buildConfig({
         }
         return buildContentCanonicalUrl(collectionSlug, slug)
       },
+    }),
+    (incomingConfig) => ({
+      ...incomingConfig,
+      collections: (incomingConfig.collections ?? []).map((collection) => ({
+        ...collection,
+        fields: collection.fields.map((field): Field => {
+          if (field.type !== 'tabs') {
+            return field
+          }
+          return {
+            ...field,
+            tabs: field.tabs.map((tab) => ({
+              ...tab,
+              fields: tab.fields.map((tabField): Field => {
+                if (tabField.type === 'group' && 'name' in tabField && tabField.name === 'meta') {
+                  return {
+                    ...tabField,
+                    label: 'Tối ưu tìm kiếm (SEO)',
+                    admin: {
+                      ...tabField.admin,
+                      description:
+                        'Thông tin hiển thị trên Google và khi chia sẻ liên kết lên mạng xã hội (Facebook, Zalo).',
+                    },
+                  }
+                }
+                return tabField
+              }),
+            })),
+          }
+        }),
+      })),
     }),
   ],
 })

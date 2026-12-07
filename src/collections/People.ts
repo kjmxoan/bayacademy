@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { contentAccess } from '@/access'
+import { ADMIN_GROUPS } from '@/collections/admin-groups'
 import { createSlugBeforeValidateHook, createSlugLockedField } from '@/hooks/slug'
 
 export const PERSON_KIND_OPTIONS = [
@@ -20,7 +21,8 @@ export const People: CollectionConfig = {
   admin: {
     useAsTitle: 'name',
     defaultColumns: ['name', 'roleTitle', 'kind', '_status'],
-    group: 'Nội dung',
+    group: ADMIN_GROUPS.CONTENT,
+    description: 'Hồ sơ giảng viên, phi công, chuyên gia, nhân sự và cựu học viên tiêu biểu.',
   },
   versions: {
     drafts: true,
@@ -40,6 +42,9 @@ export const People: CollectionConfig = {
       type: 'text',
       label: 'Họ và tên',
       required: true,
+      admin: {
+        description: 'Họ và tên đầy đủ hiển thị trên trang đội ngũ và trang khóa học.',
+      },
     },
     {
       name: 'slug',
@@ -58,17 +63,26 @@ export const People: CollectionConfig = {
       name: 'roleTitle',
       type: 'text',
       label: 'Chức danh / Vai trò',
+      admin: {
+        description: 'Ví dụ: Giảng viên trưởng FPV, Phi công UAV thương mại.',
+      },
     },
     {
       name: 'avatar',
       type: 'upload',
       relationTo: 'media',
       label: 'Ảnh đại diện',
+      admin: {
+        description: 'Ảnh chân dung chọn từ Thư viện media (bắt buộc có mô tả alt).',
+      },
     },
     {
       name: 'bio',
       type: 'richText',
       label: 'Tiểu sử / Giới thiệu',
+      admin: {
+        description: 'Kinh nghiệm bay, chứng chỉ chuyên môn và thành tích nổi bật.',
+      },
     },
     {
       name: 'kind',
@@ -77,6 +91,9 @@ export const People: CollectionConfig = {
       hasMany: true,
       required: true,
       options: PERSON_KIND_OPTIONS,
+      admin: {
+        description: 'Có thể chọn nhiều vai trò (ví dụ vừa là Giảng viên vừa là Phi công).',
+      },
     },
   ],
 }

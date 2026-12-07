@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { classAccess } from '@/access'
+import { ADMIN_GROUPS } from '@/collections/admin-groups'
 import { validateClassCapacity, validateClassPriceVnd } from '@/domain/class'
 import { createClassBeforeValidateHook } from '@/hooks/class'
 
@@ -23,7 +24,8 @@ export const Classes: CollectionConfig = {
   admin: {
     useAsTitle: 'name',
     defaultColumns: ['name', 'course', 'location', 'startDate', 'capacity', 'priceVnd', '_status'],
-    group: 'Nội dung',
+    group: ADMIN_GROUPS.CONTENT,
+    description: 'Quản lý từng đợt khai giảng, lịch học, sức chứa và học phí thực tế của khóa học.',
   },
   versions: {
     drafts: true,
@@ -40,6 +42,9 @@ export const Classes: CollectionConfig = {
       label: 'Khóa học',
       required: true,
       index: true,
+      admin: {
+        description: 'Chọn khóa học gốc mà lớp này thuộc về.',
+      },
     },
     {
       name: 'name',
@@ -57,6 +62,9 @@ export const Classes: CollectionConfig = {
       label: 'Địa điểm tổ chức',
       required: true,
       index: true,
+      admin: {
+        description: 'Cơ sở hoặc sân bay nơi tổ chức đợt học này.',
+      },
     },
     {
       name: 'startDate',
@@ -98,6 +106,9 @@ export const Classes: CollectionConfig = {
       relationTo: 'people',
       hasMany: true,
       label: 'Giảng viên',
+      admin: {
+        description: 'Chọn giảng viên trực tiếp đứng lớp cho đợt học này (tùy chọn).',
+      },
     },
     {
       name: 'capacity',
