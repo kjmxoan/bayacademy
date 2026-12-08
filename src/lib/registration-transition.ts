@@ -22,6 +22,7 @@ import {
 } from '@/domain/registration'
 import { revalidatePublicCache } from '@/lib/cache'
 import { loadSeatsTakenByClassIds } from '@/lib/course-data'
+import { getTxDb } from '@/lib/db-tx'
 import { formatVnd } from '@/lib/money'
 import { extractRelationId } from '@/lib/seo'
 import { formatVnDate, toUtcIso } from '@/lib/time'
@@ -35,6 +36,7 @@ export type RegistrationTransitionErrorCode =
   | 'REASON_REQUIRED'
   | 'PRECONDITION_FAILED'
   | 'SEAT_UNAVAILABLE'
+  | 'LOCK_UNAVAILABLE'
   | 'OPEN_REGISTRATION_CONFLICT'
 
 export class RegistrationTransitionError extends DomainError<RegistrationTransitionErrorCode> {
@@ -127,13 +129,10 @@ export interface RegistrationTransitionPanelState {
   transitions: RegistrationTransitionPanelOption[]
 }
 
-interface DrizzleSessionLike {
-  db?: {
-    execute?: (query: unknown) => Promise<unknown>
-  }
-}
-
 const MAX_LOCK_RETRY_ATTEMPTS = 3
+
+export const LOCK_UNAVAILABLE_MESSAGE =
+  'Không thể khóa dữ liệu để giữ chỗ an toàn. Vui lòng thử lại.'
 
 function resolveUserTransitionRole(
   user: TransitionActorUser | null | undefined,
@@ -175,33 +174,28 @@ function getTransitionErrorHttpStatus(code: TransitionErrorCode): number {
   }
 }
 
-function getTxDb(
-  payload: Payload,
-  transactionID: string | number,
-): DrizzleSessionLike['db'] | undefined {
-  const dbAdapter = payload.db as unknown as {
-    sessions?: Record<string, DrizzleSessionLike>
+function requireTransitionTxDb(payload: Payload, transactionID: string | number) {
+  const txDb = getTxDb(payload, transactionID)
+  if (!txDb) {
+    throw new RegistrationTransitionError('LOCK_UNAVAILABLE', LOCK_UNAVAILABLE_MESSAGE, 503)
   }
-  return dbAdapter.sessions?.[String(transactionID)]?.db
+  return txDb
 }
 
 /**
  * BR-REG-05 / BR-REG-06: Locks class rows in strictly ascending numeric ID order BEFORE any
  * registration row lock to guarantee deadlock freedom across concurrent hold, release, and switch.
+ * Fails closed with `LOCK_UNAVAILABLE` if the transactional Drizzle handle is unavailable.
  */
-async function lockClassRowsForUpdate(
+export async function lockClassRowsForUpdate(
   payload: Payload,
   transactionID: string | number,
   classIds: readonly number[],
 ): Promise<Set<number>> {
+  const txDb = requireTransitionTxDb(payload, transactionID)
   const uniqueSorted = Array.from(
     new Set(classIds.filter((id) => Number.isInteger(id) && id > 0)),
   ).sort((a, b) => a - b)
-
-  const txDb = getTxDb(payload, transactionID)
-  if (!txDb || typeof txDb.execute !== 'function') {
-    return new Set(uniqueSorted)
-  }
 
   for (const classId of uniqueSorted) {
     await txDb.execute(sql`SELECT id FROM "classes" WHERE id = ${classId} FOR UPDATE`)
@@ -209,39 +203,30 @@ async function lockClassRowsForUpdate(
   return new Set(uniqueSorted)
 }
 
-async function lockRegistrationRowForUpdate(
+/**
+ * Locks a registration row inside the active transaction (`FOR UPDATE`).
+ * Fails closed with `LOCK_UNAVAILABLE` if the transactional Drizzle handle is unavailable.
+ */
+export async function lockRegistrationRowForUpdate(
   payload: Payload,
   transactionID: string | number,
   registrationId: number,
 ): Promise<void> {
-  const txDb = getTxDb(payload, transactionID)
-  if (!txDb || typeof txDb.execute !== 'function') {
-    return
-  }
+  const txDb = requireTransitionTxDb(payload, transactionID)
   await txDb.execute(sql`SELECT id FROM "registrations" WHERE id = ${registrationId} FOR UPDATE`)
 }
 
 /**
  * BR-CLS-02 / BR-REG-05: Recounts seatsTaken (HELD + PAID) inside the active transaction while
  * holding the `FOR UPDATE` row lock on the target class.
+ * Fails closed with `LOCK_UNAVAILABLE` (no unlocked fallback) if the transactional handle is missing.
  */
-async function countClassSeatsTakenInTx(
+export async function countClassSeatsTakenInTx(
   payload: Payload,
   transactionID: string | number,
   classId: number,
 ): Promise<number> {
-  const txDb = getTxDb(payload, transactionID)
-  if (!txDb || typeof txDb.execute !== 'function') {
-    const fallback = await payload.count({
-      collection: 'registrations',
-      where: {
-        and: [{ class: { equals: classId } }, { status: { in: ['HELD', 'PAID'] } }],
-      },
-      overrideAccess: true,
-      req: { transactionID },
-    })
-    return fallback.totalDocs
-  }
+  const txDb = requireTransitionTxDb(payload, transactionID)
 
   const rawResult = await txDb.execute(
     sql`SELECT COUNT(*)::int AS taken FROM "registrations" WHERE class_id = ${classId} AND status IN ('HELD', 'PAID')`,

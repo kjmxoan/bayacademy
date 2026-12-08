@@ -1,7 +1,9 @@
+import { sql } from '@payloadcms/db-postgres'
 import type { Payload } from 'payload'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
 import { loadSeatsTakenByClassIds } from '@/lib/course-data'
+import { getTxDb, requireTxDb } from '@/lib/db-tx'
 import {
   getRegistrationTransitionPanelState,
   RegistrationTransitionError,
@@ -811,5 +813,29 @@ describe('E5-05 — Safe seat hold, release, and class switch (BR-REG-05, BR-REG
       user: consultantA,
     })
     expect(consultantHeldPanel?.canSwitchClass).toBe(false)
+  })
+
+  it('canary: payload.db.beginTransaction() exposes a working Drizzle tx session via getTxDb/requireTxDb capable of executing SELECT 1', async () => {
+    const transactionID = await payload.db.beginTransaction()
+    expect(transactionID).toBeTruthy()
+    if (!transactionID) {
+      throw new Error('payload.db.beginTransaction() did not return a transactionID')
+    }
+
+    try {
+      const txDb = getTxDb(payload, transactionID)
+      expect(txDb).toBeDefined()
+      expect(typeof txDb?.execute).toBe('function')
+
+      const requiredTxDb = requireTxDb(payload, transactionID)
+      const rawResult = await requiredTxDb.execute(sql`SELECT 1 AS ok`)
+      const rows = Array.isArray(rawResult)
+        ? rawResult
+        : ((rawResult as { rows?: Array<Record<string, unknown>> } | null)?.rows ?? [])
+
+      expect(Number(rows[0]?.ok)).toBe(1)
+    } finally {
+      await payload.db.rollbackTransaction(transactionID)
+    }
   })
 })
