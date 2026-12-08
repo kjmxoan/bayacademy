@@ -14,7 +14,14 @@ Tài liệu mô tả cách vận hành theo thiết kế. Các phần ghi "(E5)"
 
 Mỗi người dùng một tài khoản riêng. Không dùng chung tài khoản, vì mọi thao tác trên phiếu đều ghi tên người làm.
 
-## 2. Quy trình xử lý phiếu đăng ký (E5)
+## 2. Quy trình tiếp nhận & xử lý phiếu đăng ký (E5)
+
+**Tiếp nhận phiếu từ website (đã hoạt động — E5-02):**
+
+- Khách bấm **"Đăng ký"** trên lớp còn chỗ (hoặc **"Đăng ký học ngay"**) để gửi thông tin trực tiếp ngay trên trang khóa học mà không cần tạo tài khoản hay thanh toán trước.
+- Với lớp đã đủ chỗ, khách bấm **"Đăng ký chờ đợt sau"** để chọn địa điểm, tháng và khung giờ mong muốn.
+- Hệ thống tự kiểm tra số điện thoại Việt Nam, bắt buộc xác nhận đồng ý xử lý dữ liệu cá nhân, áp dụng chống spam ẩn và giới hạn tần suất (tối đa 5 lần/10 phút theo IP và 3 phiếu/ngày theo số điện thoại).
+- Mỗi lượt gửi hợp lệ tự tạo một phiếu ở trạng thái **Mới tiếp nhận (`NEW`)**, nguồn `Website`, kèm một dòng nhật ký hệ thống **"Khách gửi phiếu"** và mã phiếu dạng `BAY-YYMM-XXXX`. **Gửi biểu mẫu chưa trừ chỗ của lớp**; màn hình thành công thông báo rõ tư vấn viên sẽ gọi xác nhận trong giờ làm việc.
 
 ```mermaid
 stateDiagram-v2
@@ -129,3 +136,4 @@ Khi bàn giao cho đối tác hoặc nhân sự mới, chuyển quyền sở h�
 | 08/12/2026 | Bổ sung thao tác sao chép nhanh tin nhắn gửi Zalo trên màn hình chi tiết phiếu và mục chỉnh dải số liệu uy tín trong cài đặt hệ thống |
 | 08/12/2026 | Bổ sung quy tắc quản trị viên đổi đường dẫn có kiểm soát kèm tự động tạo chuyển hướng 301 |
 | 08/12/2026 | Cập nhật phạm vi quyền từng vai trò cho nhóm Đăng ký & CRM: tư vấn viên chỉ thấy và xử lý phiếu của mình hoặc chưa ai nhận, nhật ký chỉ thêm mới và khoản thu không được xóa (chỉ quản trị viên hủy kèm lý do) |
+| 08/12/2026 | Bổ sung quy trình tiếp nhận phiếu đăng ký lớp và đăng ký chờ đợt sau từ biểu mẫu công khai trên trang khóa học (E5-02): tự động tạo phiếu Mới tiếp nhận, chưa trừ chỗ, kèm chống spam và giới hạn tần suất |
