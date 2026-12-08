@@ -204,7 +204,8 @@ describe('E5-04 — Registration state machine service (AC-REG-06, AC-REG-09, AC
     ).toBe(admin.id)
     expect(result.activity.fromStatus).toBe('HELD')
     expect(result.activity.toStatus).toBe('CONTACTED')
-    expect(result.activity.note).toBe('Khách xin dời lịch sang tháng sau, Admin trả chỗ lớp K10')
+    expect(result.activity.note).toContain(upcomingClass.name)
+    expect(result.activity.note).toContain('Khách xin dời lịch sang tháng sau')
     expect(result.activity.at).toBe(FIXED_NOW.toISOString())
 
     // Seat count drops from 1 to 0
@@ -278,11 +279,28 @@ describe('E5-04 — Registration state machine service (AC-REG-06, AC-REG-09, AC
     })
     expect(step1.registration.status).toBe('CONTACTED')
 
-    // CONTACTED -> HELD returns NOT_IMPLEMENTED_YET until E5-05
+    // CONTACTED -> HELD is implemented in E5-05 (requires a target class)
+    const heldCheckReg = await payload.create({
+      collection: 'registrations',
+      context: { allowInitialStatus: true },
+      data: {
+        type: 'class',
+        status: 'HELD',
+        fullName: 'Học Viên Chờ Thanh Toán',
+        phone: '0922000099',
+        course: course.id,
+        class: upcomingClass.id,
+        assignedTo: consultantA.id,
+        source: 'web',
+        consentConfirmed: true,
+      } as never,
+      overrideAccess: true,
+    })
+    // HELD -> PAID still returns NOT_IMPLEMENTED_YET until E5-07
     await expect(
       transitionRegistration(payload, {
-        registrationId: reg.id,
-        to: 'HELD',
+        registrationId: heldCheckReg.id,
+        to: 'PAID',
         user: consultantA,
         now: t1,
       }),

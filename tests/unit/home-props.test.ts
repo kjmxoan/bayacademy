@@ -587,6 +587,36 @@ describe('E3-03 / E3-04 / E3-07 — Pure data -> props mappers, video façade, a
       ctaVariant: 'secondary',
       ctaHref: '/courses/khoa-k02/',
     })
+
+    // E5-05: ScheduleList reflects live seatsTakenByClassId (almost_full -> Còn N chỗ, full -> Đăng ký đợt sau)
+    const withSeats = mapScheduleListBlockProps({
+      slot: { key: 'home.schedule', title: 'Lịch khai giảng' },
+      items: [
+        {
+          source: 'auto',
+          contentType: 'classes',
+          contentId: 1,
+          data: {
+            id: 1,
+            name: 'Lớp K01',
+            _status: 'published',
+            startDate: parseVnDateTime('2026-12-21', '00:00:00').toISOString(),
+            capacity: 10,
+            priceVnd: 6_500_000,
+            course: { id: 50, title: 'Khóa K01', slug: 'khoa-k01' },
+            location: { id: 1, name: 'Sân bay HN', city: 'Hà Nội' },
+          },
+        },
+      ],
+      now,
+      almostFullSeats: 2,
+      seatsTakenByClassId: new Map([['1', 8]]),
+    })
+    expect(withSeats?.rows[0]).toMatchObject({
+      status: 'almost_full',
+      seatsLeft: 2,
+      ctaLabel: 'Đăng ký',
+    })
   })
 
   it('maps ProjectFeatureGrid (1 featured + up to 2 secondary) with façade video props', () => {

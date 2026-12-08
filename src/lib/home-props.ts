@@ -716,6 +716,7 @@ export function mapScheduleListBlockProps(params: {
   items: readonly ResolvedPlacementItem<Record<string, unknown>>[]
   now: DateInput
   almostFullSeats?: number
+  seatsTakenByClassId?: ReadonlyMap<string, number>
 }): ScheduleListBlockProps | null {
   if (!params.slot || params.items.length === 0) {
     return null
@@ -745,7 +746,11 @@ export function mapScheduleListBlockProps(params: {
         manuallyClosed: doc.manuallyClosed === true,
         postponed: doc.postponed === true,
       },
-      { now: params.now, seatsTaken: 0, almostFullSeats },
+      {
+        now: params.now,
+        seatsTaken: params.seatsTakenByClassId?.get(String(item.contentId)) ?? 0,
+        almostFullSeats,
+      },
     )
 
     if (!isClassPubliclyListed(computed)) {

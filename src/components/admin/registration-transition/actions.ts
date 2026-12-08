@@ -10,6 +10,7 @@ import {
   getRegistrationTransitionPanelState,
   RegistrationTransitionError,
   type RegistrationTransitionPanelState,
+  switchRegistrationClass,
   transitionRegistration,
 } from '@/lib/registration-transition'
 
@@ -28,8 +29,15 @@ export type RegistrationTransitionActionResult =
 const transitionInputSchema = z.object({
   registrationId: z.union([z.number().int().positive(), z.string().trim().min(1)]),
   to: z.enum(REGISTRATION_STATUSES),
+  classId: z.union([z.number().int().positive(), z.string()]).optional().nullable(),
   reason: z.string().max(1000, 'Lý do không được vượt quá 1.000 ký tự.').optional().nullable(),
   preferredLocationId: z.union([z.number().int().positive(), z.string()]).optional().nullable(),
+})
+
+const switchClassInputSchema = z.object({
+  registrationId: z.union([z.number().int().positive(), z.string().trim().min(1)]),
+  targetClassId: z.union([z.number().int().positive(), z.string().trim().min(1)]),
+  reason: z.string().max(1000, 'Lý do không được vượt quá 1.000 ký tự.').optional().nullable(),
 })
 
 function formatTransitionActionError(err: unknown): { error: string; code?: string } {
@@ -37,7 +45,7 @@ function formatTransitionActionError(err: unknown): { error: string; code?: stri
     return { error: err.message, code: err.code }
   }
   return {
-    error: 'Không thể chuyển trạng thái phiếu lúc này. Vui lòng thử lại.',
+    error: 'Không thể xử lý thao tác lúc này. Vui lòng thử lại.',
   }
 }
 
@@ -76,6 +84,7 @@ export async function refreshRegistrationTransitionAction(input: {
 export async function transitionRegistrationAction(input: {
   registrationId: number | string
   to: string
+  classId?: number | string | null
   reason?: string | null
   preferredLocationId?: number | string | null
 }): Promise<RegistrationTransitionActionResult> {
@@ -101,6 +110,7 @@ export async function transitionRegistrationAction(input: {
     await transitionRegistration(payload, {
       registrationId: parsed.data.registrationId,
       to: parsed.data.to,
+      classId: parsed.data.classId ?? undefined,
       reason: parsed.data.reason ?? undefined,
       preferredLocationId: parsed.data.preferredLocationId ?? undefined,
       user,
@@ -122,6 +132,59 @@ export async function transitionRegistrationAction(input: {
       ok: true,
       state: nextState,
       message: `Đã chuyển trạng thái sang "${nextState.currentStatusLabel}".`,
+    }
+  } catch (err) {
+    return { ok: false, ...formatTransitionActionError(err) }
+  }
+}
+
+export async function switchRegistrationClassAction(input: {
+  registrationId: number | string
+  targetClassId: number | string
+  reason?: string | null
+}): Promise<RegistrationTransitionActionResult> {
+  try {
+    const parsed = switchClassInputSchema.safeParse(input)
+    if (!parsed.success) {
+      return {
+        ok: false,
+        error: parsed.error.issues[0]?.message ?? 'Vui lòng chọn lớp học đích hợp lệ.',
+        code: 'PRECONDITION_FAILED',
+      }
+    }
+
+    const { payload, user } = await getAuthenticatedContext()
+    if (!user) {
+      return {
+        ok: false,
+        error: 'Vui lòng đăng nhập để đổi lớp giữ chỗ.',
+        code: 'UNAUTHORIZED',
+      }
+    }
+
+    const switched = await switchRegistrationClass(payload, {
+      registrationId: parsed.data.registrationId,
+      targetClassId: parsed.data.targetClassId,
+      reason: parsed.data.reason ?? undefined,
+      user,
+    })
+
+    const nextState = await getRegistrationTransitionPanelState(payload, {
+      registrationId: parsed.data.registrationId,
+      user,
+    })
+
+    if (!nextState) {
+      return {
+        ok: false,
+        error: 'Đã đổi lớp nhưng không tải lại được thông tin phiếu.',
+      }
+    }
+
+    return {
+      ok: true,
+      state: nextState,
+      message: `Đã đổi lớp giữ chỗ sang "${switched.toClassName}".`,
     }
   } catch (err) {
     return { ok: false, ...formatTransitionActionError(err) }

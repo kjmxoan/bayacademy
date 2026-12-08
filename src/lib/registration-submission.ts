@@ -24,6 +24,7 @@ import {
   SlidingWindowRateLimiter,
 } from '@/domain/registration'
 import { loadSeatsTakenByClassIds } from '@/lib/course-data'
+import { requireTxDb } from '@/lib/db-tx'
 import { extractRelationId } from '@/lib/seo'
 import { formatVnDate, toUtcIso } from '@/lib/time'
 
@@ -101,25 +102,13 @@ function extractNumericId(raw: unknown): number | undefined {
   return undefined
 }
 
-interface DrizzleSessionLike {
-  db?: {
-    execute?: (query: unknown) => Promise<unknown>
-  }
-}
-
-async function acquireDedupeAdvisoryLock(
+export async function acquireDedupeAdvisoryLock(
   payload: Payload,
   transactionID: string | number,
   normalizedPhone: string,
   courseId: number,
 ): Promise<void> {
-  const dbAdapter = payload.db as unknown as {
-    sessions?: Record<string, DrizzleSessionLike>
-  }
-  const txDb = dbAdapter.sessions?.[String(transactionID)]?.db
-  if (!txDb || typeof txDb.execute !== 'function') {
-    return
-  }
+  const txDb = requireTxDb(payload, transactionID)
   const [key1, key2] = computeDedupeLockKeys(normalizedPhone, courseId)
   await txDb.execute(sql`SELECT pg_advisory_xact_lock(${key1}, ${key2})`)
 }
