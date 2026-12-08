@@ -1,6 +1,7 @@
 export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from './Button'
 export { ClassStatusBadge, type ClassStatusBadgeProps } from './ClassStatusBadge'
 export { Container, type ContainerProps } from './Container'
+export { MediaPlaceholder, type MediaPlaceholderProps } from './MediaPlaceholder'
 export { RichText, type RichTextProps } from './RichText'
 export { SectionHeader, type SectionHeaderProps } from './SectionHeader'
 export { VideoFacade, type VideoFacadeProps } from './VideoFacade'

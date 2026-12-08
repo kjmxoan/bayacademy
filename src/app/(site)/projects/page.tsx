@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { connection } from 'next/server'
 import React from 'react'
 
-import { Button, Container, VideoFacade } from '@/components/ui'
+import { Button, Container, MediaPlaceholder, VideoFacade } from '@/components/ui'
 import { loadProjectsListData } from '@/lib/projects-data'
 
 export const revalidate = 300
@@ -142,7 +142,9 @@ export default async function ProjectsListPage(props: {
                             sizes="(max-width: 768px) 100vw, 33vw"
                             className="object-cover"
                           />
-                        ) : null}
+                        ) : (
+                          <MediaPlaceholder alt={project.title} compact />
+                        )}
                         {badgeLabel ? (
                           <span className="absolute left-3 top-3 inline-flex h-7 items-center rounded-chip border border-border bg-bg/90 px-3 text-xs font-bold text-text">
                             {badgeLabel}

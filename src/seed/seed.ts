@@ -23,6 +23,7 @@ export interface SeedResult {
   projects: CollectionSeedStats
   studentStories: CollectionSeedStats
   posts: CollectionSeedStats
+  pages: CollectionSeedStats
 }
 
 export interface SeedSampleOptions {
@@ -72,24 +73,83 @@ function addVnDaysUtcIso(baseDate: Date, deltaDays: number): string {
   return toUtcIso(parseVnDateTime(`${yyyy}-${mm}-${dd}`, '00:00:00'))
 }
 
-async function createSamplePngBuffer(rgb: { r: number; g: number; b: number }): Promise<Buffer> {
-  return sharp({
-    create: {
-      width: 640,
-      height: 360,
-      channels: 3,
-      background: rgb,
-    },
-  })
+type SampleMediaKey =
+  'course' | 'instructor' | 'projectA' | 'projectB' | 'projectC' | 'student' | 'post'
+
+function buildSampleSceneSvg(key: SampleMediaKey): string {
+  switch (key) {
+    case 'course':
+      return `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0 0 800 450">
+        <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#22324a"/><stop offset="100%" stop-color="#0e1622"/></linearGradient></defs>
+        <rect width="800" height="450" fill="url(#g)"/>
+        <circle cx="590" cy="145" r="56" fill="#ff8a5c" opacity="0.55"/>
+        <path d="M0 340 L140 275 L260 315 L420 245 L580 305 L710 260 L800 295 V450 H0 Z" fill="#172233"/>
+        <path d="M0 390 L210 345 L440 375 L640 340 L800 370 V450 H0 Z" fill="#0e1622"/>
+        <path d="M220 440 C 390 365, 560 355, 800 395" stroke="#ff8a5c" stroke-width="2.5" stroke-dasharray="8 10" fill="none" opacity="0.65"/>
+        <g transform="translate(520 190) rotate(-7)">
+          <g stroke="#0b111b" stroke-width="6" stroke-linecap="round"><path d="M-48 0 L-82 -24"/><path d="M48 0 L82 -24"/><path d="M-48 12 L-82 36"/><path d="M48 12 L82 36"/></g>
+          <g fill="#0b111b" opacity="0.9"><ellipse cx="-82" cy="-26" rx="30" ry="5"/><ellipse cx="82" cy="-26" rx="30" ry="5"/><ellipse cx="-82" cy="38" rx="30" ry="5"/><ellipse cx="82" cy="38" rx="30" ry="5"/></g>
+          <rect x="-50" y="-15" width="100" height="38" rx="13" fill="#0b111b"/><rect x="-36" y="-6" width="42" height="5" rx="2.5" fill="#ff5520"/>
+        </g>
+      </svg>`
+    case 'projectA':
+      return `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0 0 800 450">
+        <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#3d5a80"/><stop offset="100%" stop-color="#0e1622"/></linearGradient></defs>
+        <rect width="800" height="450" fill="url(#g)"/>
+        <path d="M0 450 V310 L120 260 V200 H185 V265 L290 230 V140 H365 V240 L480 205 V115 H550 V215 L665 250 L800 225 V450 Z" fill="#0b1320"/>
+        <g fill="#ffd28a" opacity="0.82"><rect x="140" y="220" width="10" height="10"/><rect x="310" y="160" width="10" height="10"/><rect x="335" y="185" width="10" height="10"/><rect x="500" y="135" width="10" height="10"/><rect x="520" y="160" width="10" height="10"/></g>
+        <path d="M60 390 C 260 280, 480 250, 760 155" stroke="#ff5520" stroke-width="3" stroke-dasharray="10 10" fill="none" opacity="0.7"/>
+      </svg>`
+    case 'projectB':
+      return `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0 0 800 450">
+        <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#8a6f4e"/><stop offset="100%" stop-color="#241c13"/></linearGradient></defs>
+        <rect width="800" height="450" fill="url(#g)"/>
+        <path d="M0 325 L160 250 L320 295 L500 210 L680 275 L800 235 V450 H0 Z" fill="#1b150e" opacity="0.82"/>
+        <g stroke="#e5c89e" stroke-width="1.8" fill="none" opacity="0.45"><path d="M0 360 Q200 320 400 360 T800 345"/><path d="M0 395 Q200 355 400 395 T800 380"/></g>
+        <circle cx="585" cy="125" r="32" fill="#ffd28a" opacity="0.45"/>
+      </svg>`
+    case 'projectC':
+      return `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0 0 800 450">
+        <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#5d8363"/><stop offset="100%" stop-color="#18291e"/></linearGradient></defs>
+        <rect width="800" height="450" fill="url(#g)"/>
+        <g stroke="#cfe3c8" stroke-width="3" opacity="0.45"><path d="M0 295 L800 225"/><path d="M0 340 L800 270"/><path d="M0 385 L800 315"/><path d="M0 430 L800 360"/></g>
+        <circle cx="460" cy="145" r="24" fill="#ffffff" opacity="0.7"/>
+      </svg>`
+    case 'student':
+      return `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0 0 800 450">
+        <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#47385c"/><stop offset="100%" stop-color="#141022"/></linearGradient></defs>
+        <rect width="800" height="450" fill="url(#g)"/>
+        <circle cx="600" cy="130" r="64" fill="#ff8a5c" opacity="0.32"/>
+        <path d="M0 360 L190 295 L380 345 L610 275 L800 325 V450 H0 Z" fill="#0e1622" opacity="0.78"/>
+      </svg>`
+    case 'post':
+      return `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0 0 800 450">
+        <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#dbe3ee"/><stop offset="100%" stop-color="#b8c4d6"/></linearGradient></defs>
+        <rect width="800" height="450" fill="url(#g)"/>
+        <rect x="210" y="90" width="380" height="270" rx="18" fill="#ffffff"/>
+        <path d="M265 160 H535 M265 215 H470 M265 270 H505" stroke="#5b6475" stroke-width="14" stroke-linecap="round"/>
+        <circle cx="545" cy="270" r="16" fill="#ff5520"/>
+      </svg>`
+    case 'instructor':
+      return `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0 0 800 450">
+        <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#2b3d57"/><stop offset="100%" stop-color="#0f1b2d"/></linearGradient></defs>
+        <rect width="800" height="450" fill="url(#g)"/>
+        <circle cx="400" cy="170" r="62" fill="#a3adbf" opacity="0.5"/>
+        <path d="M275 370 C295 280, 505 280, 525 370 Z" fill="#a3adbf" opacity="0.4"/>
+      </svg>`
+  }
+}
+
+async function createSamplePngBuffer(key: SampleMediaKey): Promise<Buffer> {
+  return sharp(Buffer.from(buildSampleSceneSvg(key), 'utf8'))
     .png()
     .toBuffer()
 }
 
 interface SampleMediaSpec {
-  key: 'course' | 'instructor' | 'projectA' | 'projectB' | 'student' | 'post'
+  key: SampleMediaKey
   filename: string
   alt: string
-  rgb: { r: number; g: number; b: number }
 }
 
 const SAMPLE_MEDIA_SPECS: readonly SampleMediaSpec[] = [
@@ -97,37 +157,36 @@ const SAMPLE_MEDIA_SPECS: readonly SampleMediaSpec[] = [
     key: 'course',
     filename: 'seed-mau-khoa-hoc.png',
     alt: '[Mẫu] Ảnh bìa khóa học bay UAV tại BAY Academy',
-    rgb: { r: 15, g: 23, b: 42 },
   },
   {
     key: 'instructor',
     filename: 'seed-mau-giang-vien.png',
     alt: '[Mẫu] Ảnh chân dung giảng viên BAY Academy',
-    rgb: { r: 30, g: 41, b: 59 },
   },
   {
     key: 'projectA',
     filename: 'seed-mau-du-an-fpv.png',
     alt: '[Mẫu] Ảnh bìa dự án quay FPV sự kiện âm nhạc',
-    rgb: { r: 17, g: 24, b: 39 },
   },
   {
     key: 'projectB',
     filename: 'seed-mau-du-an-uav.png',
     alt: '[Mẫu] Ảnh bìa dự án khảo sát UAV địa hình Đà Nẵng',
-    rgb: { r: 20, g: 38, b: 52 },
+  },
+  {
+    key: 'projectC',
+    filename: 'seed-mau-du-an-nong-nghiep.png',
+    alt: '[Mẫu] Ảnh bìa dự án drone nông nghiệp tại An Giang',
   },
   {
     key: 'student',
     filename: 'seed-mau-hoc-vien.png',
     alt: '[Mẫu] Ảnh đại diện câu chuyện học viên BAY Academy',
-    rgb: { r: 24, g: 34, b: 48 },
   },
   {
     key: 'post',
     filename: 'seed-mau-bai-viet.png',
     alt: '[Mẫu] Ảnh bìa bài viết kiến thức bay UAV',
-    rgb: { r: 12, g: 29, b: 46 },
   },
 ]
 
@@ -154,7 +213,7 @@ async function ensureSampleMedia(
       continue
     }
 
-    const buffer = await createSamplePngBuffer(spec.rgb)
+    const buffer = await createSamplePngBuffer(spec.key)
     const created = await payload.create({
       collection: 'media',
       data: {
@@ -788,7 +847,7 @@ export async function seedSampleData(
       startDate: addVnDaysUtcIso(now, 21),
       endDate: addVnDaysUtcIso(now, 23),
       registrationDeadline: addVnDaysUtcIso(now, 18),
-      scheduleNote: '[Dữ liệu mẫu — trạng thái Còn chỗ] Thứ 7–CN, 08:00–17:00 tại Hòa Lạc.',
+      scheduleNote: 'Thứ 7–CN, 08:00–17:00',
       capacity: 12,
       priceVnd: 6500000,
       manuallyClosed: false,
@@ -802,8 +861,7 @@ export async function seedSampleData(
       startDate: addVnDaysUtcIso(now, 14),
       endDate: addVnDaysUtcIso(now, 16),
       registrationDeadline: addVnDaysUtcIso(now, 11),
-      scheduleNote:
-        '[Dữ liệu mẫu — trạng thái Sắp đủ chỗ] Thứ 7–CN, 08:00–11:30. Sức chứa 2 chỗ khớp ngưỡng cảnh báo mặc định.',
+      scheduleNote: 'Thứ 7–CN, 08:00–11:30',
       capacity: 2,
       priceVnd: 6900000,
       manuallyClosed: false,
@@ -817,8 +875,7 @@ export async function seedSampleData(
       startDate: addVnDaysUtcIso(now, 28),
       endDate: addVnDaysUtcIso(now, 30),
       registrationDeadline: addVnDaysUtcIso(now, 24),
-      scheduleNote:
-        '[Dữ liệu mẫu — trạng thái Đầy / Đóng đăng ký] Đánh dấu đóng đăng ký thủ công để mô phỏng lớp đã kín chỗ trước khi có phiếu giữ chỗ ở E5.',
+      scheduleNote: 'T2–T4–T6, 18:30–21:00',
       capacity: 6,
       priceVnd: 7500000,
       manuallyClosed: true,
@@ -832,8 +889,7 @@ export async function seedSampleData(
       startDate: addVnDaysUtcIso(now, 5),
       endDate: addVnDaysUtcIso(now, 7),
       registrationDeadline: addVnDaysUtcIso(now, -2),
-      scheduleNote:
-        '[Dữ liệu mẫu — trạng thái Quá hạn đăng ký] Hạn đăng ký đã qua 2 ngày (giờ VN) dù lớp sắp khai giảng.',
+      scheduleNote: 'T3–T5–T7, 18:30–21:00',
       capacity: 10,
       priceVnd: 4500000,
       manuallyClosed: false,
@@ -847,7 +903,7 @@ export async function seedSampleData(
       startDate: addVnDaysUtcIso(now, 35),
       endDate: addVnDaysUtcIso(now, 38),
       registrationDeadline: addVnDaysUtcIso(now, 30),
-      scheduleNote: '[Dữ liệu mẫu — trạng thái Tạm hoãn] Lịch dự kiến cuối tuần.',
+      scheduleNote: 'Cuối tuần, 07:30–16:30',
       capacity: 8,
       priceVnd: 14500000,
       manuallyClosed: false,
@@ -871,6 +927,18 @@ export async function seedSampleData(
     })
     const existingDoc = existing.docs[0]
     if (existingDoc) {
+      if (
+        typeof existingDoc.scheduleNote === 'string' &&
+        existingDoc.scheduleNote.startsWith('[Dữ liệu mẫu') &&
+        existingDoc.scheduleNote !== spec.scheduleNote
+      ) {
+        await payload.update({
+          collection: 'classes',
+          id: existingDoc.id,
+          data: { scheduleNote: spec.scheduleNote },
+          overrideAccess: true,
+        })
+      }
       classIdByName.set(spec.name, existingDoc.id)
       classStats.reused += 1
       classStats.ids.push(existingDoc.id)
@@ -904,7 +972,7 @@ export async function seedSampleData(
 
   const almostFullClassId = classIdByName.get('[Mẫu] FPV Ready to Fly – TP.HCM – Sắp đủ chỗ')
 
-  // 6. Projects (2 sample projects)
+  // 6. Projects (3 sample projects for 1 featured + 2 secondary grid)
   const projectSpecs = [
     {
       slug: 'du-an-mau-quay-fpv-le-hoi-am-nhac',
@@ -968,6 +1036,37 @@ export async function seedSampleData(
       relatedCourses: [uavAId, uavBId],
       terms: [termId('loai-job', 'khao-sat'), termId('loai-job', 'nong-nghiep')],
       crew: [quanId],
+    },
+    {
+      slug: 'du-an-mau-phun-thuoc-drone-nong-nghiep-an-giang',
+      title: '[Mẫu] Phun thuốc 120 ha lúa bằng drone nông nghiệp tại An Giang',
+      summary:
+        '[Dữ liệu mẫu] Triển khai đội drone nông nghiệp bay tự động phủ đều 120 ha cánh đồng mẫu lớn theo lộ trình GPS.',
+      clientName: '[Mẫu] Hợp tác xã Nông nghiệp An Giang',
+      projectDate: addVnDaysUtcIso(now, -15),
+      cover: mediaIds.projectC,
+      videos: [
+        {
+          provider: 'youtube' as const,
+          url: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ',
+          title: '[Mẫu] Video triển khai drone nông nghiệp 120 ha tại An Giang',
+          poster: mediaIds.projectC,
+          durationSec: 160,
+          featured: true,
+        },
+      ],
+      gallery: [
+        {
+          image: mediaIds.projectC,
+          caption: '[Dữ liệu mẫu] Căn chỉnh tuyến bay tự động trên cánh đồng mẫu lớn.',
+        },
+      ],
+      body: createRichText([
+        '[Dữ liệu mẫu] Dự án minh họa ứng dụng UAV nông nghiệp thực tế giúp giảm công lao động và tối ưu liều lượng phun.',
+      ]),
+      relatedCourses: [uavAId, uavBId],
+      terms: [termId('loai-job', 'nong-nghiep')],
+      crew: [quanId, baoId],
     },
   ]
 
@@ -1185,6 +1284,66 @@ export async function seedSampleData(
     postStats.ids.push(created.id)
   }
 
+  // 8b. Value-pillar Pages for `home.why_bay` (4 pillars aligned with landing-page-demo-v2)
+  const whyBayPageSpecs = [
+    {
+      slug: 'vi-sao-chon-bay-thuc-hanh-moi-buoi',
+      title: 'Bay thật mỗi buổi',
+      summary:
+        'Tối đa 6 học viên mỗi huấn luyện viên, thực hành trực tiếp tại sân bay chuẩn an toàn.',
+    },
+    {
+      slug: 'vi-sao-chon-bay-giang-vien-hanh-nghe',
+      title: 'Giảng viên đang hành nghề',
+      summary: 'Đội ngũ phi công đang trực tiếp làm quay phim, khảo sát và nông nghiệp thực tế.',
+    },
+    {
+      slug: 'vi-sao-chon-bay-thiet-bi-duoc-cap',
+      title: 'Thiết bị được cấp',
+      summary: 'Học viện chuẩn bị sẵn thiết bị bay và mô phỏng; không cần mua máy trước khi học.',
+    },
+    {
+      slug: 'vi-sao-chon-bay-ho-tro-phap-ly-viec-lam',
+      title: 'Hỗ trợ pháp lý và việc làm',
+      summary: 'Hướng dẫn thủ tục xin phép bay hợp pháp và kết nối cơ hội tham gia dự án thực tế.',
+    },
+  ] as const
+
+  const pageStats = createEmptyStats()
+  const pageIdBySlug = new Map<string, number>()
+
+  for (const spec of whyBayPageSpecs) {
+    const existing = await payload.find({
+      collection: 'pages',
+      where: { slug: { equals: spec.slug } },
+      limit: 1,
+      depth: 0,
+      overrideAccess: true,
+    })
+    const existingDoc = existing.docs[0]
+    if (existingDoc) {
+      pageIdBySlug.set(spec.slug, existingDoc.id)
+      pageStats.reused += 1
+      pageStats.ids.push(existingDoc.id)
+      continue
+    }
+
+    const created = await payload.create({
+      collection: 'pages',
+      data: {
+        title: spec.title,
+        slug: spec.slug,
+        summary: spec.summary,
+        body: createRichText([spec.summary]),
+        _status: 'published',
+      },
+      overrideAccess: true,
+    })
+    pageIdBySlug.set(spec.slug, created.id)
+    pageStats.created += 1
+    pageStats.ids.push(created.id)
+  }
+
   // 9. Default Placement Slots (E3-01)
   const slotStats = createEmptyStats()
   const slotIdByKey = new Map<string, number>()
@@ -1231,9 +1390,34 @@ export async function seedSampleData(
   const firstProjectId = projectStats.ids[0]
   const firstPostId = postStats.ids[0]
 
+  // Clean up legacy sample instructor placement-items in `home.why_bay` when upgrading existing dev DBs
+  const whyBaySlotId = slotIdByKey.get('home.why_bay')
+  if (whyBaySlotId !== undefined) {
+    const existingWhyBay = await payload.find({
+      collection: 'placement-items',
+      where: { slot: { equals: whyBaySlotId } },
+      limit: 50,
+      depth: 0,
+      overrideAccess: true,
+    })
+    for (const item of existingWhyBay.docs) {
+      if (
+        item.content?.relationTo === 'people' &&
+        typeof item.note === 'string' &&
+        item.note.startsWith('[Mẫu] Điểm nổi bật đội ngũ')
+      ) {
+        await payload.delete({
+          collection: 'placement-items',
+          id: item.id,
+          overrideAccess: true,
+        })
+      }
+    }
+  }
+
   const placementSpecs: Array<{
     slotKey: string
-    relationTo: 'courses' | 'projects' | 'posts' | 'people'
+    relationTo: 'courses' | 'projects' | 'posts' | 'pages'
     value: number | undefined
     order: number
     note: string
@@ -1275,31 +1459,31 @@ export async function seedSampleData(
     },
     {
       slotKey: 'home.why_bay',
-      relationTo: 'people',
-      value: quanId,
+      relationTo: 'pages',
+      value: pageIdBySlug.get('vi-sao-chon-bay-thuc-hanh-moi-buoi'),
       order: 1,
-      note: '[Mẫu] Điểm nổi bật đội ngũ #1',
+      note: '[Mẫu] Điểm giá trị BAY #1',
     },
     {
       slotKey: 'home.why_bay',
-      relationTo: 'people',
-      value: namId,
+      relationTo: 'pages',
+      value: pageIdBySlug.get('vi-sao-chon-bay-giang-vien-hanh-nghe'),
       order: 2,
-      note: '[Mẫu] Điểm nổi bật đội ngũ #2',
+      note: '[Mẫu] Điểm giá trị BAY #2',
     },
     {
       slotKey: 'home.why_bay',
-      relationTo: 'people',
-      value: haId,
+      relationTo: 'pages',
+      value: pageIdBySlug.get('vi-sao-chon-bay-thiet-bi-duoc-cap'),
       order: 3,
-      note: '[Mẫu] Điểm nổi bật đội ngũ #3',
+      note: '[Mẫu] Điểm giá trị BAY #3',
     },
     {
       slotKey: 'home.why_bay',
-      relationTo: 'people',
-      value: baoId,
+      relationTo: 'pages',
+      value: pageIdBySlug.get('vi-sao-chon-bay-ho-tro-phap-ly-viec-lam'),
       order: 4,
-      note: '[Mẫu] Điểm nổi bật đội ngũ #4',
+      note: '[Mẫu] Điểm giá trị BAY #4',
     },
   ]
 
@@ -1526,6 +1710,13 @@ export async function seedSampleData(
                 url: '/courses/',
                 visible: true,
               },
+              {
+                label: 'BAY Store',
+                linkType: 'url',
+                url: '/store/',
+                visible: true,
+                featureFlag: 'store',
+              },
             ],
           },
         ],
@@ -1547,5 +1738,6 @@ export async function seedSampleData(
     projects: projectStats,
     studentStories: storyStats,
     posts: postStats,
+    pages: pageStats,
   }
 }

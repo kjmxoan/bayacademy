@@ -2,7 +2,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import React from 'react'
 
-import { Container, SectionHeader, VideoFacade } from '@/components/ui'
+import { Container, MediaPlaceholder, SectionHeader, VideoFacade } from '@/components/ui'
 import type { StudentStoriesBlockProps } from '@/lib/home-props'
 
 /**
@@ -54,9 +54,9 @@ export function StudentStoriesBlock({
                     />
                   </div>
                 ) : (
-                  <div
-                    aria-hidden="true"
-                    className="h-full min-h-[220px] w-full bg-gradient-to-br from-surface to-border"
+                  <MediaPlaceholder
+                    alt={story.title}
+                    aspectClassName="aspect-video sm:aspect-auto sm:h-full sm:min-h-[260px]"
                   />
                 )}
               </div>

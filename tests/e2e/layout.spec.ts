@@ -31,6 +31,9 @@ test.describe('E3-06 — Public layout (Header, Mobile Drawer, Dark Footer, Trus
     await expect(footer).toHaveAttribute('data-theme', 'dark')
     await expect(footer.getByRole('heading', { name: 'Khóa học' })).toBeVisible()
     await expect(footer.getByRole('heading', { name: 'Thông tin' })).toBeVisible()
+    // BR-FLG-01 / AC-NAV-02: Store flag is OFF -> BAY Store must NOT render in footer either
+    await expect(footer.getByRole('link', { name: 'BAY Store' })).toHaveCount(0)
+    await expect(footer).not.toContainText('BAY Store')
     await expect(footer.getByText('0900 000 000')).toBeVisible()
     await expect(footer.getByText('lienhe@bayacademy.com.vn')).toBeVisible()
 
@@ -78,6 +81,8 @@ test.describe('E3-06 — Public layout (Header, Mobile Drawer, Dark Footer, Trus
     // Footer & floating contacts still visible cleanly on 375px
     const footer = page.locator('footer').first()
     await expect(footer).toHaveAttribute('data-theme', 'dark')
+    await expect(footer.getByRole('link', { name: 'BAY Store' })).toHaveCount(0)
+    await expect(footer).not.toContainText('BAY Store')
     await expect(page.locator('[data-testid="floating-contacts"]')).toBeVisible()
 
     const hasHorizontalOverflow = await page.evaluate(

@@ -170,13 +170,13 @@ describe('E1-06 — idempotent sample data seed integration tests', () => {
     )
     expect(pastDeadlineClass).toBeDefined()
 
-    // 5. Projects: 2 published projects with valid videos[]
+    // 5. Projects: 3 published projects with valid videos[] (1 featured + 2 secondary grid)
     const projects = await payload.find({
       collection: 'projects',
       limit: 50,
       overrideAccess: true,
     })
-    expect(projects.totalDocs).toBe(2)
+    expect(projects.totalDocs).toBe(3)
     for (const project of projects.docs) {
       expect(project._status).toBe('published')
       expect(project.title).toContain('[Mẫu]')

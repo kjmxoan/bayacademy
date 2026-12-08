@@ -60,13 +60,15 @@ export interface StudentStoriesBlockProps {
   stories: StudentStoryCardProps[]
 }
 
+export type WhyBayIconKey = 'flight' | 'instructor' | 'equipment' | 'legal'
+
 export interface WhyBayCardProps {
   id: string
   indexLabel: string
+  iconKey: WhyBayIconKey
   title: string
   subtitle: string | null
   description: string | null
-  avatar: MediaAssetProps | null
   href: string | null
 }
 
@@ -81,6 +83,7 @@ export interface WhyBayBlockProps {
 export interface CommunityPostCardProps {
   kind: 'post'
   id: string
+  typeLabel: string | null
   title: string
   href: string
   excerpt: string | null
@@ -92,6 +95,7 @@ export interface CommunityPostCardProps {
 export interface CommunityTestimonialCardProps {
   kind: 'testimonial'
   id: string
+  typeLabel: string | null
   quote: string
   authorName: string
   authorInitials: string
@@ -289,6 +293,33 @@ export function mapStudentStoriesBlockProps(params: {
   }
 }
 
+const WHY_BAY_ICON_ORDER: readonly WhyBayIconKey[] = ['flight', 'instructor', 'equipment', 'legal']
+
+function resolveWhyBayIconKey(slugOrTitle: string | null, index: number): WhyBayIconKey {
+  const normalized = (slugOrTitle ?? '').toLowerCase()
+  if (
+    normalized.includes('phap-ly') ||
+    normalized.includes('viec-lam') ||
+    normalized.includes('legal')
+  ) {
+    return 'legal'
+  }
+  if (normalized.includes('thiet-bi') || normalized.includes('equipment')) {
+    return 'equipment'
+  }
+  if (
+    normalized.includes('giang-vien') ||
+    normalized.includes('hanh-nghe') ||
+    normalized.includes('instructor')
+  ) {
+    return 'instructor'
+  }
+  if (normalized.includes('bay-that') || normalized.includes('flight')) {
+    return 'flight'
+  }
+  return WHY_BAY_ICON_ORDER[index % WHY_BAY_ICON_ORDER.length] ?? 'flight'
+}
+
 export function mapWhyBayBlockProps(params: {
   slot: SlotHeadingMeta | null
   items: readonly ResolvedPlacementItem<Record<string, unknown>>[]
@@ -301,21 +332,23 @@ export function mapWhyBayBlockProps(params: {
 
   for (const item of params.items) {
     const doc = item.data
-    const indexLabel = String(cards.length + 1).padStart(2, '0')
+    const idx = cards.length
+    const indexLabel = String(idx + 1).padStart(2, '0')
 
-    if (item.contentType === 'people') {
-      const name = cleanString(doc.name)
-      if (!name) {
+    if (item.contentType === 'pages') {
+      const title = cleanString(doc.title)
+      const slug = cleanString(doc.slug)
+      if (!title) {
         continue
       }
       cards.push({
-        id: `people-${String(item.contentId)}`,
+        id: `pages-${String(item.contentId)}`,
         indexLabel,
-        title: name,
-        subtitle: cleanString(doc.roleTitle),
-        description: extractPlainTextFromLexical(doc.bio, 150) || null,
-        avatar: extractMediaAsset(doc.avatar, 'thumbnail'),
-        href: null,
+        iconKey: resolveWhyBayIconKey(slug ?? title, idx),
+        title,
+        subtitle: null,
+        description: cleanString(doc.summary) || extractPlainTextFromLexical(doc.body, 150) || null,
+        href: slug ? `/p/${slug}/` : null,
       })
     } else if (item.contentType === 'services') {
       const title = cleanString(doc.title)
@@ -326,26 +359,25 @@ export function mapWhyBayBlockProps(params: {
       cards.push({
         id: `services-${String(item.contentId)}`,
         indexLabel,
+        iconKey: resolveWhyBayIconKey(slug ?? title, idx),
         title,
         subtitle: cleanString(doc.priceNote),
-        description: cleanString(doc.summary),
-        avatar: null,
+        description: cleanString(doc.summary) || extractPlainTextFromLexical(doc.body, 150) || null,
         href: slug ? `/service/${slug}/` : null,
       })
-    } else if (item.contentType === 'pages') {
-      const title = cleanString(doc.title)
-      const slug = cleanString(doc.slug)
-      if (!title) {
+    } else if (item.contentType === 'people') {
+      const name = cleanString(doc.name)
+      if (!name) {
         continue
       }
       cards.push({
-        id: `pages-${String(item.contentId)}`,
+        id: `people-${String(item.contentId)}`,
         indexLabel,
-        title,
-        subtitle: null,
-        description: cleanString(doc.summary),
-        avatar: null,
-        href: slug ? `/p/${slug}/` : null,
+        iconKey: resolveWhyBayIconKey('instructor', idx),
+        title: name,
+        subtitle: cleanString(doc.roleTitle),
+        description: extractPlainTextFromLexical(doc.bio, 150) || null,
+        href: null,
       })
     }
   }
@@ -356,7 +388,7 @@ export function mapWhyBayBlockProps(params: {
 
   return {
     slotKey: params.slot.key,
-    eyebrow: 'Vì sao chọn BAY',
+    eyebrow: 'Vì sao chọn BAY?',
     title: cleanString(params.slot.title) || 'Vì sao chọn BAY Academy',
     subtitle: cleanString(params.slot.subtitle),
     cards,
@@ -398,6 +430,7 @@ export function mapCommunityBlockProps(params: {
       mapped.push({
         kind: 'post',
         id: `post-${String(item.contentId)}`,
+        typeLabel: 'Bài viết',
         title,
         href: `/blog/${slug}/`,
         excerpt: cleanString(doc.excerpt),
@@ -428,6 +461,7 @@ export function mapCommunityBlockProps(params: {
       mapped.push({
         kind: 'testimonial',
         id: `testimonial-${String(item.contentId)}`,
+        typeLabel: 'Cảm nhận',
         quote,
         authorName,
         authorInitials: buildInitials(authorName),

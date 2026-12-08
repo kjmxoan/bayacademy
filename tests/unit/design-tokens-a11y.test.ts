@@ -155,6 +155,13 @@ describe('E3-06 — Design tokens & AC-A11Y-01 WCAG AA contrast verification', (
     for (const [varName, hex] of Object.entries(darkCssVars)) {
       expect(darkCss).toContain(`${varName}: ${hex.toLowerCase()};`)
     }
+
+    // Verify RGB channel tokens exist for Tailwind opacity modifiers (e.g. bg-bg/95, from-bg/90)
+    expect(css).toContain('--bg-rgb: 255 255 255;')
+    expect(css).toContain('--surface-rgb: 246 247 249;')
+    expect(css).toContain('--accent-rgb: 255 85 32;')
+    expect(darkCss).toContain('--bg-rgb: 14 22 34;')
+    expect(darkCss).toContain('--surface-rgb: 23 34 51;')
   })
 
   it('enforces zero hardcoded hex color literals in src/components/**/*.tsx and src/blocks/**/*.tsx', () => {

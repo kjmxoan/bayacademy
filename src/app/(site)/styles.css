@@ -4,11 +4,14 @@
 
 :root {
   --bg: #ffffff;
+  --bg-rgb: 255 255 255;
   --surface: #f6f7f9;
+  --surface-rgb: 246 247 249;
   --border: #e3e6ec;
   --text: #0f1b2d;
   --muted: #5b6475;
   --accent: #ff5520;
+  --accent-rgb: 255 85 32;
   --accent-on: #0b0d11;
   --accent-text: #c73e0e;
   --success: #047857;
@@ -23,11 +26,14 @@
 
 [data-theme='dark'] {
   --bg: #0e1622;
+  --bg-rgb: 14 22 34;
   --surface: #172233;
+  --surface-rgb: 23 34 51;
   --border: #26344a;
   --text: #f5f6f8;
   --muted: #a3adbf;
   --accent: #ff5520;
+  --accent-rgb: 255 85 32;
   --accent-on: #0b0d11;
   --accent-text: #ff8a5c;
 }
