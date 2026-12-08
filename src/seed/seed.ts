@@ -1224,6 +1224,16 @@ export async function seedSampleData(
       body: createRichText([
         '[Dữ liệu mẫu] Bài viết minh họa nội dung kiến thức pháp lý bay UAV trên mục Tin tức / Blog của BAY Academy.',
       ]),
+      videos: [
+        {
+          provider: 'youtube' as const,
+          url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+          title: '[Mẫu] Tóm tắt quy định pháp lý bay UAV tại Việt Nam',
+          poster: mediaIds.post,
+          durationSec: 125,
+          featured: true,
+        },
+      ],
     },
     {
       slug: 'bai-viet-mau-chon-flycam-hay-fpv-cho-nguoi-moi',
@@ -1274,6 +1284,7 @@ export async function seedSampleData(
         excerpt: spec.excerpt,
         cover: mediaIds.post,
         body: spec.body,
+        videos: 'videos' in spec ? spec.videos : [],
         author: spec.author,
         publishedAt: spec.publishedAt,
         _status: 'published',
@@ -1358,6 +1369,14 @@ export async function seedSampleData(
     })
     const existingDoc = existing.docs[0]
     if (existingDoc) {
+      if (spec.key === 'course.stories' && existingDoc.title === 'Học viên sau khóa học này') {
+        await payload.update({
+          collection: 'slots',
+          id: existingDoc.id,
+          data: { title: spec.title },
+          overrideAccess: true,
+        })
+      }
       slotIdByKey.set(spec.key, existingDoc.id)
       slotStats.reused += 1
       slotStats.ids.push(existingDoc.id)

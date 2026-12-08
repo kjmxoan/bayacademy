@@ -1,6 +1,8 @@
+import Image from 'next/image'
 import React from 'react'
 
 import { isSafeNavigationUrl } from '@/domain/navigation'
+import { extractMediaAsset } from '@/lib/media-asset'
 
 export interface RichTextProps {
   content: unknown
@@ -14,9 +16,11 @@ interface LexicalNode {
   tag?: string
   listType?: string
   url?: string
+  value?: unknown
   fields?: {
     url?: string
     newTab?: boolean
+    caption?: string
   }
   children?: LexicalNode[]
 }
@@ -117,6 +121,34 @@ function renderNodes(nodes: readonly LexicalNode[], keyPrefix: string): React.Re
         >
           {children}
         </blockquote>
+      )
+    }
+
+    if (node.type === 'upload') {
+      const asset = extractMediaAsset(node.value, 'hero')
+      if (!asset) {
+        return null
+      }
+      const caption =
+        typeof node.fields?.caption === 'string' && node.fields.caption.trim().length > 0
+          ? node.fields.caption.trim()
+          : null
+      return (
+        <figure key={key} className="overflow-hidden rounded-card border border-border bg-surface">
+          <Image
+            src={asset.url}
+            alt={asset.alt || caption || 'Hình ảnh minh họa'}
+            width={asset.width}
+            height={asset.height}
+            sizes="(max-width: 768px) 100vw, 760px"
+            className="h-auto w-full object-cover"
+          />
+          {caption ? (
+            <figcaption className="border-t border-border px-4 py-2.5 text-sm text-muted">
+              {caption}
+            </figcaption>
+          ) : null}
+        </figure>
       )
     }
 

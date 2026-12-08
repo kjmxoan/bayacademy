@@ -8,6 +8,7 @@ import {
   createTermsBeforeValidateHook,
   createTermsField,
 } from '@/fields/terms'
+import { createVideosField } from '@/fields/videos'
 import { createSlugRedirectAfterChangeHook } from '@/hooks/redirects'
 import {
   createRevalidateAfterChangeHook,
@@ -19,6 +20,7 @@ import {
   createSlugBeforeValidateHook,
   createSlugLockedField,
 } from '@/hooks/slug'
+import { buildAdminPreviewUrl } from '@/lib/preview'
 import { type DateInput, toUtcIso } from '@/lib/time'
 
 function isDateInput(value: unknown): value is DateInput {
@@ -36,6 +38,7 @@ export const Posts: CollectionConfig = {
     defaultColumns: ['title', 'slug', 'author', 'publishedAt', '_status'],
     group: ADMIN_GROUPS.CONTENT,
     description: 'Quản lý bài viết blog, kiến thức bay UAV và tin tức của BAY Academy.',
+    preview: (doc) => buildAdminPreviewUrl('posts', doc),
   },
   versions: {
     drafts: true,
@@ -153,6 +156,7 @@ export const Posts: CollectionConfig = {
         description: 'Nội dung chi tiết của bài viết.',
       },
     },
+    createVideosField(),
     {
       name: 'author',
       type: 'relationship',

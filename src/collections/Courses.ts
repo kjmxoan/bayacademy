@@ -21,6 +21,7 @@ import {
   createSlugLockedField,
 } from '@/hooks/slug'
 import { isValidVnd } from '@/lib/money'
+import { buildAdminPreviewUrl } from '@/lib/preview'
 
 export const LEARNING_MODE_OPTIONS = [
   { label: 'Trực tiếp (Offline)', value: 'offline' },
@@ -59,13 +60,7 @@ export const Courses: CollectionConfig = {
     defaultColumns: ['title', 'slug', 'learningMode', 'referencePriceVnd', '_status'],
     group: ADMIN_GROUPS.CONTENT,
     description: 'Danh mục khóa học đào tạo UAV, Flycam, FPV và Dù lượn của BAY Academy.',
-    preview: (doc) => {
-      const slug = typeof doc?.slug === 'string' ? doc.slug.trim() : ''
-      if (!slug) {
-        return ''
-      }
-      return `/api/preview?collection=courses&slug=${encodeURIComponent(slug)}`
-    },
+    preview: (doc) => buildAdminPreviewUrl('courses', doc),
   },
   versions: {
     drafts: true,
