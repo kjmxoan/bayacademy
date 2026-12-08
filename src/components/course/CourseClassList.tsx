@@ -1,6 +1,6 @@
 import React from 'react'
 
-import { ClassStatusBadge } from '@/components/ui'
+import { Button, ClassStatusBadge } from '@/components/ui'
 import type { CourseClassRowProps, CourseContactConfig } from '@/lib/course-props'
 
 import { RegistrationCta } from './RegistrationCta'
@@ -45,16 +45,27 @@ export function CourseClassList({
           </p>
         </div>
 
-        <RegistrationCta
-          mode="waitlist"
-          courseId={courseId}
-          courseSlug={courseSlug}
-          courseTitle={courseTitle}
-          label={acceptsWaitlist ? 'Đăng ký chờ đợt sau' : 'Liên hệ tư vấn'}
-          variant="primary"
-          size="md"
-          contact={contact}
-        />
+        {acceptsWaitlist ? (
+          <RegistrationCta
+            mode="waitlist"
+            courseId={courseId}
+            courseSlug={courseSlug}
+            courseTitle={courseTitle}
+            label="Đăng ký chờ đợt sau"
+            variant="primary"
+            size="md"
+            contact={contact}
+          />
+        ) : (
+          <Button
+            variant="primary"
+            size="md"
+            href={contact.zaloUrl ?? contact.hotlineHref ?? '#lien-he'}
+            external={Boolean(contact.zaloUrl?.startsWith('http'))}
+          >
+            Liên hệ tư vấn
+          </Button>
+        )}
       </div>
     )
   }

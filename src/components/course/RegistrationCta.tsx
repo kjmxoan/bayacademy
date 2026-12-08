@@ -1,7 +1,12 @@
-import React from 'react'
+'use client'
+
+import React, { useState } from 'react'
 
 import { Button, type ButtonSize, type ButtonVariant } from '@/components/ui'
 import type { CourseContactConfig } from '@/lib/course-props'
+
+import { useCourseRegistration } from './CourseRegistrationContext'
+import { RegistrationModal } from './RegistrationModal'
 
 export type RegistrationCtaMode = 'class' | 'waitlist' | 'course'
 
@@ -35,9 +40,9 @@ function getDefaultVariant(mode: RegistrationCtaMode): ButtonVariant {
 }
 
 /**
- * Unified registration CTA wrapper for E4-01 / E4-02.
- * Temporarily routes clicks to Zalo or hotline from `site-settings` until E5-02 replaces
- * its internals with the interactive registration form/modal without touching callers.
+ * E5-02 Unified registration CTA (preserves exact E4-01/E4-02 `RegistrationCtaProps` API).
+ * Opens the interactive class or waitlist registration modal / mobile bottom sheet.
+ * Uses shared `CourseRegistrationContext` on course pages, or falls back to a self-contained modal.
  */
 export function RegistrationCta({
   mode,
@@ -52,23 +57,32 @@ export function RegistrationCta({
   fullWidth = false,
   contact,
 }: RegistrationCtaProps) {
+  const courseCtx = useCourseRegistration()
+  const [standaloneOpen, setStandaloneOpen] = useState(false)
+  const [standaloneOpenedAt, setStandaloneOpenedAt] = useState(0)
+
   const resolvedLabel = label ?? getDefaultLabel(mode)
   const resolvedVariant = variant ?? getDefaultVariant(mode)
-
-  let href = '#lich-khai-giang'
-  let external = false
-
-  if (contact.zaloUrl) {
-    href = contact.zaloUrl
-    external = contact.zaloUrl.startsWith('http://') || contact.zaloUrl.startsWith('https://')
-  } else if (contact.hotlineHref) {
-    href = contact.hotlineHref
-    external = false
-  }
 
   const ariaContext = classNameLabel
     ? `${resolvedLabel} — ${classNameLabel}`
     : `${resolvedLabel} — ${courseTitle}`
+
+  function handleClick() {
+    if (courseCtx) {
+      courseCtx.openRegistration({
+        mode,
+        courseId,
+        courseTitle,
+        classId,
+        classNameLabel,
+        contact,
+      })
+      return
+    }
+    setStandaloneOpenedAt(Date.now())
+    setStandaloneOpen(true)
+  }
 
   return (
     <span
@@ -80,15 +94,29 @@ export function RegistrationCta({
       className={fullWidth ? 'block w-full' : 'inline-flex'}
     >
       <Button
+        type="button"
         variant={resolvedVariant}
         size={size}
-        href={href}
-        external={external}
+        onClick={handleClick}
         ariaLabel={ariaContext}
         className={fullWidth ? 'w-full' : ''}
       >
         {resolvedLabel}
       </Button>
+
+      {!courseCtx && standaloneOpen ? (
+        <RegistrationModal
+          isOpen={standaloneOpen}
+          mode={mode}
+          courseId={courseId}
+          courseTitle={courseTitle}
+          initialClassId={classId}
+          initialClassNameLabel={classNameLabel}
+          contact={contact}
+          openedAt={standaloneOpenedAt}
+          onClose={() => setStandaloneOpen(false)}
+        />
+      ) : null}
     </span>
   )
 }

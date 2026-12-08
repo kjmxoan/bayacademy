@@ -23,6 +23,35 @@ export {
   type RegistrationType,
 } from './constants'
 export {
+  type AntiSpamResult,
+  buildUpcomingMonthOptions,
+  createPublicRegistrationSchema,
+  evaluateAntiSpamSignals,
+  GENERIC_ANTI_SPAM_MESSAGE,
+  MAX_FORM_AGE_MS,
+  MAX_FUTURE_CLOCK_SKEW_MS,
+  MIN_FORM_FILL_MS,
+  type PublicRegistrationActionInput,
+  type PublicRegistrationActionResult,
+  type PublicRegistrationErrorResult,
+  type PublicRegistrationFieldName,
+  publicRegistrationSchema,
+  type PublicRegistrationSuccessResult,
+  type UpcomingMonthOption,
+  type ValidatedPublicRegistration,
+} from './public-form'
+export {
+  extractClientIp,
+  getVnDayStartUtcIso,
+  getVnNextDayStartUtcIso,
+  type HeaderLookup,
+  IP_RATE_LIMIT_MAX,
+  IP_RATE_LIMIT_WINDOW_MS,
+  PHONE_DAILY_LIMIT_MAX,
+  type RateLimitCheckResult,
+  SlidingWindowRateLimiter,
+} from './rate-limit'
+export {
   isValidPreferredMonth,
   PREFERRED_MONTH_REGEX,
   validatePaymentAmountVnd,

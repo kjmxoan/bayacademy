@@ -42,6 +42,20 @@ export interface CourseContactConfig {
   hotlineHref: string | null
 }
 
+export interface CourseLocationOptionProps {
+  id: string
+  name: string
+  city: string | null
+  label: string
+}
+
+export const DEFAULT_CONSENT_TEXT =
+  'Tôi đồng ý để BAY Academy liên hệ và xử lý thông tin theo Chính sách bảo mật.'
+
+export const DEFAULT_PRIVACY_POLICY_HREF = '/p/chinh-sach-bao-mat/'
+
+export const DEFAULT_WAITLIST_THRESHOLD = 5
+
 export interface CourseClassInput {
   id: number | string
   name: string
@@ -50,6 +64,7 @@ export interface CourseClassInput {
   endDate?: DateInput | null
   registrationDeadline?: DateInput | null
   scheduleNote?: string | null
+  locationId?: number | string | null
   locationName?: string | null
   locationCity?: string | null
   locationAddress?: string | null
@@ -67,6 +82,7 @@ export interface CourseClassRowProps {
   startDateLabel: string
   endDateLabel: string | null
   weekdayLabel: string
+  locationId: string | null
   locationLabel: string
   locationAddress: string | null
   scheduleNote: string | null
@@ -140,6 +156,10 @@ export interface CourseDetailProps {
   priceLabel: string
   acceptsWaitlist: boolean
   hasAcceptingClasses: boolean
+  waitlistThreshold: number
+  availableLocations: CourseLocationOptionProps[]
+  consentText: string
+  privacyPolicyHref: string
   intro: unknown
   outcomes: unknown
   audienceNote: unknown
@@ -276,6 +296,8 @@ export function mapCourseClassesToProps(params: {
         startDateLabel: formatVnDate(cls.startDate),
         endDateLabel,
         weekdayLabel: formatVnWeekday(cls.startDate),
+        locationId:
+          cls.locationId !== undefined && cls.locationId !== null ? String(cls.locationId) : null,
         locationLabel: uniqueLocationParts.join(' · ') || 'Liên hệ',
         locationAddress: cleanString(cls.locationAddress),
         scheduleNote: cleanString(cls.scheduleNote),
@@ -402,6 +424,9 @@ export function mapCourseDetailProps(params: {
   contact: CourseContactConfig
   now: DateInput
   almostFullSeats?: number
+  waitlistThresholdDefault?: number
+  consentText?: string | null
+  privacyPolicyHref?: string | null
   vocabularyKey?: string
 }): CourseDetailProps {
   const doc = params.course
@@ -509,6 +534,47 @@ export function mapCourseDetailProps(params: {
     items: params.testimonialsItems ?? [],
   })
 
+  const availableLocations: CourseLocationOptionProps[] = []
+  if (Array.isArray(doc.availableLocations)) {
+    for (const rawLoc of doc.availableLocations) {
+      if (!rawLoc || typeof rawLoc !== 'object') {
+        continue
+      }
+      const loc = rawLoc as Record<string, unknown>
+      if (loc.active === false) {
+        continue
+      }
+      const id = extractRelationId(loc)
+      const name = cleanString(loc.name)
+      const city = cleanString(loc.city)
+      if (id !== undefined && (name || city)) {
+        availableLocations.push({
+          id: String(id),
+          name: name ?? city ?? 'Cơ sở',
+          city,
+          label: city ?? name ?? 'Cơ sở',
+        })
+      }
+    }
+  }
+
+  const courseThreshold =
+    typeof doc.waitlistThreshold === 'number' &&
+    Number.isInteger(doc.waitlistThreshold) &&
+    doc.waitlistThreshold >= 1
+      ? doc.waitlistThreshold
+      : null
+  const defaultThreshold =
+    typeof params.waitlistThresholdDefault === 'number' &&
+    Number.isInteger(params.waitlistThresholdDefault) &&
+    params.waitlistThresholdDefault >= 1
+      ? params.waitlistThresholdDefault
+      : DEFAULT_WAITLIST_THRESHOLD
+  const waitlistThreshold = courseThreshold ?? defaultThreshold
+
+  const resolvedConsentText = cleanString(params.consentText) ?? DEFAULT_CONSENT_TEXT
+  const resolvedPrivacyHref = cleanString(params.privacyPolicyHref) ?? DEFAULT_PRIVACY_POLICY_HREF
+
   return {
     id: String(doc.id ?? doc.slug ?? ''),
     title: cleanString(doc.title) || 'Khóa học',
@@ -521,6 +587,10 @@ export function mapCourseDetailProps(params: {
     priceLabel,
     acceptsWaitlist: doc.acceptsWaitlist !== false,
     hasAcceptingClasses: listedClasses.some((cls) => cls.canRegister),
+    waitlistThreshold,
+    availableLocations,
+    consentText: resolvedConsentText,
+    privacyPolicyHref: resolvedPrivacyHref,
     intro: hasLexicalContent(doc.intro) ? doc.intro : null,
     outcomes: hasLexicalContent(doc.outcomes) ? doc.outcomes : null,
     audienceNote: hasLexicalContent(doc.audienceNote) ? doc.audienceNote : null,

@@ -259,12 +259,12 @@ test.describe('E4-01 & E4-02 — Course detail page, AC-CRS-01, AC-CLS-03, 404/P
         await expect(page.locator('[data-testid="course-class-card"]').first()).toBeHidden()
       }
 
-      // Open class -> "Còn chỗ" + "Đăng ký" (Zalo/tel RegistrationCta)
+      // Open class -> "Còn chỗ" + "Đăng ký" (E5-02 interactive registration CTA button)
       const openItem = page.locator(`${itemSelector}[data-class-status="open"]`)
       await expect(openItem).toContainText('Còn chỗ')
       const openCta = openItem.locator('[data-testid="registration-cta"][data-cta-mode="class"]')
       await expect(openCta).toHaveCount(1)
-      await expect(openCta.locator('a')).toHaveAttribute('href', /^(https?:\/\/|tel:)/)
+      await expect(openCta.getByRole('button', { name: /Đăng ký/ })).toBeVisible()
 
       // Almost-full class -> "Còn 2 chỗ" + "Đăng ký"
       const almostFullItem = page.locator(`${itemSelector}[data-class-status="almost_full"]`)
