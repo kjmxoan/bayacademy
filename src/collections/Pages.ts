@@ -14,6 +14,7 @@ import {
   createSlugBeforeValidateHook,
   createSlugLockedField,
 } from '@/hooks/slug'
+import { buildAdminPreviewUrl } from '@/lib/preview'
 
 export const Pages: CollectionConfig = {
   slug: 'pages',
@@ -27,6 +28,7 @@ export const Pages: CollectionConfig = {
     group: ADMIN_GROUPS.CONTENT,
     description:
       'Quản lý các trang độc lập (Giới thiệu, Chính sách bảo mật, Điều khoản...) tại /p/{slug}/.',
+    preview: (doc) => buildAdminPreviewUrl('pages', doc),
   },
   versions: {
     drafts: true,

@@ -12,6 +12,7 @@ import * as migration_20261207_182334_add_navigation_global from './20261207_182
 import * as migration_20261207_182602_add_slots_and_placement_items from './20261207_182602_add_slots_and_placement_items';
 import * as migration_20261207_185053_add_site_settings_trust_stats from './20261207_185053_add_site_settings_trust_stats';
 import * as migration_20261208_051952_add_placement_items_enabled from './20261208_051952_add_placement_items_enabled';
+import * as migration_20261208_103318_add_posts_videos from './20261208_103318_add_posts_videos';
 
 export const migrations = [
   {
@@ -82,6 +83,11 @@ export const migrations = [
   {
     up: migration_20261208_051952_add_placement_items_enabled.up,
     down: migration_20261208_051952_add_placement_items_enabled.down,
-    name: '20261208_051952_add_placement_items_enabled'
+    name: '20261208_051952_add_placement_items_enabled',
+  },
+  {
+    up: migration_20261208_103318_add_posts_videos.up,
+    down: migration_20261208_103318_add_posts_videos.down,
+    name: '20261208_103318_add_posts_videos'
   },
 ];

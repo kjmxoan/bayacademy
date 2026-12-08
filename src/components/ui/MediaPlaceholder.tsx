@@ -67,7 +67,7 @@ export function MediaPlaceholder({
         strokeWidth="2"
         strokeLinecap="round"
         strokeLinejoin="round"
-        className="relative z-10 text-muted"
+        className="pointer-events-none relative z-10 text-muted"
       >
         {/* Rotor guards & propellers */}
         <ellipse cx="22" cy="18" rx="16" ry="4" />

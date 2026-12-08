@@ -1,48 +1,29 @@
 import type { Metadata } from 'next'
-import { draftMode, headers } from 'next/headers'
 import Image from 'next/image'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { connection } from 'next/server'
-import { getPayload } from 'payload'
 import React from 'react'
 
-import { isStaffUser } from '@/access'
 import {
   CourseClassList,
   CourseFaqAccordion,
+  CourseStoriesSection,
   CourseTestimonialsSection,
   RegistrationCta,
 } from '@/components/course'
-import { Button, Container, MediaPlaceholder, RichText, SectionHeader } from '@/components/ui'
+import {
+  Button,
+  Container,
+  DraftPreviewBanner,
+  MediaPlaceholder,
+  RichText,
+  SectionHeader,
+} from '@/components/ui'
 import { loadCourseDetailData } from '@/lib/course-data'
-import config from '@/payload.config'
-import type { User } from '@/payload-types'
+import { resolveAuthorizedDraftContext } from '@/lib/preview-server'
 
 export const revalidate = 300
-
-async function resolveAuthorizedDraftContext(): Promise<{
-  isDraftPreview: boolean
-  user: User | null
-}> {
-  const { isEnabled } = await draftMode()
-  if (!isEnabled) {
-    return { isDraftPreview: false, user: null }
-  }
-
-  try {
-    const payload = await getPayload({ config })
-    const requestHeaders = await headers()
-    const { user } = await payload.auth({ headers: requestHeaders })
-    if (isStaffUser(user)) {
-      return { isDraftPreview: true, user: user as User }
-    }
-  } catch {
-    // Fall back to published-only mode if auth check fails
-  }
-
-  return { isDraftPreview: false, user: null }
-}
 
 export async function generateMetadata(props: {
   params: Promise<{ slug: string }>
@@ -108,23 +89,10 @@ export default async function CourseDetailPage(props: { params: Promise<{ slug: 
   return (
     <>
       {course.isDraft ? (
-        <div
-          data-testid="course-preview-banner"
-          className="border-b border-border bg-warning-bg text-warning"
-        >
-          <Container className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm font-semibold">
-            <span>
-              Chế độ xem trước bản nháp — trang này chưa xuất bản công khai và chỉ hiển thị với tài
-              khoản quản trị.
-            </span>
-            <Link
-              href={`/api/preview/exit?redirect=${encodeURIComponent(`/courses/${course.slug}/`)}`}
-              className="underline hover:opacity-85"
-            >
-              Thoát xem trước
-            </Link>
-          </Container>
-        </div>
+        <DraftPreviewBanner
+          exitRedirectPath={`/courses/${course.slug}/`}
+          testId="course-preview-banner"
+        />
       ) : null}
 
       {/* Light-theme Course Hero (Tech-Aviation Hybrid: light for information, single orange CTA) */}
@@ -332,6 +300,9 @@ export default async function CourseDetailPage(props: { params: Promise<{ slug: 
               <CourseFaqAccordion items={course.faq} />
             </div>
           ) : null}
+
+          {/* E4-05: Slot-backed Student Stories (`course.stories`) */}
+          <CourseStoriesSection section={course.stories} />
 
           {/* Slot-backed Testimonials (`course.testimonials`) */}
           <CourseTestimonialsSection section={course.testimonials} />

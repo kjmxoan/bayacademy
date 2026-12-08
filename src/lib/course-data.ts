@@ -30,7 +30,7 @@ interface PostgresPoolLike {
  * BR-CLS-02: Counts HELD/PAID registrations per class once E5-01 adds `registrations`.
  * Returns an empty map cleanly before `registrations` exists in PostgreSQL.
  */
-async function loadSeatsTakenByClassIds(
+export async function loadSeatsTakenByClassIds(
   payload: Payload,
   classIds: readonly number[],
 ): Promise<Map<string, number>> {
@@ -121,7 +121,7 @@ async function fetchCourseDetailFromDb(params: {
     return null
   }
 
-  const [classesQuery, testimonialsSlotResult] = await Promise.all([
+  const [classesQuery, storiesSlotResult, testimonialsSlotResult] = await Promise.all([
     payload.find({
       collection: 'classes',
       where: {
@@ -131,6 +131,11 @@ async function fetchCourseDetailFromDb(params: {
       limit: 100,
       depth: 1,
       overrideAccess: true,
+    }),
+    resolveSlotFromDb(payload, 'course.stories', {
+      courseId: courseDoc.id,
+      now,
+      depth: 2,
     }),
     resolveSlotFromDb(payload, 'course.testimonials', {
       courseId: courseDoc.id,
@@ -183,6 +188,8 @@ async function fetchCourseDetailFromDb(params: {
   const detail = mapCourseDetailProps({
     course: courseRecord,
     classes: classInputs,
+    storiesSlot: storiesSlotResult.slot,
+    storiesItems: storiesSlotResult.items,
     testimonialsSlot: testimonialsSlotResult.slot,
     testimonialsItems: testimonialsSlotResult.items,
     contact: buildCourseContactConfig(settings.contact),
@@ -213,6 +220,7 @@ const getCachedCourseDetail = unstable_cache(
       CACHE_TAGS.courses,
       CACHE_TAGS.classes,
       CACHE_TAGS.people,
+      CACHE_TAGS.studentStories,
       CACHE_TAGS.testimonials,
       CACHE_TAGS.placement,
       CACHE_TAGS.taxonomy,

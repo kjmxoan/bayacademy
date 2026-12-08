@@ -81,6 +81,7 @@ export function getRevalidationTargets(
       tags.add(CACHE_TAGS.courses)
       tags.add(CACHE_TAGS.layout)
       tags.add(CACHE_TAGS.projects)
+      paths.push({ path: '/courses' })
       paths.push({ path: '/courses/[slug]', type: 'page' })
       paths.push({ path: '/projects/[slug]', type: 'page' })
       if (slug) {
@@ -91,6 +92,7 @@ export function getRevalidationTargets(
     case 'locations':
       tags.add(CACHE_TAGS.classes)
       tags.add(CACHE_TAGS.projects)
+      paths.push({ path: '/courses' })
       paths.push({ path: '/courses/[slug]', type: 'page' })
       break
     case 'projects':
@@ -104,10 +106,16 @@ export function getRevalidationTargets(
       break
     case 'student-stories':
       tags.add(CACHE_TAGS.studentStories)
+      paths.push({ path: '/courses/[slug]', type: 'page' })
       break
     case 'posts':
       tags.add(CACHE_TAGS.posts)
       tags.add(CACHE_TAGS.layout)
+      paths.push({ path: '/blog' })
+      paths.push({ path: '/blog/[slug]', type: 'page' })
+      if (slug) {
+        paths.push({ path: `/blog/${slug}` })
+      }
       break
     case 'testimonials':
       tags.add(CACHE_TAGS.testimonials)
@@ -116,29 +124,49 @@ export function getRevalidationTargets(
     case 'people':
       tags.add(CACHE_TAGS.people)
       tags.add(CACHE_TAGS.projects)
+      tags.add(CACHE_TAGS.posts)
       paths.push({ path: '/courses/[slug]', type: 'page' })
       paths.push({ path: '/projects/[slug]', type: 'page' })
+      paths.push({ path: '/blog' })
+      paths.push({ path: '/blog/[slug]', type: 'page' })
       break
     case 'services':
       tags.add(CACHE_TAGS.services)
       tags.add(CACHE_TAGS.layout)
+      paths.push({ path: '/service/[slug]', type: 'page' })
+      if (slug) {
+        paths.push({ path: `/service/${slug}` })
+      }
       break
     case 'pages':
       tags.add(CACHE_TAGS.pages)
       tags.add(CACHE_TAGS.layout)
+      paths.push({ path: '/p/[slug]', type: 'page' })
+      if (slug) {
+        paths.push({ path: `/p/${slug}` })
+      }
       break
     case 'terms':
     case 'vocabularies':
       tags.add(CACHE_TAGS.taxonomy)
       tags.add(CACHE_TAGS.layout)
       tags.add(CACHE_TAGS.projects)
+      paths.push({ path: '/courses' })
       paths.push({ path: '/courses/[slug]', type: 'page' })
       paths.push({ path: '/projects' })
+      paths.push({ path: '/blog' })
+      paths.push({ path: '/blog/[slug]', type: 'page' })
+      paths.push({ path: '/service/[slug]', type: 'page' })
       break
     case 'media':
       tags.add(CACHE_TAGS.projects)
+      tags.add(CACHE_TAGS.posts)
+      tags.add(CACHE_TAGS.courses)
+      paths.push({ path: '/courses' })
       paths.push({ path: '/courses/[slug]', type: 'page' })
       paths.push({ path: '/projects' })
+      paths.push({ path: '/blog' })
+      paths.push({ path: '/blog/[slug]', type: 'page' })
       break
     case 'site-settings':
     case 'navigation':

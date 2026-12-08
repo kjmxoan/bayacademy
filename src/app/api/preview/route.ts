@@ -4,20 +4,19 @@ import { type NextRequest, NextResponse } from 'next/server'
 import { getPayload } from 'payload'
 
 import { isStaffUser } from '@/access'
+import { buildPreviewDestinationPath, isPreviewableCollection } from '@/lib/preview'
 import { isValidSlug } from '@/lib/slug'
 
-const PREVIEWABLE_COLLECTIONS = new Set(['courses'])
-
 /**
- * Authenticated Admin Draft Preview entrypoint (E4-01).
+ * Authenticated Admin Draft Preview entrypoint (E4-01 / E4-06).
  * Strictly requires an active staff session (`admin`, `editor`, or `consultant`) with read access
- * to the target document before enabling Next.js `draftMode()`.
+ * to the target document (`courses`, `posts`, `pages`, `services`) before enabling `draftMode()`.
  */
 export async function GET(request: NextRequest): Promise<NextResponse> {
   const collection = request.nextUrl.searchParams.get('collection')?.trim() ?? ''
   const slug = request.nextUrl.searchParams.get('slug')?.trim() ?? ''
 
-  if (!PREVIEWABLE_COLLECTIONS.has(collection) || !isValidSlug(slug)) {
+  if (!isPreviewableCollection(collection) || !isValidSlug(slug)) {
     return NextResponse.json({ error: 'Tham số xem trước không hợp lệ.' }, { status: 400 })
   }
 
@@ -32,7 +31,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   }
 
   const found = await payload.find({
-    collection: 'courses',
+    collection,
     where: { slug: { equals: slug } },
     limit: 1,
     depth: 0,
@@ -48,7 +47,8 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   const draft = await draftMode()
   draft.enable()
 
-  return NextResponse.redirect(new URL(`/courses/${encodeURIComponent(slug)}/`, request.url), {
+  const destinationPath = buildPreviewDestinationPath(collection, slug)
+  return NextResponse.redirect(new URL(destinationPath, request.url), {
     status: 307,
   })
 }

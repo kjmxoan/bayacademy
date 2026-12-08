@@ -19,6 +19,7 @@ import {
   createSlugBeforeValidateHook,
   createSlugLockedField,
 } from '@/hooks/slug'
+import { buildAdminPreviewUrl } from '@/lib/preview'
 
 export const SERVICE_CTA_TYPE_OPTIONS = [
   { label: 'Liên hệ trực tiếp (Zalo / Hotline)', value: 'contact' },
@@ -37,6 +38,7 @@ export const Services: CollectionConfig = {
     group: ADMIN_GROUPS.CONTENT,
     description:
       'Quản lý các dịch vụ của BAY Academy (xin giấy phép bay, cung cấp pilot, quay phim UAV...).',
+    preview: (doc) => buildAdminPreviewUrl('services', doc),
   },
   versions: {
     drafts: true,

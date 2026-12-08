@@ -764,6 +764,46 @@ export interface Post {
     [k: string]: unknown;
   } | null;
   /**
+   * Nhúng video YouTube hoặc Vimeo (không tải file video dài lên máy chủ theo BR-VID-01).
+   */
+  videos?:
+    | {
+        /**
+         * Chỉ chấp nhận YouTube hoặc Vimeo (BR-VID-01).
+         */
+        provider: 'youtube' | 'vimeo';
+        /**
+         * Dán link YouTube (youtu.be, watch?v=, shorts/) hoặc Vimeo hợp lệ để server tự trích mã video.
+         */
+        url: string;
+        /**
+         * Hệ thống tự động trích xuất từ đường dẫn video khi lưu.
+         */
+        videoId?: string | null;
+        /**
+         * Tiêu đề hiển thị cho người xem và phục vụ dữ liệu cấu trúc VideoObject.
+         */
+        title: string;
+        /**
+         * Ảnh tĩnh hiển thị trước khi bấm phát (façade click-to-play theo BR-VID-02, có alt tiếng Việt).
+         */
+        poster?: (number | null) | Media;
+        /**
+         * Thời lượng tính bằng giây (tùy chọn, dùng cho SEO VideoObject).
+         */
+        durationSec?: number | null;
+        /**
+         * Mô tả ngắn hiển thị bên dưới video (tùy chọn).
+         */
+        caption?: string | null;
+        /**
+         * Đánh dấu để ưu tiên hiển thị đầu tiên trong danh sách video.
+         */
+        featured?: boolean | null;
+        id?: string | null;
+      }[]
+    | null;
+  /**
    * Chọn tác giả từ danh sách Đội ngũ & Nhân sự.
    */
   author?: (number | null) | Person;
@@ -1895,6 +1935,19 @@ export interface PostsSelect<T extends boolean = true> {
   excerpt?: T;
   cover?: T;
   body?: T;
+  videos?:
+    | T
+    | {
+        provider?: T;
+        url?: T;
+        videoId?: T;
+        title?: T;
+        poster?: T;
+        durationSec?: T;
+        caption?: T;
+        featured?: T;
+        id?: T;
+      };
   author?: T;
   terms?: T;
   publishedAt?: T;
