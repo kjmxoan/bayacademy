@@ -27,6 +27,7 @@ import { MetaDescriptionComponent as MetaDescriptionComponent_a8a977ebc872c5d5ea
 import { MetaImageComponent as MetaImageComponent_a8a977ebc872c5d5ea7ee689724c0860 } from '@payloadcms/plugin-seo/client'
 import { PreviewComponent as PreviewComponent_a8a977ebc872c5d5ea7ee689724c0860 } from '@payloadcms/plugin-seo/client'
 import { PlacementDrawerField as PlacementDrawerField_a7046ec147e060fdda95894997384579 } from '../../../components/admin/PlacementDrawerField'
+import { RegistrationTransitionField as RegistrationTransitionField_6de6d71270a20ad2f628903b74a61d66 } from '../../../components/admin/RegistrationTransitionField'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 
 /** @type import('payload').ImportMap */
@@ -60,5 +61,6 @@ export const importMap = {
   "@payloadcms/plugin-seo/client#MetaImageComponent": MetaImageComponent_a8a977ebc872c5d5ea7ee689724c0860,
   "@payloadcms/plugin-seo/client#PreviewComponent": PreviewComponent_a8a977ebc872c5d5ea7ee689724c0860,
   "./components/admin/PlacementDrawerField#PlacementDrawerField": PlacementDrawerField_a7046ec147e060fdda95894997384579,
+  "./components/admin/RegistrationTransitionField#RegistrationTransitionField": RegistrationTransitionField_6de6d71270a20ad2f628903b74a61d66,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1
 }
