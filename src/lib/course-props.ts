@@ -8,7 +8,12 @@ import {
 } from '@/domain/class'
 import { isSafeNavigationUrl } from '@/domain/navigation'
 import type { ResolvedPlacementItem } from '@/domain/placement'
-import { computeCourseDisplayPrice, type SlotHeadingMeta } from '@/lib/home-props'
+import {
+  computeCourseDisplayPrice,
+  mapStudentStoriesBlockProps,
+  type SlotHeadingMeta,
+  type StudentStoryCardProps,
+} from '@/lib/home-props'
 import {
   buildTelHref,
   type ClassStatusBadgeSpec,
@@ -116,6 +121,13 @@ export interface CourseTestimonialsSectionProps {
   items: CourseTestimonialItemProps[]
 }
 
+export interface CourseStoriesSectionProps {
+  slotKey: string
+  title: string
+  subtitle: string | null
+  stories: StudentStoryCardProps[]
+}
+
 export interface CourseDetailProps {
   id: string
   title: string
@@ -136,6 +148,7 @@ export interface CourseDetailProps {
   instructors: CourseInstructorProps[]
   faq: CourseFaqItemProps[]
   classes: CourseClassRowProps[]
+  stories: CourseStoriesSectionProps | null
   testimonials: CourseTestimonialsSectionProps | null
   contact: CourseContactConfig
 }
@@ -333,9 +346,57 @@ function mapTestimonialsSection(params: {
   }
 }
 
+function mapStoriesSection(params: {
+  courseId: number | string | undefined
+  slot: SlotHeadingMeta | null
+  items: readonly ResolvedPlacementItem<Record<string, unknown>>[]
+}): CourseStoriesSectionProps | null {
+  if (!params.slot || params.items.length === 0) {
+    return null
+  }
+
+  const eligibleItems = params.items.filter((item) => {
+    if (item.contentType !== 'student-stories') {
+      return false
+    }
+    const doc = item.data
+    if (doc._status && doc._status !== 'published') {
+      return false
+    }
+    if (params.courseId !== undefined && 'course' in doc) {
+      const storyCourseId = extractRelationId(doc.course)
+      if (storyCourseId !== undefined && String(storyCourseId) !== String(params.courseId)) {
+        return false
+      }
+    }
+    return true
+  })
+
+  if (eligibleItems.length === 0) {
+    return null
+  }
+
+  const mapped = mapStudentStoriesBlockProps({
+    slot: params.slot,
+    items: eligibleItems,
+  })
+  if (!mapped || mapped.stories.length === 0) {
+    return null
+  }
+
+  return {
+    slotKey: mapped.slotKey,
+    title: cleanString(params.slot.title) || 'Học viên khóa này đang làm gì',
+    subtitle: mapped.subtitle,
+    stories: mapped.stories,
+  }
+}
+
 export function mapCourseDetailProps(params: {
   course: Record<string, unknown>
   classes: readonly CourseClassInput[]
+  storiesSlot?: SlotHeadingMeta | null
+  storiesItems?: readonly ResolvedPlacementItem<Record<string, unknown>>[]
   testimonialsSlot?: SlotHeadingMeta | null
   testimonialsItems?: readonly ResolvedPlacementItem<Record<string, unknown>>[]
   contact: CourseContactConfig
@@ -437,6 +498,12 @@ export function mapCourseDetailProps(params: {
     }
   }
 
+  const stories = mapStoriesSection({
+    courseId: extractRelationId(doc),
+    slot: params.storiesSlot ?? null,
+    items: params.storiesItems ?? [],
+  })
+
   const testimonials = mapTestimonialsSection({
     slot: params.testimonialsSlot ?? null,
     items: params.testimonialsItems ?? [],
@@ -462,6 +529,7 @@ export function mapCourseDetailProps(params: {
     instructors,
     faq,
     classes: listedClasses,
+    stories,
     testimonials,
     contact: params.contact,
   }

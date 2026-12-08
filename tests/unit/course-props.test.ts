@@ -273,6 +273,109 @@ describe('E4-01 & E4-02 — Course detail props, AC-CRS-01 pricing, class status
     expect(detail.faq).toHaveLength(1)
     expect(detail.testimonials?.slotKey).toBe('course.testimonials')
     expect(detail.testimonials?.items).toHaveLength(1)
+    expect(detail.stories).toBeNull()
+  })
+
+  it('AC-STY-02: maps course.stories slot with video facade, filters out draft/other-course stories, and hides when empty', () => {
+    const withStories = mapCourseDetailProps({
+      course: {
+        id: 10,
+        title: 'FPV Cinematic',
+        slug: 'fpv-cinematic',
+        _status: 'published',
+      },
+      classes: [],
+      storiesSlot: {
+        key: 'course.stories',
+        title: '',
+        subtitle: 'Hành trình thực tế của học viên sau tốt nghiệp',
+      },
+      storiesItems: [
+        {
+          source: 'auto',
+          contentType: 'student-stories',
+          contentId: 301,
+          data: {
+            id: 301,
+            _status: 'published',
+            title: 'Anh Minh nhận job quay FPV sự kiện',
+            studentName: 'Nguyễn Đức Minh',
+            outcomeHeadline: 'Nhận dự án thương mại sau 8 tuần',
+            summary: 'Từ người mới đến phi công sự kiện.',
+            course: { id: 10, title: 'FPV Cinematic', slug: 'fpv-cinematic' },
+            videos: [
+              {
+                provider: 'youtube',
+                url: 'https://youtu.be/M7lc1UVf-VE',
+                videoId: 'M7lc1UVf-VE',
+                title: 'Sản phẩm của anh Minh',
+                featured: true,
+              },
+            ],
+          },
+        },
+        {
+          source: 'manual',
+          contentType: 'student-stories',
+          contentId: 302,
+          data: {
+            id: 302,
+            _status: 'draft',
+            title: 'Câu chuyện nháp',
+            studentName: 'Lê Văn Nháp',
+            outcomeHeadline: 'Chưa xuất bản',
+            course: { id: 10, title: 'FPV Cinematic', slug: 'fpv-cinematic' },
+          },
+        },
+        {
+          source: 'manual',
+          contentType: 'student-stories',
+          contentId: 303,
+          data: {
+            id: 303,
+            _status: 'published',
+            title: 'Câu chuyện khóa khác',
+            studentName: 'Trần Ngọc Lan',
+            outcomeHeadline: 'Gắn khóa Flycam',
+            course: { id: 99, title: 'Flycam Cinematic', slug: 'flycam-cinematic' },
+          },
+        },
+      ],
+      contact: { zaloUrl: null, hotline: null, hotlineHref: null },
+      now: NOW,
+    })
+
+    expect(withStories.stories).not.toBeNull()
+    expect(withStories.stories?.slotKey).toBe('course.stories')
+    expect(withStories.stories?.title).toBe('Học viên khóa này đang làm gì')
+    expect(withStories.stories?.stories).toHaveLength(1)
+    expect(withStories.stories?.stories[0]).toMatchObject({
+      id: '301',
+      studentName: 'Nguyễn Đức Minh',
+      outcomeHeadline: 'Nhận dự án thương mại sau 8 tuần',
+      video: {
+        provider: 'youtube',
+        videoId: 'M7lc1UVf-VE',
+      },
+    })
+
+    const emptyStories = mapCourseDetailProps({
+      course: {
+        id: 10,
+        title: 'FPV Cinematic',
+        slug: 'fpv-cinematic',
+        _status: 'published',
+      },
+      classes: [],
+      storiesSlot: {
+        key: 'course.stories',
+        title: 'Học viên khóa này đang làm gì',
+      },
+      storiesItems: [],
+      contact: { zaloUrl: null, hotline: null, hotlineHref: null },
+      now: NOW,
+    })
+    expect(emptyStories.stories).toBeNull()
   })
 
   it('builds SEO metadata from meta fields and falls back to course title, summary, and heroImage', () => {

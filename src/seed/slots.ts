@@ -187,7 +187,7 @@ export const DEFAULT_SLOT_DEFINITIONS: readonly DefaultSlotDefinition[] = [
     allowedTypes: ['student-stories'],
     limit: 4,
     emptyBehavior: 'hide',
-    title: 'Học viên sau khóa học này',
+    title: 'Học viên khóa này đang làm gì',
     autoRule: {
       sourceType: 'student-stories',
       statusFilter: 'published',

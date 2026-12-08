@@ -65,26 +65,24 @@ export function VideoFacade({
               className="object-cover"
             />
           ) : (
-            <MediaPlaceholder
-              alt={posterAlt}
-              compact={compact}
-              aspectClassName="absolute inset-0 h-full w-full"
-            />
+            <div className="pointer-events-none absolute inset-0 z-0">
+              <MediaPlaceholder alt={posterAlt} compact={compact} aspectClassName="h-full w-full" />
+            </div>
           )}
 
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-bg/75 via-bg/20 to-transparent"
+            className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-bg/75 via-bg/20 to-transparent"
           />
 
           {badgeLabel ? (
-            <span className="pointer-events-none absolute left-3 top-3 inline-flex h-7 items-center rounded-chip border border-border bg-bg/85 px-3 text-xs font-bold text-text backdrop-blur-sm">
+            <span className="pointer-events-none absolute left-3 top-3 z-20 inline-flex h-7 items-center rounded-chip border border-border bg-bg/85 px-3 text-xs font-bold text-text backdrop-blur-sm">
               {badgeLabel}
             </span>
           ) : null}
 
           {video.durationLabel ? (
-            <span className="pointer-events-none absolute bottom-3 right-3 inline-flex items-center rounded-md bg-bg/85 px-2 py-0.5 text-xs font-semibold text-text backdrop-blur-sm">
+            <span className="pointer-events-none absolute bottom-3 right-3 z-20 inline-flex items-center rounded-md bg-bg/85 px-2 py-0.5 text-xs font-semibold text-text backdrop-blur-sm">
               {video.durationLabel}
             </span>
           ) : null}
@@ -93,7 +91,7 @@ export function VideoFacade({
             type="button"
             onClick={() => setIsPlaying(true)}
             aria-label={`Phát video: ${video.title}`}
-            className="group absolute inset-0 flex h-full w-full items-center justify-center focus-visible:outline-none"
+            className="group absolute inset-0 z-20 flex h-full w-full items-center justify-center focus-visible:outline-none"
           >
             <span
               className={`grid place-items-center rounded-full bg-accent text-accent-on shadow-lg transition-transform group-hover:scale-105 group-focus-visible:ring-2 group-focus-visible:ring-accent-text group-focus-visible:ring-offset-2 ${playCircleSize}`}
