@@ -2,6 +2,7 @@ import { type CollectionConfig, ValidationError } from 'payload'
 
 import { contentAccess } from '@/access'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
+import { createPlacementDrawerField } from '@/fields/placement-drawer'
 import {
   createTermsAfterChangeHook,
   createTermsBeforeValidateHook,
@@ -175,5 +176,6 @@ export const Posts: CollectionConfig = {
         description: 'Lưu theo chuẩn UTC. Tự động điền thời điểm xuất bản lần đầu nếu để trống.',
       },
     },
+    createPlacementDrawerField(),
   ],
 }

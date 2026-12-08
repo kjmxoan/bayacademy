@@ -8,17 +8,20 @@ async function main(): Promise<void> {
   const payload = await getPayload({ config })
 
   try {
-    if (action === 'create') {
+    if (action === 'create' || action === 'create-role') {
+      const roleArg = action === 'create-role' ? process.argv[3] : 'editor'
+      const role =
+        roleArg === 'admin' || roleArg === 'consultant' || roleArg === 'editor' ? roleArg : 'editor'
       const unique = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
-      const email = `e2e-editor-${unique}@bayacademy.test`
-      const password = `E2eEditor!${unique}99`
+      const email = `e2e-${role}-${unique}@bayacademy.test`
+      const password = `E2eStaff!${unique}99`
       const created = await payload.create({
         collection: 'users',
         data: {
           email,
           password,
-          name: 'E2E Editor',
-          roles: ['editor'],
+          name: `E2E ${role}`,
+          roles: [role],
           active: true,
         },
         overrideAccess: true,

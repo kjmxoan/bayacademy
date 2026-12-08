@@ -1481,6 +1481,10 @@ export interface PlacementItem {
    */
   order: number;
   /**
+   * Tắt để tạm ẩn mục này khỏi vị trí hiển thị mà không cần xóa cấu hình thứ tự hay lịch hẹn giờ (BR-PLC-01, BR-PLC-05).
+   */
+  enabled: boolean;
+  /**
    * Để trống để hiển thị ngay. Nhập theo giờ Việt Nam (Asia/Ho_Chi_Minh), hệ thống tự chuẩn hóa và lưu UTC.
    */
   startAt?: string | null;
@@ -2145,6 +2149,7 @@ export interface PlacementItemsSelect<T extends boolean = true> {
   slot?: T;
   content?: T;
   order?: T;
+  enabled?: T;
   startAt?: T;
   endAt?: T;
   note?: T;

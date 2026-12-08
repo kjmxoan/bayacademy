@@ -164,6 +164,7 @@ export async function resolveSlotFromDb<TData = Record<string, unknown>>(
         contentType,
         contentId,
         published: isDocPublished(docRecord),
+        enabled: rawItem.enabled !== false,
         order: rawItem.order,
         startAt: rawItem.startAt,
         endAt: rawItem.endAt,

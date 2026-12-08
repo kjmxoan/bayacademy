@@ -117,7 +117,7 @@ Mọi chuyển khác bị từ chối với lỗi `INVALID_TRANSITION`. Mỗi ch
 
 ## E. Placement (PLC)
 
-**BR-PLC-01 — Item hợp lệ** khi: nội dung đích đang published; `startAt` trống hoặc ≤ bây giờ; `endAt` trống hoặc > bây giờ (so theo thời điểm tuyệt đối, nhập và hiển thị theo giờ VN); loại nội dung thuộc `slot.allowedTypes`; nếu là product thì `features.store = true`.
+**BR-PLC-01 — Item hợp lệ** khi: `enabled = true`; nội dung đích đang published; `startAt` trống hoặc ≤ bây giờ; `endAt` trống hoặc > bây giờ (so theo thời điểm tuyệt đối, nhập và hiển thị theo giờ VN); loại nội dung thuộc `slot.allowedTypes`; nếu là product thì `features.store = true`.
 
 **BR-PLC-02 — Chọn nội dung.** manual: các item hợp lệ sắp theo `order` tăng dần, cùng order thì mới hơn trước. auto: chạy `autoRule`. mixed: item manual trước, phần còn lại lấy auto, không trùng. Cắt theo `limit`.
 
@@ -125,7 +125,7 @@ Mọi chuyển khác bị từ chối với lỗi `INVALID_TRANSITION`. Mỗi ch
 
 **BR-PLC-04 — Làm mới cache.** Thêm/sửa/xóa placement item hoặc nội dung đích phải làm mới cache trang chứa slot. Item hết hạn biến mất chậm nhất 5 phút sau `endAt` (revalidate theo thời gian).
 
-**BR-PLC-05 — Placement Drawer.** Trên trang sửa Course/Post/... có khu "Hiển thị ở đâu" liệt kê và thêm/sửa placement item của chính nội dung đó. Đây chỉ là giao diện khác trên cùng dữ liệu `placement-items`.
+**BR-PLC-05 — Placement Drawer.** Trên trang sửa Course, Post, Project, Page, Service có khu "Hiển thị ở đâu" liệt kê và thêm/sửa thứ tự/bật-tắt/gỡ placement item của chính nội dung đó (tôn trọng quyền hiện có: vai trò không được sửa thì chỉ xem; nội dung chưa lưu thì yêu cầu lưu trước). Đây chỉ là giao diện khác trên cùng dữ liệu `placement-items`.
 
 ## F. Taxonomy & Navigation (TAX, NAV)
 

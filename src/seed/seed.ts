@@ -1539,6 +1539,7 @@ export async function seedSampleData(
           value: spec.value,
         },
         order: spec.order,
+        enabled: true,
         note: spec.note,
       },
       overrideAccess: true,

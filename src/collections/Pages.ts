@@ -2,6 +2,7 @@ import type { CollectionConfig } from 'payload'
 
 import { contentAccess } from '@/access'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
+import { createPlacementDrawerField } from '@/fields/placement-drawer'
 import { createSlugRedirectAfterChangeHook } from '@/hooks/redirects'
 import {
   createRevalidateAfterChangeHook,
@@ -89,5 +90,6 @@ export const Pages: CollectionConfig = {
         description: 'Nội dung chi tiết của trang tĩnh (các slot hiển thị động sẽ gắn thêm ở E3).',
       },
     },
+    createPlacementDrawerField(),
   ],
 }

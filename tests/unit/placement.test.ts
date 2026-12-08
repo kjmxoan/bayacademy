@@ -122,7 +122,7 @@ describe('E3-02 — Pure resolveSlot() decision table (BR-PLC-01 → BR-PLC-03, 
     expect(afterBoundary.map((i) => i.contentId)).toEqual([2])
   })
 
-  it('AC-PLC-03: skips items pointing to draft/unpublished content or disallowed types', () => {
+  it('AC-PLC-03: skips items pointing to draft/unpublished content, disabled items, or disallowed types', () => {
     const slot: PlacementSlotConfig = {
       key: 'home.courses',
       enabled: true,
@@ -141,6 +141,15 @@ describe('E3-02 — Pure resolveSlot() decision table (BR-PLC-01 → BR-PLC-03, 
         data: 'Draft',
       },
       {
+        id: 'disabled-item',
+        contentType: 'courses',
+        contentId: 4,
+        published: true,
+        enabled: false,
+        order: 1,
+        data: 'Disabled placement item',
+      },
+      {
         id: 'disallowed-post',
         contentType: 'posts',
         contentId: 2,
@@ -153,6 +162,7 @@ describe('E3-02 — Pure resolveSlot() decision table (BR-PLC-01 → BR-PLC-03, 
         contentType: 'courses',
         contentId: 3,
         published: true,
+        enabled: true,
         order: 3,
         data: 'Published course',
       },

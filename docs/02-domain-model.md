@@ -156,7 +156,7 @@ Ví dụ seed: vocabulary "Lĩnh vực" (cây): Chứng chỉ UAV › Hạng A, 
 | Collection | Trường |
 | --- | --- |
 | `slots` | key (unique, ví dụ `home.hot_trend`), label, enabled, mode (manual, auto, mixed), allowedTypes (multi), limit, autoRule (group: source type, filter theo term/trạng thái, sort), emptyBehavior (hide), title/subtitle hiển thị |
-| `placement-items` | slot, content (polymorphic), order (int), startAt, endAt, note |
+| `placement-items` | slot, content (polymorphic), order (int), enabled (bool, mặc định true), startAt, endAt, note |
 
 Slot mặc định trang chủ (seed): `home.hero`, `home.showreel` (video nền ngắn ≤ 15s, ≤ 3 MB kèm ảnh poster), `home.hot_trend`, `home.courses`, `home.schedule` (lịch khai giảng, auto), `home.projects` (dự án thực tế nổi bật), `home.student_stories` (câu chuyện học viên), `home.why_bay`, `home.community`, `home.store` (ẩn khi tắt Store). Slot trang khóa học: `course.testimonials`, `course.stories` (câu chuyện học viên theo khóa học hiện tại).
 
