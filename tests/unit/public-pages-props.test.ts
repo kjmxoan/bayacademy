@@ -7,6 +7,7 @@ import {
   mapBlogCardProps,
   mapBlogDetailProps,
   parseBlogPageParam,
+  serializeBlogListCacheKey,
 } from '@/lib/blog-props'
 import { getRevalidationTargets } from '@/lib/cache'
 import {
@@ -16,6 +17,12 @@ import {
   mapStaticPageDetailProps,
 } from '@/lib/content-pages-props'
 import { mapCourseCatalogCard, resolveCourseCatalogFilter } from '@/lib/courses-list-props'
+import {
+  MAX_LIST_PAGE,
+  parseValidPageParam,
+  sanitizeFilterQueryParams,
+  serializeFilterQuery,
+} from '@/lib/list-query'
 import {
   buildAdminPreviewUrl,
   buildPreviewDestinationPath,
@@ -85,7 +92,7 @@ describe('E4-05 & E4-06 — Public pages props, taxonomy descendant filtering, p
       },
     ]
 
-    it('resolves parent term filter including all visible descendants via vocabulary key or friendly alias (?nhom=)', () => {
+    it('resolves parent term filter including all visible descendants via valid vocabulary key only', () => {
       const byVocabKey = resolveCourseCatalogFilter({
         searchParams: { 'linh-vuc': 'flycam' },
         vocabularies,
@@ -98,15 +105,26 @@ describe('E4-05 & E4-06 — Public pages props, taxonomy descendant filtering, p
         'flycam-ready-to-fly',
         'flycam-cinematic',
       ])
+    })
 
-      const byAlias = resolveCourseCatalogFilter({
-        searchParams: { nhom: 'flycam' },
+    it('ignores unknown query keys and invalid slugs so page falls back cleanly as unfiltered', () => {
+      const unknownKey = resolveCourseCatalogFilter({
+        searchParams: { nhom: 'flycam', utm_source: 'fb', fbclid: '123' },
         vocabularies,
         terms,
       })
-      expect(byAlias.hasFilter).toBe(true)
-      expect(byAlias.activeTerm?.slug).toBe('flycam')
-      expect(byAlias.matchingTermIds).toEqual([20, 21, 22])
+      expect(unknownKey.hasFilter).toBe(false)
+      expect(unknownKey.activeTerm).toBeNull()
+      expect(unknownKey.matchingTermIds).toEqual([])
+
+      const invalidSlug = resolveCourseCatalogFilter({
+        searchParams: { 'linh-vuc': 'FLYCAM_INVALID!!' },
+        vocabularies,
+        terms,
+      })
+      expect(invalidSlug.hasFilter).toBe(false)
+      expect(invalidSlug.activeTerm).toBeNull()
+      expect(invalidSlug.matchingTermIds).toEqual([])
     })
 
     it('narrows to only the selected child term while preserving sibling subfilters and parent active state', () => {
@@ -124,7 +142,7 @@ describe('E4-05 & E4-06 — Public pages props, taxonomy descendant filtering, p
       expect(childFilter.childFilters.find((c) => c.slug === 'flycam-cinematic')?.active).toBe(true)
     })
 
-    it('returns empty matchingTermIds for unknown or hidden terms', () => {
+    it('returns empty matchingTermIds for valid-slug unknown or hidden terms under a real vocabulary key', () => {
       const hidden = resolveCourseCatalogFilter({
         searchParams: { 'linh-vuc': 'flycam-an' },
         vocabularies,
@@ -133,13 +151,101 @@ describe('E4-05 & E4-06 — Public pages props, taxonomy descendant filtering, p
       expect(hidden.hasFilter).toBe(true)
       expect(hidden.matchingTermIds).toEqual([])
 
-      const unknown = resolveCourseCatalogFilter({
-        searchParams: { nhom: 'khong-ton-tai' },
+      const unknownValidSlug = resolveCourseCatalogFilter({
+        searchParams: { 'linh-vuc': 'khong-ton-tai' },
         vocabularies,
         terms,
       })
-      expect(unknown.hasFilter).toBe(true)
-      expect(unknown.matchingTermIds).toEqual([])
+      expect(unknownValidSlug.hasFilter).toBe(true)
+      expect(unknownValidSlug.matchingTermIds).toEqual([])
+    })
+
+    it('sanitizes cache keys: strips utm/fbclid/gclid/unknown keys, rejects invalid slugs, caps 1 value per key, and bounds page to 1-100', () => {
+      const allowedVocabularyKeys = ['linh-vuc', 'trinh-do']
+
+      // ?utm_source=a&fbclid=b produces the exact same cache key as no params
+      const emptyKey = serializeFilterQuery({ searchParams: {}, allowedVocabularyKeys })
+      const trackingKey = serializeFilterQuery({
+        searchParams: { utm_source: 'a', fbclid: 'b', gclid: 'c', utm_campaign: 'tet' },
+        allowedVocabularyKeys,
+      })
+      expect(trackingKey).toBe(emptyKey)
+
+      // Unknown keys are stripped completely
+      const unknownKey = serializeFilterQuery({
+        searchParams: { nhom: 'flycam', random: 'abc', foo: 'bar' },
+        allowedVocabularyKeys,
+      })
+      expect(unknownKey).toBe(emptyKey)
+
+      // Invalid slugs are rejected and produce the same key as unfiltered
+      const badSlugsKey = serializeFilterQuery({
+        searchParams: {
+          'linh-vuc': '../etc/passwd',
+          'trinh-do': 'UPPER_CASE_BAD',
+        },
+        allowedVocabularyKeys,
+      })
+      expect(badSlugsKey).toBe(emptyKey)
+
+      // Valid vocabulary key with multi-value array keeps at most 1 valid slug
+      const sanitizedMulti = sanitizeFilterQueryParams({
+        searchParams: {
+          'linh-vuc': ['flycam', 'fpv'],
+          utm_source: 'google',
+          trash: '123',
+        },
+        allowedVocabularyKeys,
+      })
+      expect(sanitizedMulti).toEqual({ 'linh-vuc': 'flycam' })
+      expect(
+        serializeFilterQuery({
+          searchParams: { 'linh-vuc': ['flycam', 'fpv'], fbclid: 'xyz' },
+          allowedVocabularyKeys,
+        }),
+      ).toBe(
+        serializeFilterQuery({
+          searchParams: { 'linh-vuc': 'flycam' },
+          allowedVocabularyKeys,
+        }),
+      )
+
+      // Valid page bounded to integer 1..100 when allowPage=true; page=1 and invalid pages collapse to empty
+      expect(MAX_LIST_PAGE).toBe(100)
+      expect(parseValidPageParam('1')).toBe(1)
+      expect(parseValidPageParam('100')).toBe(100)
+      expect(parseValidPageParam('0')).toBeNull()
+      expect(parseValidPageParam('-5')).toBeNull()
+      expect(parseValidPageParam('101')).toBeNull()
+      expect(parseValidPageParam('99999')).toBeNull()
+      expect(parseValidPageParam('2abc')).toBeNull()
+      expect(parseValidPageParam('1.5')).toBeNull()
+
+      const page1Key = serializeFilterQuery({
+        searchParams: { page: '1', utm_source: 'a' },
+        allowedVocabularyKeys,
+        allowPage: true,
+      })
+      const invalidPageKey = serializeFilterQuery({
+        searchParams: { page: '101', fbclid: 'b' },
+        allowedVocabularyKeys,
+        allowPage: true,
+      })
+      const noPageKey = serializeFilterQuery({
+        searchParams: {},
+        allowedVocabularyKeys,
+        allowPage: true,
+      })
+      expect(page1Key).toBe(noPageKey)
+      expect(invalidPageKey).toBe(noPageKey)
+
+      expect(
+        sanitizeFilterQueryParams({
+          searchParams: { 'linh-vuc': 'flycam', page: '3', gclid: 'abc' },
+          allowedVocabularyKeys,
+          allowPage: true,
+        }),
+      ).toEqual({ 'linh-vuc': 'flycam', page: '3' })
     })
 
     it('maps course catalog card with AC-CRS-01 min class price and computed class badge', () => {
@@ -190,14 +296,29 @@ describe('E4-05 & E4-06 — Public pages props, taxonomy descendant filtering, p
   })
 
   describe('/blog/ pagination and /blog/{slug}/ detail props + video facade', () => {
-    it('parses page query param safely and builds pagination links', () => {
+    it('parses page query param safely (bounded 1-100), produces stable blog cache key, and builds pagination links', () => {
       expect(BLOG_PAGE_SIZE).toBeGreaterThanOrEqual(4)
       expect(parseBlogPageParam(undefined)).toBe(1)
       expect(parseBlogPageParam('0')).toBe(1)
       expect(parseBlogPageParam('-3')).toBe(1)
       expect(parseBlogPageParam('abc')).toBe(1)
+      expect(parseBlogPageParam('2abc')).toBe(1)
+      expect(parseBlogPageParam('1.5')).toBe(1)
+      expect(parseBlogPageParam('101')).toBe(1)
+      expect(parseBlogPageParam('999999')).toBe(1)
       expect(parseBlogPageParam('2')).toBe(2)
+      expect(parseBlogPageParam('100')).toBe(100)
       expect(parseBlogPageParam(['3', '4'])).toBe(3)
+
+      // Blog cache key strips tracking/unknown params and clamps/ignores invalid pages
+      expect(serializeBlogListCacheKey({ utm_source: 'a', fbclid: 'b', foo: 'bar' })).toBe(
+        serializeBlogListCacheKey({}),
+      )
+      expect(serializeBlogListCacheKey({ page: '1' })).toBe(serializeBlogListCacheKey({}))
+      expect(serializeBlogListCacheKey({ page: '999' })).toBe(serializeBlogListCacheKey({}))
+      expect(serializeBlogListCacheKey({ page: '2', fbclid: 'x' })).toBe(
+        serializeBlogListCacheKey({ page: '2' }),
+      )
 
       const page2 = buildBlogPagination({ currentPage: 2, totalPages: 3 })
       expect(page2.prevHref).toBe('/blog/')

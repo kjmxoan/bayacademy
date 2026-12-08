@@ -1,3 +1,4 @@
+import { parseValidPageParam, serializeFilterQuery } from '@/lib/list-query'
 import {
   buildInitials,
   extractMediaAsset,
@@ -127,15 +128,17 @@ function extractVisibleTerms(rawTerms: unknown): BlogTermPillProps[] {
 }
 
 export function parseBlogPageParam(raw: string | string[] | undefined): number {
-  const first = Array.isArray(raw) ? raw[0] : raw
-  if (!first) {
-    return 1
-  }
-  const parsed = Number.parseInt(first.trim(), 10)
-  if (!Number.isFinite(parsed) || parsed < 1) {
-    return 1
-  }
-  return parsed
+  return parseValidPageParam(raw) ?? 1
+}
+
+export function serializeBlogListCacheKey(
+  searchParams: Record<string, string | string[] | undefined>,
+): string {
+  return serializeFilterQuery({
+    searchParams,
+    allowedVocabularyKeys: [],
+    allowPage: true,
+  })
 }
 
 function buildBlogPageHref(page: number): string {

@@ -1,0 +1,119 @@
+import { isValidSlug } from '@/lib/slug'
+
+export const MAX_LIST_PAGE = 100
+
+const DIGITS_ONLY_REGEX = /^[0-9]+$/
+
+/**
+ * Strictly validates a pagination query param as an integer in [1, MAX_LIST_PAGE].
+ * Takes at most the first value if an array is supplied; returns `null` for invalid inputs.
+ */
+export function parseValidPageParam(raw: string | string[] | undefined): number | null {
+  const first = Array.isArray(raw) ? raw[0] : raw
+  if (typeof first !== 'string') {
+    return null
+  }
+  const trimmed = first.trim()
+  if (!DIGITS_ONLY_REGEX.test(trimmed)) {
+    return null
+  }
+  const parsed = Number.parseInt(trimmed, 10)
+  if (!Number.isSafeInteger(parsed) || parsed < 1 || parsed > MAX_LIST_PAGE) {
+    return null
+  }
+  return parsed
+}
+
+export interface SanitizeFilterQueryInput {
+  searchParams: Record<string, string | string[] | undefined>
+  allowedVocabularyKeys: Iterable<string>
+  allowPage?: boolean
+}
+
+/**
+ * Whitelist-only sanitizer for public list query parameters:
+ * - Retains ONLY keys belonging to active CMS `allowedVocabularyKeys` (and `"page"` if `allowPage=true`).
+ * - Discards all tracking/unknown params (`utm_*`, `fbclid`, `gclid`, arbitrary keys).
+ * - Validates each taxonomy value with `isValidSlug`, taking at most 1 value per key.
+ * - Bounds `"page"` to integer 1..100 and omits `page=1` so default page shares the empty cache key.
+ */
+export function sanitizeFilterQueryParams(
+  params: SanitizeFilterQueryInput,
+): Record<string, string> {
+  const allowedSet = new Set<string>()
+  for (const rawKey of params.allowedVocabularyKeys) {
+    const cleaned = rawKey.trim()
+    if (cleaned.length > 0) {
+      allowedSet.add(cleaned)
+    }
+  }
+
+  const sanitized: Record<string, string> = {}
+
+  for (const [rawKey, rawVal] of Object.entries(params.searchParams)) {
+    const key = rawKey.trim()
+    if (!key) {
+      continue
+    }
+
+    if (params.allowPage && key === 'page') {
+      if (!('page' in sanitized)) {
+        const validPage = parseValidPageParam(rawVal)
+        if (validPage !== null && validPage > 1) {
+          sanitized.page = String(validPage)
+        }
+      }
+      continue
+    }
+
+    if (!allowedSet.has(key) || key in sanitized) {
+      continue
+    }
+
+    const first = Array.isArray(rawVal) ? rawVal[0] : rawVal
+    if (typeof first !== 'string') {
+      continue
+    }
+
+    const trimmedVal = first.trim()
+    if (!isValidSlug(trimmedVal)) {
+      continue
+    }
+
+    sanitized[key] = trimmedVal
+  }
+
+  return sanitized
+}
+
+/**
+ * Produces a deterministic, bounded cache key string from whitelisted query parameters.
+ */
+export function serializeFilterQuery(params: SanitizeFilterQueryInput): string {
+  const sanitized = sanitizeFilterQueryParams(params)
+  const entries = Object.entries(sanitized).sort(([a], [b]) => a.localeCompare(b))
+  return JSON.stringify(entries)
+}
+
+export function deserializeFilterQuery(serialized: string): Record<string, string> {
+  try {
+    const parsed = JSON.parse(serialized) as unknown
+    if (!Array.isArray(parsed)) {
+      return {}
+    }
+    const out: Record<string, string> = {}
+    for (const entry of parsed) {
+      if (
+        Array.isArray(entry) &&
+        entry.length === 2 &&
+        typeof entry[0] === 'string' &&
+        typeof entry[1] === 'string'
+      ) {
+        out[entry[0]] = entry[1]
+      }
+    }
+    return out
+  } catch {
+    return {}
+  }
+}

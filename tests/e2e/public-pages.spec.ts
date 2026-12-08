@@ -309,11 +309,15 @@ test.describe('E4-05 & E4-06 — Course student stories, public pages, filters, 
       'Flycam Ready to Fly',
     )
 
-    // Friendly alias (?nhom=flycam) also resolves parent term + all descendants
-    await page.goto('/courses/?nhom=flycam')
-    await expect(page.locator('[data-testid="courses-grid"]')).toContainText('Flycam Ready to Fly')
-    await expect(page.locator('[data-testid="courses-grid"]')).toContainText('Flycam Cinematic')
-    await expect(page.locator('[data-testid="courses-grid"]')).not.toContainText('Paramotor')
+    // Tracking/unknown keys and invalid slugs are ignored safely (200 OK, unfiltered list)
+    const noisyRes = await page.goto(
+      '/courses/?utm_source=fb&fbclid=abc&nhom=flycam&linh-vuc=INVALID_SLUG!!',
+    )
+    expect(noisyRes?.status()).toBe(200)
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Chương trình đào tạo')
+    expect(
+      await page.locator('[data-testid="course-catalog-card"]').count(),
+    ).toBeGreaterThanOrEqual(8)
   })
 
   test('E4-06 /blog/, /blog/{slug}/, /p/{slug}/, and /service/{slug}/: renders content, pagination, video facade, SEO, 404, and admin draft preview', async ({
@@ -441,7 +445,10 @@ test.describe('E4-05 & E4-06 — Course student stories, public pages, filters, 
       expect(draftServiceRes.ok()).toBe(true)
       draftServiceId = ((await draftServiceRes.json()) as { doc: { id: number } }).doc.id
 
-      // 1) /blog/ pagination works
+      // 1) /blog/ pagination works and invalid/tracking params fall back safely (200 OK, page 1)
+      const noisyBlogRes = await page.goto('/blog/?utm_source=a&fbclid=b&page=999&trash=1')
+      expect(noisyBlogRes?.status()).toBe(200)
+      await expect(page.locator('[data-testid="blog-list-card"]')).toHaveCount(6)
       await page.goto('/blog/')
       await expect(page.locator('[data-testid="blog-list-card"]')).toHaveCount(6)
       const pagination = page.locator('[data-testid="blog-pagination"]')

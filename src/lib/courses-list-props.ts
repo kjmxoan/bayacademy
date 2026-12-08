@@ -8,6 +8,7 @@ import { getTermWithDescendantIdsBySlug, type TaxonomyId } from '@/domain/taxono
 import { COURSE_LEARNING_MODE_LABELS, type CourseTermPillProps } from '@/lib/course-props'
 import { computeCourseDisplayPrice, type CourseClassSummaryInput } from '@/lib/home-props'
 import { type ClassStatusBadgeSpec, getClassStatusBadgeSpec } from '@/lib/layout-props'
+import { sanitizeFilterQueryParams } from '@/lib/list-query'
 import { extractMediaAsset, type MediaAssetProps } from '@/lib/media-asset'
 import { isValidVnd } from '@/lib/money'
 import { extractRelationId } from '@/lib/seo'
@@ -72,27 +73,12 @@ export interface CourseCatalogCardProps {
   badgeState: CourseCatalogCardBadgeState | null
 }
 
-const IGNORED_FILTER_PARAMS = new Set([
-  'page',
-  'sort',
-  'utm_source',
-  'utm_medium',
-  'utm_campaign',
-  'fbclid',
-  'gclid',
-])
-
 function cleanString(value: unknown): string | null {
   if (typeof value !== 'string') {
     return null
   }
   const trimmed = value.trim()
   return trimmed.length > 0 ? trimmed : null
-}
-
-function readFirstParam(raw: string | string[] | undefined): string | null {
-  const value = Array.isArray(raw) ? raw[0] : raw
-  return cleanString(value)
 }
 
 function sortTerms(a: CoursesCatalogTermInput, b: CoursesCatalogTermInput): number {
@@ -122,9 +108,9 @@ function findRootTerm(
 }
 
 /**
- * BR-TAX-03: Resolves active taxonomy filter for `/courses/` supporting:
- * 1. Any visible course vocabulary key dynamically from CMS (e.g. `?linh-vuc=flycam`).
- * 2. Friendly fallback query keys (e.g. `?nhom=flycam`) matched dynamically against visible terms.
+ * BR-TAX-03: Resolves active taxonomy filter for `/courses/` using ONLY valid visible
+ * course vocabulary keys from CMS and slug-validated values.
+ * Unknown keys and invalid slugs are ignored cleanly (unfiltered 200 result).
  * Returns the selected term ID plus ALL visible descendant term IDs.
  */
 export function resolveCourseCatalogFilter(params: {
@@ -148,42 +134,21 @@ export function resolveCourseCatalogFilter(params: {
     termById.set(String(term.id), term)
   }
 
+  const sanitizedParams = sanitizeFilterQueryParams({
+    searchParams: params.searchParams,
+    allowedVocabularyKeys: vocabByKey.keys(),
+  })
+
   let matchedVocabulary: CoursesCatalogVocabularyInput | null = null
   let activeTermSlug: string | null = null
   let hasFilter = false
 
-  // Priority 1: exact match against any visible course vocabulary key from CMS
-  for (const [rawKey, rawVal] of Object.entries(params.searchParams)) {
-    const key = rawKey.trim()
-    const val = readFirstParam(rawVal)
-    if (!val || IGNORED_FILTER_PARAMS.has(key.toLowerCase())) {
-      continue
-    }
+  for (const [key, slug] of Object.entries(sanitizedParams)) {
     const vocab = vocabByKey.get(key)
     if (vocab) {
       matchedVocabulary = vocab
-      activeTermSlug = val
+      activeTermSlug = slug
       hasFilter = true
-      break
-    }
-  }
-
-  // Priority 2: friendly query key alias (e.g. `?nhom=flycam`) resolved dynamically against visible terms
-  if (!hasFilter) {
-    for (const [rawKey, rawVal] of Object.entries(params.searchParams)) {
-      const key = rawKey.trim()
-      const val = readFirstParam(rawVal)
-      if (!val || IGNORED_FILTER_PARAMS.has(key.toLowerCase())) {
-        continue
-      }
-      hasFilter = true
-      activeTermSlug = val
-      const matchingTerm = visibleTerms.find((term) => term.slug === val)
-      if (matchingTerm) {
-        matchedVocabulary = vocabById.get(String(matchingTerm.vocabularyId)) ?? primaryVocab
-      } else {
-        matchedVocabulary = primaryVocab
-      }
       break
     }
   }

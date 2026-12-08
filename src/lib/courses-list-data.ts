@@ -11,6 +11,7 @@ import {
   resolveCourseCatalogFilter,
 } from '@/lib/courses-list-props'
 import type { CourseClassSummaryInput } from '@/lib/home-props'
+import { deserializeFilterQuery, serializeFilterQuery } from '@/lib/list-query'
 import { extractRelationId } from '@/lib/seo'
 import config from '@/payload.config'
 
@@ -40,30 +41,28 @@ const EMPTY_COURSES_LIST: CoursesListData = {
   childFilters: [],
 }
 
-function serializeFilterQuery(searchParams: Record<string, string | string[] | undefined>): string {
-  const entries: Array<[string, string]> = []
-  for (const [key, rawVal] of Object.entries(searchParams)) {
-    const val = Array.isArray(rawVal) ? rawVal[0] : rawVal
-    if (typeof val === 'string' && val.trim().length > 0) {
-      entries.push([key.trim(), val.trim()])
-    }
-  }
-  entries.sort(([a], [b]) => a.localeCompare(b))
-  return JSON.stringify(entries)
-}
+const getCachedCourseVocabularyKeys = unstable_cache(
+  async (): Promise<string[]> => {
+    const payload = await getPayload({ config })
+    const vocabsResult = await payload.find({
+      collection: 'vocabularies',
+      where: { visible: { equals: true } },
+      limit: 50,
+      depth: 0,
+      overrideAccess: true,
+    })
 
-function deserializeFilterQuery(serialized: string): Record<string, string> {
-  try {
-    const entries = JSON.parse(serialized) as Array<[string, string]>
-    const out: Record<string, string> = {}
-    for (const [key, value] of entries) {
-      out[key] = value
-    }
-    return out
-  } catch {
-    return {}
-  }
-}
+    return vocabsResult.docs
+      .filter((vocab) => Array.isArray(vocab.appliesTo) && vocab.appliesTo.includes('courses'))
+      .map((vocab) => vocab.key.trim())
+      .filter((key) => key.length > 0)
+  },
+  ['courses-vocabulary-keys'],
+  {
+    revalidate: HOME_REVALIDATE_SECONDS,
+    tags: [CACHE_TAGS.taxonomy],
+  },
+)
 
 const getCachedCoursesList = unstable_cache(
   async (serializedQuery: string): Promise<CoursesListData> => {
@@ -258,7 +257,12 @@ export async function loadCoursesListData(
   }
 
   try {
-    return await getCachedCoursesList(serializeFilterQuery(searchParams))
+    const allowedVocabularyKeys = await getCachedCourseVocabularyKeys()
+    const cacheKey = serializeFilterQuery({
+      searchParams,
+      allowedVocabularyKeys,
+    })
+    return await getCachedCoursesList(cacheKey)
   } catch {
     return EMPTY_COURSES_LIST
   }

@@ -13,8 +13,10 @@ import {
   mapBlogCardProps,
   mapBlogDetailProps,
   parseBlogPageParam,
+  serializeBlogListCacheKey,
 } from '@/lib/blog-props'
 import { CACHE_TAGS, HOME_REVALIDATE_SECONDS } from '@/lib/cache'
+import { deserializeFilterQuery } from '@/lib/list-query'
 import config from '@/payload.config'
 import type { User } from '@/payload-types'
 
@@ -39,7 +41,8 @@ const EMPTY_BLOG_LIST: BlogListData = {
 }
 
 const getCachedBlogList = unstable_cache(
-  async (requestedPage: number): Promise<BlogListData> => {
+  async (serializedQuery: string): Promise<BlogListData> => {
+    const requestedPage = parseBlogPageParam(deserializeFilterQuery(serializedQuery).page)
     const payload = await getPayload({ config })
 
     const [settings, initialResult] = await Promise.all([
@@ -166,9 +169,9 @@ export async function loadBlogListData(
     return EMPTY_BLOG_LIST
   }
 
-  const page = parseBlogPageParam(searchParams.page)
+  const cacheKey = serializeBlogListCacheKey(searchParams)
   try {
-    return await getCachedBlogList(page)
+    return await getCachedBlogList(cacheKey)
   } catch {
     return EMPTY_BLOG_LIST
   }
