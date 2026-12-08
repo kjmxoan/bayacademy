@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import {
   activeOrStaff,
   canAccessAdmin,
+  canAccessRegistration,
   canDeleteDraftOrAdmin,
   canEditRegistration,
   classAccess,
@@ -34,6 +35,7 @@ import {
 import { MIN_PASSWORD_LENGTH, validatePasswordStrength } from '@/access/password'
 import { Payments } from '@/collections/Payments'
 import { RegistrationActivities } from '@/collections/RegistrationActivities'
+import { Registrations } from '@/collections/Registrations'
 
 interface MockUser {
   id: number
@@ -149,9 +151,17 @@ describe('E0-05 — Role helpers & permission matrix (docs/05-roles-permissions.
     expect(canDeleteDraftOrAdmin(makeArgs(consultantUser))).toBe(false)
     expect(canDeleteDraftOrAdmin(makeArgs(null))).toBe(false)
 
+    expect(canAccessRegistration(makeArgs(adminUser))).toBe(true)
+    expect(canAccessRegistration(makeArgs(consultantUser))).toEqual({
+      or: [{ assignedTo: { equals: 2 } }, { assignedTo: { exists: false } }],
+    })
+    expect(canAccessRegistration(makeArgs(editorUser))).toBe(false)
+    expect(canAccessRegistration(makeArgs(null))).toBe(false)
+
+    // E5-06: Consultants may only edit registrations assigned to themselves; unassigned are read-only until claimed
     expect(canEditRegistration(makeArgs(adminUser))).toBe(true)
     expect(canEditRegistration(makeArgs(consultantUser))).toEqual({
-      or: [{ assignedTo: { equals: 2 } }, { assignedTo: { exists: false } }],
+      assignedTo: { equals: 2 },
     })
     expect(canEditRegistration(makeArgs(editorUser))).toBe(false)
     expect(canEditRegistration(makeArgs(null))).toBe(false)
@@ -213,6 +223,10 @@ describe('E0-05 — Role helpers & permission matrix (docs/05-roles-permissions.
     expect(registrationAccess.read(makeArgs(adminUser))).toBe(true)
     expect(registrationAccess.read(makeArgs(consultantUser))).toEqual({
       or: [{ assignedTo: { equals: 2 } }, { assignedTo: { exists: false } }],
+    })
+    expect(registrationAccess.update(makeArgs(adminUser))).toBe(true)
+    expect(registrationAccess.update(makeArgs(consultantUser))).toEqual({
+      assignedTo: { equals: 2 },
     })
     expect(registrationAccess.read(makeArgs(editorUser))).toBe(false)
     expect(registrationAccess.read(makeArgs(null))).toBe(false)
@@ -294,6 +308,25 @@ describe('E0-05 — Role helpers & permission matrix (docs/05-roles-permissions.
           updateCheck?.({ req: { user: actor } as unknown as PayloadRequest } as FieldAccessArgs),
         ).toBe(false)
       }
+    }
+
+    // E5-06: assignedTo field-level update access is restricted strictly to Admin
+    const assignedToField = findNamedField(Registrations.fields, 'assignedTo')
+    expect(assignedToField).toBeDefined()
+    const assignedToUpdate =
+      assignedToField && 'access' in assignedToField ? assignedToField.access?.update : undefined
+    expect(assignedToUpdate).toBeTypeOf('function')
+    expect(
+      assignedToUpdate?.({
+        req: { user: adminUser } as unknown as PayloadRequest,
+      } as FieldAccessArgs),
+    ).toBe(true)
+    for (const denied of [consultantUser, editorUser, inactiveAdmin, null]) {
+      expect(
+        assignedToUpdate?.({
+          req: { user: denied } as unknown as PayloadRequest,
+        } as FieldAccessArgs),
+      ).toBe(false)
     }
   })
 })

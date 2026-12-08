@@ -8,6 +8,7 @@ export {
 export {
   ACTIVITY_KINDS,
   type ActivityKind,
+  canConsultantSelfUnassignStatus,
   OPEN_REGISTRATION_STATUSES,
   type OpenRegistrationStatus,
   PAYMENT_METHODS,
@@ -24,6 +25,8 @@ export {
   type RegistrationStatus,
   REGISTRATION_TYPES,
   type RegistrationType,
+  SELF_UNASSIGN_ALLOWED_STATUSES,
+  type SelfUnassignAllowedStatus,
 } from './constants'
 export { buildResubmitActivityNote, computeDedupeLockKeys } from './dedupe'
 export {

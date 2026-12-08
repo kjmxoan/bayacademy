@@ -1,6 +1,13 @@
 import { type CollectionConfig, Forbidden, ValidationError } from 'payload'
 
-import { isAdminField, isAdminUser, nobodyField, registrationAccess } from '@/access'
+import {
+  hasAnyRole,
+  isAdminField,
+  isAdminUser,
+  isConsultantUser,
+  nobodyField,
+  registrationAccess,
+} from '@/access'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
 import {
   generateRegistrationCode,
@@ -89,10 +96,69 @@ export const Registrations: CollectionConfig = {
     group: ADMIN_GROUPS.COMMERCE_CRM,
     description:
       'Quản lý phiếu đăng ký học và danh sách chờ (BR-REG-01 → BR-REG-10). Chỉ Quản trị viên và Tư vấn viên được phép truy cập.',
+    components: {
+      beforeListTable: [
+        './components/admin/RegistrationListQuickFilters#RegistrationListQuickFilters',
+      ],
+    },
   },
   defaultSort: '-lastActivityAt',
   access: registrationAccess,
   hooks: {
+    beforeOperation: [
+      async ({ args, operation, req }) => {
+        if (operation !== 'create' && operation !== 'update') {
+          return args
+        }
+        if (
+          args.overrideAccess ||
+          !req.user ||
+          isAdminUser(req.user) ||
+          req.context?.allowAssignmentChange === true
+        ) {
+          return args
+        }
+
+        const rawData =
+          args.data && typeof args.data === 'object' ? (args.data as Record<string, unknown>) : null
+        if (!rawData || !('assignedTo' in rawData) || rawData.assignedTo === undefined) {
+          return args
+        }
+
+        // E5-06 #2: Block consultants from assigning to others or mutating assignedTo directly via API
+        // BEFORE field-level access silently strips the field, ensuring a strict HTTP 403 Forbidden.
+        if (operation === 'create') {
+          const targetAssigneeId = extractRelationId(rawData.assignedTo)
+          if (targetAssigneeId !== undefined && String(targetAssigneeId) !== String(req.user.id)) {
+            throw new Forbidden(req.t)
+          }
+          return args
+        }
+
+        const targetDocId = 'id' in args ? args.id : undefined
+        if (typeof targetDocId !== 'string' && typeof targetDocId !== 'number') {
+          throw new Forbidden(req.t)
+        }
+
+        const existingDoc = await req.payload
+          .findByID({
+            collection: 'registrations',
+            id: targetDocId,
+            depth: 0,
+            overrideAccess: true,
+            req,
+          })
+          .catch(() => null)
+
+        const existingAssigneeId = extractRelationId(existingDoc?.assignedTo)
+        const nextAssigneeId = extractRelationId(rawData.assignedTo)
+        if (String(existingAssigneeId ?? '') !== String(nextAssigneeId ?? '')) {
+          throw new Forbidden(req.t)
+        }
+
+        return args
+      },
+    ],
     beforeValidate: [
       async ({ collection, data, operation, originalDoc, req }) => {
         if (!data) {
@@ -255,16 +321,68 @@ export const Registrations: CollectionConfig = {
           }
         }
 
-        // BR-REG-07: Consultants may only self-claim unassigned registrations, never reassign to another user
-        if (
-          req.user &&
-          !isAdminUser(req.user) &&
-          data.assignedTo !== undefined &&
-          data.assignedTo !== null
-        ) {
+        // BR-REG-07 / E5-06: Consultants may never mutate assignedTo directly (even if overrideAccess is passed with req.user)
+        if (req.user && !isAdminUser(req.user) && req.context?.allowAssignmentChange !== true) {
+          if (operation === 'create') {
+            const targetAssigneeId = extractRelationId(data.assignedTo)
+            if (
+              targetAssigneeId !== undefined &&
+              String(targetAssigneeId) !== String(req.user.id)
+            ) {
+              throw new Forbidden(req.t)
+            }
+          } else if (operation === 'update' && data.assignedTo !== undefined) {
+            const originalAssigneeId = extractRelationId(
+              originalDoc && typeof originalDoc === 'object'
+                ? (originalDoc as Record<string, unknown>).assignedTo
+                : undefined,
+            )
+            const nextAssigneeId = extractRelationId(data.assignedTo)
+            if (String(originalAssigneeId ?? '') !== String(nextAssigneeId ?? '')) {
+              throw new Forbidden(req.t)
+            }
+          }
+        }
+
+        // E5-06 #3 & #5: Ensure any newly assigned user is active and has admin/consultant role
+        if (data.assignedTo !== undefined && data.assignedTo !== null) {
+          const originalAssigneeId = extractRelationId(
+            originalDoc && typeof originalDoc === 'object'
+              ? (originalDoc as Record<string, unknown>).assignedTo
+              : undefined,
+          )
           const targetAssigneeId = extractRelationId(data.assignedTo)
-          if (targetAssigneeId !== undefined && String(targetAssigneeId) !== String(req.user.id)) {
-            throw new Forbidden(req.t)
+          const isChangingAssignee =
+            operation === 'create' ||
+            String(originalAssigneeId ?? '') !== String(targetAssigneeId ?? '')
+
+          if (isChangingAssignee && targetAssigneeId !== undefined) {
+            const assigneeUser = await req.payload
+              .findByID({
+                collection: 'users',
+                id: targetAssigneeId,
+                depth: 0,
+                overrideAccess: true,
+                req,
+              })
+              .catch(() => null)
+
+            if (!assigneeUser) {
+              errors.push({
+                message: 'Người phụ trách được chọn không tồn tại.',
+                path: 'assignedTo',
+              })
+            } else if (assigneeUser.active === false) {
+              errors.push({
+                message: 'Không thể phân công phiếu cho tài khoản đã bị vô hiệu hóa.',
+                path: 'assignedTo',
+              })
+            } else if (!hasAnyRole(assigneeUser, ['admin', 'consultant'])) {
+              errors.push({
+                message: 'Người phụ trách phải có vai trò Quản trị viên hoặc Tư vấn viên.',
+                path: 'assignedTo',
+              })
+            }
           }
         }
 
@@ -281,6 +399,17 @@ export const Registrations: CollectionConfig = {
     ],
   },
   fields: [
+    {
+      name: 'assignmentPanel',
+      type: 'ui',
+      label: 'Phân công phụ trách',
+      admin: {
+        position: 'sidebar',
+        components: {
+          Field: './components/admin/RegistrationAssignmentField#RegistrationAssignmentField',
+        },
+      },
+    },
     {
       name: 'statusTransitionPanel',
       type: 'ui',
@@ -426,14 +555,36 @@ export const Registrations: CollectionConfig = {
       relationTo: 'users',
       label: 'Tư vấn viên phụ trách',
       index: true,
-      filterOptions: {
-        roles: {
-          in: ['admin', 'consultant'],
+      access: {
+        create: ({ req, data }) => {
+          if (isAdminUser(req.user)) {
+            return true
+          }
+          if (!isConsultantUser(req.user)) {
+            return false
+          }
+          const targetAssigneeId = extractRelationId(data?.assignedTo)
+          return targetAssigneeId === undefined || String(targetAssigneeId) === String(req.user?.id)
         },
+        update: isAdminField,
+      },
+      filterOptions: {
+        and: [
+          {
+            active: {
+              equals: true,
+            },
+          },
+          {
+            roles: {
+              in: ['admin', 'consultant'],
+            },
+          },
+        ],
       },
       admin: {
         description:
-          'Nhân sự phụ trách chăm sóc phiếu. Để trống khi phiếu mới chưa có người nhận (BR-REG-07).',
+          'Nhân sự phụ trách chăm sóc phiếu. Dùng khu "Phân công phụ trách" để Nhận phiếu, Trả phiếu hoặc Chuyển phiếu kèm nhật ký (BR-REG-07).',
       },
     },
     {

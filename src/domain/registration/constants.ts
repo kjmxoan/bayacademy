@@ -18,6 +18,18 @@ export const OPEN_REGISTRATION_STATUSES = ['NEW', 'CONTACTED', 'WAITING', 'HELD'
 
 export type OpenRegistrationStatus = (typeof OPEN_REGISTRATION_STATUSES)[number]
 
+/**
+ * E5-06 / BR-REG-07: Consultants may self-unassign ("Trả phiếu") their own registrations
+ * only while the ticket is still in a pre-seat-hold stage (`NEW`, `CONTACTED`, `WAITING`).
+ */
+export const SELF_UNASSIGN_ALLOWED_STATUSES = ['NEW', 'CONTACTED', 'WAITING'] as const
+
+export type SelfUnassignAllowedStatus = (typeof SELF_UNASSIGN_ALLOWED_STATUSES)[number]
+
+export function canConsultantSelfUnassignStatus(status: RegistrationStatus): boolean {
+  return (SELF_UNASSIGN_ALLOWED_STATUSES as readonly string[]).includes(status)
+}
+
 export const REGISTRATION_TYPES = ['class', 'waitlist', 'early_bird'] as const
 
 export type RegistrationType = (typeof REGISTRATION_TYPES)[number]
