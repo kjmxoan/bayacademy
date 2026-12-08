@@ -8,7 +8,7 @@ import type { CourseContactConfig } from '@/lib/course-props'
 import { useCourseRegistration } from './CourseRegistrationContext'
 import { RegistrationModal } from './RegistrationModal'
 
-export type RegistrationCtaMode = 'class' | 'waitlist' | 'course'
+export type RegistrationCtaMode = 'class' | 'waitlist' | 'early_bird' | 'course'
 
 export interface RegistrationCtaProps {
   mode: RegistrationCtaMode
@@ -30,6 +30,8 @@ function getDefaultLabel(mode: RegistrationCtaMode): string {
       return 'Đăng ký'
     case 'waitlist':
       return 'Đăng ký chờ đợt sau'
+    case 'early_bird':
+      return 'Đăng ký sớm'
     case 'course':
       return 'Đăng ký học ngay'
   }

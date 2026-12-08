@@ -19,6 +19,7 @@ export {
   type RegistrationCtaMode,
   type RegistrationCtaProps,
 } from './RegistrationCta'
+export { RegistrationFormView, type RegistrationFormViewProps } from './RegistrationFormView'
 export {
   RegistrationModal,
   type RegistrationModalMode,

@@ -2,6 +2,7 @@ import {
   type ClassEnrollmentStatus,
   computeClassStatus,
   DEFAULT_ALMOST_FULL_SEATS,
+  hasCourseDisplayedClasses,
   isClassAcceptingRegistration,
   isClassPubliclyListed,
 } from '@/domain/class'
@@ -55,6 +56,8 @@ export function shouldAutoplayShowreel(env: ShowreelPlaybackEnvironment): boolea
   return true
 }
 
+export const EARLY_SIGNUP_LABEL = 'Đăng ký sớm'
+
 /**
  * BR-CRS-01 / AC-CRS-01: Displays "Từ {min priceVnd}" when publicly listed classes exist,
  * else `referencePriceVnd`, else "Liên hệ".
@@ -71,6 +74,34 @@ export function computeCourseDisplayPrice(params: {
     return formatVnd(params.referencePriceVnd)
   }
   return 'Liên hệ'
+}
+
+/**
+ * E4-03 / BR-CRS-01 / BR-CRS-02:
+ * Computes the price/status label for course cards on `/courses/` and homepage cards:
+ * - Has publicly displayed classes -> "Từ {min priceVnd}" (AC-CRS-01).
+ * - No displayed classes & `acceptsWaitlist = true` -> "Đăng ký sớm".
+ * - No displayed classes & `acceptsWaitlist = false` -> `referencePriceVnd` or "Liên hệ".
+ */
+export function computeCourseCardPriceLabel(params: {
+  hasDisplayedClasses: boolean
+  classPrices: readonly number[]
+  acceptsWaitlist: boolean
+  referencePriceVnd?: number | null
+}): string {
+  if (params.hasDisplayedClasses) {
+    return computeCourseDisplayPrice({
+      classPrices: params.classPrices,
+      referencePriceVnd: params.referencePriceVnd,
+    })
+  }
+  if (params.acceptsWaitlist) {
+    return EARLY_SIGNUP_LABEL
+  }
+  return computeCourseDisplayPrice({
+    classPrices: [],
+    referencePriceVnd: params.referencePriceVnd,
+  })
 }
 
 export interface HeroBlockProps {
@@ -295,10 +326,25 @@ export function mapHeroBlockProps(params: {
 export function mapHotTrendBlockProps(params: {
   slot: SlotHeadingMeta | null
   items: readonly ResolvedPlacementItem<Record<string, unknown>>[]
+  classes?: readonly CourseClassSummaryInput[]
+  now?: DateInput
+  almostFullSeats?: number
 }): HotTrendBlockProps | null {
   if (!params.slot || params.items.length === 0) {
     return null
   }
+
+  const classesByCourseId = new Map<string, CourseClassSummaryInput[]>()
+  if (params.classes) {
+    for (const cls of params.classes) {
+      const key = String(cls.courseId)
+      const bucket = classesByCourseId.get(key) ?? []
+      bucket.push(cls)
+      classesByCourseId.set(key, bucket)
+    }
+  }
+  const now = params.now ?? new Date()
+  const almostFullSeats = params.almostFullSeats ?? DEFAULT_ALMOST_FULL_SEATS
 
   const mapped: HotTrendCardProps[] = []
 
@@ -316,8 +362,38 @@ export function mapHotTrendBlockProps(params: {
       extractMediaAsset(doc.avatar, 'card')
 
     let meta: string | null = null
-    if (item.contentType === 'courses' && isValidVnd(doc.referencePriceVnd)) {
-      meta = formatFromVnd(doc.referencePriceVnd)
+    if (item.contentType === 'courses') {
+      if (params.classes) {
+        const courseClasses = classesByCourseId.get(String(item.contentId)) ?? []
+        const hasDisplayed = hasCourseDisplayedClasses(courseClasses, { now, almostFullSeats })
+        const listedPrices = hasDisplayed
+          ? courseClasses
+              .filter((cls) => {
+                try {
+                  return isClassPubliclyListed(
+                    computeClassStatus(cls, {
+                      now,
+                      seatsTaken: cls.seatsTaken ?? 0,
+                      almostFullSeats,
+                    }),
+                  )
+                } catch {
+                  return false
+                }
+              })
+              .map((cls) => cls.priceVnd)
+              .filter((price) => isValidVnd(price))
+          : []
+        meta = computeCourseCardPriceLabel({
+          hasDisplayedClasses: hasDisplayed,
+          classPrices: listedPrices,
+          acceptsWaitlist: doc.acceptsWaitlist !== false,
+          referencePriceVnd:
+            typeof doc.referencePriceVnd === 'number' ? doc.referencePriceVnd : null,
+        })
+      } else if (isValidVnd(doc.referencePriceVnd)) {
+        meta = formatFromVnd(doc.referencePriceVnd)
+      }
     } else if (item.contentType === 'posts') {
       const publishedAt = cleanString(doc.publishedAt)
       if (publishedAt) {
@@ -498,6 +574,8 @@ export function mapCourseGridBlockProps(params: {
     courses: CourseGridItemProps[]
     classPrices: number[]
     referencePrices: number[]
+    hasDisplayedClasses: boolean
+    anyAcceptsWaitlist: boolean
   }
 
   const groupMap = new Map<string, MutableGroup>()
@@ -514,9 +592,15 @@ export function mapCourseGridBlockProps(params: {
     }
 
     const courseKey = String(item.contentId)
+    const courseClasses = classesByCourseId.get(courseKey) ?? []
+    const acceptsWaitlist = doc.acceptsWaitlist !== false
+    const courseHasDisplayedClasses = hasCourseDisplayedClasses(courseClasses, {
+      now: params.now,
+      almostFullSeats,
+    })
     const courseStatus = resolveCourseStatus({
-      classes: classesByCourseId.get(courseKey) ?? [],
-      acceptsWaitlist: doc.acceptsWaitlist !== false,
+      classes: courseClasses,
+      acceptsWaitlist,
       now: params.now,
       almostFullSeats,
     })
@@ -549,9 +633,17 @@ export function mapCourseGridBlockProps(params: {
       courses: [],
       classPrices: [],
       referencePrices: [],
+      hasDisplayedClasses: false,
+      anyAcceptsWaitlist: false,
     }
     existing.courses.push(courseItem)
     existing.classPrices.push(...courseStatus.listedPrices)
+    if (courseHasDisplayedClasses) {
+      existing.hasDisplayedClasses = true
+    }
+    if (acceptsWaitlist) {
+      existing.anyAcceptsWaitlist = true
+    }
     if (isValidVnd(doc.referencePriceVnd)) {
       existing.referencePrices.push(doc.referencePriceVnd)
     }
@@ -575,9 +667,14 @@ export function mapCourseGridBlockProps(params: {
     .map(([key, bucket]) => {
       const minRefPrice =
         bucket.referencePrices.length > 0 ? Math.min(...bucket.referencePrices) : null
-      const priceLabel =
-        bucket.classPrices.length > 0
+      const priceLabel = bucket.hasDisplayedClasses
+        ? bucket.classPrices.length > 0
           ? formatFromVnd(Math.min(...bucket.classPrices))
+          : minRefPrice !== null
+            ? formatVnd(minRefPrice)
+            : 'Liên hệ'
+        : bucket.anyAcceptsWaitlist
+          ? EARLY_SIGNUP_LABEL
           : minRefPrice !== null
             ? bucket.courses.length > 1
               ? formatFromVnd(minRefPrice)

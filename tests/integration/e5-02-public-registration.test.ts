@@ -484,4 +484,125 @@ describe('E5-02 — Public registration submission (AC-REG-01, AC-REG-02, AC-REG
     ).totalDocs
     expect(countAfterFourthPhone).toBe(countBeforeFourthPhone)
   })
+
+  it('E4-03 (AC-CRS-02 / BR-CRS-02): creates early_bird NEW registration strictly within availableLocations and rejects early_bird/waitlist when acceptsWaitlist is false', async () => {
+    const { admin, locHn, locHcm, course } = await seedCourseAndClasses()
+    const startedAt = FIXED_NOW.getTime() - 10_000
+
+    const locDn = await payload.create({
+      collection: 'locations',
+      data: { name: 'Cơ sở Đà Nẵng', slug: 'da-nang', city: 'Đà Nẵng', active: true },
+      user: admin,
+      overrideAccess: false,
+    })
+
+    const noWaitlistCourse = await payload.create({
+      collection: 'courses',
+      data: {
+        title: 'Khóa Chuyên Đề Riêng',
+        slug: 'khoa-chuyen-de-rieng',
+        acceptsWaitlist: false,
+        availableLocations: [locHn.id],
+        _status: 'published',
+      },
+      user: admin,
+      overrideAccess: false,
+    })
+
+    // 1. Location outside course.availableLocations is rejected
+    const invalidLocRes = await submitPublicRegistrationCore({
+      payload,
+      clientIp: '203.0.113.80',
+      now: FIXED_NOW,
+      input: {
+        type: 'early_bird',
+        courseId: course.id,
+        preferredLocationId: locDn.id,
+        fullName: 'Phạm Hải Long',
+        phone: '0915111222',
+        consentConfirmed: true,
+        honeypot: '',
+        startedAt,
+      },
+    })
+    expect(invalidLocRes.ok).toBe(false)
+    if (!invalidLocRes.ok) {
+      expect(invalidLocRes.fieldErrors?.preferredLocationId).toBeTruthy()
+    }
+
+    // 2. Valid early_bird registration succeeds with type=early_bird, status=NEW, system activity
+    const validEarlyRes = await submitPublicRegistrationCore({
+      payload,
+      clientIp: '203.0.113.81',
+      now: FIXED_NOW,
+      input: {
+        type: 'early_bird',
+        courseId: course.id,
+        preferredLocationId: locHcm.id,
+        preferredMonth: '2027-03',
+        preferredSlot: 'flexible',
+        fullName: 'Phạm Hải Long',
+        phone: '+84 915 111 222',
+        consentConfirmed: true,
+        honeypot: '',
+        startedAt,
+      },
+    })
+    expect(validEarlyRes.ok).toBe(true)
+    if (!validEarlyRes.ok) {
+      throw new Error(`Expected early_bird success, got ${validEarlyRes.error}`)
+    }
+    expect(validEarlyRes.type).toBe('early_bird')
+
+    const saved = await payload.find({
+      collection: 'registrations',
+      where: { code: { equals: validEarlyRes.code } },
+      depth: 0,
+      overrideAccess: true,
+    })
+    expect(saved.totalDocs).toBe(1)
+    expect(saved.docs[0]!.type).toBe('early_bird')
+    expect(saved.docs[0]!.status).toBe('NEW')
+    expect(saved.docs[0]!.class).toBeNull()
+    expect(saved.docs[0]!.phone).toBe('0915111222')
+    expect(saved.docs[0]!.preferredLocation).toBe(locHcm.id)
+    expect(saved.docs[0]!.preferredMonth).toBe('2027-03')
+    expect(saved.docs[0]!.preferredSlot).toBe('flexible')
+
+    const acts = await payload.find({
+      collection: 'registration-activities',
+      where: { registration: { equals: saved.docs[0]!.id } },
+      depth: 0,
+      overrideAccess: true,
+    })
+    expect(acts.totalDocs).toBe(1)
+    expect(acts.docs[0]!.note).toContain('Khách gửi phiếu đăng ký sớm')
+
+    // 3. Course with acceptsWaitlist = false rejects early_bird and waitlist on the server
+    for (const type of ['early_bird', 'waitlist'] as const) {
+      const blocked = await submitPublicRegistrationCore({
+        payload,
+        clientIp: '203.0.113.82',
+        now: FIXED_NOW,
+        input: {
+          type,
+          courseId: noWaitlistCourse.id,
+          preferredLocationId: locHn.id,
+          fullName: 'Nguyễn Thị Mai',
+          phone: '0916222333',
+          consentConfirmed: true,
+          honeypot: '',
+          startedAt,
+        },
+      })
+      expect(blocked.ok).toBe(false)
+    }
+
+    const noWaitlistRegs = await payload.count({
+      collection: 'registrations',
+      where: { course: { equals: noWaitlistCourse.id } },
+      overrideAccess: true,
+    })
+    expect(noWaitlistRegs.totalDocs).toBe(0)
+  })
 })

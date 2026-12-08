@@ -11,6 +11,7 @@ import {
   computeEnrollmentStatus,
   computeProgressStatus,
   computeSeatsLeft,
+  hasCourseDisplayedClasses,
   isClassAcceptingRegistration,
   isClassPubliclyListed,
   resolvePublishStatus,
@@ -295,6 +296,94 @@ describe('E1-03 — src/domain/class (BR-CLS status decision table, VN boundarie
       })
       expect(overbooked.seatsLeft).toBe(0)
       expect(overbooked.enrollmentStatus).toBe('full')
+    })
+
+    it('E4-03 (BR-CLS-05 / BR-CRS-02): determines whether a course has publicly displayed classes', () => {
+      // Empty list -> no displayed classes
+      expect(hasCourseDisplayedClasses([], { now: beforeDeadlineNow })).toBe(false)
+
+      // Draft, hidden, cancelled classes -> not displayed
+      expect(
+        hasCourseDisplayedClasses(
+          [
+            { ...baseClass, _status: 'draft' },
+            { ...baseClass, _status: 'published', publishStatus: 'hidden' },
+            { ...baseClass, _status: 'published', publishStatus: 'cancelled' },
+          ],
+          { now: beforeDeadlineNow },
+        ),
+      ).toBe(false)
+
+      // Ongoing and finished classes -> not displayed
+      expect(
+        hasCourseDisplayedClasses([baseClass], {
+          now: parseVnDateTime('2027-06-20', '00:00:00'),
+        }),
+      ).toBe(false)
+      expect(
+        hasCourseDisplayedClasses([baseClass], {
+          now: parseVnDateTime('2027-06-25', '09:00:00'),
+        }),
+      ).toBe(false)
+
+      // Exact Asia/Ho_Chi_Minh midnight boundary (2027-06-19 23:59:59 VN = 16:59:59Z -> upcoming; +1s -> ongoing)
+      expect(hasCourseDisplayedClasses([baseClass], { now: '2027-06-19T16:59:59.000Z' })).toBe(true)
+      expect(hasCourseDisplayedClasses([baseClass], { now: '2027-06-19T17:00:00.000Z' })).toBe(
+        false,
+      )
+
+      // Open / almost_full upcoming published class -> displayed
+      expect(
+        hasCourseDisplayedClasses([{ ...baseClass, seatsTaken: 0 }], {
+          now: beforeDeadlineNow,
+          almostFullSeats: 2,
+        }),
+      ).toBe(true)
+      expect(
+        hasCourseDisplayedClasses([{ ...baseClass, seatsTaken: 8 }], {
+          now: beforeDeadlineNow,
+          almostFullSeats: 2,
+        }),
+      ).toBe(true)
+
+      // Full upcoming published class stays publicly listed per BR-CLS-05 / AC-CLS-03
+      expect(
+        hasCourseDisplayedClasses([{ ...baseClass, seatsTaken: 10 }], {
+          now: beforeDeadlineNow,
+          almostFullSeats: 2,
+        }),
+      ).toBe(true)
+
+      // Postponed upcoming published class stays publicly listed per BR-CLS-04 / BR-CLS-05
+      expect(
+        hasCourseDisplayedClasses([{ ...baseClass, postponed: true, seatsTaken: 0 }], {
+          now: beforeDeadlineNow,
+          almostFullSeats: 2,
+        }),
+      ).toBe(true)
+
+      // Invalid startDate is skipped safely without throwing
+      expect(
+        hasCourseDisplayedClasses([{ ...baseClass, startDate: 'not-a-valid-date' }], {
+          now: beforeDeadlineNow,
+        }),
+      ).toBe(false)
+
+      // Mixed non-displayed + 1 valid published upcoming class -> displayed
+      expect(
+        hasCourseDisplayedClasses(
+          [
+            { ...baseClass, _status: 'draft' },
+            {
+              ...baseClass,
+              startDate: parseVnDateTime('2027-06-01'),
+              endDate: parseVnDateTime('2027-06-02'),
+            },
+            { ...baseClass, seatsTaken: 3 },
+          ],
+          { now: beforeDeadlineNow },
+        ),
+      ).toBe(true)
     })
   })
 

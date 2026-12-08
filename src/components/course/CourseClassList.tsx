@@ -1,9 +1,14 @@
 import React from 'react'
 
 import { Button, ClassStatusBadge } from '@/components/ui'
-import type { CourseClassRowProps, CourseContactConfig } from '@/lib/course-props'
+import type {
+  CourseClassRowProps,
+  CourseContactConfig,
+  CourseLocationOptionProps,
+} from '@/lib/course-props'
 
 import { RegistrationCta } from './RegistrationCta'
+import { RegistrationFormView } from './RegistrationFormView'
 
 export interface CourseClassListProps {
   courseId: string
@@ -11,14 +16,23 @@ export interface CourseClassListProps {
   courseTitle: string
   acceptsWaitlist: boolean
   classes: readonly CourseClassRowProps[]
+  availableLocations?: readonly CourseLocationOptionProps[]
+  waitlistThreshold?: number
+  consentText?: string
+  privacyPolicyHref?: string
+  nowIso?: string
   contact: CourseContactConfig
 }
 
 /**
- * E4-02: Responsive class schedule list for a course detail page.
+ * E4-02 & E4-03: Responsive class schedule list + early-signup fallback for a course detail page.
  * - Desktop (`md+`): structured table showing VN start date, location, schedule, tuition, status badge, CTA.
  * - Mobile (`<md`): stacked cards with zero horizontal overflow at 375px.
- * - Full classes (`AC-CLS-03`): show "Đã đủ chỗ" badge and "Đăng ký chờ đợt sau" waitlist CTA, never a class register CTA.
+ * - Full classes (`AC-CLS-03`): show "Đã đủ chỗ" badge and "Đăng ký chờ đợt sau" waitlist CTA.
+ * - No displayed classes & `acceptsWaitlist = true` (`AC-CRS-02` / `BR-CRS-02`): shows
+ *   "Chưa có lớp phù hợp — Đăng ký sớm" with embedded reused early-signup form (`type: 'early_bird'`).
+ * - No displayed classes & `acceptsWaitlist = false`: shows "Hiện chưa có lịch khai giảng" with
+ *   Zalo/Hotline contact actions and no registration form.
  */
 export function CourseClassList({
   courseId,
@@ -26,46 +40,96 @@ export function CourseClassList({
   courseTitle,
   acceptsWaitlist,
   classes,
+  availableLocations = [],
+  waitlistThreshold,
+  consentText,
+  privacyPolicyHref,
+  nowIso,
   contact,
 }: CourseClassListProps) {
   if (classes.length === 0) {
+    if (acceptsWaitlist) {
+      return (
+        <div
+          data-testid="course-early-signup"
+          className="rounded-card border border-border bg-bg shadow-sm"
+        >
+          <div className="space-y-2 rounded-t-card border-b border-border bg-surface px-5 py-5 sm:px-6">
+            <span className="inline-flex h-6 items-center rounded-chip border border-border bg-bg px-2.5 text-xs font-bold uppercase tracking-wider text-muted">
+              Đăng ký sớm
+            </span>
+            <h2 className="text-2xl font-extrabold tracking-tight text-text sm:text-3xl">
+              Chưa có lớp phù hợp — Đăng ký sớm
+            </h2>
+            <p className="max-w-2xl text-sm leading-relaxed text-muted">
+              Chọn địa điểm, tháng và khung giờ bạn mong muốn cho khóa{' '}
+              <strong className="font-semibold text-text">{courseTitle}</strong>. Tư vấn viên BAY sẽ
+              ưu tiên thông báo ngay khi có lịch mở lớp mới.
+            </p>
+          </div>
+
+          <RegistrationFormView
+            mode="early_bird"
+            layout="inline"
+            courseId={courseId}
+            courseTitle={courseTitle}
+            classes={classes}
+            availableLocations={availableLocations}
+            waitlistThreshold={waitlistThreshold}
+            consentText={consentText}
+            privacyPolicyHref={privacyPolicyHref}
+            nowIso={nowIso}
+            contact={contact}
+          />
+        </div>
+      )
+    }
+
     return (
       <div
-        data-testid="course-classes-empty"
-        className="flex flex-col items-start justify-between gap-4 rounded-card border border-border bg-surface p-6 sm:flex-row sm:items-center"
+        data-testid="course-no-schedule"
+        className="flex flex-col items-start justify-between gap-5 rounded-card border border-border bg-surface p-6 sm:flex-row sm:items-center sm:p-7"
       >
-        <div className="space-y-1">
-          <p className="text-base font-bold text-text">
-            {acceptsWaitlist
-              ? 'Hiện chưa có đợt khai giảng phù hợp — Đăng ký sớm để giữ ưu tiên'
-              : 'Hiện chưa có đợt khai giảng mới cho khóa học này'}
-          </p>
-          <p className="text-sm text-muted">
-            Liên hệ đội ngũ tư vấn để nhận thông báo ngay khi có lịch mở lớp tiếp theo.
+        <div className="space-y-1.5">
+          <p className="text-xs font-bold uppercase tracking-wider text-muted">Lịch khai giảng</p>
+          <h2 className="text-xl font-extrabold tracking-tight text-text sm:text-2xl">
+            Hiện chưa có lịch khai giảng
+          </h2>
+          <p className="max-w-xl text-sm leading-relaxed text-muted">
+            Khóa học hiện chưa mở lịch khai giảng mới. Liên hệ trực tiếp với đội ngũ tư vấn BAY
+            Academy qua Zalo hoặc Hotline để nhận thông tin cập nhật sớm nhất.
           </p>
         </div>
 
-        {acceptsWaitlist ? (
-          <RegistrationCta
-            mode="waitlist"
-            courseId={courseId}
-            courseSlug={courseSlug}
-            courseTitle={courseTitle}
-            label="Đăng ký chờ đợt sau"
-            variant="primary"
-            size="md"
-            contact={contact}
-          />
-        ) : (
-          <Button
-            variant="primary"
-            size="md"
-            href={contact.zaloUrl ?? contact.hotlineHref ?? '#lien-he'}
-            external={Boolean(contact.zaloUrl?.startsWith('http'))}
-          >
-            Liên hệ tư vấn
-          </Button>
-        )}
+        <div className="flex flex-wrap items-center gap-3">
+          {contact.zaloUrl ? (
+            <a
+              href={contact.zaloUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-testid="course-no-schedule-zalo"
+              className="inline-flex h-11 items-center justify-center rounded-btn bg-zalo px-5 text-sm font-bold text-zalo-on transition-opacity hover:opacity-95"
+            >
+              Nhắn Zalo tư vấn
+            </a>
+          ) : null}
+
+          {contact.hotlineHref ? (
+            <Button
+              variant={contact.zaloUrl ? 'secondary' : 'primary'}
+              size="md"
+              href={contact.hotlineHref}
+            >
+              {contact.hotline ? `Gọi ${contact.hotline}` : 'Gọi điện tư vấn'}
+            </Button>
+          ) : null}
+
+          {!contact.zaloUrl && !contact.hotlineHref ? (
+            <Button variant="primary" size="md" href="#lien-he">
+              Liên hệ tư vấn
+            </Button>
+          ) : null}
+        </div>
       </div>
     )
   }

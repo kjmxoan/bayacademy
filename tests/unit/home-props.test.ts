@@ -296,6 +296,64 @@ describe('E3-03 / E3-04 / E3-07 — Pure data -> props mappers, video façade, a
       '/projects/du-an-khao-sat/',
     ])
     expect(mapped?.items[2]?.meta).toContain('2:40')
+
+    // E4-03: When classes are passed to HotTrend, courses without displayed classes show "Đăng ký sớm"
+    const withClassContext = mapHotTrendBlockProps({
+      slot: { key: 'home.hot_trend', title: 'Đang được quan tâm' },
+      items: [
+        {
+          source: 'manual',
+          contentType: 'courses',
+          contentId: 10,
+          data: {
+            id: 10,
+            title: 'Khóa có lớp mở',
+            slug: 'khoa-co-lop-mo',
+            referencePriceVnd: 10_000_000,
+            acceptsWaitlist: true,
+          },
+        },
+        {
+          source: 'manual',
+          contentType: 'courses',
+          contentId: 11,
+          data: {
+            id: 11,
+            title: 'Khóa chưa có lớp',
+            slug: 'khoa-chua-co-lop',
+            referencePriceVnd: 24_000_000,
+            acceptsWaitlist: true,
+          },
+        },
+        {
+          source: 'manual',
+          contentType: 'courses',
+          contentId: 12,
+          data: {
+            id: 12,
+            title: 'Khóa chưa có lịch và tắt waitlist',
+            slug: 'khoa-tat-waitlist',
+            referencePriceVnd: null,
+            acceptsWaitlist: false,
+          },
+        },
+      ],
+      classes: [
+        {
+          id: 500,
+          courseId: 10,
+          _status: 'published',
+          startDate: parseVnDateTime('2026-12-25', '00:00:00').toISOString(),
+          capacity: 10,
+          priceVnd: 7_200_000,
+          seatsTaken: 0,
+        },
+      ],
+      now: parseVnDateTime('2026-12-10', '09:00:00'),
+    })
+    expect(withClassContext?.items[0]?.meta).toBe('Từ 7.200.000 ₫')
+    expect(withClassContext?.items[1]?.meta).toBe('Đăng ký sớm')
+    expect(withClassContext?.items[2]?.meta).toBe('Liên hệ')
   })
 
   it('maps CourseGrid dynamically from arbitrary CMS taxonomy tree with class status badges and BR-CRS-01 "Từ" price', () => {
@@ -338,9 +396,22 @@ describe('E3-03 / E3-04 / E3-07 — Pure data -> props mappers, video façade, a
             id: 103,
             title: 'Khóa Beta 1',
             slug: 'khoa-beta-1',
-            referencePriceVnd: null,
+            referencePriceVnd: 14_000_000,
             acceptsWaitlist: true,
             terms: [{ id: 20 }],
+          },
+        },
+        {
+          source: 'auto',
+          contentType: 'courses',
+          contentId: 104,
+          data: {
+            id: 104,
+            title: 'Khóa Gamma 1',
+            slug: 'khoa-gamma-1',
+            referencePriceVnd: null,
+            acceptsWaitlist: false,
+            terms: [{ id: 30 }],
           },
         },
       ],
@@ -383,6 +454,16 @@ describe('E3-03 / E3-04 / E3-07 — Pure data -> props mappers, video façade, a
           visible: true,
           vocabularyKey: 'linh-vuc',
         },
+        {
+          id: 30,
+          name: 'Nhóm Gamma Tùy Chỉnh',
+          slug: 'nhom-gamma',
+          description: 'Mô tả nhóm Gamma',
+          parentId: null,
+          order: 3,
+          visible: true,
+          vocabularyKey: 'linh-vuc',
+        },
       ],
       classes: [
         {
@@ -409,7 +490,7 @@ describe('E3-03 / E3-04 / E3-07 — Pure data -> props mappers, video façade, a
     })
 
     expect(mapped).not.toBeNull()
-    expect(mapped?.groups).toHaveLength(2)
+    expect(mapped?.groups).toHaveLength(3)
 
     const alpha = mapped?.groups[0]
     expect(alpha?.title).toBe('Nhóm Alpha Tùy Chỉnh')
@@ -421,8 +502,13 @@ describe('E3-03 / E3-04 / E3-07 — Pure data -> props mappers, video façade, a
 
     const beta = mapped?.groups[1]
     expect(beta?.title).toBe('Nhóm Beta Tùy Chỉnh')
-    expect(beta?.priceLabel).toBe('Liên hệ')
+    expect(beta?.priceLabel).toBe('Đăng ký sớm')
     expect(beta?.courses[0]?.status).toBe('waitlist')
+
+    const gamma = mapped?.groups[2]
+    expect(gamma?.title).toBe('Nhóm Gamma Tùy Chỉnh')
+    expect(gamma?.priceLabel).toBe('Liên hệ')
+    expect(gamma?.courses[0]?.status).toBeNull()
   })
 
   it('maps ScheduleList upcoming classes with Đăng ký / Đăng ký đợt sau pointing to course URL', () => {

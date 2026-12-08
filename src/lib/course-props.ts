@@ -155,7 +155,9 @@ export interface CourseDetailProps {
   terms: CourseTermPillProps[]
   priceLabel: string
   acceptsWaitlist: boolean
+  hasDisplayedClasses: boolean
   hasAcceptingClasses: boolean
+  nowIso: string
   waitlistThreshold: number
   availableLocations: CourseLocationOptionProps[]
   consentText: string
@@ -586,7 +588,9 @@ export function mapCourseDetailProps(params: {
     terms,
     priceLabel,
     acceptsWaitlist: doc.acceptsWaitlist !== false,
+    hasDisplayedClasses: listedClasses.length > 0,
     hasAcceptingClasses: listedClasses.some((cls) => cls.canRegister),
+    nowIso: toDate(params.now).toISOString(),
     waitlistThreshold,
     availableLocations,
     consentText: resolvedConsentText,

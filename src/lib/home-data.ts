@@ -151,7 +151,13 @@ const getCachedHomePageData = unstable_cache(
       }
 
       if (slotKey === 'home.hot_trend') {
-        const props = mapHotTrendBlockProps({ slot: resolved.slot, items: resolved.items })
+        const props = mapHotTrendBlockProps({
+          slot: resolved.slot,
+          items: resolved.items,
+          classes: classSummaries,
+          now,
+          almostFullSeats,
+        })
         if (props) {
           sections.push({ kind: 'hot_trend', key: slotKey, props })
         }

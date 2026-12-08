@@ -203,6 +203,14 @@ export async function submitPublicRegistrationCore(params: {
     }
   }
 
+  if (parsed.type !== 'class' && course.acceptsWaitlist === false) {
+    return {
+      ok: false,
+      error:
+        'Khóa học hiện chưa mở đăng ký sớm hoặc danh sách chờ. Vui lòng liên hệ trực tiếp qua Zalo/Hotline.',
+    }
+  }
+
   let validatedClassId: number | undefined
   let validatedClassName: string | null = null
   let validatedStartDateLabel: string | null = null
@@ -511,9 +519,11 @@ export async function submitPublicRegistrationCore(params: {
       const activityNote =
         parsed.type === 'class' && validatedClassName
           ? `Khách gửi phiếu đăng ký lớp ${validatedClassName} qua website.`
-          : referencedWaitlistClassName
-            ? `Khách gửi phiếu đăng ký chờ đợt sau (từ lớp đầy: ${referencedWaitlistClassName}) qua website.`
-            : `Khách gửi phiếu đăng ký chờ đợt sau khóa ${course.title} qua website.`
+          : parsed.type === 'early_bird'
+            ? `Khách gửi phiếu đăng ký sớm khóa ${course.title} qua website.`
+            : referencedWaitlistClassName
+              ? `Khách gửi phiếu đăng ký chờ đợt sau (từ lớp đầy: ${referencedWaitlistClassName}) qua website.`
+              : `Khách gửi phiếu đăng ký chờ đợt sau khóa ${course.title} qua website.`
 
       await payload.create({
         collection: 'registration-activities',
