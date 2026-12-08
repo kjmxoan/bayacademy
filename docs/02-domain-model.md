@@ -173,32 +173,35 @@ Slot mặc định trang chủ (seed): `home.hero`, `home.showreel` (video nền
 ### `registrations` (GĐ1) — phiếu đăng ký
 | Trường | Kiểu | Ghi chú |
 | --- | --- | --- |
-| code | text unique, chỉ đọc | `BAY-YYMM-XXXX`, dùng làm nội dung chuyển khoản |
-| type | select: class, waitlist | Có chọn lớp hay chỉ đăng ký chờ |
-| status | select | Xem state machine trong `03-business-rules.md` |
-| fullName | text | ≥ 2 ký tự |
+| code | text unique, chỉ đọc | `BAY-YYMM-XXXX`, tự sinh ở server, dùng làm nội dung chuyển khoản |
+| type | select: class, waitlist, early_bird | Đăng ký lớp cụ thể / chờ đợt sau / đăng ký sớm |
+| status | select (chỉ đọc trên Admin) | Xem state machine trong `03-business-rules.md`, không sửa trực tiếp từ Admin |
+| fullName | text | 2–80 ký tự |
 | phone | text | Chuẩn hóa `0xxxxxxxxx` |
 | email | email, tuỳ chọn | |
+| zalo | text, tuỳ chọn | Số hoặc tài khoản Zalo nếu khác SĐT chính |
 | course | relationship → courses, bắt buộc | |
-| class | relationship → classes | Bắt buộc khi status = HELD/PAID |
-| preferredLocation | relationship → locations | Bắt buộc khi type = waitlist |
+| class | relationship → classes | Trống với phiếu chờ/đăng ký sớm; bắt buộc khi status = HELD/PAID |
+| preferredLocation | relationship → locations | Bắt buộc khi type = waitlist (trên form công khai) |
 | preferredMonth | text `YYYY-MM` | |
 | preferredSlot | select: weekend, weekday, flexible | |
-| note | textarea | |
-| consentAt | date, bắt buộc | Thời điểm khách tick đồng ý |
-| source | select: web, phone, zalo, walk_in, other | Admin nhập tay dùng phone/zalo |
+| note | textarea | Ghi chú khách hàng (≤ 1000 ký tự) |
+| internalNote | textarea | Ghi chú nội bộ của tư vấn viên/Admin |
+| consentConfirmed | checkbox, bắt buộc | Xác nhận khách đồng ý xử lý dữ liệu cá nhân |
+| consentAt | date, bắt buộc | Thời điểm khách tick đồng ý (UTC) |
+| source | select: web, phone, zalo, manual, walk_in, other | Nguồn tiếp nhận |
 | utm | group (source, medium, campaign) | |
 | assignedTo | relationship → users (role consultant/admin) | |
 | nextFollowUpAt | date | Hẹn gọi lại |
-| heldAt, paidAt, cancelledAt | date | Tự điền khi chuyển trạng thái |
-| cancelReason | select + text | Bắt buộc khi CANCELLED |
-| amountDueVnd | number | Lấy từ class.priceVnd lúc giữ chỗ, có thể sửa (giảm giá) bởi Admin |
+| heldAt, paidAt, cancelledAt | date (chỉ đọc) | Tự điền khi chuyển trạng thái |
+| cancelReasonType, cancelReason | select + textarea | Bắt buộc khi CANCELLED |
+| amountDueVnd | number | Lấy từ class.priceVnd lúc giữ chỗ, chỉ Admin được điều chỉnh |
 
 ### `registration-activities` (GĐ1)
-registration, actor → users (rỗng = hệ thống/khách), kind (status_change, call, note, resubmit, assign, payment), fromStatus, toStatus, note, at.
+Chỉ thêm mới (append-only, không sửa, không xóa): registration, actor → users (rỗng = hệ thống/khách), kind (status_change, call, note, resubmit, assign, payment), fromStatus, toStatus, note, at.
 
 ### `payments` (GĐ1)
-registration, amountVnd, method (bank_transfer, cash), paidAt, bankRef, recordedBy → users, note. Tổng payments ≥ amountDueVnd thì cho phép chuyển PAID.
+Không cho phép xóa (chỉ Admin được hủy kèm lý do): registration, amountVnd (int > 0), method (bank_transfer, cash), paidAt, bankRef, receiptImage → media (tùy chọn), recordedBy → users, note, status (recorded, cancelled), cancelledAt, cancelReason (bắt buộc khi cancelled). Tổng payments đang ghi nhận ≥ amountDueVnd thì cho phép chuyển PAID.
 
 ### GĐ2: `orders`, `order-lines`, `promotion-rules`, `vouchers`, `entitlements`
 Đã mô tả ở tài liệu tư vấn. Không tạo ở GĐ1 trừ khi ticket yêu cầu.

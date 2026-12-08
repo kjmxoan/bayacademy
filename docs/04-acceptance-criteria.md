@@ -51,7 +51,7 @@
 | AC-REG-08 | Cho phiếu HELD amountDue 7.500.000, đã ghi khoản thu 5.000.000. Khi chuyển PAID. Thì bị từ chối; ghi thêm 2.500.000 thì cho phép. | BR-REG-08 | I |
 | AC-REG-09 | Cho phiếu NEW → PAID trực tiếp. Khi gọi API. Thì lỗi `INVALID_TRANSITION`. | BR-REG-04 | U |
 | AC-REG-10 | Cho mọi chuyển trạng thái hợp lệ. Khi thực hiện. Thì có đúng 1 activity `status_change` ghi actor, from, to. | BR-REG-04 | I |
-| AC-REG-11 | Cho tư vấn viên A và phiếu do B phụ trách. Khi A sửa phiếu. Thì bị từ chối; A vẫn xem được. | BR-REG-07 | I |
+| AC-REG-11 | Cho tư vấn viên A và phiếu do B phụ trách. Khi A xem hoặc sửa phiếu của B. Thì bị từ chối (tư vấn viên chỉ thấy và sửa phiếu của mình hoặc phiếu chưa ai nhận). | BR-REG-07 | I |
 | AC-REG-12 | Cho người chưa đăng nhập. Khi gọi `GET /api/registrations`. Thì nhận 401/403, không lộ dữ liệu. | Bảo mật | I |
 | AC-REG-13 | Cho phiếu HELD. Khi mở chi tiết phiếu. Thì thấy mã VietQR với số tiền còn thiếu và nội dung = mã phiếu. | BR-REG-08 | E |
 | AC-REG-14 | Cho phiếu NEW tạo 25 giờ trước và alertNewHours = 24. Khi mở Dashboard. Thì phiếu nằm trong cảnh báo "Chưa gọi". | BR-REG-09 | I |
