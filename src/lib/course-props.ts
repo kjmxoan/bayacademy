@@ -1,0 +1,492 @@
+import {
+  type ClassEnrollmentStatus,
+  computeClassStatus,
+  type ComputedClassStatus,
+  DEFAULT_ALMOST_FULL_SEATS,
+  isClassAcceptingRegistration,
+  isClassPubliclyListed,
+} from '@/domain/class'
+import { isSafeNavigationUrl } from '@/domain/navigation'
+import type { ResolvedPlacementItem } from '@/domain/placement'
+import { computeCourseDisplayPrice, type SlotHeadingMeta } from '@/lib/home-props'
+import {
+  buildTelHref,
+  type ClassStatusBadgeSpec,
+  getClassStatusBadgeSpec,
+} from '@/lib/layout-props'
+import { buildInitials, extractMediaAsset, type MediaAssetProps } from '@/lib/media-asset'
+import { formatVnd, isValidVnd } from '@/lib/money'
+import { extractPlainTextFromLexical } from '@/lib/richtext'
+import {
+  buildContentCanonicalUrl,
+  buildDefaultSeoDescription,
+  buildDefaultSeoTitle,
+  extractRelationId,
+} from '@/lib/seo'
+import { type DateInput, formatVnDate, formatVnWeekday, toDate } from '@/lib/time'
+
+export const COURSE_LEARNING_MODE_LABELS: Record<'offline' | 'online' | 'hybrid', string> = {
+  offline: 'Trực tiếp (Offline)',
+  online: 'Trực tuyến (Online)',
+  hybrid: 'Kết hợp (Hybrid)',
+}
+
+export interface CourseContactConfig {
+  zaloUrl: string | null
+  hotline: string | null
+  hotlineHref: string | null
+}
+
+export interface CourseClassInput {
+  id: number | string
+  name: string
+  _status?: 'draft' | 'published' | null
+  startDate: DateInput
+  endDate?: DateInput | null
+  registrationDeadline?: DateInput | null
+  scheduleNote?: string | null
+  locationName?: string | null
+  locationCity?: string | null
+  locationAddress?: string | null
+  capacity: number
+  priceVnd: number
+  manuallyClosed?: boolean | null
+  postponed?: boolean | null
+  postponedNote?: string | null
+  seatsTaken?: number
+}
+
+export interface CourseClassRowProps {
+  id: string
+  name: string
+  startDateLabel: string
+  endDateLabel: string | null
+  weekdayLabel: string
+  locationLabel: string
+  locationAddress: string | null
+  scheduleNote: string | null
+  priceVnd: number
+  priceLabel: string
+  enrollmentStatus: ClassEnrollmentStatus
+  seatsLeft: number
+  postponed: boolean
+  postponedNote: string | null
+  badge: ClassStatusBadgeSpec
+  canRegister: boolean
+  ctaMode: 'class' | 'waitlist'
+  ctaLabel: string
+}
+
+export interface CourseInstructorProps {
+  id: string
+  name: string
+  initials: string
+  roleTitle: string | null
+  bioExcerpt: string | null
+  avatar: MediaAssetProps | null
+}
+
+export interface CourseFaqItemProps {
+  id: string
+  question: string
+  answer: string
+}
+
+export interface CourseTermPillProps {
+  id: string
+  name: string
+  slug: string
+  href: string
+}
+
+export interface CourseTestimonialItemProps {
+  id: string
+  quote: string
+  authorName: string
+  authorInitials: string
+  rating: number | null
+  avatar: MediaAssetProps | null
+  photo: MediaAssetProps | null
+}
+
+export interface CourseTestimonialsSectionProps {
+  slotKey: string
+  title: string
+  subtitle: string | null
+  items: CourseTestimonialItemProps[]
+}
+
+export interface CourseDetailProps {
+  id: string
+  title: string
+  slug: string
+  isDraft: boolean
+  summary: string | null
+  heroImage: MediaAssetProps | null
+  learningModeLabel: string | null
+  terms: CourseTermPillProps[]
+  priceLabel: string
+  acceptsWaitlist: boolean
+  hasAcceptingClasses: boolean
+  intro: unknown
+  outcomes: unknown
+  audienceNote: unknown
+  prerequisites: unknown
+  curriculum: unknown
+  instructors: CourseInstructorProps[]
+  faq: CourseFaqItemProps[]
+  classes: CourseClassRowProps[]
+  testimonials: CourseTestimonialsSectionProps | null
+  contact: CourseContactConfig
+}
+
+export interface CourseSeoMetadataResult {
+  title: string
+  description: string
+  canonical: string
+  ogImageUrl: string | null
+  ogImageAlt: string | null
+}
+
+function cleanString(value: unknown): string | null {
+  if (typeof value !== 'string') {
+    return null
+  }
+  const trimmed = value.trim()
+  return trimmed.length > 0 ? trimmed : null
+}
+
+function hasLexicalContent(value: unknown): boolean {
+  return extractPlainTextFromLexical(value, 24).length > 0
+}
+
+/**
+ * BR-CLS-03 / BR-CLS-04 / BR-CLS-05:
+ * Maps computed class status to exact Vietnamese course-page badge labels:
+ * - open -> "Còn chỗ"
+ * - almost_full -> "Còn N chỗ"
+ * - full -> "Đã đủ chỗ"
+ * - postponed -> "Tạm hoãn"
+ * - closed -> "Đóng đăng ký"
+ */
+export function getCourseClassBadgeSpec(computed: ComputedClassStatus): ClassStatusBadgeSpec {
+  return getClassStatusBadgeSpec({
+    status: computed.enrollmentStatus,
+    seatsLeft: computed.enrollmentStatus === 'almost_full' ? computed.seatsLeft : null,
+    postponed: computed.postponed,
+  })
+}
+
+export function buildCourseContactConfig(
+  contact?: {
+    zaloUrl?: string | null
+    hotline?: string | null
+  } | null,
+): CourseContactConfig {
+  const rawZalo = cleanString(contact?.zaloUrl)
+  const zaloUrl = rawZalo && isSafeNavigationUrl(rawZalo) ? rawZalo : null
+  const hotline = cleanString(contact?.hotline)
+  const hotlineHref = buildTelHref(hotline)
+  return {
+    zaloUrl,
+    hotline,
+    hotlineHref,
+  }
+}
+
+/**
+ * BR-CLS-05 & AC-CLS-03: Filters to published upcoming classes, sorts by startDate asc,
+ * computes status purely from `src/domain/class/status.ts`, and chooses class vs waitlist CTA.
+ */
+export function mapCourseClassesToProps(params: {
+  classes: readonly CourseClassInput[]
+  now: DateInput
+  almostFullSeats?: number
+}): CourseClassRowProps[] {
+  const almostFullSeats = params.almostFullSeats ?? DEFAULT_ALMOST_FULL_SEATS
+  const listed: Array<{ sortTime: number; row: CourseClassRowProps }> = []
+
+  for (const cls of params.classes) {
+    let startTime: number
+    try {
+      startTime = toDate(cls.startDate).getTime()
+    } catch {
+      continue
+    }
+
+    const computed = computeClassStatus(
+      {
+        _status: cls._status ?? 'draft',
+        startDate: cls.startDate,
+        endDate: cls.endDate ?? null,
+        registrationDeadline: cls.registrationDeadline ?? null,
+        capacity: cls.capacity,
+        manuallyClosed: cls.manuallyClosed === true,
+        postponed: cls.postponed === true,
+      },
+      {
+        now: params.now,
+        seatsTaken: cls.seatsTaken ?? 0,
+        almostFullSeats,
+      },
+    )
+
+    if (!isClassPubliclyListed(computed)) {
+      continue
+    }
+
+    const canRegister = isClassAcceptingRegistration(computed.enrollmentStatus)
+    const priceVnd = isValidVnd(cls.priceVnd) ? cls.priceVnd : 0
+
+    let endDateLabel: string | null = null
+    if (cls.endDate) {
+      try {
+        endDateLabel = formatVnDate(cls.endDate)
+      } catch {
+        endDateLabel = null
+      }
+    }
+
+    const locationParts = [cleanString(cls.locationName), cleanString(cls.locationCity)].filter(
+      (part): part is string => Boolean(part),
+    )
+    const uniqueLocationParts = locationParts.filter(
+      (part, index) =>
+        locationParts.findIndex((p) => p.toLowerCase() === part.toLowerCase()) === index,
+    )
+
+    listed.push({
+      sortTime: startTime,
+      row: {
+        id: String(cls.id),
+        name: cleanString(cls.name) || 'Đợt khai giảng',
+        startDateLabel: formatVnDate(cls.startDate),
+        endDateLabel,
+        weekdayLabel: formatVnWeekday(cls.startDate),
+        locationLabel: uniqueLocationParts.join(' · ') || 'Liên hệ',
+        locationAddress: cleanString(cls.locationAddress),
+        scheduleNote: cleanString(cls.scheduleNote),
+        priceVnd,
+        priceLabel: formatVnd(priceVnd),
+        enrollmentStatus: computed.enrollmentStatus,
+        seatsLeft: computed.seatsLeft,
+        postponed: computed.postponed,
+        postponedNote: computed.postponed ? cleanString(cls.postponedNote) : null,
+        badge: getCourseClassBadgeSpec(computed),
+        canRegister,
+        ctaMode: canRegister ? 'class' : 'waitlist',
+        ctaLabel: canRegister ? 'Đăng ký' : 'Đăng ký chờ đợt sau',
+      },
+    })
+  }
+
+  return listed.sort((a, b) => a.sortTime - b.sortTime).map((entry) => entry.row)
+}
+
+function mapTestimonialsSection(params: {
+  slot: SlotHeadingMeta | null
+  items: readonly ResolvedPlacementItem<Record<string, unknown>>[]
+}): CourseTestimonialsSectionProps | null {
+  if (!params.slot || params.items.length === 0) {
+    return null
+  }
+
+  const mapped: CourseTestimonialItemProps[] = []
+  for (const item of params.items) {
+    if (item.contentType !== 'testimonials') {
+      continue
+    }
+    const doc = item.data
+    const quote = cleanString(doc.quote)
+    const authorName = cleanString(doc.authorName)
+    if (!quote || !authorName) {
+      continue
+    }
+    const rating =
+      typeof doc.rating === 'number' &&
+      Number.isInteger(doc.rating) &&
+      doc.rating >= 1 &&
+      doc.rating <= 5
+        ? doc.rating
+        : null
+
+    mapped.push({
+      id: String(item.contentId),
+      quote,
+      authorName,
+      authorInitials: buildInitials(authorName),
+      rating,
+      avatar: extractMediaAsset(doc.avatar, 'thumbnail'),
+      photo: extractMediaAsset(doc.photo, 'card'),
+    })
+  }
+
+  if (mapped.length === 0) {
+    return null
+  }
+
+  return {
+    slotKey: params.slot.key,
+    title: cleanString(params.slot.title) || 'Học viên nói gì về khóa học này',
+    subtitle: cleanString(params.slot.subtitle),
+    items: mapped,
+  }
+}
+
+export function mapCourseDetailProps(params: {
+  course: Record<string, unknown>
+  classes: readonly CourseClassInput[]
+  testimonialsSlot?: SlotHeadingMeta | null
+  testimonialsItems?: readonly ResolvedPlacementItem<Record<string, unknown>>[]
+  contact: CourseContactConfig
+  now: DateInput
+  almostFullSeats?: number
+  vocabularyKey?: string
+}): CourseDetailProps {
+  const doc = params.course
+  const vocabKey = params.vocabularyKey ?? 'linh-vuc'
+
+  const listedClasses = mapCourseClassesToProps({
+    classes: params.classes,
+    now: params.now,
+    almostFullSeats: params.almostFullSeats,
+  })
+
+  const priceLabel = computeCourseDisplayPrice({
+    classPrices: listedClasses.map((cls) => cls.priceVnd),
+    referencePriceVnd: typeof doc.referencePriceVnd === 'number' ? doc.referencePriceVnd : null,
+  })
+
+  const rawLearningMode = cleanString(doc.learningMode)
+  const learningModeLabel =
+    rawLearningMode === 'offline' || rawLearningMode === 'online' || rawLearningMode === 'hybrid'
+      ? COURSE_LEARNING_MODE_LABELS[rawLearningMode]
+      : null
+
+  const terms: CourseTermPillProps[] = []
+  if (Array.isArray(doc.terms)) {
+    for (const rawTerm of doc.terms) {
+      if (!rawTerm || typeof rawTerm !== 'object') {
+        continue
+      }
+      const term = rawTerm as Record<string, unknown>
+      if (term.visible === false) {
+        continue
+      }
+      const name = cleanString(term.name)
+      const slug = cleanString(term.slug)
+      const id = extractRelationId(term)
+      if (name && slug && id !== undefined) {
+        terms.push({
+          id: String(id),
+          name,
+          slug,
+          href: `/courses/?${encodeURIComponent(vocabKey)}=${encodeURIComponent(slug)}`,
+        })
+      }
+    }
+  }
+
+  const instructors: CourseInstructorProps[] = []
+  if (Array.isArray(doc.instructors)) {
+    for (const rawPerson of doc.instructors) {
+      if (!rawPerson || typeof rawPerson !== 'object') {
+        continue
+      }
+      const person = rawPerson as Record<string, unknown>
+      if (person._status && person._status !== 'published') {
+        continue
+      }
+      const name = cleanString(person.name)
+      if (!name) {
+        continue
+      }
+      const rawBio =
+        typeof person.bio === 'string'
+          ? cleanString(person.bio)
+          : cleanString(extractPlainTextFromLexical(person.bio, 180))
+
+      instructors.push({
+        id: String(person.id ?? name),
+        name,
+        initials: buildInitials(name),
+        roleTitle: cleanString(person.roleTitle),
+        bioExcerpt: rawBio,
+        avatar: extractMediaAsset(person.avatar, 'thumbnail'),
+      })
+    }
+  }
+
+  const faq: CourseFaqItemProps[] = []
+  if (Array.isArray(doc.faq)) {
+    for (let index = 0; index < doc.faq.length; index += 1) {
+      const entry = doc.faq[index]
+      if (!entry || typeof entry !== 'object') {
+        continue
+      }
+      const row = entry as Record<string, unknown>
+      const question = cleanString(row.question)
+      const answer = cleanString(row.answer)
+      if (question && answer) {
+        faq.push({
+          id: cleanString(row.id) ?? `faq-${index}`,
+          question,
+          answer,
+        })
+      }
+    }
+  }
+
+  const testimonials = mapTestimonialsSection({
+    slot: params.testimonialsSlot ?? null,
+    items: params.testimonialsItems ?? [],
+  })
+
+  return {
+    id: String(doc.id ?? doc.slug ?? ''),
+    title: cleanString(doc.title) || 'Khóa học',
+    slug: cleanString(doc.slug) || '',
+    isDraft: doc._status !== 'published',
+    summary: cleanString(doc.summary),
+    heroImage: extractMediaAsset(doc.heroImage, 'hero'),
+    learningModeLabel,
+    terms,
+    priceLabel,
+    acceptsWaitlist: doc.acceptsWaitlist !== false,
+    hasAcceptingClasses: listedClasses.some((cls) => cls.canRegister),
+    intro: hasLexicalContent(doc.intro) ? doc.intro : null,
+    outcomes: hasLexicalContent(doc.outcomes) ? doc.outcomes : null,
+    audienceNote: hasLexicalContent(doc.audienceNote) ? doc.audienceNote : null,
+    prerequisites: hasLexicalContent(doc.prerequisites) ? doc.prerequisites : null,
+    curriculum: hasLexicalContent(doc.curriculum) ? doc.curriculum : null,
+    instructors,
+    faq,
+    classes: listedClasses,
+    testimonials,
+    contact: params.contact,
+  }
+}
+
+export function buildCourseSeoMetadata(params: {
+  course: Record<string, unknown>
+  siteUrl?: string
+}): CourseSeoMetadataResult {
+  const doc = params.course
+  const meta =
+    doc.meta && typeof doc.meta === 'object' ? (doc.meta as Record<string, unknown>) : null
+  const slug = cleanString(doc.slug) || ''
+  const title = cleanString(meta?.title) || buildDefaultSeoTitle(cleanString(doc.title))
+  const description =
+    cleanString(meta?.description) || buildDefaultSeoDescription(cleanString(doc.summary))
+  const canonical = buildContentCanonicalUrl('courses', slug, params.siteUrl)
+
+  const ogMedia = extractMediaAsset(meta?.image, 'hero') ?? extractMediaAsset(doc.heroImage, 'hero')
+
+  return {
+    title,
+    description,
+    canonical,
+    ogImageUrl: ogMedia?.url ?? null,
+    ogImageAlt: ogMedia?.alt || cleanString(doc.title),
+  }
+}

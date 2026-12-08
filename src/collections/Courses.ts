@@ -59,6 +59,13 @@ export const Courses: CollectionConfig = {
     defaultColumns: ['title', 'slug', 'learningMode', 'referencePriceVnd', '_status'],
     group: ADMIN_GROUPS.CONTENT,
     description: 'Danh mục khóa học đào tạo UAV, Flycam, FPV và Dù lượn của BAY Academy.',
+    preview: (doc) => {
+      const slug = typeof doc?.slug === 'string' ? doc.slug.trim() : ''
+      if (!slug) {
+        return ''
+      }
+      return `/api/preview?collection=courses&slug=${encodeURIComponent(slug)}`
+    },
   },
   versions: {
     drafts: true,
