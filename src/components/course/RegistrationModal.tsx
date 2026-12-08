@@ -5,12 +5,12 @@ import { createPortal } from 'react-dom'
 
 import { submitRegistrationAction } from '@/app/(site)/courses/actions'
 import { Button, ClassStatusBadge } from '@/components/ui'
+import type { PreferredSlot } from '@/domain/registration/constants'
 import {
   buildUpcomingMonthOptions,
-  type PreferredSlot,
   type PublicRegistrationFieldName,
   type PublicRegistrationSuccessResult,
-} from '@/domain/registration'
+} from '@/domain/registration/public-form'
 import {
   type CourseClassRowProps,
   type CourseContactConfig,

@@ -14,6 +14,7 @@ import * as migration_20261207_185053_add_site_settings_trust_stats from './2026
 import * as migration_20261208_051952_add_placement_items_enabled from './20261208_051952_add_placement_items_enabled';
 import * as migration_20261208_103318_add_posts_videos from './20261208_103318_add_posts_videos';
 import * as migration_20261208_114046_add_crm_registrations_activities_payments from './20261208_114046_add_crm_registrations_activities_payments';
+import * as migration_20261208_132807_add_registrations_last_activity_at_and_dedupe_index from './20261208_132807_add_registrations_last_activity_at_and_dedupe_index';
 
 export const migrations = [
   {
@@ -94,6 +95,11 @@ export const migrations = [
   {
     up: migration_20261208_114046_add_crm_registrations_activities_payments.up,
     down: migration_20261208_114046_add_crm_registrations_activities_payments.down,
-    name: '20261208_114046_add_crm_registrations_activities_payments'
+    name: '20261208_114046_add_crm_registrations_activities_payments',
+  },
+  {
+    up: migration_20261208_132807_add_registrations_last_activity_at_and_dedupe_index.up,
+    down: migration_20261208_132807_add_registrations_last_activity_at_and_dedupe_index.down,
+    name: '20261208_132807_add_registrations_last_activity_at_and_dedupe_index'
   },
 ];
