@@ -1686,7 +1686,7 @@ export interface RegistrationActivity {
    */
   registration: number | Registration;
   /**
-   * Nhân sự thực hiện thao tác (để trống nếu do hệ thống hoặc khách hàng thực hiện).
+   * Tự động ghi nhận tài khoản đang đăng nhập (chỉ để trống hoặc ghi khác qua ngữ cảnh hệ thống).
    */
   actor?: (number | null) | User;
   /**
@@ -1706,7 +1706,7 @@ export interface RegistrationActivity {
    */
   note: string;
   /**
-   * Lưu theo chuẩn UTC. Tự động ghi nhận thời điểm hiện tại khi thêm nhật ký.
+   * Lưu theo chuẩn UTC. Hệ thống luôn tự ghi thời điểm hiện tại khi nhân sự thêm nhật ký.
    */
   at: string;
   updatedAt: string;
@@ -1745,7 +1745,7 @@ export interface Payment {
    */
   receiptImage?: (number | null) | Media;
   /**
-   * Tài khoản tư vấn viên hoặc quản trị viên đã nhập khoản thu này.
+   * Tự động ghi nhận tài khoản đã nhập khoản thu này (không thể chỉnh sửa).
    */
   recordedBy?: (number | null) | User;
   /**

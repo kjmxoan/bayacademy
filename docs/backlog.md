@@ -62,6 +62,7 @@ Làm theo thứ tự epic. Trong epic, làm theo thứ tự ticket. Mỗi ticket
 - E4-04 Hủy lớp có xác nhận (AC-CLS-04) *(phụ thuộc trạng thái phiếu)*.
 - E5-05 Giữ chỗ an toàn bằng transaction khóa dòng (AC-REG-05).
 - E5-06 Phân công, "Nhận phiếu", quyền sửa theo người phụ trách (AC-REG-11).
+  - Nhận phiếu chỉ được gán cho chính mình; tư vấn viên không gán phiếu cho người khác.
 - E5-07 Ghi khoản thu, VietQR, điều kiện PAID (AC-REG-08, 13).
 - E5-08 Màn danh sách phiếu (lọc trạng thái/khóa/lớp/người phụ trách, tìm theo SĐT/mã) và màn chi tiết phiếu dạng 1 màn hình (custom view Payload): thông tin khách, mã phiếu, lịch sử hoạt động, nút chuyển trạng thái hợp lệ theo vai trò, VietQR + nút copy nội dung gửi Zalo.
 - E5-09 Dashboard cảnh báo (AC-REG-07, 14).

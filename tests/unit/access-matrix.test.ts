@@ -1,4 +1,4 @@
-import type { AccessArgs, PayloadRequest } from 'payload'
+import type { AccessArgs, Field, FieldAccessArgs, PayloadRequest } from 'payload'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -32,6 +32,8 @@ import {
   visibleOrStaff,
 } from '@/access'
 import { MIN_PASSWORD_LENGTH, validatePasswordStrength } from '@/access/password'
+import { Payments } from '@/collections/Payments'
+import { RegistrationActivities } from '@/collections/RegistrationActivities'
 
 interface MockUser {
   id: number
@@ -267,5 +269,31 @@ describe('E0-05 — Role helpers & permission matrix (docs/05-roles-permissions.
       message: 'Mật khẩu phải có ít nhất 12 ký tự.',
     })
     expect(validatePasswordStrength('StrongPass123!')).toEqual({ valid: true })
+  })
+
+  it('locks audit fields (actor, at, recordedBy) against post-create updates for all roles', () => {
+    const findNamedField = (fields: Field[], name: string) =>
+      fields.find((field) => 'name' in field && field.name === name)
+
+    const actorField = findNamedField(RegistrationActivities.fields, 'actor')
+    const atField = findNamedField(RegistrationActivities.fields, 'at')
+    const recordedByField = findNamedField(Payments.fields, 'recordedBy')
+
+    const auditFields = [
+      { label: 'registration-activities.actor', field: actorField },
+      { label: 'registration-activities.at', field: atField },
+      { label: 'payments.recordedBy', field: recordedByField },
+    ]
+
+    for (const { field } of auditFields) {
+      expect(field).toBeDefined()
+      expect(field && 'access' in field && field.access?.update).toBeTypeOf('function')
+      const updateCheck = field && 'access' in field ? field.access?.update : undefined
+      for (const actor of [adminUser, consultantUser, editorUser, null]) {
+        expect(
+          updateCheck?.({ req: { user: actor } as unknown as PayloadRequest } as FieldAccessArgs),
+        ).toBe(false)
+      }
+    }
   })
 })

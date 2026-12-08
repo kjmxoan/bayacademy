@@ -1,6 +1,6 @@
 import { type CollectionConfig, Forbidden, ValidationError } from 'payload'
 
-import { isAdminField, isAdminUser, paymentAccess } from '@/access'
+import { isAdminField, isAdminUser, nobodyField, paymentAccess } from '@/access'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
 import { validatePaymentAmountVnd, validatePaymentCancellation } from '@/domain/registration'
 import { extractRelationId } from '@/lib/seo'
@@ -48,10 +48,7 @@ export const Payments: CollectionConfig = {
             : undefined
 
         if (operation === 'create') {
-          if (
-            (data.recordedBy === undefined || data.recordedBy === null || data.recordedBy === '') &&
-            req.user?.id !== undefined
-          ) {
+          if (req.user?.id !== undefined) {
             data.recordedBy = req.user.id
           }
 
@@ -208,9 +205,12 @@ export const Payments: CollectionConfig = {
       type: 'relationship',
       relationTo: 'users',
       label: 'Người ghi nhận',
+      access: {
+        update: nobodyField,
+      },
       admin: {
         readOnly: true,
-        description: 'Tài khoản tư vấn viên hoặc quản trị viên đã nhập khoản thu này.',
+        description: 'Tự động ghi nhận tài khoản đã nhập khoản thu này (không thể chỉnh sửa).',
       },
     },
     {

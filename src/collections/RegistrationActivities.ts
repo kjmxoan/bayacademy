@@ -1,6 +1,6 @@
 import { type CollectionConfig, Forbidden, ValidationError } from 'payload'
 
-import { isAdminUser, registrationActivityAccess } from '@/access'
+import { isAdminUser, nobodyField, registrationActivityAccess } from '@/access'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
 import { REGISTRATION_STATUS_OPTIONS } from '@/collections/Registrations'
 import { extractRelationId } from '@/lib/seo'
@@ -42,23 +42,23 @@ export const RegistrationActivities: CollectionConfig = {
 
         const errors: Array<{ message: string; path: string }> = []
 
-        if (
-          (data.actor === undefined || data.actor === null || data.actor === '') &&
-          req.user?.id !== undefined
-        ) {
-          data.actor = req.user.id
-        }
+        const isSystemActivity = req.context?.systemActivity === true
 
-        if (data.at === undefined || data.at === null || data.at === '') {
-          data.at = toUtcIso(new Date())
-        } else if (!isDateInput(data.at)) {
-          errors.push({ message: 'Thời điểm hoạt động không hợp lệ.', path: 'at' })
-        } else {
-          try {
-            data.at = toUtcIso(data.at)
-          } catch {
+        if (isSystemActivity) {
+          if (data.at === undefined || data.at === null || data.at === '') {
+            data.at = toUtcIso(new Date())
+          } else if (!isDateInput(data.at)) {
             errors.push({ message: 'Thời điểm hoạt động không hợp lệ.', path: 'at' })
+          } else {
+            try {
+              data.at = toUtcIso(data.at)
+            } catch {
+              errors.push({ message: 'Thời điểm hoạt động không hợp lệ.', path: 'at' })
+            }
           }
+        } else {
+          data.actor = req.user?.id ?? null
+          data.at = toUtcIso(new Date())
         }
 
         if (typeof data.note === 'string') {
@@ -120,9 +120,13 @@ export const RegistrationActivities: CollectionConfig = {
       type: 'relationship',
       relationTo: 'users',
       label: 'Người thực hiện',
+      access: {
+        update: nobodyField,
+      },
       admin: {
+        readOnly: true,
         description:
-          'Nhân sự thực hiện thao tác (để trống nếu do hệ thống hoặc khách hàng thực hiện).',
+          'Tự động ghi nhận tài khoản đang đăng nhập (chỉ để trống hoặc ghi khác qua ngữ cảnh hệ thống).',
       },
     },
     {
@@ -169,12 +173,17 @@ export const RegistrationActivities: CollectionConfig = {
       label: 'Thời điểm thực hiện',
       required: true,
       index: true,
+      access: {
+        update: nobodyField,
+      },
       admin: {
+        readOnly: true,
         date: {
           pickerAppearance: 'dayAndTime',
           displayFormat: 'HH:mm dd/MM/yyyy',
         },
-        description: 'Lưu theo chuẩn UTC. Tự động ghi nhận thời điểm hiện tại khi thêm nhật ký.',
+        description:
+          'Lưu theo chuẩn UTC. Hệ thống luôn tự ghi thời điểm hiện tại khi nhân sự thêm nhật ký.',
       },
     },
   ],
