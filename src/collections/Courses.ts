@@ -2,6 +2,7 @@ import type { CollectionConfig } from 'payload'
 
 import { contentAccess } from '@/access'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
+import { createPlacementDrawerField } from '@/fields/placement-drawer'
 import {
   createTermsAfterChangeHook,
   createTermsBeforeValidateHook,
@@ -256,5 +257,6 @@ export const Courses: CollectionConfig = {
     },
     createTermsField(),
     createVideosField(),
+    createPlacementDrawerField(),
   ],
 }

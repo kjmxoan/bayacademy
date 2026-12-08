@@ -31,6 +31,7 @@ export interface PlacementManualItem<TData = unknown> {
   contentType: PlacementContentType
   contentId: number | string
   published: boolean
+  enabled?: boolean
   order: number
   startAt?: DateInput | null
   endAt?: DateInput | null
@@ -91,12 +92,16 @@ function isWithinScheduleWindow(params: {
 export function isPlacementCandidateEligible(params: {
   contentType: PlacementContentType
   published: boolean
+  enabled?: boolean
   allowedTypes: readonly PlacementContentType[]
   features: PlacementFeatureFlags
   startAt?: DateInput | null
   endAt?: DateInput | null
   now: DateInput
 }): boolean {
+  if (params.enabled === false) {
+    return false
+  }
   if (!params.published) {
     return false
   }
@@ -154,6 +159,7 @@ export function resolveSlot<TData = unknown>(
         isPlacementCandidateEligible({
           contentType: item.contentType,
           published: item.published,
+          enabled: item.enabled,
           allowedTypes: slot.allowedTypes,
           features,
           startAt: item.startAt,

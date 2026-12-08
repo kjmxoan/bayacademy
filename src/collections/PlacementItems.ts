@@ -40,7 +40,7 @@ export const PlacementItems: CollectionConfig = {
   },
   admin: {
     useAsTitle: 'note',
-    defaultColumns: ['slot', 'content', 'order', 'startAt', 'endAt'],
+    defaultColumns: ['slot', 'content', 'order', 'enabled', 'startAt', 'endAt'],
     group: ADMIN_GROUPS.PLACEMENT,
     description:
       'Gắn nội dung vào một vị trí hiển thị kèm thứ tự và khung thời gian hẹn giờ (nhập giờ Việt Nam, lưu UTC theo BR-PLC-01).',
@@ -193,6 +193,18 @@ export const PlacementItems: CollectionConfig = {
       admin: {
         description:
           'Số nhỏ hơn đứng trước; cùng thứ tự thì mục tạo mới hơn đứng trước (BR-PLC-02).',
+      },
+    },
+    {
+      name: 'enabled',
+      type: 'checkbox',
+      label: 'Đang bật hiển thị',
+      required: true,
+      defaultValue: true,
+      index: true,
+      admin: {
+        description:
+          'Tắt để tạm ẩn mục này khỏi vị trí hiển thị mà không cần xóa cấu hình thứ tự hay lịch hẹn giờ (BR-PLC-01, BR-PLC-05).',
       },
     },
     {

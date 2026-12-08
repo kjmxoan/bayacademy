@@ -264,19 +264,24 @@ export default buildConfig({
     }),
     (incomingConfig) => ({
       ...incomingConfig,
-      collections: (incomingConfig.collections ?? []).map((collection) => ({
-        ...collection,
-        fields: collection.fields.map((field): Field => {
+      collections: (incomingConfig.collections ?? []).map((collection) => {
+        const hoistedSidebarFields: Field[] = []
+
+        const transformedFields = collection.fields.map((field): Field => {
           if (field.type !== 'tabs') {
             return field
           }
           return {
             ...field,
-            tabs: field.tabs.map((tab) => ({
-              ...tab,
-              fields: tab.fields.map((tabField): Field => {
+            tabs: field.tabs.map((tab) => {
+              const remainingTabFields: Field[] = []
+              for (const tabField of tab.fields) {
+                if ('admin' in tabField && tabField.admin?.position === 'sidebar') {
+                  hoistedSidebarFields.push(tabField)
+                  continue
+                }
                 if (tabField.type === 'group' && 'name' in tabField && tabField.name === 'meta') {
-                  return {
+                  remainingTabFields.push({
                     ...tabField,
                     label: 'Tối ưu tìm kiếm (SEO)',
                     admin: {
@@ -284,14 +289,24 @@ export default buildConfig({
                       description:
                         'Thông tin hiển thị trên Google và khi chia sẻ liên kết lên mạng xã hội (Facebook, Zalo).',
                     },
-                  }
+                  })
+                  continue
                 }
-                return tabField
-              }),
-            })),
+                remainingTabFields.push(tabField)
+              }
+              return {
+                ...tab,
+                fields: remainingTabFields,
+              }
+            }),
           }
-        }),
-      })),
+        })
+
+        return {
+          ...collection,
+          fields: [...transformedFields, ...hoistedSidebarFields],
+        }
+      }),
     }),
   ],
 })

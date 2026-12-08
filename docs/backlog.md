@@ -53,6 +53,7 @@ Làm theo thứ tự epic. Trong epic, làm theo thứ tự ticket. Mỗi ticket
 - E4-03 Trạng thái không có lớp → CTA đăng ký sớm (AC-CRS-02).
 - E4-04 Hủy lớp có xác nhận (AC-CLS-04).
 - E4-05 Khối Câu chuyện học viên (`course.stories`) và video thực tế trên trang chi tiết khóa học (AC-STY-02).
+- E4-06 Trang công khai cho nội dung đang được trang chủ trỏ tới: `/courses/` danh sách có lọc theo term và term con (BR-TAX-03), `/blog/` danh sách và `/blog/{slug}/`, `/p/{slug}/` cho Pages, `/service/{slug}/` cho Services. Mỗi trang có metadata cơ bản, 404 đúng khi không tồn tại hoặc chưa xuất bản, e2e kiểm tra mọi link trên trang chủ không trả 404.
 
 ## E5 — Phiếu & CRM
 - E5-01 `registrations`, `registration-activities`, `payments` + quyền (AC-REG-12).

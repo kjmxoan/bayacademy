@@ -84,13 +84,23 @@ describe('E3-02 — DB query layer + resolveSlotFromDb() integration tests', () 
     // AC-PLC-01: insert orders 2, 1, 3 + draft + expiring item
     await payload.create({
       collection: 'placement-items',
-      data: { slot: hotTrendSlot.id, content: { relationTo: 'courses', value: c2.id }, order: 2 },
+      data: {
+        slot: hotTrendSlot.id,
+        content: { relationTo: 'courses', value: c2.id },
+        order: 2,
+        enabled: true,
+      },
       user: admin,
       overrideAccess: false,
     })
     await payload.create({
       collection: 'placement-items',
-      data: { slot: hotTrendSlot.id, content: { relationTo: 'courses', value: c1.id }, order: 1 },
+      data: {
+        slot: hotTrendSlot.id,
+        content: { relationTo: 'courses', value: c1.id },
+        order: 1,
+        enabled: true,
+      },
       user: admin,
       overrideAccess: false,
     })
@@ -100,6 +110,7 @@ describe('E3-02 — DB query layer + resolveSlotFromDb() integration tests', () 
         slot: hotTrendSlot.id,
         content: { relationTo: 'courses', value: c3.id },
         order: 3,
+        enabled: true,
         endAt: '2026-12-31T23:59:00+07:00',
       },
       user: admin,
@@ -111,6 +122,7 @@ describe('E3-02 — DB query layer + resolveSlotFromDb() integration tests', () 
         slot: hotTrendSlot.id,
         content: { relationTo: 'courses', value: cDraft.id },
         order: 0,
+        enabled: true,
       },
       user: admin,
       overrideAccess: false,
@@ -119,19 +131,34 @@ describe('E3-02 — DB query layer + resolveSlotFromDb() integration tests', () 
     // AC-PLC-05: same c1 placed at order 3 in home.courses
     await payload.create({
       collection: 'placement-items',
-      data: { slot: coursesSlot.id, content: { relationTo: 'courses', value: c2.id }, order: 1 },
+      data: {
+        slot: coursesSlot.id,
+        content: { relationTo: 'courses', value: c2.id },
+        order: 1,
+        enabled: true,
+      },
       user: admin,
       overrideAccess: false,
     })
     await payload.create({
       collection: 'placement-items',
-      data: { slot: coursesSlot.id, content: { relationTo: 'courses', value: c3.id }, order: 2 },
+      data: {
+        slot: coursesSlot.id,
+        content: { relationTo: 'courses', value: c3.id },
+        order: 2,
+        enabled: true,
+      },
       user: admin,
       overrideAccess: false,
     })
     await payload.create({
       collection: 'placement-items',
-      data: { slot: coursesSlot.id, content: { relationTo: 'courses', value: c1.id }, order: 3 },
+      data: {
+        slot: coursesSlot.id,
+        content: { relationTo: 'courses', value: c1.id },
+        order: 3,
+        enabled: true,
+      },
       user: admin,
       overrideAccess: false,
     })
@@ -214,6 +241,7 @@ describe('E3-02 — DB query layer + resolveSlotFromDb() integration tests', () 
         slot: mixedSlot.id,
         content: { relationTo: 'courses', value: createdCourses[0]!.id },
         order: 1,
+        enabled: true,
       },
       user: admin,
       overrideAccess: false,

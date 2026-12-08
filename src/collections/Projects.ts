@@ -2,6 +2,7 @@ import { type CollectionConfig, ValidationError } from 'payload'
 
 import { contentAccess } from '@/access'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
+import { createPlacementDrawerField } from '@/fields/placement-drawer'
 import {
   createTermsAfterChangeHook,
   createTermsBeforeValidateHook,
@@ -213,5 +214,6 @@ export const Projects: CollectionConfig = {
         description: 'Chọn phi công và thành viên tham gia thực hiện dự án.',
       },
     },
+    createPlacementDrawerField(),
   ],
 }
