@@ -40,6 +40,29 @@ export function buildVideoEmbedUrl(provider: VideoProvider, videoId: string): st
   return `https://player.vimeo.com/video/${videoId}`
 }
 
+export function buildAutoplayEmbedUrl(provider: VideoProvider, videoId: string): string {
+  const base = buildVideoEmbedUrl(provider, videoId)
+  if (provider === 'youtube') {
+    return `${base}?autoplay=1&rel=0`
+  }
+  return `${base}?autoplay=1`
+}
+
+export function formatVideoDuration(durationSec: number | null | undefined): string | null {
+  if (typeof durationSec !== 'number' || !Number.isFinite(durationSec) || durationSec <= 0) {
+    return null
+  }
+  const totalSeconds = Math.floor(durationSec)
+  const hours = Math.floor(totalSeconds / 3600)
+  const minutes = Math.floor((totalSeconds % 3600) / 60)
+  const seconds = totalSeconds % 60
+  const secStr = String(seconds).padStart(2, '0')
+  if (hours > 0) {
+    return `${hours}:${String(minutes).padStart(2, '0')}:${secStr}`
+  }
+  return `${minutes}:${secStr}`
+}
+
 function buildNormalizedWatchUrl(provider: VideoProvider, videoId: string): string {
   if (provider === 'youtube') {
     return `https://www.youtube.com/watch?v=${videoId}`

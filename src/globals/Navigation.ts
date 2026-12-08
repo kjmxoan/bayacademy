@@ -3,6 +3,7 @@ import { type Field, type GlobalConfig, ValidationError } from 'payload'
 import { navigationGlobalAccess } from '@/access'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
 import { isSafeNavigationUrl } from '@/domain/navigation'
+import { createGlobalRevalidateAfterChangeHook } from '@/hooks/revalidate'
 
 const NAVIGATION_LINK_TYPE_OPTIONS = [
   { label: 'Mục phân loại (Term)', value: 'term' },
@@ -229,6 +230,7 @@ export const Navigation: GlobalConfig = {
         return data
       },
     ],
+    afterChange: [createGlobalRevalidateAfterChangeHook('navigation')],
   },
   fields: [
     {

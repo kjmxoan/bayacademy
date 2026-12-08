@@ -2,6 +2,10 @@ import { type CollectionConfig, ValidationError } from 'payload'
 
 import { mediaAccess } from '@/access'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
+import {
+  createRevalidateAfterChangeHook,
+  createRevalidateAfterDeleteHook,
+} from '@/hooks/revalidate'
 
 export const ALLOWED_MEDIA_MIME_TYPES = [
   'image/jpeg',
@@ -73,6 +77,8 @@ export const Media: CollectionConfig = {
         return args
       },
     ],
+    afterChange: [createRevalidateAfterChangeHook('media')],
+    afterDelete: [createRevalidateAfterDeleteHook('media')],
   },
   fields: [
     {

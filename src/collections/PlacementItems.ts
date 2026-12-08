@@ -2,6 +2,10 @@ import { type CollectionConfig, ValidationError } from 'payload'
 
 import { placementAccess } from '@/access'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
+import {
+  createRevalidateAfterChangeHook,
+  createRevalidateAfterDeleteHook,
+} from '@/hooks/revalidate'
 import { extractRelationId } from '@/lib/seo'
 import { type DateInput, toDate, toUtcIso } from '@/lib/time'
 
@@ -153,6 +157,8 @@ export const PlacementItems: CollectionConfig = {
         return data
       },
     ],
+    afterChange: [createRevalidateAfterChangeHook('placement-items')],
+    afterDelete: [createRevalidateAfterDeleteHook('placement-items')],
   },
   fields: [
     {

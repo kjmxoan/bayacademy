@@ -10,7 +10,7 @@ Cột "Mã" là mã ticket trong `docs/backlog.md`, dùng để tra cứu với 
 
 | Tính năng | Mô tả | Trạng thái | Mã |
 | --- | --- | --- | --- |
-| Trang chủ cấu hình động | Các khối Hero/Showreel, Đang được quan tâm, Bạn muốn học gì, Lịch khai giảng, Dự án thực tế, Câu chuyện học viên, Vì sao chọn BAY, Cộng đồng theo giao diện sáng – tối kết hợp. Admin bật, tắt, sắp xếp, hẹn giờ hiển thị từng nội dung. Khối trống tự ẩn | Kế hoạch | E3-01 → E3-04 |
+| Trang chủ cấu hình động | Các khối Hero/Showreel, Đang được quan tâm, Bạn muốn học gì, Lịch khai giảng, Dự án thực tế, Câu chuyện học viên, Vì sao chọn BAY, Cộng đồng theo giao diện sáng – tối kết hợp. Admin bật, tắt, sắp xếp, hẹn giờ hiển thị từng nội dung. Khối trống hoặc tắt tự ẩn; trang chủ tự làm mới ngay khi nội dung thay đổi và định kỳ không quá 5 phút | Đã xong | E3-01 → E3-04 |
 | Dải số liệu uy tín | Khối số liệu nổi bật trên nền tối ở trang chủ (ví dụ số học viên, giờ bay, đối tác), quản trị viên tự chỉnh trong cài đặt chung | Đã xong | E3-06 |
 | Menu đầu trang và chân trang | Tối đa 2 cấp, admin kéo thả sắp xếp. Mục trỏ tới nội dung chưa xuất bản, mục phân loại bị ẩn hoặc tính năng đang tắt tự biến mất | Đã xong | E2-03, E3-06 |
 | Nút nổi Zalo và gọi điện | Luôn hiện ở góc màn hình, số và link lấy từ cài đặt | Đã xong | E3-06 |
@@ -19,9 +19,9 @@ Cột "Mã" là mã ticket trong `docs/backlog.md`, dùng để tra cứu với 
 | Danh sách lớp trên trang khóa học | Ngày khai giảng, địa điểm, lịch học, học phí, nhãn Còn chỗ / Còn N chỗ / Đã đủ chỗ / Tạm hoãn | Kế hoạch | E4-02 |
 | Đăng ký sớm khi chưa có lớp | Khóa chưa có lớp thì hiện form chờ: chọn địa điểm, tháng, khung giờ mong muốn | Kế hoạch | E4-03 |
 | Form đăng ký học | Họ tên, số Zalo, khóa, lớp, ghi chú, ô đồng ý xử lý dữ liệu. Chống spam, chống gửi trùng | Kế hoạch | E5-02, E5-03 |
-| Video dự án thực tế | Trang danh sách và trang chi tiết các job BAY đã làm (cinematic, sự kiện, khảo sát, nông nghiệp…), có video và ảnh | Một phần đã xong | E1-07, E3-07 |
-| Câu chuyện học viên | Học viên đã học khóa nào, sau đó làm được job gì, kèm video. Tự hiện trên trang khóa học tương ứng | Một phần đã xong | E1-07, E4-05 |
-| Video nền trang chủ (showreel) | Clip ngắn tự chạy không tiếng, có ảnh thay thế khi mạng chậm | Kế hoạch | E3-07 |
+| Video dự án thực tế | Trang danh sách có lọc theo lĩnh vực và trang chi tiết các job BAY đã làm (cinematic, sự kiện, khảo sát, nông nghiệp…), có ảnh bìa và video chỉ tải trình phát khi người xem bấm phát | Đã xong | E1-07, E3-07 |
+| Câu chuyện học viên | Học viên đã học khóa nào, sau đó làm được job gì, kèm video. Đã hiển thị trên trang chủ; phần tự hiện trên trang chi tiết khóa học làm tiếp theo | Một phần đã xong | E1-07, E3-07, E4-05 |
+| Video nền trang chủ (showreel) | Clip ngắn tự chạy không tiếng, tự dừng ở ảnh đại diện khi người xem bật giảm chuyển động hoặc tiết kiệm dữ liệu, kèm nút mở xem video đầy đủ | Đã xong | E3-07 |
 | Bài viết và tin tức | Kiến thức bay, pháp lý UAV, sự kiện | Kế hoạch | E1-04 |
 | Trang dịch vụ, trang giới thiệu | Trang nội dung tự do do biên tập viên tạo | Kế hoạch | E1-04 |
 | SEO | Tiêu đề, mô tả, ảnh chia sẻ mạng xã hội cho mọi trang. Dữ liệu cấu trúc cho khóa học, lớp, video. Sitemap tự sinh | Kế hoạch | E7-01, E7-02, E7-05 |
@@ -94,3 +94,4 @@ Cột "Mã" là mã ticket trong `docs/backlog.md`, dùng để tra cứu với 
 | 08/12/2026 | Hoàn thành danh mục phân loại động dạng cây (E2-01) và hệ thống chuyển hướng đường dẫn 301 tự động kèm chống vòng lặp (E2-04) |
 | 08/12/2026 | Hoàn thành cấu hình menu điều hướng tự ẩn mục hỏng/cờ tắt (E2-03), 12 vị trí hiển thị mặc định và bộ chọn nội dung động theo thứ tự và lịch hẹn giờ (E3-01, E3-02) |
 | 08/12/2026 | Hoàn thành giao diện khung trang công khai sáng – tối kết hợp, bộ màu chuẩn tương phản, menu đầu trang/chân trang có ngăn kéo di động, dải số liệu uy tín cấu hình trong cài đặt và nút nổi Zalo/gọi điện (E3-06) |
+| 08/12/2026 | Hoàn thành trang chủ cấu hình động theo vị trí hiển thị (Hero/Showreel, Đang được quan tâm, Nhóm khóa học, Lịch khai giảng, Dự án thực tế, Câu chuyện học viên, Vì sao chọn BAY, Cộng đồng), tự ẩn khối trống/tắt, tự làm mới nội dung khi cập nhật, cùng trang danh sách và chi tiết Dự án thực tế tối ưu tốc độ phát video (E3-03, E3-04, E3-07) |

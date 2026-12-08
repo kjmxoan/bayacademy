@@ -2,6 +2,10 @@ import { APIError, type CollectionConfig, ValidationError } from 'payload'
 
 import { taxonomyAccess } from '@/access'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
+import {
+  createRevalidateAfterChangeHook,
+  createRevalidateAfterDeleteHook,
+} from '@/hooks/revalidate'
 import { isValidSlug, slugifyVi } from '@/lib/slug'
 
 export const VOCABULARY_APPLIES_TO_OPTIONS = [
@@ -69,6 +73,8 @@ export const Vocabularies: CollectionConfig = {
         return data
       },
     ],
+    afterChange: [createRevalidateAfterChangeHook('vocabularies')],
+    afterDelete: [createRevalidateAfterDeleteHook('vocabularies')],
     beforeDelete: [
       async ({ id, req }) => {
         const termCount = await req.payload.count({

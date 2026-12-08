@@ -3,6 +3,10 @@ import type { CollectionConfig } from 'payload'
 import { contentAccess } from '@/access'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
 import { createVideosField } from '@/fields/videos'
+import {
+  createRevalidateAfterChangeHook,
+  createRevalidateAfterDeleteHook,
+} from '@/hooks/revalidate'
 
 function validateOptionalRating(value: number | null | undefined): true | string {
   if (value === null || value === undefined) {
@@ -31,6 +35,10 @@ export const Testimonials: CollectionConfig = {
     drafts: true,
   },
   access: contentAccess,
+  hooks: {
+    afterChange: [createRevalidateAfterChangeHook('testimonials')],
+    afterDelete: [createRevalidateAfterDeleteHook('testimonials')],
+  },
   fields: [
     {
       name: 'quote',

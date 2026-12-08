@@ -2,6 +2,7 @@ import type { GlobalConfig } from 'payload'
 
 import { isAdminField, siteSettingsAccess } from '@/access'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
+import { createGlobalRevalidateAfterChangeHook } from '@/hooks/revalidate'
 
 function validatePositiveInteger(value: number | null | undefined): true | string {
   if (typeof value !== 'number' || !Number.isInteger(value) || value < 1) {
@@ -29,6 +30,9 @@ export const SiteSettings: GlobalConfig = {
       'Cấu hình chung toàn hệ thống: thông tin liên hệ, tài khoản VietQR, ngưỡng vận hành và cờ tính năng.',
   },
   access: siteSettingsAccess,
+  hooks: {
+    afterChange: [createGlobalRevalidateAfterChangeHook('site-settings')],
+  },
   fields: [
     {
       name: 'siteName',

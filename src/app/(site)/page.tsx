@@ -1,36 +1,85 @@
+import type { Metadata } from 'next'
+import { connection } from 'next/server'
 import React from 'react'
 
+import {
+  CommunityBlock,
+  CourseGridBlock,
+  HeroBlock,
+  HotTrendBlock,
+  ProjectFeatureGridBlock,
+  ScheduleListBlock,
+  StudentStoriesBlock,
+  WhyBayBlock,
+} from '@/blocks'
 import { TrustStrip } from '@/components/layout'
-import { Button, Container, SectionHeader } from '@/components/ui'
+import { type HomeRenderSection, loadHomePageData } from '@/lib/home-data'
 import { loadSiteLayoutProps } from '@/lib/site-layout'
 
-export const dynamic = 'force-dynamic'
+export const revalidate = 300
+
+export async function generateMetadata(): Promise<Metadata> {
+  await connection()
+  const home = await loadHomePageData()
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? 'https://bayacademy.com.vn').replace(
+    /\/+$/,
+    '',
+  )
+  const title = home.hero?.title ? `${home.hero.title} | ${home.siteName}` : home.siteName
+  const description =
+    home.hero?.subtitle || `${home.siteName} — Học viện đào tạo bay thực chiến tại Việt Nam.`
+
+  return {
+    title,
+    description,
+    alternates: {
+      canonical: `${siteUrl}/`,
+    },
+    openGraph: {
+      title,
+      description,
+      url: `${siteUrl}/`,
+      type: 'website',
+      locale: 'vi_VN',
+      ...(home.hero?.poster
+        ? {
+            images: [{ url: home.hero.poster.url, alt: home.hero.poster.alt || title }],
+          }
+        : {}),
+    },
+  }
+}
+
+function renderSection(section: HomeRenderSection): React.ReactNode {
+  switch (section.kind) {
+    case 'hot_trend':
+      return <HotTrendBlock key={section.key} {...section.props} />
+    case 'courses':
+      return <CourseGridBlock key={section.key} {...section.props} />
+    case 'schedule':
+      return <ScheduleListBlock key={section.key} {...section.props} />
+    case 'projects':
+      return <ProjectFeatureGridBlock key={section.key} {...section.props} />
+    case 'student_stories':
+      return <StudentStoriesBlock key={section.key} {...section.props} />
+    case 'why_bay':
+      return <WhyBayBlock key={section.key} {...section.props} />
+    case 'community':
+      return <CommunityBlock key={section.key} {...section.props} />
+    case 'hero':
+      return <HeroBlock key={section.key} {...section.props} />
+  }
+}
 
 export default async function HomePage() {
-  const layoutProps = await loadSiteLayoutProps()
+  await connection()
+  const [layoutProps, homeData] = await Promise.all([loadSiteLayoutProps(), loadHomePageData()])
 
   return (
     <>
-      <section className="py-12 sm:py-16">
-        <Container>
-          <div className="rounded-card border border-border bg-surface p-6 sm:p-10">
-            <SectionHeader
-              headingAs="h1"
-              eyebrow={layoutProps.header.siteName}
-              title="Học viện đào tạo bay thực chiến"
-              subtitle="Khung giao diện công khai sáng – tối kết hợp đã sẵn sàng cho các khối nội dung trang chủ tiếp theo."
-            />
-
-            <div className="mt-6 flex flex-wrap items-center gap-3">
-              <Button variant="primary" size="md" href="/admin">
-                Mở trang quản trị
-              </Button>
-            </div>
-          </div>
-        </Container>
-      </section>
-
+      {homeData.hero ? <HeroBlock {...homeData.hero} /> : null}
       <TrustStrip {...layoutProps.trustStrip} />
+      {homeData.sections.map((section) => renderSection(section))}
     </>
   )
 }
