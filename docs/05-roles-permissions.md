@@ -20,17 +20,18 @@ R = xem, C = tạo, U = sửa, D = xóa, — = không có quyền.
 | slots, placement-items | CRUD | — | CRUD | gián tiếp qua trang |
 | navigation, redirects | CRUD | — | RU | gián tiếp |
 | site-settings | RU | R (bank, thresholds) | — | gián tiếp |
-| registrations | CRUD | R, U phiếu của mình hoặc chưa ai nhận; C | — | C qua form công khai |
-| Chuyển trạng thái phiếu | Mọi chuyển hợp lệ | Theo bảng BR-REG-04 (không trả chỗ) | — | — |
-| registration-activities | R, C (append-only, không sửa/xóa) | R, C theo phiếu được phép (không sửa/xóa) | — | — |
-| payments | R, C, U (không xóa, chỉ hủy kèm lý do) | R, C theo phiếu được phép | — | — |
+| registrations | CRUD | R phiếu của mình hoặc chưa ai nhận; U phiếu của mình (phải **Nhận phiếu** trước khi sửa/xử lý); C | — | C qua form công khai |
+| Chuyển trạng thái phiếu | Mọi chuyển hợp lệ (kể cả phiếu chưa phân công) | Theo bảng BR-REG-04 trên phiếu của chính mình (phải **Nhận phiếu** trước khi xử lý; không trả chỗ) | — | — |
+| registration-activities | R, C (append-only, không sửa/xóa) | R phiếu của mình hoặc chưa ai nhận; C trên phiếu của chính mình (phải **Nhận phiếu** trước khi xử lý; không sửa/xóa) | — | — |
+| payments | R, C, U (không xóa, chỉ hủy kèm lý do) | R phiếu của mình hoặc chưa ai nhận; C trên phiếu của chính mình (phải **Nhận phiếu** trước khi xử lý) | — | — |
 | users | CRUD | RU chính mình (họ tên, mật khẩu) | RU chính mình (họ tên, mật khẩu) | — |
 | Xuất/xóa dữ liệu cá nhân (BR-PRV-02) | ✓ | — | — | — |
 
 ## Quy tắc triển khai quyền
 
-- Hàm quyền đặt trong `src/access/`, tên rõ nghĩa: `isAdmin`, `isAdminOrConsultant`, `canEditRegistration`, `publishedOrStaff`.
-- Quyền chuyển trạng thái kiểm tra trong `src/domain/registration/transitions.ts`, không chỉ ở giao diện.
+- Hàm quyền đặt trong `src/access/`, tên rõ nghĩa: `isAdmin`, `isAdminOrConsultant`, `canAccessRegistration`, `canEditRegistration`, `publishedOrStaff`.
+- **Phải Nhận phiếu trước khi xử lý (BR-REG-07 / E5-06):** Với phiếu chưa có người phụ trách, tư vấn viên chỉ được xem thông tin và bấm **"Nhận phiếu"**; mọi thao tác sửa thông tin phiếu, chuyển trạng thái, thêm nhật ký hay ghi khoản thu chỉ được phép sau khi phiếu đã thuộc về chính tư vấn viên đó. Quản trị viên giữ nguyên toàn quyền.
+- Quyền chuyển trạng thái kiểm tra trong `src/domain/registration/state-machine.ts` và `src/lib/registration-transition.ts`, không chỉ ở giao diện.
 - Activity và payment không xóa được bởi tư vấn viên để giữ dấu vết.
 - Mỗi hàng của ma trận có test integration cho trường hợp được phép và không được phép.
 

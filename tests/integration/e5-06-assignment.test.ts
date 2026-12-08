@@ -9,6 +9,11 @@ import {
   RegistrationAssignmentError,
   unassignOwnRegistration,
 } from '@/lib/registration-assignment'
+import {
+  getRegistrationTransitionPanelState,
+  RegistrationTransitionError,
+  transitionRegistration,
+} from '@/lib/registration-transition'
 import { extractRelationId } from '@/lib/seo'
 import { parseVnDateTime } from '@/lib/time'
 
@@ -746,5 +751,193 @@ describe('E5-06 — Phân công, "Nhận phiếu", quyền sửa theo người p
     expect(assignableIds).not.toContain(consultantB.id)
     expect(assignableIds).not.toContain(editor.id)
     expect(JSON.stringify(adminPanel)).not.toContain('0950000003')
+  })
+
+  it('enforces "Phải Nhận phiếu trước khi xử lý" for consultants across transitions, panel UI, activities, and payments while preserving Admin and systemActivity access', async () => {
+    const { admin, consultantA, course } = await seedFixture()
+
+    const [unassignedForConsultant, unassignedForAdmin] = await Promise.all([
+      payload.create({
+        collection: 'registrations',
+        data: {
+          type: 'waitlist',
+          fullName: 'Khách Chờ Tư Vấn Nhận',
+          phone: '0960000001',
+          course: course.id,
+          source: 'web',
+          consentConfirmed: true,
+        } as never,
+        user: admin,
+        overrideAccess: false,
+      }),
+      payload.create({
+        collection: 'registrations',
+        data: {
+          type: 'waitlist',
+          fullName: 'Khách Admin Xử Lý Trực Tiếp',
+          phone: '0960000002',
+          course: course.id,
+          source: 'web',
+          consentConfirmed: true,
+        } as never,
+        user: admin,
+        overrideAccess: false,
+      }),
+    ])
+
+    // 1. Before claiming: Consultant A is blocked from transitioning, adding activity, or recording payment
+    const panelBeforeClaim = await getRegistrationTransitionPanelState(payload, {
+      registrationId: unassignedForConsultant.id,
+      user: consultantA,
+    })
+    expect(panelBeforeClaim).not.toBeNull()
+    expect(panelBeforeClaim?.canAct).toBe(false)
+    expect(panelBeforeClaim?.needsClaim).toBe(true)
+    expect(panelBeforeClaim?.transitions).toEqual([])
+
+    await expect(
+      transitionRegistration(payload, {
+        registrationId: unassignedForConsultant.id,
+        to: 'CONTACTED',
+        reason: 'Cố chuyển khi chưa nhận phiếu',
+        user: consultantA,
+        now: FIXED_NOW,
+      }),
+    ).rejects.toSatisfy(
+      (err: unknown) =>
+        err instanceof RegistrationTransitionError &&
+        err.code === 'NOT_ASSIGNED' &&
+        err.statusCode === 403 &&
+        err.message === 'Hãy bấm Nhận phiếu trước khi xử lý.',
+    )
+
+    await expect(
+      payload.create({
+        collection: 'registration-activities',
+        data: {
+          registration: unassignedForConsultant.id,
+          kind: 'call',
+          note: 'Cố ghi nhật ký khi chưa nhận phiếu',
+        } as never,
+        user: consultantA,
+        overrideAccess: false,
+      }),
+    ).rejects.toMatchObject({ status: 403 })
+
+    await expect(
+      payload.create({
+        collection: 'payments',
+        data: {
+          registration: unassignedForConsultant.id,
+          amountVnd: 2_000_000,
+          method: 'bank_transfer',
+          paidAt: FIXED_NOW.toISOString(),
+          status: 'recorded',
+        },
+        user: consultantA,
+        overrideAccess: false,
+      }),
+    ).rejects.toMatchObject({ status: 403 })
+
+    // 2. System activity (`req.context.systemActivity === true`) on unassigned ticket still succeeds
+    const systemAct = await payload.create({
+      collection: 'registration-activities',
+      context: { systemActivity: true },
+      data: {
+        registration: unassignedForConsultant.id,
+        actor: null,
+        kind: 'resubmit',
+        note: 'Khách gửi lại biểu mẫu từ website.',
+        at: FIXED_NOW.toISOString(),
+      },
+      overrideAccess: true,
+    })
+    expect(systemAct.kind).toBe('resubmit')
+
+    // 3. Admin retains full rights on unassigned registrations (transition, activity, payment)
+    const adminAct = await payload.create({
+      collection: 'registration-activities',
+      data: {
+        registration: unassignedForAdmin.id,
+        kind: 'call',
+        note: 'Admin gọi xác nhận trực tiếp',
+      } as never,
+      user: admin,
+      overrideAccess: false,
+    })
+    expect(adminAct.kind).toBe('call')
+
+    const adminPayment = await payload.create({
+      collection: 'payments',
+      data: {
+        registration: unassignedForAdmin.id,
+        amountVnd: 1_500_000,
+        method: 'cash',
+        paidAt: FIXED_NOW.toISOString(),
+        status: 'recorded',
+      },
+      user: admin,
+      overrideAccess: false,
+    })
+    expect(adminPayment.amountVnd).toBe(1_500_000)
+
+    const adminTransitioned = await transitionRegistration(payload, {
+      registrationId: unassignedForAdmin.id,
+      to: 'CONTACTED',
+      reason: 'Admin xử lý phiếu chưa phân công',
+      user: admin,
+      now: FIXED_NOW,
+    })
+    expect(adminTransitioned.registration.status).toBe('CONTACTED')
+
+    // 4. After Consultant A claims via "Nhận phiếu", transition panel unlocks and all 3 actions succeed
+    await claimRegistration(payload, {
+      registrationId: unassignedForConsultant.id,
+      user: consultantA,
+      now: FIXED_NOW,
+    })
+
+    const panelAfterClaim = await getRegistrationTransitionPanelState(payload, {
+      registrationId: unassignedForConsultant.id,
+      user: consultantA,
+    })
+    expect(panelAfterClaim?.canAct).toBe(true)
+    expect(panelAfterClaim?.needsClaim).toBe(false)
+    expect(panelAfterClaim?.transitions.map((t) => t.to)).toEqual(['CONTACTED', 'CANCELLED'])
+
+    const consultantAct = await payload.create({
+      collection: 'registration-activities',
+      data: {
+        registration: unassignedForConsultant.id,
+        kind: 'call',
+        note: 'Đã nhận phiếu và gọi tư vấn thành công',
+      } as never,
+      user: consultantA,
+      overrideAccess: false,
+    })
+    expect(consultantAct.kind).toBe('call')
+
+    const consultantTransitioned = await transitionRegistration(payload, {
+      registrationId: unassignedForConsultant.id,
+      to: 'CONTACTED',
+      reason: 'Đã gọi tư vấn sau khi nhận phiếu',
+      user: consultantA,
+      now: FIXED_NOW,
+    })
+    expect(consultantTransitioned.registration.status).toBe('CONTACTED')
+
+    const consultantPayment = await payload.create({
+      collection: 'payments',
+      data: {
+        registration: unassignedForConsultant.id,
+        amountVnd: 2_500_000,
+        method: 'bank_transfer',
+        paidAt: FIXED_NOW.toISOString(),
+        status: 'recorded',
+      },
+      user: consultantA,
+      overrideAccess: false,
+    })
+    expect(consultantPayment.amountVnd).toBe(2_500_000)
   })
 })

@@ -2,6 +2,7 @@ import type { Payload } from 'payload'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
 import { loadSeatsTakenByClassIds } from '@/lib/course-data'
+import { claimRegistration } from '@/lib/registration-assignment'
 import {
   assertNoOpenRegistrationConflict,
   getRegistrationTransitionPanelState,
@@ -430,8 +431,8 @@ describe('E5-04 — Registration state machine service (AC-REG-06, AC-REG-09, AC
     expect(completed.activity.toStatus).toBe('COMPLETED')
   })
 
-  it('enforces consultant ownership scope (own or unassigned only) and blocks editor/guest', async () => {
-    const { editor, consultantA, consultantB, course } = await seedFixture()
+  it('enforces consultant ownership scope (own tickets only; must claim unassigned first) and blocks editor/guest', async () => {
+    const { admin, editor, consultantA, consultantB, course } = await seedFixture()
 
     const regForB = await payload.create({
       collection: 'registrations',
@@ -492,15 +493,57 @@ describe('E5-04 — Registration state machine service (AC-REG-06, AC-REG-09, AC
       }),
     ).rejects.toMatchObject({ statusCode: 401 })
 
-    // Consultant A CAN transition an unassigned registration
+    // E5-06: Consultant A MUST claim an unassigned registration via "Nhận phiếu" before transitioning
+    await expect(
+      transitionRegistration(payload, {
+        registrationId: regUnassigned.id,
+        to: 'CONTACTED',
+        reason: 'Tư vấn A thử liên hệ khi chưa nhận phiếu',
+        user: consultantA,
+        now: FIXED_NOW,
+      }),
+    ).rejects.toMatchObject({
+      code: 'NOT_ASSIGNED',
+      statusCode: 403,
+      message: 'Hãy bấm Nhận phiếu trước khi xử lý.',
+    })
+
+    // After claiming via "Nhận phiếu", Consultant A CAN transition it
+    await claimRegistration(payload, {
+      registrationId: regUnassigned.id,
+      user: consultantA,
+      now: FIXED_NOW,
+    })
     const transitioned = await transitionRegistration(payload, {
       registrationId: regUnassigned.id,
       to: 'CONTACTED',
-      reason: 'Tư vấn A liên hệ phiếu chưa ai nhận',
+      reason: 'Tư vấn A liên hệ sau khi đã nhận phiếu',
       user: consultantA,
       now: FIXED_NOW,
     })
     expect(transitioned.registration.status).toBe('CONTACTED')
+
+    // Admin retains full transition access even on unassigned registrations
+    const regUnassignedForAdmin = await payload.create({
+      collection: 'registrations',
+      data: {
+        type: 'waitlist',
+        fullName: 'Khách Chưa Giao Admin Xử Lý',
+        phone: '0933000003',
+        course: course.id,
+        source: 'web',
+        consentConfirmed: true,
+      } as never,
+      overrideAccess: true,
+    })
+    const adminTransitioned = await transitionRegistration(payload, {
+      registrationId: regUnassignedForAdmin.id,
+      to: 'CONTACTED',
+      reason: 'Admin liên hệ trực tiếp',
+      user: admin,
+      now: FIXED_NOW,
+    })
+    expect(adminTransitioned.registration.status).toBe('CONTACTED')
   })
 
   it('keeps CANCELLED/COMPLETED terminal per docs/03 and guards open-registration unique-index conflicts with a friendly error citing the existing code', async () => {

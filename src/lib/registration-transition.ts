@@ -32,6 +32,7 @@ export type RegistrationTransitionErrorCode =
   | TransitionErrorCode
   | 'UNAUTHORIZED'
   | 'FORBIDDEN'
+  | 'NOT_ASSIGNED'
   | 'NOT_FOUND'
   | 'REASON_REQUIRED'
   | 'PRECONDITION_FAILED'
@@ -119,6 +120,7 @@ export interface RegistrationTransitionPanelState {
   currentStatus: RegistrationStatus
   currentStatusLabel: string
   canAct: boolean
+  needsClaim: boolean
   canSwitchClass: boolean
   currentClassId: number | null
   currentClassName: string | null
@@ -714,13 +716,21 @@ export async function transitionRegistration(
         continue
       }
 
-      // Consultant ownership check (BR-REG-07, AC-REG-11): only own or unassigned tickets
+      // Consultant ownership check (BR-REG-07, AC-REG-11, E5-06):
+      // Consultants MUST claim an unassigned ticket ("Nhận phiếu") before processing it.
       const currentAssigneeId = extractNumericId(registration.assignedTo)
       if (actorRole === 'consultant') {
-        if (currentAssigneeId !== undefined && currentAssigneeId !== actorUserId) {
+        if (currentAssigneeId === undefined) {
+          throw new RegistrationTransitionError(
+            'NOT_ASSIGNED',
+            'Hãy bấm Nhận phiếu trước khi xử lý.',
+            403,
+          )
+        }
+        if (currentAssigneeId !== actorUserId) {
           throw new RegistrationTransitionError(
             'FORBIDDEN',
-            'Bạn chỉ được chuyển trạng thái phiếu được giao cho mình hoặc phiếu chưa ai nhận.',
+            'Bạn chỉ được chuyển trạng thái phiếu được giao cho mình.',
             403,
           )
         }
@@ -951,10 +961,6 @@ export async function transitionRegistration(
         updateData.class = heldClassDoc.id
         updateData.heldAt = nowUtcIso
         updateData.amountDueVnd = heldClassDoc.priceVnd
-        // E5-05 #6: Consultant holding an unassigned registration automatically claims it
-        if (actorRole === 'consultant' && currentAssigneeId === undefined && actorUserId !== null) {
-          updateData.assignedTo = actorUserId
-        }
       }
 
       if (to === 'CANCELLED') {
@@ -1323,9 +1329,10 @@ export async function getRegistrationTransitionPanelState(
 
   const assigneeId = extractNumericId(registration.assignedTo)
   const actorUserId = extractNumericId(params.user?.id)
+  const needsClaim = actorRole === 'consultant' && assigneeId === undefined
   const canAct =
     actorRole === 'admin' ||
-    (actorRole === 'consultant' && (assigneeId === undefined || assigneeId === actorUserId))
+    (actorRole === 'consultant' && assigneeId !== undefined && assigneeId === actorUserId)
 
   const currentStatus = registration.status as RegistrationStatus
   const canSwitchClass = canAct && actorRole === 'admin' && currentStatus === 'HELD'
@@ -1461,6 +1468,7 @@ export async function getRegistrationTransitionPanelState(
     currentStatus,
     currentStatusLabel: REGISTRATION_STATUS_LABELS[currentStatus],
     canAct,
+    needsClaim,
     canSwitchClass,
     currentClassId,
     currentClassName,

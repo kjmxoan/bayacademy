@@ -56,7 +56,8 @@ export const Payments: CollectionConfig = {
             data.status = 'recorded'
           }
 
-          // Consultants may only record payments on their own or unassigned registrations
+          // E5-06 / BR-REG-07: Consultants may only record payments on registrations assigned to themselves
+          // (unassigned tickets must be claimed via "Nhận phiếu" first).
           if (req.user && !isAdminUser(req.user)) {
             const registrationId = extractRelationId(data.registration)
             if (registrationId !== undefined) {
@@ -66,6 +67,7 @@ export const Payments: CollectionConfig = {
                   id: registrationId,
                   depth: 0,
                   overrideAccess: true,
+                  req,
                 })
                 .catch(() => null)
               if (!targetReg) {
@@ -75,7 +77,7 @@ export const Payments: CollectionConfig = {
                 })
               } else {
                 const assigneeId = extractRelationId(targetReg.assignedTo)
-                if (assigneeId !== undefined && String(assigneeId) !== String(req.user.id)) {
+                if (assigneeId === undefined || String(assigneeId) !== String(req.user.id)) {
                   throw new Forbidden(req.t)
                 }
               }

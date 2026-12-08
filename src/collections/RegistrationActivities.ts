@@ -65,8 +65,9 @@ export const RegistrationActivities: CollectionConfig = {
           data.note = data.note.trim()
         }
 
-        // Consultants may only append activities to their own or unassigned registrations
-        if (req.user && !isAdminUser(req.user)) {
+        // E5-06 / BR-REG-07: Consultants may only append activities to registrations assigned to themselves
+        // (unassigned tickets must be claimed via "Nhận phiếu" first). System activities are unaffected.
+        if (!isSystemActivity && req.user && !isAdminUser(req.user)) {
           const registrationId = extractRelationId(data.registration)
           if (registrationId !== undefined) {
             const targetReg = await req.payload
@@ -85,7 +86,7 @@ export const RegistrationActivities: CollectionConfig = {
               })
             } else {
               const assigneeId = extractRelationId(targetReg.assignedTo)
-              if (assigneeId !== undefined && String(assigneeId) !== String(req.user.id)) {
+              if (assigneeId === undefined || String(assigneeId) !== String(req.user.id)) {
                 throw new Forbidden(req.t)
               }
             }

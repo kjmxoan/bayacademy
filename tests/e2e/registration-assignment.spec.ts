@@ -190,17 +190,28 @@ test.describe('E5-06 — Registration assignment, "Nhận phiếu", "Trả phi�
       })
       expect(editOtherRes.status()).toBe(403)
 
-      // 4. Consultant A opens regUnassigned and clicks "Nhận phiếu"
+      // 4. Consultant A opens regUnassigned: transition panel shows must-claim prompt with 0 buttons, then unlocks immediately after clicking "Nhận phiếu"
       await page.goto(`/admin/collections/registrations/${regUnassigned.id}`)
       const panel = page.locator('[data-testid="registration-assignment-panel"]')
       await expect(panel).toBeVisible({ timeout: 20_000 })
       await expect(panel.locator('[data-testid="registration-assignee-name"]')).toHaveText(
         'Chưa phân công',
       )
+
+      const transitionPanel = page.locator('[data-testid="registration-transition-panel"]')
+      await expect(transitionPanel).toBeVisible()
+      await expect(
+        transitionPanel.locator('[data-testid="registration-transition-must-claim"]'),
+      ).toContainText('Hãy bấm Nhận phiếu trước khi xử lý.')
+      await expect(transitionPanel.locator('[data-testid^="transition-btn-"]')).toHaveCount(0)
+
       await panel.locator('[data-testid="registration-claim-btn"]').click()
       await expect(panel.locator('[data-testid="registration-assignee-name"]')).toHaveText(nameA, {
         timeout: 15_000,
       })
+      await expect(transitionPanel.locator('[data-testid="transition-btn-CONTACTED"]')).toBeVisible(
+        { timeout: 15_000 },
+      )
 
       // 5. After claiming: Consultant A CAN edit own ticket, but CANNOT reassign to B via REST API (403)
       const reassignViaApiRes = await request.patch(`/api/registrations/${regUnassigned.id}`, {
