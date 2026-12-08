@@ -2,11 +2,14 @@ export {
   generateRegistrationCode,
   isValidRegistrationCode,
   REGISTRATION_CODE_ALPHABET,
+  REGISTRATION_CODE_MAX_RETRIES,
   REGISTRATION_CODE_REGEX,
 } from './code'
 export {
   ACTIVITY_KINDS,
   type ActivityKind,
+  OPEN_REGISTRATION_STATUSES,
+  type OpenRegistrationStatus,
   PAYMENT_METHODS,
   type PaymentMethod,
   PAYMENT_STATUSES,
@@ -22,6 +25,7 @@ export {
   REGISTRATION_TYPES,
   type RegistrationType,
 } from './constants'
+export { buildResubmitActivityNote, computeDedupeLockKeys } from './dedupe'
 export {
   type AntiSpamResult,
   buildUpcomingMonthOptions,

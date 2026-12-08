@@ -2,9 +2,12 @@ import { describe, expect, it } from 'vitest'
 
 import {
   ACTIVITY_KINDS,
+  buildResubmitActivityNote,
+  computeDedupeLockKeys,
   generateRegistrationCode,
   isValidPreferredMonth,
   isValidRegistrationCode,
+  OPEN_REGISTRATION_STATUSES,
   PAYMENT_METHODS,
   PAYMENT_STATUSES,
   PREFERRED_SLOTS,
@@ -55,6 +58,42 @@ describe('E5-01 — Registration, Activity & Payment domain constants, code gene
     expect(isValidRegistrationCode('BAY-2612-M2A3')).toBe(true)
     expect(isValidRegistrationCode('BAY-2612-0O1I')).toBe(false)
     expect(isValidRegistrationCode('INVALID-CODE')).toBe(false)
+
+    // Default crypto.randomInt generator produces valid, non-ambiguous codes
+    const generated = new Set<string>()
+    for (let i = 0; i < 30; i += 1) {
+      const sample = generateRegistrationCode('2026-12-08T10:00:00.000Z')
+      expect(sample).toMatch(/^BAY-2612-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{4}$/)
+      generated.add(sample)
+    }
+    expect(generated.size).toBeGreaterThan(20)
+  })
+
+  it('BR-REG-02: defines open dedupe statuses, builds PII-free resubmit note, and hashes deterministic advisory lock keys', () => {
+    expect(OPEN_REGISTRATION_STATUSES).toEqual(['NEW', 'CONTACTED', 'WAITING', 'HELD'])
+
+    const note = buildResubmitActivityNote({
+      type: 'waitlist',
+      className: 'FPV Cinematic · K09',
+      preferredLocationName: 'Cơ sở TP.HCM',
+      preferredMonth: '2027-02',
+      preferredSlot: 'weekend',
+      note: 'Muốn học cuối tuần sớm nhất',
+    })
+    expect(note).toContain('Khách gửi lại')
+    expect(note).toContain('FPV Cinematic · K09')
+    expect(note).toContain('Cơ sở TP.HCM')
+    expect(note).toContain('2027-02')
+    expect(note).toContain('Cuối tuần')
+    expect(note).toContain('Muốn học cuối tuần sớm nhất')
+
+    const lockA1 = computeDedupeLockKeys('0912345678', 10)
+    const lockA2 = computeDedupeLockKeys('0912345678', 10)
+    const lockB = computeDedupeLockKeys('0912345678', 11)
+    expect(lockA1).toEqual(lockA2)
+    expect(lockA1).not.toEqual(lockB)
+    expect(Number.isInteger(lockA1[0])).toBe(true)
+    expect(Number.isInteger(lockA1[1])).toBe(true)
   })
 
   it('validates fullName, note, preferredMonth, payment amountVnd, and payment cancellation reason', () => {

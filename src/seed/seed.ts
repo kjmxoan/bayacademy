@@ -1929,7 +1929,7 @@ export async function seedSampleData(
 
       const createdReg = await payload.create({
         collection: 'registrations',
-        context: { allowInitialStatus: true },
+        context: { allowInitialStatus: true, allowCustomCode: true },
         data: {
           code: spec.code,
           type: spec.type,
@@ -1946,6 +1946,7 @@ export async function seedSampleData(
           source: spec.source,
           consentConfirmed: true,
           consentAt: spec.consentAt,
+          lastActivityAt: spec.paidAt ?? spec.heldAt ?? spec.consentAt,
           heldAt: spec.heldAt,
           paidAt: spec.paidAt,
           amountDueVnd: spec.amountDueVnd,

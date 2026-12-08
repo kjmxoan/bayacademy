@@ -10,6 +10,14 @@ export const REGISTRATION_STATUSES = [
 
 export type RegistrationStatus = (typeof REGISTRATION_STATUSES)[number]
 
+/**
+ * BR-REG-02: Statuses treated as open/active for duplicate detection on (phone, course).
+ * Registrations in PAID, COMPLETED, or CANCELLED allow creating a fresh registration.
+ */
+export const OPEN_REGISTRATION_STATUSES = ['NEW', 'CONTACTED', 'WAITING', 'HELD'] as const
+
+export type OpenRegistrationStatus = (typeof OPEN_REGISTRATION_STATUSES)[number]
+
 export const REGISTRATION_TYPES = ['class', 'waitlist', 'early_bird'] as const
 
 export type RegistrationType = (typeof REGISTRATION_TYPES)[number]

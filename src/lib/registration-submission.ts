@@ -1,3 +1,4 @@
+import { sql } from '@payloadcms/db-postgres'
 import type { Payload } from 'payload'
 
 import {
@@ -6,6 +7,8 @@ import {
   isClassAcceptingRegistration,
 } from '@/domain/class'
 import {
+  buildResubmitActivityNote,
+  computeDedupeLockKeys,
   createPublicRegistrationSchema,
   evaluateAntiSpamSignals,
   GENERIC_ANTI_SPAM_MESSAGE,
@@ -13,6 +16,7 @@ import {
   getVnNextDayStartUtcIso,
   IP_RATE_LIMIT_MAX,
   IP_RATE_LIMIT_WINDOW_MS,
+  OPEN_REGISTRATION_STATUSES,
   PHONE_DAILY_LIMIT_MAX,
   type PublicRegistrationActionInput,
   type PublicRegistrationActionResult,
@@ -27,6 +31,9 @@ const defaultIpRateLimiter = new SlidingWindowRateLimiter({
   maxRequests: IP_RATE_LIMIT_MAX,
   windowMs: IP_RATE_LIMIT_WINDOW_MS,
 })
+
+const SUCCESS_CONFIRMATION_MESSAGE =
+  'Chưa giữ chỗ — tư vấn viên sẽ gọi xác nhận trong giờ làm việc.'
 
 export function resetRegistrationIpRateLimiter(): void {
   defaultIpRateLimiter.reset()
@@ -94,14 +101,41 @@ function extractNumericId(raw: unknown): number | undefined {
   return undefined
 }
 
+interface DrizzleSessionLike {
+  db?: {
+    execute?: (query: unknown) => Promise<unknown>
+  }
+}
+
+async function acquireDedupeAdvisoryLock(
+  payload: Payload,
+  transactionID: string | number,
+  normalizedPhone: string,
+  courseId: number,
+): Promise<void> {
+  const dbAdapter = payload.db as unknown as {
+    sessions?: Record<string, DrizzleSessionLike>
+  }
+  const txDb = dbAdapter.sessions?.[String(transactionID)]?.db
+  if (!txDb || typeof txDb.execute !== 'function') {
+    return
+  }
+  const [key1, key2] = computeDedupeLockKeys(normalizedPhone, courseId)
+  await txDb.execute(sql`SELECT pg_advisory_xact_lock(${key1}, ${key2})`)
+}
+
 /**
- * E5-02 server-authoritative submission core (BR-REG-01, AC-REG-01, 02, 03, 15).
+ * E5-02 + E5-03 server-authoritative submission core (BR-REG-01, BR-REG-02, BR-REG-03;
+ * AC-REG-01, AC-REG-02, AC-REG-03, AC-REG-04, AC-REG-15).
  *
- * Security invariants:
- * - Never trusts client validation, class availability, or status.
+ * Security & concurrency invariants:
+ * - Never trusts client validation, class availability, code, or status.
  * - Uses scoped `overrideAccess: true` strictly inside this controlled submission flow.
- * - Never returns PII (phone, email, zalo, fullName) in the response and never logs PII.
- * - Uses a single friendly error message for honeypot, min fill time, IP limit, and phone limit.
+ * - Serializes concurrent (phone, course) submissions inside a PostgreSQL transaction with
+ *   `pg_advisory_xact_lock` (backed by DB partial unique index) so duplicate open tickets can never exist.
+ * - Daily per-phone quota (3/VN day) counts both new registrations and `resubmit` activities.
+ * - Never returns PII (phone, email, zalo, fullName) in responses, never reveals prior registration
+ *   status or phone existence, and never logs PII.
  */
 export async function submitPublicRegistrationCore(params: {
   payload: Payload
@@ -152,25 +186,7 @@ export async function submitPublicRegistrationCore(params: {
     return { ok: false, error: GENERIC_ANTI_SPAM_MESSAGE }
   }
 
-  // 5. Daily per-phone quota (max 3 per Asia/Ho_Chi_Minh calendar day; never reveal phone existence)
-  const vnDayStartUtc = getVnDayStartUtcIso(now)
-  const vnNextDayStartUtc = getVnNextDayStartUtcIso(now)
-  const todayPhoneCount = await payload.count({
-    collection: 'registrations',
-    where: {
-      and: [
-        { phone: { equals: parsed.phone } },
-        { consentAt: { greater_than_equal: vnDayStartUtc } },
-        { consentAt: { less_than: vnNextDayStartUtc } },
-      ],
-    },
-    overrideAccess: true,
-  })
-  if (todayPhoneCount.totalDocs >= PHONE_DAILY_LIMIT_MAX) {
-    return { ok: false, error: GENERIC_ANTI_SPAM_MESSAGE }
-  }
-
-  // 6. Verify target course exists and is published (BR-REG-01)
+  // 5. Verify target course exists and is published (BR-REG-01)
   const course = await payload
     .findByID({
       collection: 'courses',
@@ -301,8 +317,9 @@ export async function submitPublicRegistrationCore(params: {
     }
   }
 
-  // 7. Validate preferredLocation for waitlist/early_bird against course.availableLocations (BR-REG-01)
+  // 6. Validate preferredLocation for waitlist/early_bird against course.availableLocations (BR-REG-01)
   let validatedLocationId: number | undefined
+  let validatedLocationName: string | null = null
   if (parsed.type !== 'class') {
     const allowedLocationIds = extractNumericRelationIds(course.availableLocations)
     const candidateLocationId = parsed.preferredLocationId ?? referencedWaitlistLocationId
@@ -327,7 +344,16 @@ export async function submitPublicRegistrationCore(params: {
           fieldErrors: { preferredLocationId: 'Địa điểm học không hợp lệ.' },
         }
       }
+      const locationDoc = await payload
+        .findByID({
+          collection: 'locations',
+          id: candidateLocationId,
+          depth: 0,
+          overrideAccess: true,
+        })
+        .catch(() => null)
       validatedLocationId = candidateLocationId
+      validatedLocationName = locationDoc?.name ?? null
     } else if (candidateLocationId !== undefined) {
       const locationDoc = await payload
         .findByID({
@@ -345,64 +371,185 @@ export async function submitPublicRegistrationCore(params: {
         }
       }
       validatedLocationId = locationDoc.id
+      validatedLocationName = locationDoc.name
     }
   }
 
-  // 8. Scoped overrideAccess: create NEW registration without holding seats (AC-REG-01)
+  // 7. Transactional phone daily quota + BR-REG-02 deduplication + persistence with pg_advisory_xact_lock
+  const vnDayStartUtc = getVnDayStartUtcIso(now)
+  const vnNextDayStartUtc = getVnNextDayStartUtcIso(now)
   const consentAt = toUtcIso(now)
-  const createdReg = await payload.create({
-    collection: 'registrations',
-    data: {
+  const displayClassName = validatedClassName ?? referencedWaitlistClassName
+
+  const transactionID = await payload.db.beginTransaction()
+  if (!transactionID) {
+    throw new Error('Failed to start database transaction for registration submission')
+  }
+
+  const txReq = { transactionID }
+  let committed = false
+
+  try {
+    // Serialize concurrent submissions for the same (phone, course) pair
+    await acquireDedupeAdvisoryLock(payload, transactionID, parsed.phone, course.id)
+
+    // Daily per-phone quota (max 3 per VN calendar day): counts BOTH new registrations AND resubmit activities
+    const todayNewRegs = await payload.count({
+      collection: 'registrations',
+      where: {
+        and: [
+          { phone: { equals: parsed.phone } },
+          { consentAt: { greater_than_equal: vnDayStartUtc } },
+          { consentAt: { less_than: vnNextDayStartUtc } },
+        ],
+      },
+      overrideAccess: true,
+      req: txReq,
+    })
+    const todayResubmits = await payload.count({
+      collection: 'registration-activities',
+      where: {
+        and: [
+          { kind: { equals: 'resubmit' } },
+          { 'registration.phone': { equals: parsed.phone } },
+          { at: { greater_than_equal: vnDayStartUtc } },
+          { at: { less_than: vnNextDayStartUtc } },
+        ],
+      },
+      overrideAccess: true,
+      req: txReq,
+    })
+
+    if (todayNewRegs.totalDocs + todayResubmits.totalDocs >= PHONE_DAILY_LIMIT_MAX) {
+      await payload.db.rollbackTransaction(transactionID)
+      return { ok: false, error: GENERIC_ANTI_SPAM_MESSAGE }
+    }
+
+    // BR-REG-02 / AC-REG-04: Look up an existing open registration for (phone, course)
+    const existingOpen = await payload.find({
+      collection: 'registrations',
+      where: {
+        and: [
+          { phone: { equals: parsed.phone } },
+          { course: { equals: course.id } },
+          { status: { in: [...OPEN_REGISTRATION_STATUSES] } },
+        ],
+      },
+      sort: '-lastActivityAt',
+      limit: 1,
+      depth: 0,
+      overrideAccess: true,
+      req: txReq,
+    })
+
+    const existingReg = existingOpen.docs[0]
+    let resolvedCode: string
+
+    if (existingReg) {
+      // Merge into existing open ticket: append `resubmit` activity (PII-free) and bump `lastActivityAt`
+      const resubmitNote = buildResubmitActivityNote({
+        type: parsed.type,
+        className: displayClassName,
+        preferredLocationName: validatedLocationName,
+        preferredMonth: parsed.preferredMonth ?? null,
+        preferredSlot: parsed.preferredSlot ?? null,
+        note: parsed.note ?? null,
+      })
+
+      await payload.create({
+        collection: 'registration-activities',
+        context: { systemActivity: true },
+        data: {
+          registration: existingReg.id,
+          actor: null,
+          kind: 'resubmit',
+          note: resubmitNote,
+          at: consentAt,
+        },
+        overrideAccess: true,
+        req: txReq,
+      })
+
+      await payload.update({
+        collection: 'registrations',
+        id: existingReg.id,
+        data: {
+          lastActivityAt: consentAt,
+        },
+        overrideAccess: true,
+        req: txReq,
+      })
+
+      resolvedCode = existingReg.code
+    } else {
+      // Create fresh NEW registration (server generates BAY-YYMM-XXXX via crypto.randomInt; seats untouched)
+      const createdReg = await payload.create({
+        collection: 'registrations',
+        data: {
+          type: parsed.type,
+          status: 'NEW',
+          fullName: parsed.fullName,
+          phone: parsed.phone,
+          ...(parsed.email ? { email: parsed.email } : {}),
+          ...(parsed.zalo ? { zalo: parsed.zalo } : {}),
+          course: course.id,
+          ...(validatedClassId !== undefined ? { class: validatedClassId } : {}),
+          ...(validatedLocationId !== undefined ? { preferredLocation: validatedLocationId } : {}),
+          ...(parsed.preferredMonth ? { preferredMonth: parsed.preferredMonth } : {}),
+          ...(parsed.preferredSlot ? { preferredSlot: parsed.preferredSlot } : {}),
+          source: 'web',
+          ...(parsed.utm ? { utm: parsed.utm } : {}),
+          consentConfirmed: true,
+          consentAt,
+          lastActivityAt: consentAt,
+          ...(parsed.note ? { note: parsed.note } : {}),
+        } as never,
+        overrideAccess: true,
+        req: txReq,
+      })
+
+      const activityNote =
+        parsed.type === 'class' && validatedClassName
+          ? `Khách gửi phiếu đăng ký lớp ${validatedClassName} qua website.`
+          : referencedWaitlistClassName
+            ? `Khách gửi phiếu đăng ký chờ đợt sau (từ lớp đầy: ${referencedWaitlistClassName}) qua website.`
+            : `Khách gửi phiếu đăng ký chờ đợt sau khóa ${course.title} qua website.`
+
+      await payload.create({
+        collection: 'registration-activities',
+        context: { systemActivity: true },
+        data: {
+          registration: createdReg.id,
+          actor: null,
+          kind: 'note',
+          toStatus: 'NEW',
+          note: activityNote,
+          at: consentAt,
+        },
+        overrideAccess: true,
+        req: txReq,
+      })
+
+      resolvedCode = createdReg.code
+    }
+
+    await payload.db.commitTransaction(transactionID)
+    committed = true
+
+    // Return identical non-PII confirmation payload whether newly created or deduped
+    return {
+      ok: true,
+      code: resolvedCode,
       type: parsed.type,
-      status: 'NEW',
-      fullName: parsed.fullName,
-      phone: parsed.phone,
-      ...(parsed.email ? { email: parsed.email } : {}),
-      ...(parsed.zalo ? { zalo: parsed.zalo } : {}),
-      course: course.id,
-      ...(validatedClassId !== undefined ? { class: validatedClassId } : {}),
-      ...(validatedLocationId !== undefined ? { preferredLocation: validatedLocationId } : {}),
-      ...(parsed.preferredMonth ? { preferredMonth: parsed.preferredMonth } : {}),
-      ...(parsed.preferredSlot ? { preferredSlot: parsed.preferredSlot } : {}),
-      source: 'web',
-      ...(parsed.utm ? { utm: parsed.utm } : {}),
-      consentConfirmed: true,
-      consentAt,
-      ...(parsed.note ? { note: parsed.note } : {}),
-    } as never,
-    overrideAccess: true,
-  })
-
-  // 9. Append system activity via req.context.systemActivity = true
-  const activityNote =
-    parsed.type === 'class' && validatedClassName
-      ? `Khách gửi phiếu đăng ký lớp ${validatedClassName} qua website.`
-      : referencedWaitlistClassName
-        ? `Khách gửi phiếu đăng ký chờ đợt sau (từ lớp đầy: ${referencedWaitlistClassName}) qua website.`
-        : `Khách gửi phiếu đăng ký chờ đợt sau khóa ${course.title} qua website.`
-
-  await payload.create({
-    collection: 'registration-activities',
-    context: { systemActivity: true },
-    data: {
-      registration: createdReg.id,
-      actor: null,
-      kind: 'note',
-      toStatus: 'NEW',
-      note: activityNote,
-      at: consentAt,
-    },
-    overrideAccess: true,
-  })
-
-  // 10. Return strictly non-PII confirmation payload
-  return {
-    ok: true,
-    code: createdReg.code,
-    type: parsed.type,
-    courseTitle: course.title,
-    className: validatedClassName ?? referencedWaitlistClassName,
-    startDateLabel: validatedStartDateLabel,
-    message: 'Chưa giữ chỗ — tư vấn viên sẽ gọi xác nhận trong giờ làm việc.',
+      courseTitle: course.title,
+      className: displayClassName,
+      startDateLabel: validatedStartDateLabel,
+      message: SUCCESS_CONFIRMATION_MESSAGE,
+    }
+  } catch (error) {
+    if (!committed) {
+      await payload.db.rollbackTransaction(transactionID)
+    }
+    throw error
   }
 }

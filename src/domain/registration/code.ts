@@ -1,3 +1,5 @@
+import { randomInt } from 'node:crypto'
+
 import { type DateInput, getVnDateParts } from '@/lib/time'
 
 /**
@@ -7,16 +9,19 @@ export const REGISTRATION_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 
 export const REGISTRATION_CODE_REGEX = /^BAY-\d{4}-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{4}$/
 
+export const REGISTRATION_CODE_MAX_RETRIES = 5
+
 export function isValidRegistrationCode(code: string): boolean {
   return REGISTRATION_CODE_REGEX.test(code.trim())
 }
 
 /**
- * BR-REG-03: Generates a registration code `BAY-YYMM-XXXX` using Vietnam time (`Asia/Ho_Chi_Minh`).
+ * BR-REG-03: Generates a cryptographically strong registration code `BAY-YYMM-XXXX`
+ * using `crypto.randomInt` and Vietnam time (`Asia/Ho_Chi_Minh`).
  */
 export function generateRegistrationCode(
   now: DateInput = new Date(),
-  randomFn: () => number = Math.random,
+  randomIndexFn: (maxExclusive: number) => number = (maxExclusive) => randomInt(0, maxExclusive),
 ): string {
   const { year, month } = getVnDateParts(now)
   const yy = String(year % 100).padStart(2, '0')
@@ -24,9 +29,11 @@ export function generateRegistrationCode(
 
   let suffix = ''
   for (let i = 0; i < 4; i += 1) {
-    const raw = randomFn()
-    const clamped = Number.isFinite(raw) ? Math.min(Math.max(raw, 0), 0.999999999) : 0
-    const idx = Math.floor(clamped * REGISTRATION_CODE_ALPHABET.length)
+    const rawIdx = randomIndexFn(REGISTRATION_CODE_ALPHABET.length)
+    const idx =
+      Number.isInteger(rawIdx) && rawIdx >= 0 && rawIdx < REGISTRATION_CODE_ALPHABET.length
+        ? rawIdx
+        : 0
     suffix += REGISTRATION_CODE_ALPHABET[idx] ?? 'A'
   }
 

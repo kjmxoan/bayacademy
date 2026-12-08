@@ -1643,6 +1643,10 @@ export interface Registration {
    */
   internalNote?: string | null;
   /**
+   * Thời điểm tương tác mới nhất (gửi biểu mẫu, gửi lại, gọi tư vấn, đổi trạng thái). Danh sách phiếu mặc định sắp xếp giảm dần theo trường này.
+   */
+  lastActivityAt: string;
+  /**
    * Thời điểm cần gọi lại tư vấn khách hàng (dùng cho nhắc việc trên Dashboard).
    */
   nextFollowUpAt?: string | null;
@@ -2479,6 +2483,7 @@ export interface RegistrationsSelect<T extends boolean = true> {
   consentAt?: T;
   note?: T;
   internalNote?: T;
+  lastActivityAt?: T;
   nextFollowUpAt?: T;
   amountDueVnd?: T;
   heldAt?: T;

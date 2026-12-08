@@ -75,6 +75,7 @@ export const RegistrationActivities: CollectionConfig = {
                 id: registrationId,
                 depth: 0,
                 overrideAccess: true,
+                req,
               })
               .catch(() => null)
             if (!targetReg) {

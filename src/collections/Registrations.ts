@@ -6,6 +6,7 @@ import {
   generateRegistrationCode,
   isValidPreferredMonth,
   isValidRegistrationCode,
+  REGISTRATION_CODE_MAX_RETRIES,
   validateRegistrationFullName,
   validateRegistrationNote,
 } from '@/domain/registration'
@@ -75,11 +76,21 @@ export const Registrations: CollectionConfig = {
   },
   admin: {
     useAsTitle: 'code',
-    defaultColumns: ['code', 'fullName', 'phone', 'course', 'type', 'status', 'assignedTo'],
+    defaultColumns: [
+      'code',
+      'fullName',
+      'phone',
+      'course',
+      'type',
+      'status',
+      'assignedTo',
+      'lastActivityAt',
+    ],
     group: ADMIN_GROUPS.COMMERCE_CRM,
     description:
       'Quản lý phiếu đăng ký học và danh sách chờ (BR-REG-01 → BR-REG-10). Chỉ Quản trị viên và Tư vấn viên được phép truy cập.',
   },
+  defaultSort: '-lastActivityAt',
   access: registrationAccess,
   hooks: {
     beforeValidate: [
@@ -96,7 +107,8 @@ export const Registrations: CollectionConfig = {
             data.status = 'NEW'
           }
 
-          if (typeof data.code === 'string' && data.code.trim().length > 0) {
+          const allowCustomCode = req.context?.allowCustomCode === true
+          if (allowCustomCode && typeof data.code === 'string' && data.code.trim().length > 0) {
             const trimmedCode = data.code.trim().toUpperCase()
             if (!isValidRegistrationCode(trimmedCode)) {
               errors.push({
@@ -107,15 +119,21 @@ export const Registrations: CollectionConfig = {
               data.code = trimmedCode
             }
           } else {
+            const codeGenerator =
+              typeof req.context?.registrationCodeGenerator === 'function'
+                ? (req.context.registrationCodeGenerator as () => string)
+                : () => generateRegistrationCode()
+
             let generated = ''
-            for (let attempt = 0; attempt < 5; attempt += 1) {
-              const candidate = generateRegistrationCode()
+            for (let attempt = 0; attempt < REGISTRATION_CODE_MAX_RETRIES; attempt += 1) {
+              const candidate = codeGenerator()
               const existing = await req.payload.find({
                 collection: 'registrations',
                 where: { code: { equals: candidate } },
                 limit: 1,
                 depth: 0,
                 overrideAccess: true,
+                req,
               })
               if (existing.docs.length === 0) {
                 generated = candidate
@@ -144,6 +162,14 @@ export const Registrations: CollectionConfig = {
             if (!hasConsentAt) {
               data.consentAt = toUtcIso(new Date())
             }
+          }
+
+          const hasLastActivityAt =
+            data.lastActivityAt !== undefined &&
+            data.lastActivityAt !== null &&
+            data.lastActivityAt !== ''
+          if (!hasLastActivityAt) {
+            data.lastActivityAt = hasConsentAt ? data.consentAt : toUtcIso(new Date())
           }
         }
 
@@ -179,6 +205,7 @@ export const Registrations: CollectionConfig = {
 
         const dateFields = [
           'consentAt',
+          'lastActivityAt',
           'nextFollowUpAt',
           'heldAt',
           'paidAt',
@@ -462,6 +489,25 @@ export const Registrations: CollectionConfig = {
       admin: {
         description:
           'Ghi chú riêng của tư vấn viên và quản trị viên trong quá trình chăm sóc khách.',
+      },
+    },
+    {
+      name: 'lastActivityAt',
+      type: 'date',
+      label: 'Hoạt động gần nhất',
+      required: true,
+      index: true,
+      access: {
+        update: nobodyField,
+      },
+      admin: {
+        readOnly: true,
+        date: {
+          pickerAppearance: 'dayAndTime',
+          displayFormat: 'HH:mm dd/MM/yyyy',
+        },
+        description:
+          'Thời điểm tương tác mới nhất (gửi biểu mẫu, gửi lại, gọi tư vấn, đổi trạng thái). Danh sách phiếu mặc định sắp xếp giảm dần theo trường này.',
       },
     },
     {

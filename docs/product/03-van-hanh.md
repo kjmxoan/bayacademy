@@ -21,7 +21,8 @@ Mỗi người dùng một tài khoản riêng. Không dùng chung tài khoản,
 - Khách bấm **"Đăng ký"** trên lớp còn chỗ (hoặc **"Đăng ký học ngay"**) để gửi thông tin trực tiếp ngay trên trang khóa học mà không cần tạo tài khoản hay thanh toán trước.
 - Với lớp đã đủ chỗ, khách bấm **"Đăng ký chờ đợt sau"** để chọn địa điểm, tháng và khung giờ mong muốn.
 - Hệ thống tự kiểm tra số điện thoại Việt Nam, bắt buộc xác nhận đồng ý xử lý dữ liệu cá nhân, áp dụng chống spam ẩn và giới hạn tần suất (tối đa 5 lần/10 phút theo IP và 3 phiếu/ngày theo số điện thoại).
-- Mỗi lượt gửi hợp lệ tự tạo một phiếu ở trạng thái **Mới tiếp nhận (`NEW`)**, nguồn `Website`, kèm một dòng nhật ký hệ thống **"Khách gửi phiếu"** và mã phiếu dạng `BAY-YYMM-XXXX`. **Gửi biểu mẫu chưa trừ chỗ của lớp**; màn hình thành công thông báo rõ tư vấn viên sẽ gọi xác nhận trong giờ làm việc.
+- Mỗi lượt gửi hợp lệ tự tạo một phiếu ở trạng thái **Mới tiếp nhận (`NEW`)**, nguồn `Website`, kèm một dòng nhật ký hệ thống **"Khách gửi phiếu"** và mã phiếu dạng `BAY-YYMM-XXXX` (sinh ngẫu nhiên an toàn ở máy chủ, không sửa được). **Gửi biểu mẫu chưa trừ chỗ của lớp**; màn hình thành công thông báo rõ tư vấn viên sẽ gọi xác nhận trong giờ làm việc.
+- **Chống gửi trùng (đã hoạt động — E5-03):** Nếu khách gửi lại cùng số điện thoại và khóa học khi phiếu cũ vẫn đang mở (`Mới tiếp nhận`, `Đã liên hệ`, `Đang chờ lớp`, `Đã giữ chỗ`), hệ thống không tạo phiếu mới mà ghi thêm nhật ký `Khách gửi lại biểu mẫu` (kèm lớp, địa điểm, tháng, ghi chú mới) vào phiếu cũ và cập nhật **Hoạt động gần nhất** để phiếu nổi lên đầu danh sách quản trị (danh sách mặc định sắp giảm dần theo `Hoạt động gần nhất`). Khách vẫn thấy đúng màn hình thành công và mã phiếu cũ. Nếu phiếu cũ đã `Hoàn thành` hoặc `Đã hủy`, hệ thống tạo phiếu mới bình thường. Giới hạn 3 lần/ngày/SĐT tính cả các lần gửi lại.
 
 ```mermaid
 stateDiagram-v2
@@ -137,3 +138,4 @@ Khi bàn giao cho đối tác hoặc nhân sự mới, chuyển quyền sở h�
 | 08/12/2026 | Bổ sung quy tắc quản trị viên đổi đường dẫn có kiểm soát kèm tự động tạo chuyển hướng 301 |
 | 08/12/2026 | Cập nhật phạm vi quyền từng vai trò cho nhóm Đăng ký & CRM: tư vấn viên chỉ thấy và xử lý phiếu của mình hoặc chưa ai nhận, nhật ký chỉ thêm mới và khoản thu không được xóa (chỉ quản trị viên hủy kèm lý do) |
 | 08/12/2026 | Bổ sung quy trình tiếp nhận phiếu đăng ký lớp và đăng ký chờ đợt sau từ biểu mẫu công khai trên trang khóa học (E5-02): tự động tạo phiếu Mới tiếp nhận, chưa trừ chỗ, kèm chống spam và giới hạn tần suất |
+| 08/12/2026 | Bổ sung quy tắc chống gửi trùng phiếu, tự đẩy phiếu lên đầu danh sách quản trị theo Hoạt động gần nhất và tính lần gửi lại vào giới hạn 3 lần/ngày/SĐT (E5-03) |
