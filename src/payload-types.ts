@@ -715,6 +715,18 @@ export interface Class {
    * Thông báo lý do hoặc lịch dự kiến mới khi tạm hoãn lớp.
    */
   postponedNote?: string | null;
+  /**
+   * Trạng thái hiển thị theo BR-CLS-01 (để trống sẽ tự đồng bộ theo trạng thái xuất bản). Để hủy lớp đang có học viên giữ chỗ hoặc đã thanh toán, Quản trị viên phải xác nhận qua nút "Hủy lớp" ở cột phải (BR-CLS-06).
+   */
+  publishStatus?: ('draft' | 'published' | 'hidden' | 'cancelled') | null;
+  /**
+   * Tự động ghi nhận (UTC) khi Quản trị viên xác nhận hủy lớp.
+   */
+  cancelledAt?: string | null;
+  /**
+   * Lý do hủy lớp do Quản trị viên ghi nhận khi xác nhận hủy lớp (BR-CLS-06).
+   */
+  cancelReason?: string | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -1663,6 +1675,10 @@ export interface Registration {
    */
   paidAt?: string | null;
   /**
+   * Tự động đánh dấu khi lớp của phiếu Đã thanh toán (PAID) bị hủy (BR-CLS-06). Dùng để lọc và hiện trong danh sách cảnh báo "Cần xử lý hoàn tiền/chuyển lớp"; chỉ Quản trị viên được bỏ đánh dấu sau khi đã xử lý.
+   */
+  needsRefundOrTransfer?: boolean | null;
+  /**
    * Tự động ghi nhận khi phiếu chuyển sang trạng thái Đã hủy (CANCELLED).
    */
   cancelledAt?: string | null;
@@ -2163,6 +2179,9 @@ export interface ClassesSelect<T extends boolean = true> {
   manuallyClosed?: T;
   postponed?: T;
   postponedNote?: T;
+  publishStatus?: T;
+  cancelledAt?: T;
+  cancelReason?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -2488,6 +2507,7 @@ export interface RegistrationsSelect<T extends boolean = true> {
   amountDueVnd?: T;
   heldAt?: T;
   paidAt?: T;
+  needsRefundOrTransfer?: T;
   cancelledAt?: T;
   cancelReasonType?: T;
   cancelReason?: T;

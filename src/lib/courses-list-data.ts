@@ -197,6 +197,7 @@ const getCachedCoursesList = unstable_cache(
           id: cls.id,
           courseId,
           _status: cls._status,
+          publishStatus: cls.publishStatus ?? null,
           startDate: cls.startDate,
           endDate: cls.endDate ?? null,
           registrationDeadline: cls.registrationDeadline ?? null,

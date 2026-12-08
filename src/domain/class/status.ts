@@ -43,8 +43,17 @@ export interface ComputedClassStatus {
  * `publishStatus` (`hidden` | `cancelled`) for BR-CLS-01 / E4-04.
  */
 export function resolvePublishStatus(input: ClassPublishInput): ClassPublishStatus {
-  if (input.publishStatus) {
+  if (input.publishStatus === 'hidden' || input.publishStatus === 'cancelled') {
     return input.publishStatus
+  }
+  if (input.publishStatus === 'draft') {
+    return 'draft'
+  }
+  if (input.publishStatus === 'published') {
+    if (input._status === 'draft') {
+      return 'draft'
+    }
+    return 'published'
   }
   return input._status === 'published' ? 'published' : 'draft'
 }

@@ -602,6 +602,20 @@ export const Registrations: CollectionConfig = {
       },
     },
     {
+      name: 'needsRefundOrTransfer',
+      type: 'checkbox',
+      label: 'Cần xử lý hoàn tiền / chuyển lớp',
+      defaultValue: false,
+      index: true,
+      access: {
+        update: isAdminField,
+      },
+      admin: {
+        description:
+          'Tự động đánh dấu khi lớp của phiếu Đã thanh toán (PAID) bị hủy (BR-CLS-06). Dùng để lọc và hiện trong danh sách cảnh báo "Cần xử lý hoàn tiền/chuyển lớp"; chỉ Quản trị viên được bỏ đánh dấu sau khi đã xử lý.',
+      },
+    },
+    {
       name: 'cancelledAt',
       type: 'date',
       label: 'Thời điểm hủy phiếu',

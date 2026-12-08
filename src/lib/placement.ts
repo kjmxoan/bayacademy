@@ -1,6 +1,11 @@
 import type { Payload, Where } from 'payload'
 
-import { computeClassStatus, isClassPubliclyListed } from '@/domain/class'
+import {
+  computeClassStatus,
+  isClassPubliclyListed,
+  isClassPublishStatus,
+  resolvePublishStatus,
+} from '@/domain/class'
 import {
   type PlacementAutoCandidate,
   type PlacementContentType,
@@ -47,7 +52,14 @@ function isConcreteCollection(value: string): value is ConcreteContentCollection
   return CONCRETE_COLLECTIONS.has(value)
 }
 
-function isDocPublished(doc: Record<string, unknown>): boolean {
+function isDocPublished(contentType: PlacementContentType, doc: Record<string, unknown>): boolean {
+  if (contentType === 'classes') {
+    const effective = resolvePublishStatus({
+      _status: doc._status === 'published' ? 'published' : 'draft',
+      publishStatus: isClassPublishStatus(doc.publishStatus) ? doc.publishStatus : null,
+    })
+    return effective === 'published'
+  }
   return doc._status === 'published'
 }
 
@@ -163,7 +175,7 @@ export async function resolveSlotFromDb<TData = Record<string, unknown>>(
         id: rawItem.id,
         contentType,
         contentId,
-        published: isDocPublished(docRecord),
+        published: isDocPublished(contentType, docRecord),
         enabled: rawItem.enabled !== false,
         order: rawItem.order,
         startAt: rawItem.startAt,
@@ -268,6 +280,9 @@ export async function resolveSlotFromDb<TData = Record<string, unknown>>(
         const computed = computeClassStatus(
           {
             _status: docRecord._status === 'published' ? 'published' : 'draft',
+            publishStatus: isClassPublishStatus(docRecord.publishStatus)
+              ? docRecord.publishStatus
+              : null,
             startDate: docRecord.startDate as DateInput,
             endDate: (docRecord.endDate as DateInput | null | undefined) ?? null,
             registrationDeadline:
@@ -293,7 +308,7 @@ export async function resolveSlotFromDb<TData = Record<string, unknown>>(
       autoCandidates.push({
         contentType: sourceType,
         contentId,
-        published: isDocPublished(docRecord),
+        published: isDocPublished(sourceType, docRecord),
         data: docRecord as TData,
       })
     }

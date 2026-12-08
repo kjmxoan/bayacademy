@@ -1,13 +1,24 @@
 import type { CollectionConfig } from 'payload'
 
-import { classAccess } from '@/access'
+import { classAccess, nobodyField } from '@/access'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
-import { validateClassCapacity, validateClassPriceVnd } from '@/domain/class'
+import {
+  CLASS_PUBLISH_STATUS_LABELS,
+  validateClassCapacity,
+  validateClassPriceVnd,
+} from '@/domain/class'
 import { createClassBeforeValidateHook } from '@/hooks/class'
 import {
   createRevalidateAfterChangeHook,
   createRevalidateAfterDeleteHook,
 } from '@/hooks/revalidate'
+
+export const CLASS_PUBLISH_STATUS_OPTIONS = [
+  { label: CLASS_PUBLISH_STATUS_LABELS.draft, value: 'draft' },
+  { label: CLASS_PUBLISH_STATUS_LABELS.published, value: 'published' },
+  { label: CLASS_PUBLISH_STATUS_LABELS.hidden, value: 'hidden' },
+  { label: CLASS_PUBLISH_STATUS_LABELS.cancelled, value: 'cancelled' },
+]
 
 function validateCapacityField(value: number | null | undefined): true | string {
   const result = validateClassCapacity({ capacity: value, seatsTaken: 0 })
@@ -27,7 +38,16 @@ export const Classes: CollectionConfig = {
   },
   admin: {
     useAsTitle: 'name',
-    defaultColumns: ['name', 'course', 'location', 'startDate', 'capacity', 'priceVnd', '_status'],
+    defaultColumns: [
+      'name',
+      'course',
+      'location',
+      'startDate',
+      'capacity',
+      'priceVnd',
+      'publishStatus',
+      '_status',
+    ],
     group: ADMIN_GROUPS.CONTENT,
     description: 'Quản lý từng đợt khai giảng, lịch học, sức chứa và học phí thực tế của khóa học.',
   },
@@ -41,6 +61,17 @@ export const Classes: CollectionConfig = {
     afterDelete: [createRevalidateAfterDeleteHook('classes')],
   },
   fields: [
+    {
+      name: 'cancelClassPanel',
+      type: 'ui',
+      label: 'Hủy lớp học',
+      admin: {
+        position: 'sidebar',
+        components: {
+          Field: './components/admin/ClassCancelField#ClassCancelField',
+        },
+      },
+    },
     {
       name: 'course',
       type: 'relationship',
@@ -175,6 +206,47 @@ export const Classes: CollectionConfig = {
       admin: {
         condition: (data) => Boolean(data?.postponed),
         description: 'Thông báo lý do hoặc lịch dự kiến mới khi tạm hoãn lớp.',
+      },
+    },
+    {
+      name: 'publishStatus',
+      type: 'select',
+      label: 'Trạng thái hiển thị lớp',
+      index: true,
+      options: CLASS_PUBLISH_STATUS_OPTIONS,
+      admin: {
+        description:
+          'Trạng thái hiển thị theo BR-CLS-01 (để trống sẽ tự đồng bộ theo trạng thái xuất bản). Để hủy lớp đang có học viên giữ chỗ hoặc đã thanh toán, Quản trị viên phải xác nhận qua nút "Hủy lớp" ở cột phải (BR-CLS-06).',
+      },
+    },
+    {
+      name: 'cancelledAt',
+      type: 'date',
+      label: 'Thời điểm hủy lớp',
+      access: {
+        update: nobodyField,
+      },
+      admin: {
+        readOnly: true,
+        condition: (data) => data?.publishStatus === 'cancelled',
+        date: {
+          pickerAppearance: 'dayAndTime',
+          displayFormat: 'HH:mm dd/MM/yyyy',
+        },
+        description: 'Tự động ghi nhận (UTC) khi Quản trị viên xác nhận hủy lớp.',
+      },
+    },
+    {
+      name: 'cancelReason',
+      type: 'textarea',
+      label: 'Lý do hủy lớp',
+      access: {
+        update: nobodyField,
+      },
+      admin: {
+        readOnly: true,
+        condition: (data) => data?.publishStatus === 'cancelled',
+        description: 'Lý do hủy lớp do Quản trị viên ghi nhận khi xác nhận hủy lớp (BR-CLS-06).',
       },
     },
   ],

@@ -59,7 +59,10 @@ stateDiagram-v2
 
 - Mỗi ngày: xem cảnh báo giữ chỗ quá 3 ngày chưa trả tiền, quyết định gia hạn hay trả chỗ. Hệ thống không tự trả chỗ.
 - Mỗi tuần: xem khối "Đủ ngưỡng mở lớp". Bấm "Tạo lớp" để mở lớp mới, tư vấn viên gọi danh sách chờ.
-- Khi hủy lớp: hệ thống liệt kê học viên bị ảnh hưởng. Người đã giữ chỗ quay về "Đã liên hệ". Người đã trả tiền hiện trong danh sách cần hoàn tiền hoặc chuyển lớp.
+- **Hủy lớp có xác nhận (đã hoạt động — E4-04, BR-CLS-06):**
+  - *Quyền thực hiện:* Chỉ **Quản trị viên** được hủy lớp; hệ thống chặn ở máy chủ mọi thao tác đổi trực tiếp trường trạng thái lớp sang `Đã hủy` khi lớp còn học viên giữ chỗ (`HELD`) hoặc đã thanh toán (`PAID`), đồng thời chặn Tư vấn viên và Biên tập viên hủy lớp.
+  - *Quy trình thao tác:* Trên trang sửa lớp trong quản trị, Quản trị viên bấm nút **"Hủy lớp"** ở cột phải để mở hộp thoại xác nhận hiển thị đầy đủ danh sách các phiếu `Đã giữ chỗ` và `Đã thanh toán` bị ảnh hưởng (mã phiếu, họ tên học viên, trạng thái, người phụ trách — không hiển thị số điện thoại), nhập **lý do hủy lớp bắt buộc** rồi bấm **"Xác nhận hủy lớp"**.
+  - *Xử lý tự động trong 1 giao dịch an toàn:* Lớp chuyển sang `Đã hủy`, ẩn khỏi lịch khai giảng công khai (trang chủ, `/courses/`, trang khóa học) và ngừng nhận đăng ký mới hoặc giữ chỗ mới; mỗi phiếu `Đã giữ chỗ` tự động chuyển về `Đã liên hệ`, xóa liên kết lớp/thời điểm giữ chỗ và ghi 1 nhật ký `"Lớp bị hủy: <lý do>"` để tư vấn viên gọi chuyển lịch; mỗi phiếu `Đã thanh toán` được giữ nguyên trạng thái `Đã thanh toán` và tự động bật cờ **"Cần xử lý hoàn tiền / chuyển lớp"** (có thể lọc ngay trong danh sách phiếu đăng ký và sẽ hiện trong khối cảnh báo Dashboard ở E5-09). Nếu có sự cố giữa chừng, toàn bộ giao dịch được hoàn tác để không lệch dữ liệu.
 
 ## 3. Cập nhật nội dung
 
@@ -147,3 +150,4 @@ Khi bàn giao cho đối tác hoặc nhân sự mới, chuyển quyền sở h�
 | 08/12/2026 | Bổ sung quy trình tiếp nhận phiếu đăng ký lớp và đăng ký chờ đợt sau từ biểu mẫu công khai trên trang khóa học (E5-02): tự động tạo phiếu Mới tiếp nhận, chưa trừ chỗ, kèm chống spam và giới hạn tần suất |
 | 08/12/2026 | Bổ sung quy tắc chống gửi trùng phiếu, tự đẩy phiếu lên đầu danh sách quản trị theo Hoạt động gần nhất và tính lần gửi lại vào giới hạn 3 lần/ngày/SĐT (E5-03) |
 | 08/12/2026 | Bổ sung thao tác chuyển trạng thái phiếu ngay trên màn sửa phiếu quản trị theo máy trạng thái phân quyền, bắt buộc nhập lý do khi hủy/trả chỗ và tự ghi nhật ký chuyển trạng thái (E5-04) |
+| 08/12/2026 | Bổ sung quy trình hủy lớp có xác nhận học viên bị ảnh hưởng dành riêng cho Quản trị viên (E4-04): chặn hủy trực tiếp ở máy chủ khi còn phiếu giữ chỗ/đã thanh toán, tự động trả chỗ phiếu giữ chỗ về Đã liên hệ kèm nhật ký "Lớp bị hủy", bật cờ lọc "Cần xử lý hoàn tiền / chuyển lớp" cho phiếu đã thanh toán và ẩn lớp đã hủy khỏi website |

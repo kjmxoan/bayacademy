@@ -142,6 +142,10 @@ describe('E1-03 — src/domain/class (BR-CLS status decision table, VN boundarie
       expect(resolvePublishStatus({ _status: 'published', publishStatus: 'cancelled' })).toBe(
         'cancelled',
       )
+      expect(resolvePublishStatus({ _status: 'draft', publishStatus: 'published' })).toBe('draft')
+      expect(resolvePublishStatus({ _status: 'draft', publishStatus: 'cancelled' })).toBe(
+        'cancelled',
+      )
     })
 
     it('returns closed whenever publishStatus is not published (draft, hidden, cancelled)', () => {
@@ -489,6 +493,65 @@ describe('E1-03 — src/domain/class (BR-CLS status decision table, VN boundarie
         data: { capacity: 5, name: 'FPV K01' },
       })
       expect(allowed?.capacity).toBe(5)
+    })
+
+    it('BR-CLS-06 / E4-04: rejects direct publishStatus=cancelled when HELD/PAID tickets exist or actor is non-admin, allows with allowClassCancellation context', async () => {
+      const hook = createClassBeforeValidateHook({
+        getAffectedRegistrationCounts: async () => ({ heldCount: 1, paidCount: 2 }),
+      })
+
+      type HookArgs = Parameters<CollectionBeforeValidateHook>[0]
+      const adminUser = { id: 1, roles: ['admin'], active: true }
+      const editorUser = { id: 2, roles: ['editor'], active: true }
+      const baseArgs = {
+        collection: { slug: 'classes' },
+        context: {},
+        operation: 'update',
+        originalDoc: {
+          id: 42,
+          capacity: 10,
+          publishStatus: 'published',
+          startDate: '2027-05-10T00:00:00.000Z',
+        },
+        req: { user: adminUser, context: {} } as unknown as PayloadRequest,
+      } as unknown as HookArgs
+
+      // Direct Admin update without confirmation context -> ValidationError listing affected counts
+      let caughtMessage = ''
+      try {
+        await hook({
+          ...baseArgs,
+          data: { publishStatus: 'cancelled' },
+        })
+      } catch (err) {
+        caughtMessage = JSON.stringify(err)
+      }
+      expect(caughtMessage).toContain('3')
+      expect(caughtMessage).toContain('1')
+      expect(caughtMessage).toContain('2')
+
+      // Non-admin trying to cancel even with 0 affected registrations -> Forbidden
+      const zeroHook = createClassBeforeValidateHook({
+        getAffectedRegistrationCounts: async () => ({ heldCount: 0, paidCount: 0 }),
+      })
+      await expect(
+        zeroHook({
+          ...baseArgs,
+          req: { user: editorUser, context: {}, t: (k: string) => k } as unknown as PayloadRequest,
+          data: { publishStatus: 'cancelled' },
+        }),
+      ).rejects.toThrow()
+
+      // Confirmed flow with req.context.allowClassCancellation = true -> allowed
+      const confirmed = await hook({
+        ...baseArgs,
+        req: {
+          user: adminUser,
+          context: { allowClassCancellation: true },
+        } as unknown as PayloadRequest,
+        data: { publishStatus: 'cancelled', name: 'FPV K01' },
+      })
+      expect(confirmed?.publishStatus).toBe('cancelled')
     })
   })
 })
