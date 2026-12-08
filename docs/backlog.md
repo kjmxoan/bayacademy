@@ -50,8 +50,6 @@ Làm theo thứ tự epic. Trong epic, làm theo thứ tự ticket. Mỗi ticket
 ## E4 — Khóa học & Lớp
 - E4-01 Trang `/courses/{slug}/`: thông tin, giảng viên, FAQ, testimonial slot.
 - E4-02 Danh sách lớp + nhãn trạng thái + giá "Từ" (AC-CLS-03, AC-CRS-01).
-- E4-03 Trạng thái không có lớp → CTA đăng ký sớm (AC-CRS-02).
-- E4-04 Hủy lớp có xác nhận (AC-CLS-04).
 - E4-05 Khối Câu chuyện học viên (`course.stories`) và video thực tế trên trang chi tiết khóa học (AC-STY-02).
 - E4-06 Trang công khai cho nội dung đang được trang chủ trỏ tới: `/courses/` danh sách có lọc theo term và term con (BR-TAX-03), `/blog/` danh sách và `/blog/{slug}/`, `/p/{slug}/` cho Pages, `/service/{slug}/` cho Services. Mỗi trang có metadata cơ bản, 404 đúng khi không tồn tại hoặc chưa xuất bản, e2e kiểm tra mọi link trên trang chủ không trả 404.
 
@@ -60,6 +58,8 @@ Làm theo thứ tự epic. Trong epic, làm theo thứ tự ticket. Mỗi ticket
 - E5-02 Form công khai (Server Action, zod, honeypot, rate limit, đồng ý) (AC-REG-01, 02, 03, 15).
 - E5-03 Chống trùng + mã phiếu (AC-REG-04).
 - E5-04 State machine + activity log (AC-REG-06, 09, 10).
+- E4-03 Trạng thái không có lớp → CTA đăng ký sớm (AC-CRS-02) *(phụ thuộc trạng thái phiếu)*.
+- E4-04 Hủy lớp có xác nhận (AC-CLS-04) *(phụ thuộc trạng thái phiếu)*.
 - E5-05 Giữ chỗ an toàn bằng transaction khóa dòng (AC-REG-05).
 - E5-06 Phân công, "Nhận phiếu", quyền sửa theo người phụ trách (AC-REG-11).
 - E5-07 Ghi khoản thu, VietQR, điều kiện PAID (AC-REG-08, 13).
