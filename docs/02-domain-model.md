@@ -189,6 +189,7 @@ Slot mặc định trang chủ (seed): `home.hero`, `home.showreel` (video nền
 | internalNote | textarea | Ghi chú nội bộ của tư vấn viên/Admin |
 | consentConfirmed | checkbox, bắt buộc | Xác nhận khách đồng ý xử lý dữ liệu cá nhân |
 | consentAt | date, bắt buộc | Thời điểm khách tick đồng ý (UTC) |
+| lastActivityAt | date, bắt buộc, chỉ đọc | Thời điểm tương tác gần nhất (UTC); danh sách Admin mặc định sắp xếp giảm dần theo trường này |
 | source | select: web, phone, zalo, manual, walk_in, other | Nguồn tiếp nhận |
 | utm | group (source, medium, campaign) | |
 | assignedTo | relationship → users (role consultant/admin) | |
