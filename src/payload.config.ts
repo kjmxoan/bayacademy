@@ -15,10 +15,13 @@ import { Courses } from './collections/Courses'
 import { Locations } from './collections/Locations'
 import { MAX_MEDIA_FILE_SIZE_BYTES, Media } from './collections/Media'
 import { Pages } from './collections/Pages'
+import { Payments } from './collections/Payments'
 import { People } from './collections/People'
 import { PlacementItems } from './collections/PlacementItems'
 import { Posts } from './collections/Posts'
 import { Projects } from './collections/Projects'
+import { RegistrationActivities } from './collections/RegistrationActivities'
+import { Registrations } from './collections/Registrations'
 import { Services } from './collections/Services'
 import { Slots } from './collections/Slots'
 import { StudentStories } from './collections/StudentStories'
@@ -79,6 +82,9 @@ export default buildConfig({
     Terms,
     Slots,
     PlacementItems,
+    Registrations,
+    RegistrationActivities,
+    Payments,
   ],
   globals: [SiteSettings, Navigation],
   editor: lexicalEditor(),

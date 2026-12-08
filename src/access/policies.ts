@@ -2,6 +2,8 @@ import {
   activeOrStaff,
   anyone,
   canAccessAdmin,
+  canAccessRegistration,
+  canAccessRelatedRegistrationRecord,
   canDeleteDraftOrAdmin,
   canEditRegistration,
   isAdmin,
@@ -74,24 +76,24 @@ export const siteSettingsAccess = {
 }
 
 export const registrationAccess = {
-  read: isAdminOrConsultant,
+  read: canAccessRegistration,
   create: isAdminOrConsultant,
   update: canEditRegistration,
   delete: isAdmin,
 }
 
 export const registrationActivityAccess = {
-  read: isAdminOrConsultant,
+  read: canAccessRelatedRegistrationRecord,
   create: isAdminOrConsultant,
   update: nobody,
   delete: nobody,
 }
 
 export const paymentAccess = {
-  read: isAdminOrConsultant,
+  read: canAccessRelatedRegistrationRecord,
   create: isAdminOrConsultant,
   update: isAdmin,
-  delete: isAdmin,
+  delete: nobody,
 }
 
 export const userAccess = {

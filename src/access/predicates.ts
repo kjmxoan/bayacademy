@@ -112,3 +112,28 @@ export const canEditRegistration: Access = ({ req }) => {
   }
   return false
 }
+
+export const canAccessRegistration: Access = canEditRegistration
+
+export const canAccessRelatedRegistrationRecord: Access = ({ req }) => {
+  if (isAdminUser(req.user)) {
+    return true
+  }
+  if (isConsultantUser(req.user) && req.user?.id !== undefined) {
+    return {
+      or: [
+        {
+          'registration.assignedTo': {
+            equals: req.user.id,
+          },
+        },
+        {
+          'registration.assignedTo': {
+            exists: false,
+          },
+        },
+      ],
+    }
+  }
+  return false
+}

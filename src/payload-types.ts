@@ -83,6 +83,9 @@ export interface Config {
     terms: Term;
     slots: Slot;
     'placement-items': PlacementItem;
+    registrations: Registration;
+    'registration-activities': RegistrationActivity;
+    payments: Payment;
     redirects: Redirect;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
@@ -107,6 +110,9 @@ export interface Config {
     terms: TermsSelect<false> | TermsSelect<true>;
     slots: SlotsSelect<false> | SlotsSelect<true>;
     'placement-items': PlacementItemsSelect<false> | PlacementItemsSelect<true>;
+    registrations: RegistrationsSelect<false> | RegistrationsSelect<true>;
+    'registration-activities': RegistrationActivitiesSelect<false> | RegistrationActivitiesSelect<true>;
+    payments: PaymentsSelect<false> | PaymentsSelect<true>;
     redirects: RedirectsSelect<false> | RedirectsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -1540,6 +1546,228 @@ export interface PlacementItem {
   createdAt: string;
 }
 /**
+ * Quản lý phiếu đăng ký học và danh sách chờ (BR-REG-01 → BR-REG-10). Chỉ Quản trị viên và Tư vấn viên được phép truy cập.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "registrations".
+ */
+export interface Registration {
+  id: number;
+  /**
+   * Mã phiếu duy nhất dạng BAY-YYMM-XXXX (tự sinh khi tạo, dùng làm nội dung chuyển khoản theo BR-REG-03).
+   */
+  code: string;
+  /**
+   * Phân loại khách chọn lớp cụ thể, đăng ký chờ đợt sau hoặc đăng ký sớm.
+   */
+  type: 'class' | 'waitlist' | 'early_bird';
+  /**
+   * Trạng thái xử lý phiếu theo máy trạng thái BR-REG-04. Chỉ đọc trên màn sửa, chỉ đổi qua luồng chuyển trạng thái hợp lệ.
+   */
+  status: 'NEW' | 'CONTACTED' | 'WAITING' | 'HELD' | 'PAID' | 'COMPLETED' | 'CANCELLED';
+  /**
+   * Họ tên học viên hoặc người đăng ký (từ 2 đến 80 ký tự).
+   */
+  fullName: string;
+  /**
+   * Số điện thoại di động Việt Nam, tự chuẩn hóa về dạng 0xxxxxxxxx (BR-REG-01).
+   */
+  phone: string;
+  /**
+   * Địa chỉ email của khách hàng (tùy chọn).
+   */
+  email?: string | null;
+  /**
+   * Số hoặc tên tài khoản Zalo dùng để tư vấn viên liên hệ (nếu khác SĐT chính).
+   */
+  zalo?: string | null;
+  /**
+   * Khóa học mà khách hàng đăng ký hoặc chờ mở lớp.
+   */
+  course: number | Course;
+  /**
+   * Đợt lớp khách chọn hoặc đang giữ chỗ (có thể để trống với phiếu chờ).
+   */
+  class?: (number | null) | Class;
+  /**
+   * Khu vực/sân bay khách mong muốn học (dùng để gom nhóm lớp chờ).
+   */
+  preferredLocation?: (number | null) | Location;
+  /**
+   * Tháng khách mong muốn tham gia, định dạng YYYY-MM (để trống nếu linh hoạt).
+   */
+  preferredMonth?: string | null;
+  /**
+   * Khung thời gian học thuận tiện của khách hàng (cuối tuần, ngày thường, linh hoạt).
+   */
+  preferredSlot?: ('weekend' | 'weekday' | 'flexible') | null;
+  /**
+   * Nhân sự phụ trách chăm sóc phiếu. Để trống khi phiếu mới chưa có người nhận (BR-REG-07).
+   */
+  assignedTo?: (number | null) | User;
+  /**
+   * Kênh khách hàng để lại thông tin đăng ký (website, gọi điện, Zalo, nhập tay).
+   */
+  source: 'web' | 'phone' | 'zalo' | 'manual' | 'walk_in' | 'other';
+  /**
+   * Thông tin nguồn chiến dịch tiếp thị khi khách gửi form từ website.
+   */
+  utm?: {
+    /**
+     * Ví dụ: facebook, google, youtube.
+     */
+    source?: string | null;
+    /**
+     * Ví dụ: cpc, social, referral.
+     */
+    medium?: string | null;
+    /**
+     * Tên chiến dịch quảng cáo hoặc chương trình tuyển sinh.
+     */
+    campaign?: string | null;
+  };
+  /**
+   * Bắt buộc xác nhận theo quy định bảo vệ dữ liệu cá nhân (BR-PRV-01).
+   */
+  consentConfirmed: boolean;
+  /**
+   * Lưu theo chuẩn UTC. Tự ghi nhận thời điểm hiện tại nếu để trống khi tạo phiếu.
+   */
+  consentAt: string;
+  /**
+   * Yêu cầu hoặc câu hỏi do khách hàng cung cấp (tối đa 1.000 ký tự).
+   */
+  note?: string | null;
+  /**
+   * Ghi chú riêng của tư vấn viên và quản trị viên trong quá trình chăm sóc khách.
+   */
+  internalNote?: string | null;
+  /**
+   * Thời điểm cần gọi lại tư vấn khách hàng (dùng cho nhắc việc trên Dashboard).
+   */
+  nextFollowUpAt?: string | null;
+  /**
+   * Số tiền học phí nguyên VNĐ (tự lấy theo lớp lúc giữ chỗ; chỉ Quản trị viên được điều chỉnh).
+   */
+  amountDueVnd?: number | null;
+  /**
+   * Tự động ghi nhận khi phiếu chuyển sang trạng thái Giữ chỗ (HELD).
+   */
+  heldAt?: string | null;
+  /**
+   * Tự động ghi nhận khi phiếu chuyển sang trạng thái Đã thanh toán (PAID).
+   */
+  paidAt?: string | null;
+  /**
+   * Tự động ghi nhận khi phiếu chuyển sang trạng thái Đã hủy (CANCELLED).
+   */
+  cancelledAt?: string | null;
+  /**
+   * Phân loại nguyên nhân hủy phiếu phục vụ thống kê tuyển sinh.
+   */
+  cancelReasonType?: ('spam' | 'no_longer_interested' | 'schedule_conflict' | 'refunded' | 'other') | null;
+  /**
+   * Mô tả cụ thể lý do hủy phiếu hoặc ghi chú xử lý hoàn tiền.
+   */
+  cancelReason?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Lịch sử mọi thao tác trên phiếu đăng ký (chỉ thêm mới, không cho phép sửa hoặc xóa để bảo toàn dấu vết).
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "registration-activities".
+ */
+export interface RegistrationActivity {
+  id: number;
+  /**
+   * Phiếu đăng ký gắn với bản ghi nhật ký hoạt động này.
+   */
+  registration: number | Registration;
+  /**
+   * Nhân sự thực hiện thao tác (để trống nếu do hệ thống hoặc khách hàng thực hiện).
+   */
+  actor?: (number | null) | User;
+  /**
+   * Phân loại sự kiện được ghi nhận trong lịch sử chăm sóc phiếu.
+   */
+  kind: 'status_change' | 'call' | 'note' | 'resubmit' | 'assign' | 'payment';
+  /**
+   * Trạng thái cũ của phiếu (áp dụng với sự kiện chuyển trạng thái).
+   */
+  fromStatus?: ('NEW' | 'CONTACTED' | 'WAITING' | 'HELD' | 'PAID' | 'COMPLETED' | 'CANCELLED') | null;
+  /**
+   * Trạng thái mới của phiếu (áp dụng với sự kiện chuyển trạng thái).
+   */
+  toStatus?: ('NEW' | 'CONTACTED' | 'WAITING' | 'HELD' | 'PAID' | 'COMPLETED' | 'CANCELLED') | null;
+  /**
+   * Chi tiết cuộc gọi, ghi chú chăm sóc hoặc lý do chuyển trạng thái.
+   */
+  note: string;
+  /**
+   * Lưu theo chuẩn UTC. Tự động ghi nhận thời điểm hiện tại khi thêm nhật ký.
+   */
+  at: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Ghi nhận từng khoản thu học phí theo phiếu đăng ký (BR-REG-08). Không cho phép xóa; Quản trị viên chỉ có thể hủy kèm lý do.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payments".
+ */
+export interface Payment {
+  id: number;
+  /**
+   * Phiếu đăng ký tương ứng với khoản thu học phí này.
+   */
+  registration: number | Registration;
+  /**
+   * Số tiền nguyên dương tính bằng VNĐ (không nhập số thập phân).
+   */
+  amountVnd: number;
+  /**
+   * Hình thức khách hàng nộp học phí (chuyển khoản ngân hàng hoặc tiền mặt).
+   */
+  method: 'bank_transfer' | 'cash';
+  /**
+   * Ngày giờ tiền vào tài khoản hoặc thu tiền mặt (lưu theo chuẩn UTC).
+   */
+  paidAt: string;
+  /**
+   * Mã tham chiếu sao kê ngân hàng (tùy chọn, giúp đối soát nhanh).
+   */
+  bankRef?: string | null;
+  /**
+   * Ảnh chụp màn hình chuyển khoản hoặc phiếu thu có chữ ký (tùy chọn).
+   */
+  receiptImage?: (number | null) | Media;
+  /**
+   * Tài khoản tư vấn viên hoặc quản trị viên đã nhập khoản thu này.
+   */
+  recordedBy?: (number | null) | User;
+  /**
+   * Thông tin bổ sung (ví dụ: đặt cọc đợt 1, đóng phần còn lại).
+   */
+  note?: string | null;
+  /**
+   * Khoản thu không thể xóa để bảo toàn sổ sách; chỉ Quản trị viên được chuyển sang Đã hủy kèm lý do.
+   */
+  status: 'recorded' | 'cancelled';
+  /**
+   * Tự động điền khi Quản trị viên hủy khoản thu.
+   */
+  cancelledAt?: string | null;
+  /**
+   * Bắt buộc nhập rõ nguyên nhân khi chuyển khoản thu sang trạng thái Đã hủy.
+   */
+  cancelReason?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Quản lý quy tắc chuyển hướng 301/302 (BR-URL-02). Tự động sinh 301 khi quản trị viên đổi đường dẫn nội dung đã xuất bản và tự chặn vòng lặp.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1690,6 +1918,18 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'placement-items';
         value: number | PlacementItem;
+      } | null)
+    | ({
+        relationTo: 'registrations';
+        value: number | Registration;
+      } | null)
+    | ({
+        relationTo: 'registration-activities';
+        value: number | RegistrationActivity;
+      } | null)
+    | ({
+        relationTo: 'payments';
+        value: number | Payment;
       } | null)
     | ({
         relationTo: 'redirects';
@@ -2206,6 +2446,80 @@ export interface PlacementItemsSelect<T extends boolean = true> {
   startAt?: T;
   endAt?: T;
   note?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "registrations_select".
+ */
+export interface RegistrationsSelect<T extends boolean = true> {
+  code?: T;
+  type?: T;
+  status?: T;
+  fullName?: T;
+  phone?: T;
+  email?: T;
+  zalo?: T;
+  course?: T;
+  class?: T;
+  preferredLocation?: T;
+  preferredMonth?: T;
+  preferredSlot?: T;
+  assignedTo?: T;
+  source?: T;
+  utm?:
+    | T
+    | {
+        source?: T;
+        medium?: T;
+        campaign?: T;
+      };
+  consentConfirmed?: T;
+  consentAt?: T;
+  note?: T;
+  internalNote?: T;
+  nextFollowUpAt?: T;
+  amountDueVnd?: T;
+  heldAt?: T;
+  paidAt?: T;
+  cancelledAt?: T;
+  cancelReasonType?: T;
+  cancelReason?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "registration-activities_select".
+ */
+export interface RegistrationActivitiesSelect<T extends boolean = true> {
+  registration?: T;
+  actor?: T;
+  kind?: T;
+  fromStatus?: T;
+  toStatus?: T;
+  note?: T;
+  at?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payments_select".
+ */
+export interface PaymentsSelect<T extends boolean = true> {
+  registration?: T;
+  amountVnd?: T;
+  method?: T;
+  paidAt?: T;
+  bankRef?: T;
+  receiptImage?: T;
+  recordedBy?: T;
+  note?: T;
+  status?: T;
+  cancelledAt?: T;
+  cancelReason?: T;
   updatedAt?: T;
   createdAt?: T;
 }
