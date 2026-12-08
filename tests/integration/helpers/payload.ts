@@ -1,5 +1,6 @@
 import { getPayload, type Payload } from 'payload'
 
+import { invalidateRedirectsCache } from '@/lib/redirects-db'
 import config from '@/payload.config'
 
 interface PgQueryResult {
@@ -68,6 +69,7 @@ export async function resetDatabase(payload: Payload): Promise<void> {
 
   const quoted = tableNames.map((name) => `"${name}"`).join(', ')
   await db.pool.query(`TRUNCATE TABLE ${quoted} RESTART IDENTITY CASCADE`)
+  invalidateRedirectsCache()
 }
 
 export async function destroyTestPayload(payload: Payload | undefined): Promise<void> {

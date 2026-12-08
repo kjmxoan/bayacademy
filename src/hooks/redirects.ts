@@ -1,5 +1,6 @@
 import {
   type CollectionAfterChangeHook,
+  type CollectionAfterDeleteHook,
   type CollectionBeforeValidateHook,
   type PayloadRequest,
   ValidationError,
@@ -15,6 +16,7 @@ import {
   type UrlCollectionSlug,
   validateRedirectToUrl,
 } from '@/domain/redirects'
+import { invalidateRedirectsCache } from '@/lib/redirects-db'
 import { extractRelationId } from '@/lib/seo'
 
 interface RawRedirectTo {
@@ -253,6 +255,21 @@ export function createSlugRedirectAfterChangeHook(
       })
     }
 
+    invalidateRedirectsCache()
+    return doc
+  }
+}
+
+export function createRedirectCacheInvalidateAfterChangeHook(): CollectionAfterChangeHook {
+  return ({ doc }) => {
+    invalidateRedirectsCache()
+    return doc
+  }
+}
+
+export function createRedirectCacheInvalidateAfterDeleteHook(): CollectionAfterDeleteHook {
+  return ({ doc }) => {
+    invalidateRedirectsCache()
     return doc
   }
 }

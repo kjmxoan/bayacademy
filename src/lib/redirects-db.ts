@@ -3,7 +3,9 @@ import { Pool } from 'pg'
 import {
   buildContentPath,
   normalizeRedirectFromPath,
+  type RedirectEdge,
   type ResolvedRedirect,
+  resolveFinalRedirectTarget,
   type UrlCollectionSlug,
 } from '@/domain/redirects'
 
@@ -12,26 +14,69 @@ interface RedirectsPoolCache {
   connectionString: string
 }
 
-const globalForRedirects = globalThis as typeof globalThis & {
-  __bayRedirectsPool?: RedirectsPoolCache
+interface RedirectsSnapshot {
+  connectionString: string
+  loadedAt: number
+  map: Map<string, ResolvedRedirect>
 }
 
-const REDIRECT_QUERY_TIMEOUT_MS = 2000
-const MAX_REDIRECT_HOPS = 10
+interface RedirectsCacheState {
+  snapshot: RedirectsSnapshot | null
+  inFlight: Promise<RedirectsSnapshot | null> | null
+  lastFailureAt: number | null
+  dbLoads: number
+  cacheHits: number
+}
 
-const REF_COLUMN_TO_COLLECTION: ReadonlyArray<{
-  column: string
-  table: string
+const globalForRedirects = globalThis as typeof globalThis & {
+  __bayRedirectsPool?: RedirectsPoolCache
+  __bayRedirectsCache?: RedirectsCacheState
+}
+
+const REDIRECT_QUERY_TIMEOUT_MS = 2_000
+export const REDIRECT_CACHE_TTL_MS = 30_000
+const REDIRECT_FAILURE_COOLDOWN_MS = 5_000
+
+const SLUG_COLUMN_TO_COLLECTION: ReadonlyArray<{
+  column: keyof BatchedRedirectRow
   collectionSlug: UrlCollectionSlug
 }> = [
-  { column: 'courses_id', table: 'courses', collectionSlug: 'courses' },
-  { column: 'projects_id', table: 'projects', collectionSlug: 'projects' },
-  { column: 'posts_id', table: 'posts', collectionSlug: 'posts' },
-  { column: 'services_id', table: 'services', collectionSlug: 'services' },
-  { column: 'pages_id', table: 'pages', collectionSlug: 'pages' },
-  { column: 'people_id', table: 'people', collectionSlug: 'people' },
-  { column: 'student_stories_id', table: 'student_stories', collectionSlug: 'student-stories' },
+  { column: 'courses_slug', collectionSlug: 'courses' },
+  { column: 'projects_slug', collectionSlug: 'projects' },
+  { column: 'posts_slug', collectionSlug: 'posts' },
+  { column: 'services_slug', collectionSlug: 'services' },
+  { column: 'pages_slug', collectionSlug: 'pages' },
+  { column: 'people_slug', collectionSlug: 'people' },
+  { column: 'student_stories_slug', collectionSlug: 'student-stories' },
 ]
+
+interface BatchedRedirectRow {
+  id: number
+  from: string
+  to_type: string | null
+  to_url: string | null
+  type: string | null
+  courses_slug: string | null
+  projects_slug: string | null
+  posts_slug: string | null
+  services_slug: string | null
+  pages_slug: string | null
+  people_slug: string | null
+  student_stories_slug: string | null
+}
+
+function getCacheState(): RedirectsCacheState {
+  if (!globalForRedirects.__bayRedirectsCache) {
+    globalForRedirects.__bayRedirectsCache = {
+      snapshot: null,
+      inFlight: null,
+      lastFailureAt: null,
+      dbLoads: 0,
+      cacheHits: 0,
+    }
+  }
+  return globalForRedirects.__bayRedirectsCache
+}
 
 function getRedirectsPool(connectionString: string): Pool {
   const existing = globalForRedirects.__bayRedirectsPool
@@ -58,7 +103,30 @@ function getRedirectsPool(connectionString: string): Pool {
   return pool
 }
 
+export function invalidateRedirectsCache(): void {
+  const state = getCacheState()
+  state.snapshot = null
+  state.inFlight = null
+  state.lastFailureAt = null
+}
+
+export function getRedirectsCacheStats(): {
+  dbLoads: number
+  cacheHits: number
+  size: number
+  loadedAt: number | null
+} {
+  const state = getCacheState()
+  return {
+    dbLoads: state.dbLoads,
+    cacheHits: state.cacheHits,
+    size: state.snapshot?.map.size ?? 0,
+    loadedAt: state.snapshot?.loadedAt ?? null,
+  }
+}
+
 export async function closeRedirectsPool(): Promise<void> {
+  invalidateRedirectsCache()
   const existing = globalForRedirects.__bayRedirectsPool
   if (existing) {
     globalForRedirects.__bayRedirectsPool = undefined
@@ -66,73 +134,150 @@ export async function closeRedirectsPool(): Promise<void> {
   }
 }
 
-interface RedirectRow {
-  from: string
-  to_type: string | null
-  to_url: string | null
-  type: string | null
-  courses_id: number | null
-  projects_id: number | null
-  posts_id: number | null
-  services_id: number | null
-  pages_id: number | null
-  people_id: number | null
-  student_stories_id: number | null
-}
+function buildResolvedRedirectMap(
+  rows: readonly BatchedRedirectRow[],
+): Map<string, ResolvedRedirect> {
+  const edges: RedirectEdge[] = []
 
-async function resolveSingleHop(
-  pool: Pool,
-  normalizedFrom: string,
-): Promise<ResolvedRedirect | null> {
-  const result = await pool.query<RedirectRow>(
-    `SELECT r."from", r.to_type, r.to_url, r.type,
-            rr.courses_id, rr.projects_id, rr.posts_id,
-            rr.services_id, rr.pages_id, rr.people_id, rr.student_stories_id
-     FROM "redirects" r
-     LEFT JOIN "redirects_rels" rr ON rr.parent_id = r.id
-     WHERE r."from" = $1
-     LIMIT 1`,
-    [normalizedFrom],
-  )
+  for (const row of rows) {
+    const statusCode: 301 | 302 = row.type === '302' ? 302 : 301
+    let destination: string | null = null
 
-  const row = result.rows[0]
-  if (!row) {
-    return null
-  }
-
-  const statusCode: 301 | 302 = row.type === '302' ? 302 : 301
-
-  if (row.to_type === 'custom' && row.to_url) {
-    return { destination: row.to_url, statusCode }
-  }
-
-  if (row.to_type === 'reference') {
-    for (const mapping of REF_COLUMN_TO_COLLECTION) {
-      const refId = row[mapping.column as keyof RedirectRow]
-      if (typeof refId === 'number') {
-        const slugResult = await pool.query<{ slug: string }>(
-          `SELECT slug FROM "${mapping.table}" WHERE id = $1 LIMIT 1`,
-          [refId],
-        )
-        const targetSlug = slugResult.rows[0]?.slug
-        if (targetSlug) {
-          return {
-            destination: buildContentPath(mapping.collectionSlug, targetSlug),
-            statusCode,
-          }
+    if (row.to_type === 'custom' && typeof row.to_url === 'string' && row.to_url.trim()) {
+      destination = row.to_url.trim()
+    } else if (row.to_type === 'reference') {
+      for (const mapping of SLUG_COLUMN_TO_COLLECTION) {
+        const slugValue = row[mapping.column]
+        if (typeof slugValue === 'string' && slugValue.trim()) {
+          destination = buildContentPath(mapping.collectionSlug, slugValue.trim())
+          break
         }
       }
     }
+
+    if (destination) {
+      edges.push({
+        id: row.id,
+        from: row.from,
+        to: destination,
+        statusCode,
+      })
+    }
   }
 
-  return null
+  const resolvedMap = new Map<string, ResolvedRedirect>()
+  for (const edge of edges) {
+    const normalizedFrom = normalizeRedirectFromPath(edge.from)
+    if (!normalizedFrom.valid || resolvedMap.has(normalizedFrom.path)) {
+      continue
+    }
+    const resolved = resolveFinalRedirectTarget({
+      from: normalizedFrom.path,
+      edges,
+    })
+    if (resolved) {
+      resolvedMap.set(normalizedFrom.path, resolved)
+    }
+  }
+
+  return resolvedMap
+}
+
+async function loadSnapshotFromDb(
+  connectionString: string,
+  nowMs: number,
+): Promise<RedirectsSnapshot | null> {
+  const state = getCacheState()
+  state.dbLoads += 1
+
+  try {
+    const pool = getRedirectsPool(connectionString)
+    const result = await pool.query<BatchedRedirectRow>(
+      `SELECT r.id, r."from", r.to_type, r.to_url, r.type,
+              c.slug AS courses_slug,
+              pr.slug AS projects_slug,
+              po.slug AS posts_slug,
+              sv.slug AS services_slug,
+              pg.slug AS pages_slug,
+              pe.slug AS people_slug,
+              ss.slug AS student_stories_slug
+       FROM "redirects" r
+       LEFT JOIN "redirects_rels" rr ON rr.parent_id = r.id
+       LEFT JOIN "courses" c ON c.id = rr.courses_id
+       LEFT JOIN "projects" pr ON pr.id = rr.projects_id
+       LEFT JOIN "posts" po ON po.id = rr.posts_id
+       LEFT JOIN "services" sv ON sv.id = rr.services_id
+       LEFT JOIN "pages" pg ON pg.id = rr.pages_id
+       LEFT JOIN "people" pe ON pe.id = rr.people_id
+       LEFT JOIN "student_stories" ss ON ss.id = rr.student_stories_id`,
+    )
+
+    const snapshot: RedirectsSnapshot = {
+      connectionString,
+      loadedAt: nowMs,
+      map: buildResolvedRedirectMap(result.rows),
+    }
+    state.snapshot = snapshot
+    state.lastFailureAt = null
+    return snapshot
+  } catch {
+    state.lastFailureAt = nowMs
+    // Fail-open: retain stale snapshot if available, otherwise return null
+    return state.snapshot?.connectionString === connectionString ? state.snapshot : null
+  }
+}
+
+async function getOrRefreshSnapshot(params: {
+  connectionString: string
+  ttlMs: number
+  nowMs: number
+}): Promise<RedirectsSnapshot | null> {
+  const { connectionString, ttlMs, nowMs } = params
+  const state = getCacheState()
+
+  if (
+    state.snapshot &&
+    state.snapshot.connectionString === connectionString &&
+    nowMs - state.snapshot.loadedAt < ttlMs
+  ) {
+    state.cacheHits += 1
+    return state.snapshot
+  }
+
+  // Brief failure cooldown so DB outage fails open immediately without stalling every request
+  if (state.lastFailureAt !== null && nowMs - state.lastFailureAt < REDIRECT_FAILURE_COOLDOWN_MS) {
+    return state.snapshot?.connectionString === connectionString ? state.snapshot : null
+  }
+
+  if (state.inFlight) {
+    return state.inFlight
+  }
+
+  const promise = loadSnapshotFromDb(connectionString, nowMs).finally(() => {
+    if (state.inFlight === promise) {
+      state.inFlight = null
+    }
+  })
+  state.inFlight = promise
+  return promise
+}
+
+export interface LookupRedirectOptions {
+  ttlMs?: number
+  nowMs?: number
 }
 
 /**
- * Fast, lightweight PostgreSQL redirect lookup for Next.js Proxy (`src/proxy.ts`).
- * Flattens chained redirects in a single HTTP response and fails open on DB unavailability.
+ * RAM-cached PostgreSQL redirect lookup for Next.js Proxy (`src/proxy.ts`).
+ * - Serves lookups in O(1) from an in-process Map with 0 DB queries on cache hits.
+ * - Refreshes automatically after a short TTL (`30s`) and invalidates immediately when
+ *   redirects or published slugs change via Payload hooks.
+ * - Flattens chained redirects in a single HTTP 301/302 response and fails open on DB unavailability.
  */
-export async function lookupRedirectInDb(pathname: string): Promise<ResolvedRedirect | null> {
+export async function lookupRedirectInDb(
+  pathname: string,
+  options: LookupRedirectOptions = {},
+): Promise<ResolvedRedirect | null> {
   const connectionString = process.env.DATABASE_URI?.trim()
   if (!connectionString) {
     return null
@@ -143,39 +288,12 @@ export async function lookupRedirectInDb(pathname: string): Promise<ResolvedRedi
     return null
   }
 
-  try {
-    const pool = getRedirectsPool(connectionString)
-    const first = await resolveSingleHop(pool, normalized.path)
-    if (!first) {
-      return null
-    }
-
-    const visited = new Set<string>([normalized.path])
-    let currentDestination = first.destination
-    const statusCode = first.statusCode
-
-    for (let hop = 1; hop < MAX_REDIRECT_HOPS; hop += 1) {
-      if (!currentDestination.startsWith('/')) {
-        return { destination: currentDestination, statusCode }
-      }
-      const nextNormalized = normalizeRedirectFromPath(currentDestination.split(/[?#]/)[0] ?? '')
-      if (!nextNormalized.valid) {
-        return { destination: currentDestination, statusCode }
-      }
-      if (visited.has(nextNormalized.path)) {
-        return null
-      }
-      visited.add(nextNormalized.path)
-
-      const nextHop = await resolveSingleHop(pool, nextNormalized.path)
-      if (!nextHop) {
-        return { destination: currentDestination, statusCode }
-      }
-      currentDestination = nextHop.destination
-    }
-
-    return null
-  } catch {
+  const ttlMs = options.ttlMs ?? REDIRECT_CACHE_TTL_MS
+  const nowMs = options.nowMs ?? Date.now()
+  const snapshot = await getOrRefreshSnapshot({ connectionString, ttlMs, nowMs })
+  if (!snapshot) {
     return null
   }
+
+  return snapshot.map.get(normalized.path) ?? null
 }
