@@ -24,6 +24,9 @@ export interface SeedResult {
   studentStories: CollectionSeedStats
   posts: CollectionSeedStats
   pages: CollectionSeedStats
+  registrations: CollectionSeedStats
+  registrationActivities: CollectionSeedStats
+  payments: CollectionSeedStats
 }
 
 export interface SeedSampleOptions {
@@ -970,6 +973,7 @@ export async function seedSampleData(
     classStats.ids.push(created.id)
   }
 
+  const openUavAClassId = classIdByName.get('[Mẫu] Chứng chỉ UAV Hạng A – Hà Nội – Còn chỗ')
   const almostFullClassId = classIdByName.get('[Mẫu] FPV Ready to Fly – TP.HCM – Sắp đủ chỗ')
 
   // 6. Projects (3 sample projects for 1 featured + 2 secondary grid)
@@ -1745,6 +1749,248 @@ export async function seedSampleData(
     })
   }
 
+  // 11. Sample CRM Registrations (5 [Mẫu] records), Activities, and 1 Payment — strictly non-production & idempotent (E5-01)
+  const registrationStats = createEmptyStats()
+  const activityStats = createEmptyStats()
+  const paymentStats = createEmptyStats()
+
+  if (process.env.NODE_ENV !== 'production') {
+    interface SampleRegistrationSpec {
+      code: string
+      type: 'class' | 'waitlist' | 'early_bird'
+      status: 'NEW' | 'CONTACTED' | 'WAITING' | 'HELD' | 'PAID'
+      fullName: string
+      phone: string
+      email: string
+      zalo: string
+      course: number
+      classId?: number
+      preferredLocation: number
+      preferredMonth?: string
+      preferredSlot: 'weekend' | 'weekday' | 'flexible'
+      source: 'web' | 'phone' | 'zalo' | 'manual'
+      consentAt: string
+      heldAt?: string
+      paidAt?: string
+      amountDueVnd?: number
+      note: string
+      internalNote: string
+      activityKind: 'status_change' | 'call' | 'note' | 'payment'
+      activityNote: string
+      paymentAmountVnd?: number
+      paymentRef?: string
+    }
+
+    const registrationSpecs: SampleRegistrationSpec[] = [
+      {
+        code: 'BAY-2612-M2A3',
+        type: 'class',
+        status: 'NEW',
+        fullName: '[Mẫu] Nguyễn Minh An',
+        phone: '0901000001',
+        email: 'mau.an@bayacademy.test',
+        zalo: '0901000001',
+        course: uavAId,
+        classId: openUavAClassId,
+        preferredLocation: hnId,
+        preferredSlot: 'weekend',
+        source: 'web',
+        consentAt: addVnDaysUtcIso(now, -1),
+        note: '[Dữ liệu mẫu] Khách đăng ký đợt khai giảng Hà Nội qua website.',
+        internalNote: '[Dữ liệu mẫu] Phiếu mới, chưa có tư vấn viên nhận.',
+        activityKind: 'note',
+        activityNote: '[Dữ liệu mẫu] Tiếp nhận phiếu đăng ký từ website.',
+      },
+      {
+        code: 'BAY-2612-M3B4',
+        type: 'class',
+        status: 'CONTACTED',
+        fullName: '[Mẫu] Trần Thu Hà',
+        phone: '0901000002',
+        email: 'mau.ha@bayacademy.test',
+        zalo: '0901000002',
+        course: fpvRtfId,
+        classId: almostFullClassId,
+        preferredLocation: hcmId,
+        preferredSlot: 'weekend',
+        source: 'phone',
+        consentAt: addVnDaysUtcIso(now, -2),
+        note: '[Dữ liệu mẫu] Khách gọi hotline hỏi lịch học FPV cuối tuần tại TP.HCM.',
+        internalNote: '[Dữ liệu mẫu] Đã gọi tư vấn lần 1, khách đang cân nhắc lịch.',
+        activityKind: 'call',
+        activityNote: '[Dữ liệu mẫu] Đã gọi tư vấn chi tiết lịch học và học phí.',
+      },
+      {
+        code: 'BAY-2612-M4C5',
+        type: 'waitlist',
+        status: 'WAITING',
+        fullName: '[Mẫu] Lê Quốc Bảo',
+        phone: '0901000003',
+        email: 'mau.bao@bayacademy.test',
+        zalo: '0901000003',
+        course: flycamCineId,
+        preferredLocation: hcmId,
+        preferredMonth: '2027-01',
+        preferredSlot: 'weekend',
+        source: 'zalo',
+        consentAt: addVnDaysUtcIso(now, -3),
+        note: '[Dữ liệu mẫu] Mong muốn mở lớp Flycam Cinematic cuối tuần tại TP.HCM.',
+        internalNote: '[Dữ liệu mẫu] Đã đưa vào danh sách chờ gom lớp tháng 01/2027.',
+        activityKind: 'status_change',
+        activityNote: '[Dữ liệu mẫu] Chuyển sang trạng thái Chờ lớp theo yêu cầu khách.',
+      },
+      {
+        code: 'BAY-2612-M5D6',
+        type: 'class',
+        status: 'HELD',
+        fullName: '[Mẫu] Phạm Gia Huy',
+        phone: '0901000004',
+        email: 'mau.huy@bayacademy.test',
+        zalo: '0901000004',
+        course: uavAId,
+        classId: openUavAClassId,
+        preferredLocation: hnId,
+        preferredSlot: 'weekend',
+        source: 'web',
+        consentAt: addVnDaysUtcIso(now, -4),
+        heldAt: addVnDaysUtcIso(now, -2),
+        amountDueVnd: 6_500_000,
+        note: '[Dữ liệu mẫu] Khách chọn lớp UAV Hạng A Hà Nội, hẹn chuyển khoản trong tuần.',
+        internalNote: '[Dữ liệu mẫu] Đã giữ chỗ và gửi mã QR chuyển khoản qua Zalo.',
+        activityKind: 'status_change',
+        activityNote: '[Dữ liệu mẫu] Đã giữ chỗ lớp UAV Hạng A Hà Nội.',
+      },
+      {
+        code: 'BAY-2612-M6E7',
+        type: 'early_bird',
+        status: 'PAID',
+        fullName: '[Mẫu] Đỗ Thanh Mai',
+        phone: '0901000005',
+        email: 'mau.mai@bayacademy.test',
+        zalo: '0901000005',
+        course: uavAId,
+        classId: openUavAClassId,
+        preferredLocation: hnId,
+        preferredSlot: 'flexible',
+        source: 'manual',
+        consentAt: addVnDaysUtcIso(now, -5),
+        heldAt: addVnDaysUtcIso(now, -4),
+        paidAt: addVnDaysUtcIso(now, -3),
+        amountDueVnd: 6_500_000,
+        note: '[Dữ liệu mẫu] Khách đăng ký sớm và đã hoàn tất chuyển khoản học phí.',
+        internalNote: '[Dữ liệu mẫu] Đã đối soát đủ 6.500.000 ₫ qua chuyển khoản.',
+        activityKind: 'payment',
+        activityNote: '[Dữ liệu mẫu] Đã xác nhận thanh toán đủ học phí.',
+        paymentAmountVnd: 6_500_000,
+        paymentRef: 'MAU-BAY-2612-M6E7',
+      },
+    ]
+
+    for (const spec of registrationSpecs) {
+      const existing = await payload.find({
+        collection: 'registrations',
+        where: { code: { equals: spec.code } },
+        limit: 1,
+        depth: 0,
+        overrideAccess: true,
+      })
+      const existingDoc = existing.docs[0]
+      if (existingDoc) {
+        registrationStats.reused += 1
+        registrationStats.ids.push(existingDoc.id)
+
+        const existingActivities = await payload.find({
+          collection: 'registration-activities',
+          where: { registration: { equals: existingDoc.id } },
+          limit: 10,
+          depth: 0,
+          overrideAccess: true,
+        })
+        activityStats.reused += existingActivities.docs.length
+        for (const act of existingActivities.docs) {
+          activityStats.ids.push(act.id)
+        }
+
+        if (spec.paymentAmountVnd) {
+          const existingPayments = await payload.find({
+            collection: 'payments',
+            where: { registration: { equals: existingDoc.id } },
+            limit: 10,
+            depth: 0,
+            overrideAccess: true,
+          })
+          paymentStats.reused += existingPayments.docs.length
+          for (const pay of existingPayments.docs) {
+            paymentStats.ids.push(pay.id)
+          }
+        }
+        continue
+      }
+
+      const createdReg = await payload.create({
+        collection: 'registrations',
+        context: { allowInitialStatus: true },
+        data: {
+          code: spec.code,
+          type: spec.type,
+          status: spec.status,
+          fullName: spec.fullName,
+          phone: spec.phone,
+          email: spec.email,
+          zalo: spec.zalo,
+          course: spec.course,
+          class: spec.classId,
+          preferredLocation: spec.preferredLocation,
+          preferredMonth: spec.preferredMonth,
+          preferredSlot: spec.preferredSlot,
+          source: spec.source,
+          consentConfirmed: true,
+          consentAt: spec.consentAt,
+          heldAt: spec.heldAt,
+          paidAt: spec.paidAt,
+          amountDueVnd: spec.amountDueVnd,
+          note: spec.note,
+          internalNote: spec.internalNote,
+        },
+        overrideAccess: true,
+      })
+      registrationStats.created += 1
+      registrationStats.ids.push(createdReg.id)
+
+      const createdAct = await payload.create({
+        collection: 'registration-activities',
+        data: {
+          registration: createdReg.id,
+          kind: spec.activityKind,
+          toStatus: spec.status,
+          note: spec.activityNote,
+          at: spec.consentAt,
+        },
+        overrideAccess: true,
+      })
+      activityStats.created += 1
+      activityStats.ids.push(createdAct.id)
+
+      if (spec.paymentAmountVnd) {
+        const createdPayment = await payload.create({
+          collection: 'payments',
+          data: {
+            registration: createdReg.id,
+            amountVnd: spec.paymentAmountVnd,
+            method: 'bank_transfer',
+            paidAt: spec.paidAt ?? spec.consentAt,
+            bankRef: spec.paymentRef,
+            note: '[Dữ liệu mẫu] Khoản thu mẫu cho phiếu đã thanh toán.',
+            status: 'recorded',
+          },
+          overrideAccess: true,
+        })
+        paymentStats.created += 1
+        paymentStats.ids.push(createdPayment.id)
+      }
+    }
+  }
+
   return {
     media: mediaStats,
     vocabularies: vocabularyStats,
@@ -1759,5 +2005,8 @@ export async function seedSampleData(
     studentStories: storyStats,
     posts: postStats,
     pages: pageStats,
+    registrations: registrationStats,
+    registrationActivities: activityStats,
+    payments: paymentStats,
   }
 }

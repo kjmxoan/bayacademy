@@ -203,22 +203,47 @@ describe('E0-05 — Role helpers & permission matrix (docs/05-roles-permissions.
     expect(siteSettingsAccess.update(makeArgs(adminUser))).toBe(true)
     expect(siteSettingsAccess.read(makeArgs(editorUser))).toBe(false)
 
-    // Registrations, activities, payments: admin & consultant only (editor & guest denied)
-    expect(registrationAccess.read(makeArgs(consultantUser))).toBe(true)
+    // Registrations, activities, payments:
+    // - Guest & editor: denied completely (AC-REG-12)
+    // - Consultant: scoped read/update to own or unassigned registrations; create allowed; delete denied
+    // - Activities: append-only (nobody can update/delete)
+    // - Payments: no deletion by anyone (admin voids with reason via update)
+    expect(registrationAccess.read(makeArgs(adminUser))).toBe(true)
+    expect(registrationAccess.read(makeArgs(consultantUser))).toEqual({
+      or: [{ assignedTo: { equals: 2 } }, { assignedTo: { exists: false } }],
+    })
     expect(registrationAccess.read(makeArgs(editorUser))).toBe(false)
     expect(registrationAccess.read(makeArgs(null))).toBe(false)
     expect(registrationAccess.delete(makeArgs(consultantUser))).toBe(false)
     expect(registrationAccess.delete(makeArgs(adminUser))).toBe(true)
 
+    expect(registrationActivityAccess.read(makeArgs(adminUser))).toBe(true)
+    expect(registrationActivityAccess.read(makeArgs(consultantUser))).toEqual({
+      or: [
+        { 'registration.assignedTo': { equals: 2 } },
+        { 'registration.assignedTo': { exists: false } },
+      ],
+    })
+    expect(registrationActivityAccess.read(makeArgs(editorUser))).toBe(false)
+    expect(registrationActivityAccess.read(makeArgs(null))).toBe(false)
     expect(registrationActivityAccess.create(makeArgs(consultantUser))).toBe(true)
     expect(registrationActivityAccess.update(makeArgs(adminUser))).toBe(false)
     expect(registrationActivityAccess.delete(makeArgs(adminUser))).toBe(false)
 
+    expect(paymentAccess.read(makeArgs(adminUser))).toBe(true)
+    expect(paymentAccess.read(makeArgs(consultantUser))).toEqual({
+      or: [
+        { 'registration.assignedTo': { equals: 2 } },
+        { 'registration.assignedTo': { exists: false } },
+      ],
+    })
+    expect(paymentAccess.read(makeArgs(editorUser))).toBe(false)
+    expect(paymentAccess.read(makeArgs(null))).toBe(false)
     expect(paymentAccess.create(makeArgs(consultantUser))).toBe(true)
     expect(paymentAccess.update(makeArgs(consultantUser))).toBe(false)
     expect(paymentAccess.update(makeArgs(adminUser))).toBe(true)
     expect(paymentAccess.delete(makeArgs(consultantUser))).toBe(false)
-    expect(paymentAccess.delete(makeArgs(adminUser))).toBe(true)
+    expect(paymentAccess.delete(makeArgs(adminUser))).toBe(false)
 
     // Users: admin CRUD, consultant/editor RU self only (name, password), guest denied
     expect(userAccess.create(makeArgs(adminUser))).toBe(true)

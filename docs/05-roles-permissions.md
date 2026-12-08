@@ -20,10 +20,10 @@ R = xem, C = tạo, U = sửa, D = xóa, — = không có quyền.
 | slots, placement-items | CRUD | — | CRUD | gián tiếp qua trang |
 | navigation, redirects | CRUD | — | RU | gián tiếp |
 | site-settings | RU | R (bank, thresholds) | — | gián tiếp |
-| registrations | CRUD | R tất cả; C; U phiếu của mình hoặc chưa ai nhận | — | C qua form công khai |
+| registrations | CRUD | R, U phiếu của mình hoặc chưa ai nhận; C | — | C qua form công khai |
 | Chuyển trạng thái phiếu | Mọi chuyển hợp lệ | Theo bảng BR-REG-04 (không trả chỗ) | — | — |
-| registration-activities | R, C | R, C (không sửa/xóa) | — | — |
-| payments | CRUD | R, C | — | — |
+| registration-activities | R, C (append-only, không sửa/xóa) | R, C theo phiếu được phép (không sửa/xóa) | — | — |
+| payments | R, C, U (không xóa, chỉ hủy kèm lý do) | R, C theo phiếu được phép | — | — |
 | users | CRUD | RU chính mình (họ tên, mật khẩu) | RU chính mình (họ tên, mật khẩu) | — |
 | Xuất/xóa dữ liệu cá nhân (BR-PRV-02) | ✓ | — | — | — |
 

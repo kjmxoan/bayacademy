@@ -1,0 +1,559 @@
+import { type CollectionConfig, Forbidden, ValidationError } from 'payload'
+
+import { isAdminField, isAdminUser, nobodyField, registrationAccess } from '@/access'
+import { ADMIN_GROUPS } from '@/collections/admin-groups'
+import {
+  generateRegistrationCode,
+  isValidPreferredMonth,
+  isValidRegistrationCode,
+  validateRegistrationFullName,
+  validateRegistrationNote,
+} from '@/domain/registration'
+import { isValidVnd } from '@/lib/money'
+import { tryNormalizePhone } from '@/lib/phone'
+import { extractRelationId } from '@/lib/seo'
+import { type DateInput, toUtcIso } from '@/lib/time'
+
+export const REGISTRATION_TYPE_OPTIONS = [
+  { label: 'Đăng ký lớp cụ thể', value: 'class' },
+  { label: 'Chờ đợt sau', value: 'waitlist' },
+  { label: 'Đăng ký sớm', value: 'early_bird' },
+]
+
+export const REGISTRATION_STATUS_OPTIONS = [
+  { label: 'Mới tiếp nhận', value: 'NEW' },
+  { label: 'Đã liên hệ', value: 'CONTACTED' },
+  { label: 'Đang chờ lớp', value: 'WAITING' },
+  { label: 'Đã giữ chỗ', value: 'HELD' },
+  { label: 'Đã thanh toán', value: 'PAID' },
+  { label: 'Hoàn thành khóa học', value: 'COMPLETED' },
+  { label: 'Đã hủy', value: 'CANCELLED' },
+]
+
+export const REGISTRATION_SOURCE_OPTIONS = [
+  { label: 'Website (Biểu mẫu trực tuyến)', value: 'web' },
+  { label: 'Gọi điện thoại', value: 'phone' },
+  { label: 'Nhắn tin Zalo', value: 'zalo' },
+  { label: 'Nhập tay từ quản trị', value: 'manual' },
+  { label: 'Đến trực tiếp', value: 'walk_in' },
+  { label: 'Nguồn khác', value: 'other' },
+]
+
+export const PREFERRED_SLOT_OPTIONS = [
+  { label: 'Cuối tuần (Thứ 7 – Chủ Nhật)', value: 'weekend' },
+  { label: 'Ngày thường (Thứ 2 – Thứ 6)', value: 'weekday' },
+  { label: 'Linh hoạt theo lịch lớp', value: 'flexible' },
+]
+
+export const REGISTRATION_CANCEL_REASON_OPTIONS = [
+  { label: 'Tin rác / Sai số điện thoại', value: 'spam' },
+  { label: 'Khách không còn nhu cầu học', value: 'no_longer_interested' },
+  { label: 'Không phù hợp lịch khai giảng', value: 'schedule_conflict' },
+  { label: 'Đã xử lý hoàn học phí', value: 'refunded' },
+  { label: 'Lý do khác', value: 'other' },
+]
+
+function isDateInput(value: unknown): value is DateInput {
+  return value instanceof Date || typeof value === 'string' || typeof value === 'number'
+}
+
+function validateOptionalVnd(value: number | null | undefined): true | string {
+  if (value === null || value === undefined) {
+    return true
+  }
+  if (!isValidVnd(value)) {
+    return 'Học phí phải thu phải là số nguyên VNĐ không âm.'
+  }
+  return true
+}
+
+export const Registrations: CollectionConfig = {
+  slug: 'registrations',
+  labels: {
+    singular: 'Phiếu đăng ký',
+    plural: 'Phiếu đăng ký',
+  },
+  admin: {
+    useAsTitle: 'code',
+    defaultColumns: ['code', 'fullName', 'phone', 'course', 'type', 'status', 'assignedTo'],
+    group: ADMIN_GROUPS.COMMERCE_CRM,
+    description:
+      'Quản lý phiếu đăng ký học và danh sách chờ (BR-REG-01 → BR-REG-10). Chỉ Quản trị viên và Tư vấn viên được phép truy cập.',
+  },
+  access: registrationAccess,
+  hooks: {
+    beforeValidate: [
+      async ({ collection, data, operation, req }) => {
+        if (!data) {
+          return data
+        }
+
+        const errors: Array<{ message: string; path: string }> = []
+
+        if (operation === 'create') {
+          const allowInitialStatus = req.context?.allowInitialStatus === true
+          if (!allowInitialStatus) {
+            data.status = 'NEW'
+          }
+
+          if (typeof data.code === 'string' && data.code.trim().length > 0) {
+            const trimmedCode = data.code.trim().toUpperCase()
+            if (!isValidRegistrationCode(trimmedCode)) {
+              errors.push({
+                message: 'Mã phiếu phải theo định dạng BAY-YYMM-XXXX (không dùng O, 0, I, 1).',
+                path: 'code',
+              })
+            } else {
+              data.code = trimmedCode
+            }
+          } else {
+            let generated = ''
+            for (let attempt = 0; attempt < 5; attempt += 1) {
+              const candidate = generateRegistrationCode()
+              const existing = await req.payload.find({
+                collection: 'registrations',
+                where: { code: { equals: candidate } },
+                limit: 1,
+                depth: 0,
+                overrideAccess: true,
+              })
+              if (existing.docs.length === 0) {
+                generated = candidate
+                break
+              }
+            }
+            if (!generated) {
+              errors.push({
+                message: 'Không thể tạo mã phiếu duy nhất. Vui lòng thử lại.',
+                path: 'code',
+              })
+            } else {
+              data.code = generated
+            }
+          }
+
+          const hasConsentAt =
+            data.consentAt !== undefined && data.consentAt !== null && data.consentAt !== ''
+          if (data.consentConfirmed !== true && !hasConsentAt) {
+            errors.push({
+              message: 'Khách hàng bắt buộc xác nhận đồng ý xử lý dữ liệu cá nhân (BR-PRV-01).',
+              path: 'consentConfirmed',
+            })
+          } else {
+            data.consentConfirmed = true
+            if (!hasConsentAt) {
+              data.consentAt = toUtcIso(new Date())
+            }
+          }
+        }
+
+        if (data.phone !== undefined && data.phone !== null && data.phone !== '') {
+          const normalized = tryNormalizePhone(String(data.phone))
+          if (!normalized) {
+            errors.push({
+              message: 'Số điện thoại di động Việt Nam không hợp lệ (ví dụ: 0912345678).',
+              path: 'phone',
+            })
+          } else {
+            data.phone = normalized
+          }
+        }
+
+        if (
+          data.preferredMonth !== undefined &&
+          data.preferredMonth !== null &&
+          data.preferredMonth !== ''
+        ) {
+          if (
+            typeof data.preferredMonth !== 'string' ||
+            !isValidPreferredMonth(data.preferredMonth)
+          ) {
+            errors.push({
+              message: 'Tháng mong muốn phải theo định dạng YYYY-MM (ví dụ: 2027-01).',
+              path: 'preferredMonth',
+            })
+          } else {
+            data.preferredMonth = data.preferredMonth.trim()
+          }
+        }
+
+        const dateFields = [
+          'consentAt',
+          'nextFollowUpAt',
+          'heldAt',
+          'paidAt',
+          'cancelledAt',
+        ] as const
+        for (const fieldName of dateFields) {
+          const rawVal = data[fieldName]
+          if (rawVal === undefined || rawVal === null || rawVal === '') {
+            continue
+          }
+          if (!isDateInput(rawVal)) {
+            errors.push({
+              message: 'Thời điểm ngày giờ không hợp lệ.',
+              path: fieldName,
+            })
+            continue
+          }
+          try {
+            data[fieldName] = toUtcIso(rawVal)
+          } catch {
+            errors.push({
+              message: 'Thời điểm ngày giờ không hợp lệ.',
+              path: fieldName,
+            })
+          }
+        }
+
+        // BR-REG-07: Consultants may only self-claim unassigned registrations, never reassign to another user
+        if (
+          req.user &&
+          !isAdminUser(req.user) &&
+          data.assignedTo !== undefined &&
+          data.assignedTo !== null
+        ) {
+          const targetAssigneeId = extractRelationId(data.assignedTo)
+          if (targetAssigneeId !== undefined && String(targetAssigneeId) !== String(req.user.id)) {
+            throw new Forbidden(req.t)
+          }
+        }
+
+        if (errors.length > 0) {
+          throw new ValidationError({
+            collection: collection.slug,
+            errors,
+            req,
+          })
+        }
+
+        return data
+      },
+    ],
+  },
+  fields: [
+    {
+      name: 'code',
+      type: 'text',
+      label: 'Mã phiếu đăng ký',
+      required: true,
+      unique: true,
+      index: true,
+      access: {
+        update: nobodyField,
+      },
+      admin: {
+        readOnly: true,
+        description:
+          'Mã phiếu duy nhất dạng BAY-YYMM-XXXX (tự sinh khi tạo, dùng làm nội dung chuyển khoản theo BR-REG-03).',
+      },
+    },
+    {
+      name: 'type',
+      type: 'select',
+      label: 'Loại phiếu',
+      required: true,
+      defaultValue: 'class',
+      options: REGISTRATION_TYPE_OPTIONS,
+      admin: {
+        description: 'Phân loại khách chọn lớp cụ thể, đăng ký chờ đợt sau hoặc đăng ký sớm.',
+      },
+    },
+    {
+      name: 'status',
+      type: 'select',
+      label: 'Trạng thái phiếu',
+      required: true,
+      defaultValue: 'NEW',
+      index: true,
+      options: REGISTRATION_STATUS_OPTIONS,
+      access: {
+        update: nobodyField,
+      },
+      admin: {
+        readOnly: true,
+        description:
+          'Trạng thái xử lý phiếu theo máy trạng thái BR-REG-04. Chỉ đọc trên màn sửa, chỉ đổi qua luồng chuyển trạng thái hợp lệ.',
+      },
+    },
+    {
+      name: 'fullName',
+      type: 'text',
+      label: 'Họ và tên khách hàng',
+      required: true,
+      validate: validateRegistrationFullName,
+      admin: {
+        description: 'Họ tên học viên hoặc người đăng ký (từ 2 đến 80 ký tự).',
+      },
+    },
+    {
+      name: 'phone',
+      type: 'text',
+      label: 'Số điện thoại',
+      required: true,
+      index: true,
+      admin: {
+        description: 'Số điện thoại di động Việt Nam, tự chuẩn hóa về dạng 0xxxxxxxxx (BR-REG-01).',
+      },
+    },
+    {
+      name: 'email',
+      type: 'email',
+      label: 'Email liên hệ',
+      admin: {
+        description: 'Địa chỉ email của khách hàng (tùy chọn).',
+      },
+    },
+    {
+      name: 'zalo',
+      type: 'text',
+      label: 'Tài khoản / SĐT Zalo',
+      admin: {
+        description: 'Số hoặc tên tài khoản Zalo dùng để tư vấn viên liên hệ (nếu khác SĐT chính).',
+      },
+    },
+    {
+      name: 'course',
+      type: 'relationship',
+      relationTo: 'courses',
+      label: 'Khóa học quan tâm',
+      required: true,
+      index: true,
+      admin: {
+        description: 'Khóa học mà khách hàng đăng ký hoặc chờ mở lớp.',
+      },
+    },
+    {
+      name: 'class',
+      type: 'relationship',
+      relationTo: 'classes',
+      label: 'Lớp học / Đợt khai giảng',
+      index: true,
+      admin: {
+        description: 'Đợt lớp khách chọn hoặc đang giữ chỗ (có thể để trống với phiếu chờ).',
+      },
+    },
+    {
+      name: 'preferredLocation',
+      type: 'relationship',
+      relationTo: 'locations',
+      label: 'Địa điểm học mong muốn',
+      admin: {
+        description: 'Khu vực/sân bay khách mong muốn học (dùng để gom nhóm lớp chờ).',
+      },
+    },
+    {
+      name: 'preferredMonth',
+      type: 'text',
+      label: 'Tháng dự kiến học (YYYY-MM)',
+      admin: {
+        description: 'Tháng khách mong muốn tham gia, định dạng YYYY-MM (để trống nếu linh hoạt).',
+      },
+    },
+    {
+      name: 'preferredSlot',
+      type: 'select',
+      label: 'Khung thời gian mong muốn',
+      options: PREFERRED_SLOT_OPTIONS,
+      admin: {
+        description:
+          'Khung thời gian học thuận tiện của khách hàng (cuối tuần, ngày thường, linh hoạt).',
+      },
+    },
+    {
+      name: 'assignedTo',
+      type: 'relationship',
+      relationTo: 'users',
+      label: 'Tư vấn viên phụ trách',
+      index: true,
+      filterOptions: {
+        roles: {
+          in: ['admin', 'consultant'],
+        },
+      },
+      admin: {
+        description:
+          'Nhân sự phụ trách chăm sóc phiếu. Để trống khi phiếu mới chưa có người nhận (BR-REG-07).',
+      },
+    },
+    {
+      name: 'source',
+      type: 'select',
+      label: 'Nguồn tiếp nhận',
+      required: true,
+      defaultValue: 'web',
+      options: REGISTRATION_SOURCE_OPTIONS,
+      admin: {
+        description:
+          'Kênh khách hàng để lại thông tin đăng ký (website, gọi điện, Zalo, nhập tay).',
+      },
+    },
+    {
+      name: 'utm',
+      type: 'group',
+      label: 'Thông số chiến dịch (UTM)',
+      admin: {
+        description: 'Thông tin nguồn chiến dịch tiếp thị khi khách gửi form từ website.',
+      },
+      fields: [
+        {
+          name: 'source',
+          type: 'text',
+          label: 'Nguồn chiến dịch (UTM Source)',
+          admin: {
+            description: 'Ví dụ: facebook, google, youtube.',
+          },
+        },
+        {
+          name: 'medium',
+          type: 'text',
+          label: 'Kênh tiếp thị (UTM Medium)',
+          admin: {
+            description: 'Ví dụ: cpc, social, referral.',
+          },
+        },
+        {
+          name: 'campaign',
+          type: 'text',
+          label: 'Tên chiến dịch (UTM Campaign)',
+          admin: {
+            description: 'Tên chiến dịch quảng cáo hoặc chương trình tuyển sinh.',
+          },
+        },
+      ],
+    },
+    {
+      name: 'consentConfirmed',
+      type: 'checkbox',
+      label: 'Khách đã đồng ý xử lý dữ liệu cá nhân',
+      required: true,
+      defaultValue: false,
+      admin: {
+        description: 'Bắt buộc xác nhận theo quy định bảo vệ dữ liệu cá nhân (BR-PRV-01).',
+      },
+    },
+    {
+      name: 'consentAt',
+      type: 'date',
+      label: 'Thời điểm xác nhận đồng ý',
+      required: true,
+      admin: {
+        date: {
+          pickerAppearance: 'dayAndTime',
+          displayFormat: 'HH:mm dd/MM/yyyy',
+        },
+        description:
+          'Lưu theo chuẩn UTC. Tự ghi nhận thời điểm hiện tại nếu để trống khi tạo phiếu.',
+      },
+    },
+    {
+      name: 'note',
+      type: 'textarea',
+      label: 'Ghi chú của khách hàng',
+      validate: validateRegistrationNote,
+      admin: {
+        description: 'Yêu cầu hoặc câu hỏi do khách hàng cung cấp (tối đa 1.000 ký tự).',
+      },
+    },
+    {
+      name: 'internalNote',
+      type: 'textarea',
+      label: 'Ghi chú nội bộ (CRM)',
+      admin: {
+        description:
+          'Ghi chú riêng của tư vấn viên và quản trị viên trong quá trình chăm sóc khách.',
+      },
+    },
+    {
+      name: 'nextFollowUpAt',
+      type: 'date',
+      label: 'Lịch hẹn gọi lại',
+      admin: {
+        date: {
+          pickerAppearance: 'dayAndTime',
+          displayFormat: 'HH:mm dd/MM/yyyy',
+        },
+        description: 'Thời điểm cần gọi lại tư vấn khách hàng (dùng cho nhắc việc trên Dashboard).',
+      },
+    },
+    {
+      name: 'amountDueVnd',
+      type: 'number',
+      label: 'Học phí phải thu (VNĐ)',
+      min: 0,
+      validate: validateOptionalVnd,
+      access: {
+        update: isAdminField,
+      },
+      admin: {
+        description:
+          'Số tiền học phí nguyên VNĐ (tự lấy theo lớp lúc giữ chỗ; chỉ Quản trị viên được điều chỉnh).',
+      },
+    },
+    {
+      name: 'heldAt',
+      type: 'date',
+      label: 'Thời điểm giữ chỗ',
+      access: {
+        update: nobodyField,
+      },
+      admin: {
+        readOnly: true,
+        date: {
+          pickerAppearance: 'dayAndTime',
+          displayFormat: 'HH:mm dd/MM/yyyy',
+        },
+        description: 'Tự động ghi nhận khi phiếu chuyển sang trạng thái Giữ chỗ (HELD).',
+      },
+    },
+    {
+      name: 'paidAt',
+      type: 'date',
+      label: 'Thời điểm hoàn tất thanh toán',
+      access: {
+        update: nobodyField,
+      },
+      admin: {
+        readOnly: true,
+        date: {
+          pickerAppearance: 'dayAndTime',
+          displayFormat: 'HH:mm dd/MM/yyyy',
+        },
+        description: 'Tự động ghi nhận khi phiếu chuyển sang trạng thái Đã thanh toán (PAID).',
+      },
+    },
+    {
+      name: 'cancelledAt',
+      type: 'date',
+      label: 'Thời điểm hủy phiếu',
+      access: {
+        update: nobodyField,
+      },
+      admin: {
+        readOnly: true,
+        date: {
+          pickerAppearance: 'dayAndTime',
+          displayFormat: 'HH:mm dd/MM/yyyy',
+        },
+        description: 'Tự động ghi nhận khi phiếu chuyển sang trạng thái Đã hủy (CANCELLED).',
+      },
+    },
+    {
+      name: 'cancelReasonType',
+      type: 'select',
+      label: 'Nhóm lý do hủy phiếu',
+      options: REGISTRATION_CANCEL_REASON_OPTIONS,
+      admin: {
+        description: 'Phân loại nguyên nhân hủy phiếu phục vụ thống kê tuyển sinh.',
+      },
+    },
+    {
+      name: 'cancelReason',
+      type: 'textarea',
+      label: 'Chi tiết lý do hủy phiếu',
+      admin: {
+        description: 'Mô tả cụ thể lý do hủy phiếu hoặc ghi chú xử lý hoàn tiền.',
+      },
+    },
+  ],
+}

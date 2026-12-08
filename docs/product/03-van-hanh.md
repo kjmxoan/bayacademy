@@ -8,9 +8,9 @@ Tài liệu mô tả cách vận hành theo thiết kế. Các phần ghi "(E5)"
 
 | Vai trò | Số người | Việc hằng ngày | Không được làm |
 | --- | --- | --- | --- |
-| Quản trị viên | 1 | Xem bảng điều khiển, xử lý trả chỗ, hủy, hoàn tiền, quyết định mở lớp, quản lý tài khoản | — |
-| Tư vấn viên | 1–2 | Nhận phiếu, gọi khách, cập nhật trạng thái, giữ chỗ, ghi khoản thu | Trả chỗ, hủy phiếu đã trả tiền, sửa hoặc xóa khoản thu, sửa nội dung web |
-| Biên tập viên | 1 | Cập nhật khóa học, lớp, bài viết, video, sắp xếp trang chủ | Xem phiếu đăng ký và thông tin khách |
+| Quản trị viên | 1 | Xem tất cả phiếu và bảng điều khiển, xử lý trả chỗ, hủy phiếu/khoản thu kèm lý do, hoàn tiền, quyết định mở lớp, quản lý tài khoản | Xóa nhật ký chăm sóc hoặc xóa hẳn khoản thu học phí |
+| Tư vấn viên | 1–2 | Xem và xử lý phiếu được giao cho mình hoặc chưa ai nhận, gọi khách, cập nhật trạng thái, giữ chỗ, ghi khoản thu | Xem/sửa phiếu của tư vấn viên khác, trả chỗ, hủy phiếu đã trả tiền, sửa hoặc hủy khoản thu, sửa nội dung web |
+| Biên tập viên | 1 | Cập nhật khóa học, lớp, bài viết, video, sắp xếp trang chủ | Xem phiếu đăng ký, lịch sử chăm sóc, khoản thu và thông tin khách |
 
 Mỗi người dùng một tài khoản riêng. Không dùng chung tài khoản, vì mọi thao tác trên phiếu đều ghi tên người làm.
 
@@ -128,3 +128,4 @@ Khi bàn giao cho đối tác hoặc nhân sự mới, chuyển quyền sở h�
 | 07/12/2026 | Tạo tài liệu theo thiết kế Giai đoạn 1 |
 | 08/12/2026 | Bổ sung thao tác sao chép nhanh tin nhắn gửi Zalo trên màn hình chi tiết phiếu và mục chỉnh dải số liệu uy tín trong cài đặt hệ thống |
 | 08/12/2026 | Bổ sung quy tắc quản trị viên đổi đường dẫn có kiểm soát kèm tự động tạo chuyển hướng 301 |
+| 08/12/2026 | Cập nhật phạm vi quyền từng vai trò cho nhóm Đăng ký & CRM: tư vấn viên chỉ thấy và xử lý phiếu của mình hoặc chưa ai nhận, nhật ký chỉ thêm mới và khoản thu không được xóa (chỉ quản trị viên hủy kèm lý do) |

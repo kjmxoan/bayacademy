@@ -95,9 +95,9 @@ Mọi chuyển khác bị từ chối với lỗi `INVALID_TRANSITION`. Mỗi ch
 
 **BR-REG-06 — Đổi lớp.** Phiếu HELD đổi sang lớp khác = Admin trả chỗ lớp cũ + giữ chỗ lớp mới trong cùng transaction. Tư vấn viên không tự đổi được.
 
-**BR-REG-07 — Phân công.** Phiếu mới chưa có người phụ trách. Tư vấn viên bấm "Nhận phiếu" để tự gán; Admin gán/đổi người. Tư vấn viên thấy mọi phiếu nhưng chỉ sửa phiếu của mình hoặc phiếu chưa ai nhận.
+**BR-REG-07 — Phân công.** Phiếu mới chưa có người phụ trách. Tư vấn viên bấm "Nhận phiếu" để tự gán cho mình; Admin gán/đổi người. Tư vấn viên chỉ thấy và sửa phiếu của mình hoặc phiếu chưa ai nhận; Admin thấy tất cả.
 
-**BR-REG-08 — Thanh toán.** Tư vấn viên/Admin ghi khoản thu (`payments`). Trang chi tiết phiếu hiện mã VietQR theo chuẩn NAPAS với số tiền còn thiếu và nội dung = mã phiếu, lấy tài khoản từ `SiteSettings.bank`. Sửa hoặc xóa khoản thu chỉ Admin.
+**BR-REG-08 — Thanh toán.** Tư vấn viên/Admin ghi khoản thu (`payments`, kèm ảnh chứng từ nếu có). Trang chi tiết phiếu hiện mã VietQR theo chuẩn NAPAS với số tiền còn thiếu và nội dung = mã phiếu, lấy tài khoản từ `SiteSettings.bank`. Không ai được xóa khoản thu; chỉ Admin được sửa hoặc hủy khoản thu kèm lý do bắt buộc.
 
 **BR-REG-09 — Cảnh báo (chỉ nhắc, không tự động hành động).**
 - Phiếu NEW quá `alertNewHours` (mặc định 24) giờ chưa chuyển trạng thái.
