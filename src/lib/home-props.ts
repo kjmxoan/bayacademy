@@ -1,10 +1,12 @@
 import {
   type ClassEnrollmentStatus,
+  type ClassPublishStatus,
   computeClassStatus,
   DEFAULT_ALMOST_FULL_SEATS,
   hasCourseDisplayedClasses,
   isClassAcceptingRegistration,
   isClassPubliclyListed,
+  isClassPublishStatus,
 } from '@/domain/class'
 import type { PlacementContentType, ResolvedPlacementItem } from '@/domain/placement'
 import {
@@ -150,6 +152,7 @@ export interface CourseClassSummaryInput {
   id: number | string
   courseId: number | string
   _status?: 'draft' | 'published' | null
+  publishStatus?: ClassPublishStatus | null
   startDate: DateInput
   endDate?: DateInput | null
   registrationDeadline?: DateInput | null
@@ -739,6 +742,7 @@ export function mapScheduleListBlockProps(params: {
     const computed = computeClassStatus(
       {
         _status: doc._status === 'published' ? 'published' : 'draft',
+        publishStatus: isClassPublishStatus(doc.publishStatus) ? doc.publishStatus : null,
         startDate,
         endDate: (doc.endDate as DateInput | null | undefined) ?? null,
         registrationDeadline: (doc.registrationDeadline as DateInput | null | undefined) ?? null,

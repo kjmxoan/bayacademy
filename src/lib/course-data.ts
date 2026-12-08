@@ -160,6 +160,7 @@ async function fetchCourseDetailFromDb(params: {
         id: cls.id,
         name: cls.name,
         _status: cls._status,
+        publishStatus: cls.publishStatus ?? null,
         startDate: cls.startDate,
         endDate: cls.endDate ?? null,
         registrationDeadline: cls.registrationDeadline ?? null,

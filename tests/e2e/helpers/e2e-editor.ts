@@ -86,6 +86,46 @@ async function main(): Promise<void> {
       }
       // Sets capacity = 0 purely in E2E test setup to exercise BR-CLS-03/AC-CLS-03 full state before E5-01 adds registrations
       await db.pool.query('UPDATE "classes" SET capacity = 0 WHERE id = $1', [classId])
+    } else if (action === 'create-registration-with-status') {
+      const rawPayload = process.argv[3]
+      if (!rawPayload) {
+        throw new Error('Missing base64 JSON payload for create-registration-with-status')
+      }
+      const decodedJson = rawPayload.trim().startsWith('{')
+        ? rawPayload
+        : Buffer.from(rawPayload, 'base64').toString('utf8')
+      const parsed = JSON.parse(decodedJson) as {
+        fullName: string
+        phone: string
+        courseId: number
+        classId: number
+        status: 'NEW' | 'CONTACTED' | 'WAITING' | 'HELD' | 'PAID'
+        assignedToId?: number | null
+        amountDueVnd?: number
+      }
+      const nowIso = new Date().toISOString()
+      const created = await payload.create({
+        collection: 'registrations',
+        context: { allowInitialStatus: true },
+        data: {
+          type: 'class',
+          status: parsed.status,
+          fullName: parsed.fullName,
+          phone: parsed.phone,
+          course: parsed.courseId,
+          class: parsed.classId,
+          ...(parsed.assignedToId ? { assignedTo: parsed.assignedToId } : {}),
+          ...(parsed.status === 'HELD' ? { heldAt: nowIso } : {}),
+          ...(parsed.status === 'PAID' ? { paidAt: nowIso } : {}),
+          ...(parsed.amountDueVnd !== undefined ? { amountDueVnd: parsed.amountDueVnd } : {}),
+          source: 'phone',
+          consentConfirmed: true,
+        } as never,
+        overrideAccess: true,
+      })
+      process.stdout.write(
+        `\nE2E_EDITOR_JSON:${JSON.stringify({ id: created.id, code: created.code })}\n`,
+      )
     } else {
       throw new Error(`Unknown action: ${String(action)}`)
     }

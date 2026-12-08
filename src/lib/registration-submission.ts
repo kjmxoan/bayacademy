@@ -239,6 +239,23 @@ export async function submitPublicRegistrationCore(params: {
       }
     }
 
+    if (targetClass.publishStatus === 'cancelled') {
+      return {
+        ok: false,
+        error:
+          'Đợt khai giảng này đã bị hủy và không còn nhận đăng ký. Vui lòng chọn đợt khác hoặc đăng ký chờ đợt sau.',
+        fieldErrors: { classId: 'Đợt khai giảng đã bị hủy.' },
+      }
+    }
+
+    if (targetClass.publishStatus === 'hidden') {
+      return {
+        ok: false,
+        error: 'Đợt khai giảng đã chọn hiện không còn mở đăng ký. Vui lòng chọn đợt khác.',
+        fieldErrors: { classId: 'Đợt khai giảng không khả dụng.' },
+      }
+    }
+
     const classCourseId = extractNumericId(targetClass.course)
     if (classCourseId !== course.id) {
       return {
@@ -258,6 +275,7 @@ export async function submitPublicRegistrationCore(params: {
     const computed = computeClassStatus(
       {
         _status: targetClass._status,
+        publishStatus: targetClass.publishStatus ?? null,
         startDate: targetClass.startDate,
         endDate: targetClass.endDate ?? null,
         registrationDeadline: targetClass.registrationDeadline ?? null,
@@ -297,10 +315,15 @@ export async function submitPublicRegistrationCore(params: {
           overrideAccess: true,
         })
         .catch(() => null)
-      if (!refClass || refClass._status !== 'published') {
+      if (
+        !refClass ||
+        refClass._status !== 'published' ||
+        refClass.publishStatus === 'cancelled' ||
+        refClass.publishStatus === 'hidden'
+      ) {
         return {
           ok: false,
-          error: 'Đợt khai giảng tham chiếu không hợp lệ. Vui lòng tải lại trang.',
+          error: 'Đợt khai giảng tham chiếu không hợp lệ hoặc đã bị hủy. Vui lòng tải lại trang.',
         }
       }
       if (extractNumericId(refClass.course) !== course.id) {

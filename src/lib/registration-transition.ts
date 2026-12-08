@@ -322,6 +322,22 @@ async function validateHoldableClassInTx(params: {
     )
   }
 
+  if (targetClass.publishStatus === 'cancelled') {
+    throw new RegistrationTransitionError(
+      'PRECONDITION_FAILED',
+      `Lớp "${targetClass.name}" đã bị hủy nên không thể giữ chỗ.`,
+      400,
+    )
+  }
+
+  if (targetClass.publishStatus === 'hidden') {
+    throw new RegistrationTransitionError(
+      'PRECONDITION_FAILED',
+      `Lớp "${targetClass.name}" đang tạm ẩn nên không thể giữ chỗ.`,
+      400,
+    )
+  }
+
   const targetCourseId = extractNumericId(targetClass.course)
   if (expectedCourseId === undefined || targetCourseId !== expectedCourseId) {
     throw new RegistrationTransitionError(
@@ -335,6 +351,7 @@ async function validateHoldableClassInTx(params: {
   const computed = computeClassStatus(
     {
       _status: targetClass._status,
+      publishStatus: targetClass.publishStatus ?? null,
       startDate: targetClass.startDate,
       endDate: targetClass.endDate ?? null,
       registrationDeadline: targetClass.registrationDeadline ?? null,
@@ -460,6 +477,86 @@ export async function mapOpenConflictDbError(
     ? `Khách đã có phiếu đang mở cho khóa này: ${existingCode}`
     : 'Khách đã có phiếu đang mở cho khóa học này.'
   return new RegistrationTransitionError('OPEN_REGISTRATION_CONFLICT', message, 409)
+}
+
+/**
+ * Shared transactional core for releasing a `HELD` registration back to `CONTACTED` or `CANCELLED`
+ * inside an already-open transaction where the class row and registration row are locked `FOR UPDATE`.
+ *
+ * Used by both `transitionRegistration` (E5-05 manual release) and `cancelClass` (E4-04 BR-CLS-06)
+ * so both paths enforce `canTransition`, clear `class` and `heldAt`, update `lastActivityAt`,
+ * and write exactly 1 `status_change` activity atomically.
+ */
+export async function applyHeldSeatReleaseInTx(params: {
+  payload: Payload
+  transactionID: string | number
+  registration: Registration
+  to: 'CONTACTED' | 'CANCELLED'
+  actorUserId: number | null
+  actorRole: TransitionActorRole
+  activityNote: string
+  cancelReason?: string | null
+  cancelReasonType?: RegistrationCancelReasonType | null
+  nowUtcIso: string
+}): Promise<TransitionRegistrationResult> {
+  const from = params.registration.status as RegistrationStatus
+  const check = canTransition(from, params.to, params.actorRole)
+  if (!check.ok) {
+    throw new RegistrationTransitionError(
+      check.code,
+      check.message,
+      getTransitionErrorHttpStatus(check.code),
+    )
+  }
+
+  const txReq = { transactionID: params.transactionID }
+  const updateData: Record<string, unknown> = {
+    status: params.to,
+    class: null,
+    heldAt: null,
+    lastActivityAt: params.nowUtcIso,
+  }
+
+  if (params.to === 'CANCELLED') {
+    updateData.cancelledAt = params.nowUtcIso
+    if (params.cancelReason) {
+      updateData.cancelReason = params.cancelReason
+    }
+    if (params.cancelReasonType) {
+      updateData.cancelReasonType = params.cancelReasonType
+    }
+  }
+
+  const updatedRegistration = await params.payload.update({
+    collection: 'registrations',
+    id: params.registration.id,
+    data: updateData,
+    depth: 0,
+    context: { allowStatusTransition: true },
+    overrideAccess: true,
+    req: txReq,
+  })
+
+  const activity = await params.payload.create({
+    collection: 'registration-activities',
+    context: { systemActivity: true },
+    data: {
+      registration: params.registration.id,
+      actor: params.actorUserId,
+      kind: 'status_change',
+      fromStatus: from,
+      toStatus: params.to,
+      note: params.activityNote,
+      at: params.nowUtcIso,
+    },
+    overrideAccess: true,
+    req: txReq,
+  })
+
+  return {
+    registration: updatedRegistration,
+    activity,
+  }
 }
 
 /**
@@ -774,9 +871,17 @@ export async function transitionRegistration(
             400,
           )
         }
+        if (cls.publishStatus === 'cancelled') {
+          throw new RegistrationTransitionError(
+            'PRECONDITION_FAILED',
+            'Không thể chuyển sang Hoàn thành vì lớp học gắn với phiếu này đã bị hủy. Vui lòng xử lý hoàn tiền hoặc chuyển lớp.',
+            400,
+          )
+        }
         const computed = computeClassStatus(
           {
             _status: cls._status,
+            publishStatus: cls.publishStatus ?? null,
             startDate: cls.startDate,
             endDate: cls.endDate ?? null,
             registrationDeadline: cls.registrationDeadline ?? null,
@@ -806,6 +911,36 @@ export async function transitionRegistration(
         })
       }
 
+      // Shared HELD seat-release path (E5-05 / E4-04): clears class + heldAt, logs 1 status_change
+      if (from === 'HELD' && (to === 'CONTACTED' || to === 'CANCELLED')) {
+        const releaseActivityNote =
+          releasedClassName && !trimmedReason.includes(releasedClassName)
+            ? `Trả chỗ lớp ${releasedClassName} — ${trimmedReason}`
+            : trimmedReason
+
+        const released = await applyHeldSeatReleaseInTx({
+          payload,
+          transactionID,
+          registration,
+          to,
+          actorUserId,
+          actorRole,
+          activityNote: releaseActivityNote,
+          cancelReason: to === 'CANCELLED' ? trimmedReason : null,
+          cancelReasonType: to === 'CANCELLED' ? (params.cancelReasonType ?? null) : null,
+          nowUtcIso,
+        })
+
+        await payload.db.commitTransaction(transactionID)
+        committed = true
+
+        if (shouldRevalidateSeats) {
+          await revalidateCourseSeatCaches(payload, revalidationCourseId)
+        }
+
+        return released
+      }
+
       // Build atomic status update payload
       const updateData: Record<string, unknown> = {
         status: to,
@@ -828,10 +963,6 @@ export async function transitionRegistration(
         if (params.cancelReasonType) {
           updateData.cancelReasonType = params.cancelReasonType
         }
-      }
-
-      if (from === 'HELD' && (to === 'CONTACTED' || to === 'CANCELLED')) {
-        updateData.heldAt = null
       }
 
       if (
@@ -1257,6 +1388,7 @@ export async function getRegistrationTransitionPanelState(
       const computed = computeClassStatus(
         {
           _status: cls._status,
+          publishStatus: cls.publishStatus ?? null,
           startDate: cls.startDate,
           endDate: cls.endDate ?? null,
           registrationDeadline: cls.registrationDeadline ?? null,

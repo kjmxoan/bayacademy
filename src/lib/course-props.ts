@@ -1,5 +1,6 @@
 import {
   type ClassEnrollmentStatus,
+  type ClassPublishStatus,
   computeClassStatus,
   type ComputedClassStatus,
   DEFAULT_ALMOST_FULL_SEATS,
@@ -60,6 +61,7 @@ export interface CourseClassInput {
   id: number | string
   name: string
   _status?: 'draft' | 'published' | null
+  publishStatus?: ClassPublishStatus | null
   startDate: DateInput
   endDate?: DateInput | null
   registrationDeadline?: DateInput | null
@@ -252,6 +254,7 @@ export function mapCourseClassesToProps(params: {
     const computed = computeClassStatus(
       {
         _status: cls._status ?? 'draft',
+        publishStatus: cls.publishStatus ?? null,
         startDate: cls.startDate,
         endDate: cls.endDate ?? null,
         registrationDeadline: cls.registrationDeadline ?? null,

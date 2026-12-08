@@ -1,5 +1,11 @@
-import { type CollectionBeforeValidateHook, type PayloadRequest, ValidationError } from 'payload'
+import {
+  type CollectionBeforeValidateHook,
+  Forbidden,
+  type PayloadRequest,
+  ValidationError,
+} from 'payload'
 
+import { isAdminUser } from '@/access'
 import {
   buildSuggestedClassName,
   validateClassCapacity,
@@ -12,15 +18,28 @@ type DateFieldName = 'startDate' | 'endDate' | 'registrationDeadline'
 
 const CLASS_DATE_FIELDS: readonly DateFieldName[] = ['startDate', 'endDate', 'registrationDeadline']
 
+export interface AffectedClassRegistrationCounts {
+  heldCount: number
+  paidCount: number
+}
+
 export interface ClassHookOptions {
   /**
    * Returns current number of HELD/PAID seats for a class.
-   * Defaults to 0 until E5 introduces `registrations`.
+   * Defaults to querying `registrations` via `req.payload` when available.
    */
   getSeatsTaken?: (args: {
     classId: number | string
     req: PayloadRequest
   }) => Promise<number> | number
+  /**
+   * Returns current breakdown of HELD and PAID registrations for BR-CLS-06 cancellation guard.
+   * Defaults to querying `registrations` via `req.payload` when available.
+   */
+  getAffectedRegistrationCounts?: (args: {
+    classId: number | string
+    req: PayloadRequest
+  }) => Promise<AffectedClassRegistrationCounts> | AffectedClassRegistrationCounts
 }
 
 function extractId(value: unknown): number | string | undefined {
@@ -40,10 +59,70 @@ function isDateInput(value: unknown): value is DateInput {
   return value instanceof Date || typeof value === 'string' || typeof value === 'number'
 }
 
+async function defaultGetAffectedRegistrationCounts({
+  classId,
+  req,
+}: {
+  classId: number | string
+  req: PayloadRequest
+}): Promise<AffectedClassRegistrationCounts> {
+  if (!req?.payload || typeof req.payload.count !== 'function') {
+    return { heldCount: 0, paidCount: 0 }
+  }
+
+  const [heldRes, paidRes] = await Promise.all([
+    req.payload.count({
+      collection: 'registrations',
+      where: {
+        and: [{ class: { equals: classId } }, { status: { equals: 'HELD' } }],
+      },
+      overrideAccess: true,
+      req,
+    }),
+    req.payload.count({
+      collection: 'registrations',
+      where: {
+        and: [{ class: { equals: classId } }, { status: { equals: 'PAID' } }],
+      },
+      overrideAccess: true,
+      req,
+    }),
+  ])
+
+  return {
+    heldCount: heldRes.totalDocs ?? 0,
+    paidCount: paidRes.totalDocs ?? 0,
+  }
+}
+
+async function defaultGetSeatsTaken({
+  classId,
+  req,
+}: {
+  classId: number | string
+  req: PayloadRequest
+}): Promise<number> {
+  if (!req?.payload || typeof req.payload.count !== 'function') {
+    return 0
+  }
+
+  const res = await req.payload.count({
+    collection: 'registrations',
+    where: {
+      and: [{ class: { equals: classId } }, { status: { in: ['HELD', 'PAID'] } }],
+    },
+    overrideAccess: true,
+    req,
+  })
+  return res.totalDocs ?? 0
+}
+
 export function createClassBeforeValidateHook(
   options: ClassHookOptions = {},
 ): CollectionBeforeValidateHook {
-  const getSeatsTaken = options.getSeatsTaken ?? (() => 0)
+  const getSeatsTaken = options.getSeatsTaken ?? defaultGetSeatsTaken
+  const getAffectedRegistrationCounts =
+    options.getAffectedRegistrationCounts ?? defaultGetAffectedRegistrationCounts
 
   return async ({ collection, data, operation, originalDoc, req }) => {
     if (!data) {
@@ -55,6 +134,58 @@ export function createClassBeforeValidateHook(
         ? (originalDoc as Record<string, unknown>)
         : undefined
     const errors: Array<{ message: string; path: string }> = []
+    const classId = extractId(originalRecord?.id)
+    const allowClassCancellation = req?.context?.allowClassCancellation === true
+
+    // 0. Guard cancellation audit metadata from direct tampering outside confirmed cancellation flow
+    if (operation === 'update' && !allowClassCancellation) {
+      if (
+        originalRecord?.cancelledAt !== undefined &&
+        data.cancelledAt !== originalRecord.cancelledAt
+      ) {
+        data.cancelledAt = originalRecord.cancelledAt
+      } else if (originalRecord?.cancelledAt === undefined && data.cancelledAt !== undefined) {
+        data.cancelledAt = null
+      }
+      if (
+        originalRecord?.cancelReason !== undefined &&
+        data.cancelReason !== originalRecord.cancelReason
+      ) {
+        data.cancelReason = originalRecord.cancelReason
+      } else if (originalRecord?.cancelReason === undefined && data.cancelReason !== undefined) {
+        data.cancelReason = null
+      }
+    }
+
+    // 0b. BR-CLS-06 / AC-CLS-04: Enforce Admin-only cancellation & block unconfirmed cancellation
+    // whenever HELD or PAID registrations exist on the class.
+    const isTransitioningToCancelled =
+      data.publishStatus === 'cancelled' &&
+      (operation === 'create' || originalRecord?.publishStatus !== 'cancelled')
+
+    if (isTransitioningToCancelled && !allowClassCancellation) {
+      if (req?.user && !isAdminUser(req.user)) {
+        throw new Forbidden(req.t)
+      }
+
+      if (operation === 'update' && classId !== undefined) {
+        const { heldCount, paidCount } = await getAffectedRegistrationCounts({ classId, req })
+        const totalAffected = heldCount + paidCount
+        if (totalAffected > 0) {
+          const parts: string[] = []
+          if (heldCount > 0) {
+            parts.push(`${heldCount} phiếu giữ chỗ (HELD)`)
+          }
+          if (paidCount > 0) {
+            parts.push(`${paidCount} phiếu đã thanh toán (PAID)`)
+          }
+          errors.push({
+            path: 'publishStatus',
+            message: `Không thể hủy lớp trực tiếp vì lớp còn ${totalAffected} phiếu bị ảnh hưởng (${parts.join(', ')}). Vui lòng dùng nút "Hủy lớp" để xem danh sách học viên và xác nhận (BR-CLS-06).`,
+          })
+        }
+      }
+    }
 
     // 1. Normalize provided date fields to canonical UTC ISO strings via src/lib/time.
     for (const field of CLASS_DATE_FIELDS) {
@@ -70,6 +201,18 @@ export function createClassBeforeValidateHook(
         data[field] = toUtcIso(rawValue)
       } catch {
         errors.push({ message: 'Ngày giờ không hợp lệ.', path: field })
+      }
+    }
+
+    if (data.cancelledAt !== undefined && data.cancelledAt !== null && data.cancelledAt !== '') {
+      if (!isDateInput(data.cancelledAt)) {
+        errors.push({ message: 'Thời điểm hủy lớp không hợp lệ.', path: 'cancelledAt' })
+      } else {
+        try {
+          data.cancelledAt = toUtcIso(data.cancelledAt)
+        } catch {
+          errors.push({ message: 'Thời điểm hủy lớp không hợp lệ.', path: 'cancelledAt' })
+        }
       }
     }
 
@@ -95,7 +238,6 @@ export function createClassBeforeValidateHook(
 
     // 3. Validate capacity >= 1 and capacity >= seatsTaken (held/paid seats).
     if (data.capacity !== undefined && data.capacity !== null) {
-      const classId = extractId(originalRecord?.id)
       const seatsTaken =
         operation === 'update' && classId !== undefined ? await getSeatsTaken({ classId, req }) : 0
       const capacityCheck = validateClassCapacity({
