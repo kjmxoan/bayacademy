@@ -102,12 +102,24 @@ export const Registrations: CollectionConfig = {
         const errors: Array<{ message: string; path: string }> = []
 
         if (operation === 'update' && req.context?.allowStatusTransition !== true) {
-          const originalStatus =
+          const originalRecord =
             originalDoc && typeof originalDoc === 'object'
-              ? (originalDoc as Record<string, unknown>).status
-              : undefined
+              ? (originalDoc as Record<string, unknown>)
+              : null
+          const originalStatus = originalRecord?.status
           if (originalStatus !== undefined && data.status !== originalStatus) {
             data.status = originalStatus
+          }
+          // BR-REG-05 / BR-REG-06: Prevent bypassing transactional seat release/switch by mutating class on HELD/PAID tickets
+          if (
+            (originalStatus === 'HELD' || originalStatus === 'PAID') &&
+            data.class !== undefined
+          ) {
+            const originalClassId = extractRelationId(originalRecord?.class)
+            const nextClassId = extractRelationId(data.class)
+            if (String(originalClassId ?? '') !== String(nextClassId ?? '')) {
+              data.class = originalRecord?.class ?? null
+            }
           }
         }
 

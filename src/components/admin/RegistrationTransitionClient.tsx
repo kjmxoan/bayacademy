@@ -5,12 +5,14 @@ import { useRouter } from 'next/navigation'
 import React, { useState, useTransition } from 'react'
 
 import type {
+  RegistrationHoldableClassOption,
   RegistrationTransitionPanelOption,
   RegistrationTransitionPanelState,
 } from '@/lib/registration-transition'
 
 import {
   refreshRegistrationTransitionAction,
+  switchRegistrationClassAction,
   transitionRegistrationAction,
 } from './registration-transition/actions'
 
@@ -105,6 +107,10 @@ function getToneButtonStyle(tone: RegistrationTransitionPanelOption['buttonTone'
   }
 }
 
+function formatHoldableClassOptionLabel(cls: RegistrationHoldableClassOption): string {
+  return `${cls.name} — KG ${cls.startDateLabel} · Còn ${cls.seatsLeft}/${cls.capacity} chỗ · ${cls.priceLabel}`
+}
+
 export function RegistrationTransitionClient({
   initialDocId,
   initialState,
@@ -117,26 +123,64 @@ export function RegistrationTransitionClient({
   const [selectedOption, setSelectedOption] = useState<RegistrationTransitionPanelOption | null>(
     null,
   )
+  const [isSwitchClassOpen, setIsSwitchClassOpen] = useState(false)
   const [reason, setReason] = useState('')
   const [preferredLocationId, setPreferredLocationId] = useState<string>(() =>
     initialState?.availableLocations[0] ? String(initialState.availableLocations[0].id) : '',
   )
+  const [selectedClassId, setSelectedClassId] = useState<string>(() => {
+    if (!initialState) {
+      return ''
+    }
+    if (
+      initialState.currentClassId &&
+      initialState.holdableClasses.some((c) => c.id === initialState.currentClassId)
+    ) {
+      return String(initialState.currentClassId)
+    }
+    return initialState.holdableClasses[0] ? String(initialState.holdableClasses[0].id) : ''
+  })
+  const [switchTargetClassId, setSwitchTargetClassId] = useState<string>('')
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [successMessage, setSuccessMessage] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
 
   function handleSelectOption(option: RegistrationTransitionPanelOption) {
     setSelectedOption(option)
+    setIsSwitchClassOpen(false)
     setReason('')
     setErrorMessage(null)
     setSuccessMessage(null)
     if (option.requiresPreferredLocation && state?.availableLocations[0] && !preferredLocationId) {
       setPreferredLocationId(String(state.availableLocations[0].id))
     }
+    if (option.requiresClass && state) {
+      const preferred =
+        state.currentClassId && state.holdableClasses.some((c) => c.id === state.currentClassId)
+          ? String(state.currentClassId)
+          : state.holdableClasses[0]
+            ? String(state.holdableClasses[0].id)
+            : ''
+      setSelectedClassId(preferred)
+    }
+  }
+
+  function handleOpenSwitchClass() {
+    if (!state) {
+      return
+    }
+    setSelectedOption(null)
+    setIsSwitchClassOpen(true)
+    setReason('')
+    setErrorMessage(null)
+    setSuccessMessage(null)
+    const alternatives = state.holdableClasses.filter((c) => c.id !== state.currentClassId)
+    setSwitchTargetClassId(alternatives[0] ? String(alternatives[0].id) : '')
   }
 
   function handleCancelSelection() {
     setSelectedOption(null)
+    setIsSwitchClassOpen(false)
     setReason('')
     setErrorMessage(null)
   }
@@ -172,6 +216,11 @@ export function RegistrationTransitionClient({
       return
     }
 
+    if (selectedOption.requiresClass && !selectedClassId) {
+      setErrorMessage('Vui lòng chọn lớp học còn chỗ để giữ chỗ.')
+      return
+    }
+
     setErrorMessage(null)
     setSuccessMessage(null)
 
@@ -179,6 +228,7 @@ export function RegistrationTransitionClient({
       const res = await transitionRegistrationAction({
         registrationId: effectiveDocId,
         to: selectedOption.to,
+        classId: selectedOption.requiresClass ? selectedClassId : undefined,
         reason: trimmedReason || undefined,
         preferredLocationId: selectedOption.requiresPreferredLocation
           ? preferredLocationId
@@ -188,6 +238,39 @@ export function RegistrationTransitionClient({
       if (res.ok) {
         setState(res.state)
         setSelectedOption(null)
+        setIsSwitchClassOpen(false)
+        setReason('')
+        setSuccessMessage(res.message)
+        router.refresh()
+      } else {
+        setErrorMessage(res.error)
+      }
+    })
+  }
+
+  function handleConfirmSwitchClass() {
+    if (!effectiveDocId || !isSwitchClassOpen || isPending) {
+      return
+    }
+
+    if (!switchTargetClassId) {
+      setErrorMessage('Vui lòng chọn lớp học đích còn chỗ để đổi lớp.')
+      return
+    }
+
+    setErrorMessage(null)
+    setSuccessMessage(null)
+
+    startTransition(async () => {
+      const res = await switchRegistrationClassAction({
+        registrationId: effectiveDocId,
+        targetClassId: switchTargetClassId,
+        reason: reason.trim() || undefined,
+      })
+
+      if (res.ok) {
+        setState(res.state)
+        setIsSwitchClassOpen(false)
         setReason('')
         setSuccessMessage(res.message)
         router.refresh()
@@ -244,6 +327,8 @@ export function RegistrationTransitionClient({
   }
 
   const isTerminal = state.currentStatus === 'COMPLETED' || state.currentStatus === 'CANCELLED'
+  const switchableClasses = state.holdableClasses.filter((cls) => cls.id !== state.currentClassId)
+  const hasAnyAction = state.transitions.length > 0 || state.canSwitchClass
 
   return (
     <div style={cardStyle} data-testid="registration-transition-panel">
@@ -253,6 +338,15 @@ export function RegistrationTransitionClient({
           {state.currentStatusLabel}
         </span>
       </div>
+
+      {state.currentStatus === 'HELD' && state.currentClassName ? (
+        <p
+          data-testid="registration-held-class-info"
+          style={{ margin: '0 0 10px', fontSize: '12px', color: 'var(--theme-elevation-700)' }}
+        >
+          Đang giữ chỗ: <strong>{state.currentClassName}</strong>
+        </p>
+      ) : null}
 
       {successMessage ? (
         <div
@@ -294,7 +388,7 @@ export function RegistrationTransitionClient({
         <p style={{ margin: 0, fontSize: '12px', color: 'var(--theme-elevation-600)' }}>
           Bạn chỉ có quyền xem phiếu này.
         </p>
-      ) : state.transitions.length === 0 ? (
+      ) : !hasAnyAction ? (
         <p
           data-testid="registration-transition-empty"
           style={{ margin: 0, fontSize: '12px', color: 'var(--theme-elevation-600)' }}
@@ -306,6 +400,21 @@ export function RegistrationTransitionClient({
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            {state.canSwitchClass ? (
+              <button
+                type="button"
+                disabled={isPending}
+                data-testid="transition-btn-switch-class"
+                onClick={handleOpenSwitchClass}
+                style={{
+                  ...primaryButtonStyle,
+                  opacity: isPending ? 0.6 : 1,
+                }}
+              >
+                Đổi lớp
+              </button>
+            ) : null}
+
             {state.transitions.map((option) => (
               <button
                 key={option.to}
@@ -322,6 +431,100 @@ export function RegistrationTransitionClient({
               </button>
             ))}
           </div>
+
+          {isSwitchClassOpen ? (
+            <div
+              data-testid="switch-class-panel"
+              style={{
+                marginTop: '6px',
+                padding: '10px',
+                borderRadius: '5px',
+                border: '1px solid var(--theme-elevation-200)',
+                background: 'var(--theme-elevation-0)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '8px',
+              }}
+            >
+              <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--theme-text)' }}>
+                Đổi lớp giữ chỗ (BR-REG-06)
+              </div>
+              <p style={{ margin: 0, fontSize: '11px', color: 'var(--theme-elevation-600)' }}>
+                Trả chỗ lớp cũ và giữ chỗ lớp mới trong cùng giao dịch, tự cập nhật học phí phải thu
+                theo lớp mới.
+              </p>
+
+              {switchableClasses.length === 0 ? (
+                <p
+                  data-testid="switch-class-empty"
+                  style={{ margin: 0, fontSize: '12px', color: 'var(--theme-error-500)' }}
+                >
+                  Hiện không còn lớp khác thuộc khóa này còn chỗ trống để đổi.
+                </p>
+              ) : (
+                <div>
+                  <label htmlFor="switch-class-select" style={labelStyle}>
+                    Chọn lớp đích còn chỗ *
+                  </label>
+                  <select
+                    id="switch-class-select"
+                    data-testid="switch-class-select"
+                    value={switchTargetClassId}
+                    onChange={(event) => setSwitchTargetClassId(event.target.value)}
+                    disabled={isPending}
+                    style={inputStyle}
+                  >
+                    <option value="">-- Chọn lớp đích --</option>
+                    {switchableClasses.map((cls) => (
+                      <option key={cls.id} value={String(cls.id)}>
+                        {formatHoldableClassOptionLabel(cls)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              <div>
+                <label htmlFor="switch-class-reason" style={labelStyle}>
+                  Ghi chú đổi lớp (tùy chọn)
+                </label>
+                <textarea
+                  id="switch-class-reason"
+                  rows={2}
+                  maxLength={1000}
+                  value={reason}
+                  onChange={(event) => setReason(event.target.value)}
+                  disabled={isPending}
+                  placeholder="Ví dụ: Học viên bận công tác, xin chuyển sang đợt kế tiếp..."
+                  style={{ ...inputStyle, resize: 'vertical' }}
+                />
+              </div>
+
+              <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
+                <button
+                  type="button"
+                  disabled={isPending}
+                  onClick={handleCancelSelection}
+                  style={buttonBaseStyle}
+                >
+                  Hủy bỏ
+                </button>
+                <button
+                  type="button"
+                  disabled={isPending || switchableClasses.length === 0 || !switchTargetClassId}
+                  data-testid="switch-class-submit"
+                  onClick={handleConfirmSwitchClass}
+                  style={{
+                    ...primaryButtonStyle,
+                    opacity:
+                      isPending || switchableClasses.length === 0 || !switchTargetClassId ? 0.6 : 1,
+                  }}
+                >
+                  {isPending ? 'Đang xử lý...' : 'Xác nhận đổi lớp'}
+                </button>
+              </div>
+            </div>
+          ) : null}
 
           {selectedOption ? (
             <div
@@ -343,6 +546,39 @@ export function RegistrationTransitionClient({
               <p style={{ margin: 0, fontSize: '11px', color: 'var(--theme-elevation-600)' }}>
                 {selectedOption.conditionHint}
               </p>
+
+              {selectedOption.requiresClass ? (
+                state.holdableClasses.length === 0 ? (
+                  <p
+                    data-testid="transition-hold-classes-empty"
+                    style={{ margin: 0, fontSize: '12px', color: 'var(--theme-error-500)' }}
+                  >
+                    Khóa học hiện chưa có lớp nào mở đăng ký còn chỗ trống. Bạn có thể chuyển phiếu
+                    sang Đang chờ lớp.
+                  </p>
+                ) : (
+                  <div>
+                    <label htmlFor="transition-class-select" style={labelStyle}>
+                      Chọn lớp còn chỗ của khóa *
+                    </label>
+                    <select
+                      id="transition-class-select"
+                      data-testid="transition-class-select"
+                      value={selectedClassId}
+                      onChange={(event) => setSelectedClassId(event.target.value)}
+                      disabled={isPending}
+                      style={inputStyle}
+                    >
+                      <option value="">-- Chọn lớp học --</option>
+                      {state.holdableClasses.map((cls) => (
+                        <option key={cls.id} value={String(cls.id)}>
+                          {formatHoldableClassOptionLabel(cls)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )
+              ) : null}
 
               {selectedOption.requiresPreferredLocation ? (
                 <div>
@@ -395,12 +631,24 @@ export function RegistrationTransitionClient({
                 </button>
                 <button
                   type="button"
-                  disabled={isPending}
+                  disabled={
+                    isPending ||
+                    (selectedOption.requiresClass &&
+                      (state.holdableClasses.length === 0 || !selectedClassId))
+                  }
                   data-testid="transition-confirm-submit"
                   onClick={handleConfirmTransition}
-                  style={
-                    selectedOption.buttonTone === 'danger' ? dangerButtonStyle : primaryButtonStyle
-                  }
+                  style={{
+                    ...(selectedOption.buttonTone === 'danger'
+                      ? dangerButtonStyle
+                      : primaryButtonStyle),
+                    opacity:
+                      isPending ||
+                      (selectedOption.requiresClass &&
+                        (state.holdableClasses.length === 0 || !selectedClassId))
+                        ? 0.6
+                        : 1,
+                  }}
                 >
                   {isPending ? 'Đang xử lý...' : 'Xác nhận chuyển'}
                 </button>

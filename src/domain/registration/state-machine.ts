@@ -13,6 +13,7 @@ export interface TransitionRule {
   allowedRoles: readonly TransitionActorRole[]
   reasonMode: TransitionReasonMode
   requiresPreferredLocation?: boolean
+  requiresClass?: boolean
   requiresFinishedClass?: boolean
   implemented: boolean
   buttonLabel: string
@@ -80,11 +81,13 @@ export const REGISTRATION_TRANSITION_RULES: readonly TransitionRule[] = [
     to: 'HELD',
     allowedRoles: ['admin', 'consultant'],
     reasonMode: 'optional',
-    implemented: false,
+    requiresClass: true,
+    implemented: true,
     buttonLabel: 'Giữ chỗ lớp học',
     buttonTone: 'primary',
-    reasonPlaceholder: 'Ghi chú giữ chỗ...',
-    conditionHint: 'Luồng giữ chỗ có khóa dòng sẽ được mở ở E5-05.',
+    reasonPlaceholder: 'Ghi chú giữ chỗ lớp học (tùy chọn)...',
+    conditionHint:
+      'Chọn lớp còn chỗ thuộc khóa học của phiếu; hệ thống khóa dòng để đảm bảo không giữ quá số chỗ.',
   },
   {
     from: 'CONTACTED',

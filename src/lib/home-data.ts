@@ -3,6 +3,7 @@ import { getPayload } from 'payload'
 
 import { DEFAULT_ALMOST_FULL_SEATS } from '@/domain/class'
 import { CACHE_TAGS, HOME_REVALIDATE_SECONDS } from '@/lib/cache'
+import { loadSeatsTakenByClassIds } from '@/lib/course-data'
 import {
   type CommunityBlockProps,
   type CourseClassSummaryInput,
@@ -108,6 +109,26 @@ const getCachedHomePageData = unstable_cache(
       }
     })
 
+    const scheduleItems = resolvedByKey.get('home.schedule')?.items ?? []
+    const allClassIdsSet = new Set<number>()
+    for (const cls of classesResult.docs) {
+      allClassIdsSet.add(cls.id)
+    }
+    for (const item of scheduleItems) {
+      if (item.contentType === 'classes') {
+        const numericId =
+          typeof item.contentId === 'number'
+            ? item.contentId
+            : typeof item.contentId === 'string' && /^\d+$/.test(item.contentId)
+              ? Number(item.contentId)
+              : null
+        if (numericId !== null) {
+          allClassIdsSet.add(numericId)
+        }
+      }
+    }
+    const seatsTakenMap = await loadSeatsTakenByClassIds(payload, Array.from(allClassIdsSet))
+
     const classSummaries: CourseClassSummaryInput[] = []
     for (const cls of classesResult.docs) {
       const courseId = extractRelationId(cls.course)
@@ -125,7 +146,7 @@ const getCachedHomePageData = unstable_cache(
         priceVnd: cls.priceVnd,
         manuallyClosed: cls.manuallyClosed,
         postponed: cls.postponed,
-        seatsTaken: 0,
+        seatsTaken: seatsTakenMap.get(String(cls.id)) ?? 0,
       })
     }
 
@@ -179,6 +200,7 @@ const getCachedHomePageData = unstable_cache(
           items: resolved.items,
           now,
           almostFullSeats,
+          seatsTakenByClassId: seatsTakenMap,
         })
         if (props) {
           sections.push({ kind: 'schedule', key: slotKey, props })

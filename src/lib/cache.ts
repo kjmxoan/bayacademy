@@ -91,9 +91,13 @@ export function getRevalidationTargets(
     case 'classes':
     case 'locations':
       tags.add(CACHE_TAGS.classes)
+      tags.add(CACHE_TAGS.courses)
       tags.add(CACHE_TAGS.projects)
       paths.push({ path: '/courses' })
       paths.push({ path: '/courses/[slug]', type: 'page' })
+      if (slug) {
+        paths.push({ path: `/courses/${slug}` })
+      }
       break
     case 'projects':
       tags.add(CACHE_TAGS.projects)

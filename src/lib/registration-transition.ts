@@ -2,7 +2,11 @@ import { sql } from '@payloadcms/db-postgres'
 import type { Payload } from 'payload'
 
 import { isAdminUser, isConsultantUser, isEditorUser } from '@/access'
-import { computeClassStatus } from '@/domain/class'
+import {
+  computeClassStatus,
+  DEFAULT_ALMOST_FULL_SEATS,
+  isClassAcceptingRegistration,
+} from '@/domain/class'
 import { DomainError } from '@/domain/errors'
 import {
   canTransition,
@@ -16,9 +20,12 @@ import {
   type TransitionErrorCode,
   type TransitionRule,
 } from '@/domain/registration'
+import { revalidatePublicCache } from '@/lib/cache'
+import { loadSeatsTakenByClassIds } from '@/lib/course-data'
+import { formatVnd } from '@/lib/money'
 import { extractRelationId } from '@/lib/seo'
-import { toUtcIso } from '@/lib/time'
-import type { Registration, RegistrationActivity } from '@/payload-types'
+import { formatVnDate, toUtcIso } from '@/lib/time'
+import type { Class as ClassDoc, Registration, RegistrationActivity } from '@/payload-types'
 
 export type RegistrationTransitionErrorCode =
   | TransitionErrorCode
@@ -27,6 +34,7 @@ export type RegistrationTransitionErrorCode =
   | 'NOT_FOUND'
   | 'REASON_REQUIRED'
   | 'PRECONDITION_FAILED'
+  | 'SEAT_UNAVAILABLE'
   | 'OPEN_REGISTRATION_CONFLICT'
 
 export class RegistrationTransitionError extends DomainError<RegistrationTransitionErrorCode> {
@@ -48,6 +56,7 @@ export interface TransitionActorUser {
 export interface TransitionRegistrationParams {
   registrationId: number | string
   to: RegistrationStatus
+  classId?: number | string | null
   reason?: string | null
   cancelReasonType?: RegistrationCancelReasonType | null
   preferredLocationId?: number | string | null
@@ -61,12 +70,43 @@ export interface TransitionRegistrationResult {
   activity: RegistrationActivity
 }
 
+export interface SwitchRegistrationClassParams {
+  registrationId: number | string
+  targetClassId: number | string
+  reason?: string | null
+  user?: TransitionActorUser | null
+  now?: Date
+}
+
+export interface SwitchRegistrationClassResult {
+  registration: Registration
+  activity: RegistrationActivity
+  fromClassId: number | null
+  fromClassName: string | null
+  toClassId: number
+  toClassName: string
+}
+
+export interface RegistrationHoldableClassOption {
+  id: number
+  name: string
+  startDateLabel: string
+  locationLabel: string
+  priceVnd: number
+  priceLabel: string
+  capacity: number
+  seatsTaken: number
+  seatsLeft: number
+  enrollmentStatus: 'open' | 'almost_full'
+}
+
 export interface RegistrationTransitionPanelOption {
   to: RegistrationStatus
   buttonLabel: string
   buttonTone: TransitionRule['buttonTone']
   requiresReason: boolean
   requiresPreferredLocation: boolean
+  requiresClass: boolean
   reasonPlaceholder: string
   conditionHint: string
 }
@@ -77,9 +117,13 @@ export interface RegistrationTransitionPanelState {
   currentStatus: RegistrationStatus
   currentStatusLabel: string
   canAct: boolean
+  canSwitchClass: boolean
+  currentClassId: number | null
+  currentClassName: string | null
   hasPreferredLocation: boolean
   hasCallActivity: boolean
   availableLocations: Array<{ id: number; name: string }>
+  holdableClasses: RegistrationHoldableClassOption[]
   transitions: RegistrationTransitionPanelOption[]
 }
 
@@ -88,6 +132,8 @@ interface DrizzleSessionLike {
     execute?: (query: unknown) => Promise<unknown>
   }
 }
+
+const MAX_LOCK_RETRY_ATTEMPTS = 3
 
 function resolveUserTransitionRole(
   user: TransitionActorUser | null | undefined,
@@ -129,19 +175,220 @@ function getTransitionErrorHttpStatus(code: TransitionErrorCode): number {
   }
 }
 
+function getTxDb(
+  payload: Payload,
+  transactionID: string | number,
+): DrizzleSessionLike['db'] | undefined {
+  const dbAdapter = payload.db as unknown as {
+    sessions?: Record<string, DrizzleSessionLike>
+  }
+  return dbAdapter.sessions?.[String(transactionID)]?.db
+}
+
+/**
+ * BR-REG-05 / BR-REG-06: Locks class rows in strictly ascending numeric ID order BEFORE any
+ * registration row lock to guarantee deadlock freedom across concurrent hold, release, and switch.
+ */
+async function lockClassRowsForUpdate(
+  payload: Payload,
+  transactionID: string | number,
+  classIds: readonly number[],
+): Promise<Set<number>> {
+  const uniqueSorted = Array.from(
+    new Set(classIds.filter((id) => Number.isInteger(id) && id > 0)),
+  ).sort((a, b) => a - b)
+
+  const txDb = getTxDb(payload, transactionID)
+  if (!txDb || typeof txDb.execute !== 'function') {
+    return new Set(uniqueSorted)
+  }
+
+  for (const classId of uniqueSorted) {
+    await txDb.execute(sql`SELECT id FROM "classes" WHERE id = ${classId} FOR UPDATE`)
+  }
+  return new Set(uniqueSorted)
+}
+
 async function lockRegistrationRowForUpdate(
   payload: Payload,
   transactionID: string | number,
   registrationId: number,
 ): Promise<void> {
-  const dbAdapter = payload.db as unknown as {
-    sessions?: Record<string, DrizzleSessionLike>
-  }
-  const txDb = dbAdapter.sessions?.[String(transactionID)]?.db
+  const txDb = getTxDb(payload, transactionID)
   if (!txDb || typeof txDb.execute !== 'function') {
     return
   }
   await txDb.execute(sql`SELECT id FROM "registrations" WHERE id = ${registrationId} FOR UPDATE`)
+}
+
+/**
+ * BR-CLS-02 / BR-REG-05: Recounts seatsTaken (HELD + PAID) inside the active transaction while
+ * holding the `FOR UPDATE` row lock on the target class.
+ */
+async function countClassSeatsTakenInTx(
+  payload: Payload,
+  transactionID: string | number,
+  classId: number,
+): Promise<number> {
+  const txDb = getTxDb(payload, transactionID)
+  if (!txDb || typeof txDb.execute !== 'function') {
+    const fallback = await payload.count({
+      collection: 'registrations',
+      where: {
+        and: [{ class: { equals: classId } }, { status: { in: ['HELD', 'PAID'] } }],
+      },
+      overrideAccess: true,
+      req: { transactionID },
+    })
+    return fallback.totalDocs
+  }
+
+  const rawResult = await txDb.execute(
+    sql`SELECT COUNT(*)::int AS taken FROM "registrations" WHERE class_id = ${classId} AND status IN ('HELD', 'PAID')`,
+  )
+  const rows = Array.isArray(rawResult)
+    ? rawResult
+    : ((rawResult as { rows?: Array<Record<string, unknown>> } | null)?.rows ?? [])
+  const rawTaken = rows[0]?.taken
+  const parsed = typeof rawTaken === 'number' ? rawTaken : Number(rawTaken ?? 0)
+  return Number.isFinite(parsed) && parsed > 0 ? Math.trunc(parsed) : 0
+}
+
+async function loadAlmostFullSeatsThreshold(payload: Payload): Promise<number> {
+  try {
+    const settings = await payload.findGlobal({
+      slug: 'site-settings',
+      depth: 0,
+      overrideAccess: true,
+    })
+    if (
+      typeof settings.thresholds?.almostFullSeats === 'number' &&
+      Number.isInteger(settings.thresholds.almostFullSeats) &&
+      settings.thresholds.almostFullSeats >= 0
+    ) {
+      return settings.thresholds.almostFullSeats
+    }
+  } catch {
+    // Fall back to canonical default
+  }
+  return DEFAULT_ALMOST_FULL_SEATS
+}
+
+async function revalidateCourseSeatCaches(
+  payload: Payload,
+  courseId: number | undefined,
+): Promise<void> {
+  let courseSlug: string | null = null
+  if (courseId !== undefined) {
+    try {
+      const courseDoc = await payload.findByID({
+        collection: 'courses',
+        id: courseId,
+        depth: 0,
+        overrideAccess: true,
+      })
+      if (typeof courseDoc?.slug === 'string' && courseDoc.slug.trim().length > 0) {
+        courseSlug = courseDoc.slug.trim()
+      }
+    } catch {
+      // Still revalidate generic course/home caches below
+    }
+  }
+  revalidatePublicCache('classes', courseSlug ? { slug: courseSlug } : null)
+}
+
+/**
+ * BR-REG-05 / BR-CLS-03: Validates a locked target class inside the transaction and recounts seatsTaken.
+ */
+async function validateHoldableClassInTx(params: {
+  payload: Payload
+  transactionID: string | number
+  targetClassId: number
+  expectedCourseId: number | undefined
+  almostFullSeats: number
+  now: Date
+}): Promise<ClassDoc> {
+  const { payload, transactionID, targetClassId, expectedCourseId, almostFullSeats, now } = params
+  const txReq = { transactionID }
+
+  const targetClass = await payload
+    .findByID({
+      collection: 'classes',
+      id: targetClassId,
+      depth: 0,
+      overrideAccess: true,
+      req: txReq,
+    })
+    .catch(() => null)
+
+  if (!targetClass) {
+    throw new RegistrationTransitionError(
+      'PRECONDITION_FAILED',
+      'Không tìm thấy lớp học được chọn để giữ chỗ.',
+      400,
+    )
+  }
+
+  if (targetClass._status !== 'published') {
+    throw new RegistrationTransitionError(
+      'PRECONDITION_FAILED',
+      `Lớp "${targetClass.name}" chưa xuất bản nên không thể giữ chỗ.`,
+      400,
+    )
+  }
+
+  const targetCourseId = extractNumericId(targetClass.course)
+  if (expectedCourseId === undefined || targetCourseId !== expectedCourseId) {
+    throw new RegistrationTransitionError(
+      'PRECONDITION_FAILED',
+      `Lớp "${targetClass.name}" không thuộc khóa học của phiếu đăng ký này.`,
+      400,
+    )
+  }
+
+  const seatsTaken = await countClassSeatsTakenInTx(payload, transactionID, targetClass.id)
+  const computed = computeClassStatus(
+    {
+      _status: targetClass._status,
+      startDate: targetClass.startDate,
+      endDate: targetClass.endDate ?? null,
+      registrationDeadline: targetClass.registrationDeadline ?? null,
+      capacity: targetClass.capacity,
+      manuallyClosed: targetClass.manuallyClosed === true,
+      postponed: targetClass.postponed === true,
+    },
+    {
+      now,
+      seatsTaken,
+      almostFullSeats,
+    },
+  )
+
+  if (computed.postponed) {
+    throw new RegistrationTransitionError(
+      'PRECONDITION_FAILED',
+      `Lớp "${targetClass.name}" hiện đang tạm hoãn, không thể giữ chỗ.`,
+      400,
+    )
+  }
+
+  if (computed.seatsLeft < 1 || computed.enrollmentStatus === 'full') {
+    throw new RegistrationTransitionError(
+      'SEAT_UNAVAILABLE',
+      `Lớp "${targetClass.name}" đã hết chỗ trống (0/${targetClass.capacity} chỗ). Vui lòng chọn lớp khác hoặc chuyển phiếu sang Đang chờ lớp.`,
+      409,
+    )
+  }
+
+  if (!isClassAcceptingRegistration(computed.enrollmentStatus)) {
+    throw new RegistrationTransitionError(
+      'PRECONDITION_FAILED',
+      `Lớp "${targetClass.name}" đã đóng đăng ký hoặc đã khai giảng, không thể giữ chỗ.`,
+      400,
+    )
+  }
+
+  return targetClass
 }
 
 /**
@@ -231,11 +478,18 @@ export async function mapOpenConflictDbError(
 }
 
 /**
- * E5-04 single authoritative status transition service (BR-REG-04, AC-REG-06, AC-REG-09, AC-REG-10).
- * Runs inside a PostgreSQL transaction with row-level lock (`FOR UPDATE`), checks role + consultant
- * ownership scope, enforces `canTransition` + business preconditions + required reasons, updates
- * `status` via `req.context.allowStatusTransition = true`, updates `lastActivityAt`, and appends
- * exactly 1 `status_change` activity atomically.
+ * E5-04 + E5-05 single authoritative status transition service (BR-REG-04, BR-REG-05, AC-REG-05,
+ * AC-REG-06, AC-REG-09, AC-REG-10).
+ *
+ * Concurrency & locking order:
+ * - Always acquires `FOR UPDATE` row locks on `classes` (in ascending ID order) FIRST, then
+ *   locks the `registrations` row, eliminating deadlocks with concurrent holds, releases, and switches.
+ * - For `CONTACTED -> HELD`, recounts seatsTaken inside the transaction, enforces `seatsLeft >= 1`
+ *   and `open`/`almost_full` on a published class of the same course, assigns `class`, `heldAt`,
+ *   `amountDueVnd = class.priceVnd`, and auto-assigns unassigned tickets to the holding consultant.
+ * - For `HELD -> CONTACTED/CANCELLED` (Admin only), locks the class row, frees the seat, and
+ *   includes the released class name in the audit activity.
+ * - Immediately revalidates `/`, `/courses/`, and `/courses/{slug}/` whenever seat availability changes.
  */
 export async function transitionRegistration(
   payload: Payload,
@@ -279,283 +533,646 @@ export async function transitionRegistration(
     throw new RegistrationTransitionError('NOT_FOUND', 'Không tìm thấy phiếu đăng ký.', 404)
   }
 
-  const transactionID = await payload.db.beginTransaction()
-  if (!transactionID) {
-    throw new Error('Failed to start database transaction for registration transition')
+  const explicitTargetClassId =
+    params.classId !== undefined && params.classId !== null && params.classId !== ''
+      ? extractNumericId(params.classId)
+      : undefined
+  if (
+    params.classId !== undefined &&
+    params.classId !== null &&
+    params.classId !== '' &&
+    explicitTargetClassId === undefined
+  ) {
+    throw new RegistrationTransitionError(
+      'PRECONDITION_FAILED',
+      'Mã lớp học được chọn không hợp lệ.',
+      400,
+    )
   }
 
-  const txReq = { transactionID }
-  let committed = false
+  const almostFullSeats =
+    params.to === 'HELD' ? await loadAlmostFullSeatsThreshold(payload) : DEFAULT_ALMOST_FULL_SEATS
 
-  try {
-    await lockRegistrationRowForUpdate(payload, transactionID, numericRegId)
-
-    const registration = await payload
+  for (let attempt = 0; attempt < MAX_LOCK_RETRY_ATTEMPTS; attempt += 1) {
+    // Non-locking peek to discover candidate class IDs so we lock `classes` BEFORE `registrations`
+    const peekReg = await payload
       .findByID({
         collection: 'registrations',
         id: numericRegId,
         depth: 0,
         overrideAccess: true,
-        req: txReq,
       })
       .catch(() => null)
 
-    if (!registration) {
+    if (!peekReg) {
       throw new RegistrationTransitionError('NOT_FOUND', 'Không tìm thấy phiếu đăng ký.', 404)
     }
 
-    // Consultant ownership check (BR-REG-07, AC-REG-11): only own or unassigned tickets
-    if (actorRole === 'consultant') {
-      const assigneeId = extractNumericId(registration.assignedTo)
-      if (assigneeId !== undefined && assigneeId !== actorUserId) {
-        throw new RegistrationTransitionError(
-          'FORBIDDEN',
-          'Bạn chỉ được chuyển trạng thái phiếu được giao cho mình hoặc phiếu chưa ai nhận.',
-          403,
-        )
+    const peekedClassId = extractNumericId(peekReg.class)
+    const candidateClassIds: number[] = []
+    if (params.to === 'HELD') {
+      const targetId = explicitTargetClassId ?? peekedClassId
+      if (targetId !== undefined) {
+        candidateClassIds.push(targetId)
       }
     }
-
-    const from = registration.status as RegistrationStatus
-    const to = params.to
-
-    const check = canTransition(from, to, actorRole)
-    if (!check.ok) {
-      throw new RegistrationTransitionError(
-        check.code,
-        check.message,
-        getTransitionErrorHttpStatus(check.code),
-      )
+    if (peekReg.status === 'HELD' && peekedClassId !== undefined) {
+      candidateClassIds.push(peekedClassId)
     }
 
-    const { rule } = check
-    const trimmedReason = params.reason?.trim() ?? ''
-
-    // Enforce required reasons per BR-REG-04
-    if (rule.reasonMode === 'required' && trimmedReason.length === 0) {
-      throw new RegistrationTransitionError(
-        'REASON_REQUIRED',
-        rule.conditionHint || 'Vui lòng nhập lý do chuyển trạng thái.',
-        400,
-      )
+    const transactionID = await payload.db.beginTransaction()
+    if (!transactionID) {
+      throw new Error('Failed to start database transaction for registration transition')
     }
 
-    if (rule.reasonMode === 'required_without_call' && trimmedReason.length === 0) {
-      const existingCalls = await payload.count({
+    const txReq = { transactionID }
+    let committed = false
+    let needsRetry = false
+    let shouldRevalidateSeats = false
+    let revalidationCourseId: number | undefined
+
+    try {
+      // Fixed lock hierarchy: classes (ascending ID) FIRST -> registration row SECOND
+      const lockedClassIds = await lockClassRowsForUpdate(payload, transactionID, candidateClassIds)
+      await lockRegistrationRowForUpdate(payload, transactionID, numericRegId)
+
+      const registration = await payload
+        .findByID({
+          collection: 'registrations',
+          id: numericRegId,
+          depth: 0,
+          overrideAccess: true,
+          req: txReq,
+        })
+        .catch(() => null)
+
+      if (!registration) {
+        throw new RegistrationTransitionError('NOT_FOUND', 'Không tìm thấy phiếu đăng ký.', 404)
+      }
+
+      const from = registration.status as RegistrationStatus
+      const to = params.to
+      const actualCurrentClassId = extractNumericId(registration.class)
+      const actualTargetHoldClassId =
+        to === 'HELD' ? (explicitTargetClassId ?? actualCurrentClassId) : undefined
+
+      // If another concurrent tx changed registration.class before our lock, rollback & retry cleanly
+      const missingHoldLock =
+        to === 'HELD' &&
+        actualTargetHoldClassId !== undefined &&
+        !lockedClassIds.has(actualTargetHoldClassId)
+      const missingReleaseLock =
+        from === 'HELD' &&
+        actualCurrentClassId !== undefined &&
+        !lockedClassIds.has(actualCurrentClassId)
+
+      if (missingHoldLock || missingReleaseLock) {
+        needsRetry = true
+        await payload.db.rollbackTransaction(transactionID)
+        continue
+      }
+
+      // Consultant ownership check (BR-REG-07, AC-REG-11): only own or unassigned tickets
+      const currentAssigneeId = extractNumericId(registration.assignedTo)
+      if (actorRole === 'consultant') {
+        if (currentAssigneeId !== undefined && currentAssigneeId !== actorUserId) {
+          throw new RegistrationTransitionError(
+            'FORBIDDEN',
+            'Bạn chỉ được chuyển trạng thái phiếu được giao cho mình hoặc phiếu chưa ai nhận.',
+            403,
+          )
+        }
+      }
+
+      const check = canTransition(from, to, actorRole)
+      if (!check.ok) {
+        throw new RegistrationTransitionError(
+          check.code,
+          check.message,
+          getTransitionErrorHttpStatus(check.code),
+        )
+      }
+
+      const { rule } = check
+      const trimmedReason = params.reason?.trim() ?? ''
+
+      // Enforce required reasons per BR-REG-04
+      if (rule.reasonMode === 'required' && trimmedReason.length === 0) {
+        throw new RegistrationTransitionError(
+          'REASON_REQUIRED',
+          rule.conditionHint || 'Vui lòng nhập lý do chuyển trạng thái.',
+          400,
+        )
+      }
+
+      if (rule.reasonMode === 'required_without_call' && trimmedReason.length === 0) {
+        const existingCalls = await payload.count({
+          collection: 'registration-activities',
+          where: {
+            and: [{ registration: { equals: registration.id } }, { kind: { equals: 'call' } }],
+          },
+          overrideAccess: true,
+          req: txReq,
+        })
+        if (existingCalls.totalDocs === 0) {
+          throw new RegistrationTransitionError(
+            'REASON_REQUIRED',
+            'Vui lòng nhập ghi chú liên hệ hoặc ghi nhận nhật ký cuộc gọi trước khi chuyển sang Đã liên hệ.',
+            400,
+          )
+        }
+      }
+
+      // Precondition: CONTACTED -> WAITING requires preferredLocation (existing or provided)
+      let resolvedPreferredLocationId = extractNumericId(registration.preferredLocation)
+      if (rule.requiresPreferredLocation) {
+        const candidateLocationId =
+          params.preferredLocationId !== undefined &&
+          params.preferredLocationId !== null &&
+          params.preferredLocationId !== ''
+            ? extractNumericId(params.preferredLocationId)
+            : resolvedPreferredLocationId
+
+        if (candidateLocationId === undefined) {
+          throw new RegistrationTransitionError(
+            'PRECONDITION_FAILED',
+            'Phiếu cần có địa điểm học mong muốn trước khi chuyển sang Đang chờ lớp.',
+            400,
+          )
+        }
+
+        const locationDoc = await payload
+          .findByID({
+            collection: 'locations',
+            id: candidateLocationId,
+            depth: 0,
+            overrideAccess: true,
+            req: txReq,
+          })
+          .catch(() => null)
+        if (!locationDoc) {
+          throw new RegistrationTransitionError(
+            'PRECONDITION_FAILED',
+            'Địa điểm học mong muốn không tồn tại.',
+            400,
+          )
+        }
+        resolvedPreferredLocationId = locationDoc.id
+      }
+
+      const regCourseId = extractNumericId(registration.course)
+      revalidationCourseId = regCourseId
+
+      // Precondition: CONTACTED -> HELD (BR-REG-05)
+      let heldClassDoc: ClassDoc | null = null
+      if (to === 'HELD') {
+        if (actualTargetHoldClassId === undefined) {
+          throw new RegistrationTransitionError(
+            'PRECONDITION_FAILED',
+            'Vui lòng chọn lớp học còn chỗ để giữ chỗ.',
+            400,
+          )
+        }
+
+        heldClassDoc = await validateHoldableClassInTx({
+          payload,
+          transactionID,
+          targetClassId: actualTargetHoldClassId,
+          expectedCourseId: regCourseId,
+          almostFullSeats,
+          now,
+        })
+        shouldRevalidateSeats = true
+      }
+
+      // Seat release metadata: HELD -> CONTACTED / CANCELLED (Admin only, locked class row)
+      let releasedClassName: string | null = null
+      if (from === 'HELD' && (to === 'CONTACTED' || to === 'CANCELLED')) {
+        shouldRevalidateSeats = true
+        if (actualCurrentClassId !== undefined) {
+          const releasedClass = await payload
+            .findByID({
+              collection: 'classes',
+              id: actualCurrentClassId,
+              depth: 0,
+              overrideAccess: true,
+              req: txReq,
+            })
+            .catch(() => null)
+          releasedClassName = releasedClass?.name ?? null
+        }
+      }
+
+      // Precondition: PAID -> COMPLETED requires linked class progressStatus === 'finished'
+      if (rule.requiresFinishedClass) {
+        const classId = extractNumericId(registration.class)
+        if (classId === undefined) {
+          throw new RegistrationTransitionError(
+            'PRECONDITION_FAILED',
+            'Phiếu chưa gắn lớp học nên chưa thể đánh dấu Hoàn thành.',
+            400,
+          )
+        }
+        const cls = await payload
+          .findByID({
+            collection: 'classes',
+            id: classId,
+            depth: 0,
+            overrideAccess: true,
+            req: txReq,
+          })
+          .catch(() => null)
+        if (!cls) {
+          throw new RegistrationTransitionError(
+            'PRECONDITION_FAILED',
+            'Không tìm thấy lớp học gắn với phiếu này.',
+            400,
+          )
+        }
+        const computed = computeClassStatus(
+          {
+            _status: cls._status,
+            startDate: cls.startDate,
+            endDate: cls.endDate ?? null,
+            registrationDeadline: cls.registrationDeadline ?? null,
+            capacity: cls.capacity,
+            manuallyClosed: cls.manuallyClosed === true,
+            postponed: cls.postponed === true,
+          },
+          { now, seatsTaken: 0 },
+        )
+        if (computed.progressStatus !== 'finished') {
+          throw new RegistrationTransitionError(
+            'PRECONDITION_FAILED',
+            'Chỉ có thể chuyển sang Hoàn thành khi lớp học đã kết thúc.',
+            400,
+          )
+        }
+      }
+
+      // Defensive unique-index guard when reopening from non-open to open status
+      if (!isOpenRegistrationStatus(from) && isOpenRegistrationStatus(to) && regCourseId) {
+        await assertNoOpenRegistrationConflict({
+          payload,
+          phone: registration.phone,
+          courseId: regCourseId,
+          excludeRegistrationId: registration.id,
+          req: txReq,
+        })
+      }
+
+      // Build atomic status update payload
+      const updateData: Record<string, unknown> = {
+        status: to,
+        lastActivityAt: nowUtcIso,
+      }
+
+      if (to === 'HELD' && heldClassDoc) {
+        updateData.class = heldClassDoc.id
+        updateData.heldAt = nowUtcIso
+        updateData.amountDueVnd = heldClassDoc.priceVnd
+        // E5-05 #6: Consultant holding an unassigned registration automatically claims it
+        if (actorRole === 'consultant' && currentAssigneeId === undefined && actorUserId !== null) {
+          updateData.assignedTo = actorUserId
+        }
+      }
+
+      if (to === 'CANCELLED') {
+        updateData.cancelledAt = nowUtcIso
+        updateData.cancelReason = trimmedReason
+        if (params.cancelReasonType) {
+          updateData.cancelReasonType = params.cancelReasonType
+        }
+      }
+
+      if (from === 'HELD' && (to === 'CONTACTED' || to === 'CANCELLED')) {
+        updateData.heldAt = null
+      }
+
+      if (
+        rule.requiresPreferredLocation &&
+        resolvedPreferredLocationId !== undefined &&
+        resolvedPreferredLocationId !== extractNumericId(registration.preferredLocation)
+      ) {
+        updateData.preferredLocation = resolvedPreferredLocationId
+      }
+
+      let updatedRegistration: Registration
+      try {
+        updatedRegistration = await payload.update({
+          collection: 'registrations',
+          id: registration.id,
+          data: updateData,
+          depth: 0,
+          context: { allowStatusTransition: true },
+          overrideAccess: true,
+          req: txReq,
+        })
+      } catch (updateErr) {
+        const mapped = await mapOpenConflictDbError(updateErr, async () => {
+          if (!regCourseId) {
+            return null
+          }
+          const openRes = await payload.find({
+            collection: 'registrations',
+            where: {
+              and: [
+                { phone: { equals: registration.phone } },
+                { course: { equals: regCourseId } },
+                { status: { in: [...OPEN_REGISTRATION_STATUSES] } },
+                { id: { not_equals: registration.id } },
+              ],
+            },
+            limit: 1,
+            depth: 0,
+            overrideAccess: true,
+          })
+          return openRes.docs[0]?.code ?? null
+        })
+        if (mapped) {
+          throw mapped
+        }
+        throw updateErr
+      }
+
+      // AC-REG-10: Write exactly 1 `status_change` activity atomically in the same transaction
+      let activityNote: string
+      if (to === 'HELD' && heldClassDoc) {
+        activityNote =
+          trimmedReason.length > 0
+            ? `Giữ chỗ lớp ${heldClassDoc.name} — ${trimmedReason}`
+            : `Giữ chỗ lớp ${heldClassDoc.name}.`
+      } else if (from === 'HELD' && (to === 'CONTACTED' || to === 'CANCELLED')) {
+        activityNote =
+          releasedClassName && !trimmedReason.includes(releasedClassName)
+            ? `Trả chỗ lớp ${releasedClassName} — ${trimmedReason}`
+            : trimmedReason
+      } else {
+        activityNote =
+          trimmedReason.length > 0
+            ? trimmedReason
+            : `Chuyển trạng thái từ ${REGISTRATION_STATUS_LABELS[from]} sang ${REGISTRATION_STATUS_LABELS[to]}.`
+      }
+
+      const activity = await payload.create({
         collection: 'registration-activities',
-        where: {
-          and: [{ registration: { equals: registration.id } }, { kind: { equals: 'call' } }],
+        context: { systemActivity: true },
+        data: {
+          registration: registration.id,
+          actor: actorUserId,
+          kind: 'status_change',
+          fromStatus: from,
+          toStatus: to,
+          note: activityNote,
+          at: nowUtcIso,
         },
         overrideAccess: true,
         req: txReq,
       })
-      if (existingCalls.totalDocs === 0) {
-        throw new RegistrationTransitionError(
-          'REASON_REQUIRED',
-          'Vui lòng nhập ghi chú liên hệ hoặc ghi nhận nhật ký cuộc gọi trước khi chuyển sang Đã liên hệ.',
-          400,
-        )
+
+      await payload.db.commitTransaction(transactionID)
+      committed = true
+
+      if (shouldRevalidateSeats) {
+        await revalidateCourseSeatCaches(payload, revalidationCourseId)
       }
+
+      return {
+        registration: updatedRegistration,
+        activity,
+      }
+    } catch (error) {
+      if (!committed && !needsRetry) {
+        await payload.db.rollbackTransaction(transactionID)
+      }
+      throw error
     }
+  }
 
-    // Precondition: CONTACTED -> WAITING requires preferredLocation (existing or provided)
-    let resolvedPreferredLocationId = extractNumericId(registration.preferredLocation)
-    if (rule.requiresPreferredLocation) {
-      const candidateLocationId =
-        params.preferredLocationId !== undefined &&
-        params.preferredLocationId !== null &&
-        params.preferredLocationId !== ''
-          ? extractNumericId(params.preferredLocationId)
-          : resolvedPreferredLocationId
+  throw new RegistrationTransitionError(
+    'PRECONDITION_FAILED',
+    'Thông tin lớp học của phiếu vừa thay đổi đồng thời. Vui lòng thử lại.',
+    409,
+  )
+}
 
-      if (candidateLocationId === undefined) {
-        throw new RegistrationTransitionError(
-          'PRECONDITION_FAILED',
-          'Phiếu cần có địa điểm học mong muốn trước khi chuyển sang Đang chờ lớp.',
-          400,
-        )
-      }
+/**
+ * E5-05 / BR-REG-06: Admin-only atomic class switch for a `HELD` registration.
+ * Locks both origin and destination class rows in strictly ascending ID order BEFORE locking
+ * the registration row, validates target seat availability inside the transaction, updates
+ * `class`, `amountDueVnd`, `heldAt`, and `lastActivityAt`, writes 1 audit activity, and
+ * immediately revalidates public course/home caches.
+ */
+export async function switchRegistrationClass(
+  payload: Payload,
+  params: SwitchRegistrationClassParams,
+): Promise<SwitchRegistrationClassResult> {
+  const now = params.now ?? new Date()
+  const nowUtcIso = toUtcIso(now)
 
-      const locationDoc = await payload
-        .findByID({
-          collection: 'locations',
-          id: candidateLocationId,
-          depth: 0,
-          overrideAccess: true,
-          req: txReq,
-        })
-        .catch(() => null)
-      if (!locationDoc) {
-        throw new RegistrationTransitionError(
-          'PRECONDITION_FAILED',
-          'Địa điểm học mong muốn không tồn tại.',
-          400,
-        )
-      }
-      resolvedPreferredLocationId = locationDoc.id
-    }
+  if (!params.user) {
+    throw new RegistrationTransitionError(
+      'UNAUTHORIZED',
+      'Vui lòng đăng nhập để đổi lớp giữ chỗ.',
+      401,
+    )
+  }
 
-    // Precondition: PAID -> COMPLETED requires linked class progressStatus === 'finished'
-    if (rule.requiresFinishedClass) {
-      const classId = extractNumericId(registration.class)
-      if (classId === undefined) {
-        throw new RegistrationTransitionError(
-          'PRECONDITION_FAILED',
-          'Phiếu chưa gắn lớp học nên chưa thể đánh dấu Hoàn thành.',
-          400,
-        )
-      }
-      const cls = await payload
-        .findByID({
-          collection: 'classes',
-          id: classId,
-          depth: 0,
-          overrideAccess: true,
-          req: txReq,
-        })
-        .catch(() => null)
-      if (!cls) {
-        throw new RegistrationTransitionError(
-          'PRECONDITION_FAILED',
-          'Không tìm thấy lớp học gắn với phiếu này.',
-          400,
-        )
-      }
-      const computed = computeClassStatus(
-        {
-          _status: cls._status,
-          startDate: cls.startDate,
-          endDate: cls.endDate ?? null,
-          registrationDeadline: cls.registrationDeadline ?? null,
-          capacity: cls.capacity,
-          manuallyClosed: cls.manuallyClosed === true,
-          postponed: cls.postponed === true,
-        },
-        { now, seatsTaken: 0 },
-      )
-      if (computed.progressStatus !== 'finished') {
-        throw new RegistrationTransitionError(
-          'PRECONDITION_FAILED',
-          'Chỉ có thể chuyển sang Hoàn thành khi lớp học đã kết thúc.',
-          400,
-        )
-      }
-    }
+  const actorRole = resolveUserTransitionRole(params.user)
+  if (actorRole !== 'admin') {
+    throw new RegistrationTransitionError(
+      'FORBIDDEN_TRANSITION',
+      'Chỉ Quản trị viên mới được đổi lớp cho phiếu đang giữ chỗ (BR-REG-06).',
+      403,
+    )
+  }
 
-    // Defensive unique-index guard when reopening from non-open to open status
-    const regCourseId = extractNumericId(registration.course)
-    if (!isOpenRegistrationStatus(from) && isOpenRegistrationStatus(to) && regCourseId) {
-      await assertNoOpenRegistrationConflict({
-        payload,
-        phone: registration.phone,
-        courseId: regCourseId,
-        excludeRegistrationId: registration.id,
-        req: txReq,
+  const actorUserId = extractNumericId(params.user.id)
+  if (actorUserId === undefined) {
+    throw new RegistrationTransitionError('UNAUTHORIZED', 'Tài khoản không hợp lệ.', 401)
+  }
+
+  const numericRegId = extractNumericId(params.registrationId)
+  if (numericRegId === undefined) {
+    throw new RegistrationTransitionError('NOT_FOUND', 'Không tìm thấy phiếu đăng ký.', 404)
+  }
+
+  const numericTargetClassId = extractNumericId(params.targetClassId)
+  if (numericTargetClassId === undefined) {
+    throw new RegistrationTransitionError(
+      'PRECONDITION_FAILED',
+      'Vui lòng chọn lớp học đích hợp lệ để đổi lớp.',
+      400,
+    )
+  }
+
+  const almostFullSeats = await loadAlmostFullSeatsThreshold(payload)
+  const trimmedReason = params.reason?.trim() ?? ''
+
+  for (let attempt = 0; attempt < MAX_LOCK_RETRY_ATTEMPTS; attempt += 1) {
+    // Non-locking peek to discover origin class ID so we lock both classes in ascending ID order
+    const peekReg = await payload
+      .findByID({
+        collection: 'registrations',
+        id: numericRegId,
+        depth: 0,
+        overrideAccess: true,
       })
+      .catch(() => null)
+
+    if (!peekReg) {
+      throw new RegistrationTransitionError('NOT_FOUND', 'Không tìm thấy phiếu đăng ký.', 404)
     }
 
-    // Build atomic status update payload
-    const updateData: Record<string, unknown> = {
-      status: to,
-      lastActivityAt: nowUtcIso,
+    const peekedOldClassId = extractNumericId(peekReg.class)
+    const candidateClassIds =
+      peekedOldClassId !== undefined
+        ? [peekedOldClassId, numericTargetClassId]
+        : [numericTargetClassId]
+
+    const transactionID = await payload.db.beginTransaction()
+    if (!transactionID) {
+      throw new Error('Failed to start database transaction for class switch')
     }
 
-    if (to === 'CANCELLED') {
-      updateData.cancelledAt = nowUtcIso
-      updateData.cancelReason = trimmedReason
-      if (params.cancelReasonType) {
-        updateData.cancelReasonType = params.cancelReasonType
-      }
-    }
+    const txReq = { transactionID }
+    let committed = false
+    let needsRetry = false
 
-    if (from === 'HELD' && to === 'CONTACTED') {
-      updateData.heldAt = null
-    }
-
-    if (
-      rule.requiresPreferredLocation &&
-      resolvedPreferredLocationId !== undefined &&
-      resolvedPreferredLocationId !== extractNumericId(registration.preferredLocation)
-    ) {
-      updateData.preferredLocation = resolvedPreferredLocationId
-    }
-
-    let updatedRegistration: Registration
     try {
-      updatedRegistration = await payload.update({
+      // Fixed lock hierarchy: both classes sorted ascending FIRST -> registration row SECOND
+      const lockedClassIds = await lockClassRowsForUpdate(payload, transactionID, candidateClassIds)
+      await lockRegistrationRowForUpdate(payload, transactionID, numericRegId)
+
+      const registration = await payload
+        .findByID({
+          collection: 'registrations',
+          id: numericRegId,
+          depth: 0,
+          overrideAccess: true,
+          req: txReq,
+        })
+        .catch(() => null)
+
+      if (!registration) {
+        throw new RegistrationTransitionError('NOT_FOUND', 'Không tìm thấy phiếu đăng ký.', 404)
+      }
+
+      if (registration.status !== 'HELD') {
+        throw new RegistrationTransitionError(
+          'INVALID_TRANSITION',
+          'Chỉ có thể đổi lớp khi phiếu đang ở trạng thái Đã giữ chỗ (HELD).',
+          400,
+        )
+      }
+
+      const actualOldClassId = extractNumericId(registration.class) ?? null
+      if (actualOldClassId !== null && !lockedClassIds.has(actualOldClassId)) {
+        needsRetry = true
+        await payload.db.rollbackTransaction(transactionID)
+        continue
+      }
+
+      if (actualOldClassId === numericTargetClassId) {
+        throw new RegistrationTransitionError(
+          'PRECONDITION_FAILED',
+          'Phiếu đang giữ chỗ ở đúng lớp học này. Vui lòng chọn lớp khác.',
+          400,
+        )
+      }
+
+      const regCourseId = extractNumericId(registration.course)
+      const targetClass = await validateHoldableClassInTx({
+        payload,
+        transactionID,
+        targetClassId: numericTargetClassId,
+        expectedCourseId: regCourseId,
+        almostFullSeats,
+        now,
+      })
+
+      let oldClassName: string | null = null
+      if (actualOldClassId !== null) {
+        const oldClass = await payload
+          .findByID({
+            collection: 'classes',
+            id: actualOldClassId,
+            depth: 0,
+            overrideAccess: true,
+            req: txReq,
+          })
+          .catch(() => null)
+        oldClassName = oldClass?.name ?? null
+      }
+
+      const updatedRegistration = await payload.update({
         collection: 'registrations',
         id: registration.id,
-        data: updateData,
+        data: {
+          class: targetClass.id,
+          amountDueVnd: targetClass.priceVnd,
+          heldAt: nowUtcIso,
+          lastActivityAt: nowUtcIso,
+        },
+        depth: 0,
         context: { allowStatusTransition: true },
         overrideAccess: true,
         req: txReq,
       })
-    } catch (updateErr) {
-      const mapped = await mapOpenConflictDbError(updateErr, async () => {
-        if (!regCourseId) {
-          return null
-        }
-        const openRes = await payload.find({
-          collection: 'registrations',
-          where: {
-            and: [
-              { phone: { equals: registration.phone } },
-              { course: { equals: regCourseId } },
-              { status: { in: [...OPEN_REGISTRATION_STATUSES] } },
-              { id: { not_equals: registration.id } },
-            ],
-          },
-          limit: 1,
-          depth: 0,
-          overrideAccess: true,
-        })
-        return openRes.docs[0]?.code ?? null
+
+      const baseNote = oldClassName
+        ? `Đổi lớp giữ chỗ từ "${oldClassName}" sang "${targetClass.name}"`
+        : `Đổi lớp giữ chỗ sang "${targetClass.name}"`
+      const activityNote =
+        trimmedReason.length > 0 ? `${baseNote} — ${trimmedReason}` : `${baseNote}.`
+
+      const activity = await payload.create({
+        collection: 'registration-activities',
+        context: { systemActivity: true },
+        data: {
+          registration: registration.id,
+          actor: actorUserId,
+          kind: 'status_change',
+          fromStatus: 'HELD',
+          toStatus: 'HELD',
+          note: activityNote,
+          at: nowUtcIso,
+        },
+        overrideAccess: true,
+        req: txReq,
       })
-      if (mapped) {
-        throw mapped
+
+      await payload.db.commitTransaction(transactionID)
+      committed = true
+
+      await revalidateCourseSeatCaches(payload, regCourseId)
+
+      return {
+        registration: updatedRegistration,
+        activity,
+        fromClassId: actualOldClassId,
+        fromClassName: oldClassName,
+        toClassId: targetClass.id,
+        toClassName: targetClass.name,
       }
-      throw updateErr
+    } catch (error) {
+      if (!committed && !needsRetry) {
+        await payload.db.rollbackTransaction(transactionID)
+      }
+      throw error
     }
-
-    // AC-REG-10: Write exactly 1 `status_change` activity atomically in the same transaction
-    const activityNote =
-      trimmedReason.length > 0
-        ? trimmedReason
-        : `Chuyển trạng thái từ ${REGISTRATION_STATUS_LABELS[from]} sang ${REGISTRATION_STATUS_LABELS[to]}.`
-
-    const activity = await payload.create({
-      collection: 'registration-activities',
-      context: { systemActivity: true },
-      data: {
-        registration: registration.id,
-        actor: actorUserId,
-        kind: 'status_change',
-        fromStatus: from,
-        toStatus: to,
-        note: activityNote,
-        at: nowUtcIso,
-      },
-      overrideAccess: true,
-      req: txReq,
-    })
-
-    await payload.db.commitTransaction(transactionID)
-    committed = true
-
-    return {
-      registration: updatedRegistration,
-      activity,
-    }
-  } catch (error) {
-    if (!committed) {
-      await payload.db.rollbackTransaction(transactionID)
-    }
-    throw error
   }
+
+  throw new RegistrationTransitionError(
+    'PRECONDITION_FAILED',
+    'Thông tin lớp học của phiếu vừa thay đổi đồng thời. Vui lòng thử lại.',
+    409,
+  )
 }
 
 /**
- * Loads non-PII state for the Admin sidebar "Chuyển trạng thái phiếu" panel.
+ * Loads non-PII state for the Admin sidebar "Chuyển trạng thái phiếu" panel,
+ * including live holdable classes with remaining seats and Admin-only `canSwitchClass`.
  */
 export async function getRegistrationTransitionPanelState(
   payload: Payload,
@@ -595,9 +1212,15 @@ export async function getRegistrationTransitionPanelState(
     (actorRole === 'consultant' && (assigneeId === undefined || assigneeId === actorUserId))
 
   const currentStatus = registration.status as RegistrationStatus
+  const canSwitchClass = canAct && actorRole === 'admin' && currentStatus === 'HELD'
   const hasPreferredLocation = extractNumericId(registration.preferredLocation) !== undefined
+  const regCourseId = extractNumericId(registration.course)
+  const currentClassId = extractNumericId(registration.class) ?? null
 
-  const [callCount, locationsRes] = await Promise.all([
+  const shouldLoadCourseClasses =
+    canAct && regCourseId !== undefined && (currentStatus === 'CONTACTED' || canSwitchClass)
+
+  const [callCount, locationsRes, courseClassesRes, almostFullSeats] = await Promise.all([
     payload.count({
       collection: 'registration-activities',
       where: {
@@ -613,7 +1236,91 @@ export async function getRegistrationTransitionPanelState(
       depth: 0,
       overrideAccess: true,
     }),
+    shouldLoadCourseClasses
+      ? payload.find({
+          collection: 'classes',
+          where: {
+            and: [{ course: { equals: regCourseId } }, { _status: { equals: 'published' } }],
+          },
+          sort: 'startDate',
+          limit: 50,
+          depth: 1,
+          overrideAccess: true,
+        })
+      : Promise.resolve({ docs: [] as ClassDoc[] }),
+    shouldLoadCourseClasses
+      ? loadAlmostFullSeatsThreshold(payload)
+      : Promise.resolve(DEFAULT_ALMOST_FULL_SEATS),
   ])
+
+  const now = new Date()
+  let currentClassName: string | null = null
+  const holdableClasses: RegistrationHoldableClassOption[] = []
+
+  if (shouldLoadCourseClasses && courseClassesRes.docs.length > 0) {
+    const classIds = courseClassesRes.docs.map((cls) => cls.id)
+    const seatsTakenMap = await loadSeatsTakenByClassIds(payload, classIds)
+
+    for (const cls of courseClassesRes.docs) {
+      if (currentClassId !== null && cls.id === currentClassId) {
+        currentClassName = cls.name
+      }
+      if (!cls.startDate) {
+        continue
+      }
+      const seatsTaken = seatsTakenMap.get(String(cls.id)) ?? 0
+      const computed = computeClassStatus(
+        {
+          _status: cls._status,
+          startDate: cls.startDate,
+          endDate: cls.endDate ?? null,
+          registrationDeadline: cls.registrationDeadline ?? null,
+          capacity: cls.capacity,
+          manuallyClosed: cls.manuallyClosed === true,
+          postponed: cls.postponed === true,
+        },
+        { now, seatsTaken, almostFullSeats },
+      )
+
+      if (!isClassAcceptingRegistration(computed.enrollmentStatus) || computed.seatsLeft < 1) {
+        continue
+      }
+
+      const loc =
+        cls.location && typeof cls.location === 'object'
+          ? (cls.location as unknown as Record<string, unknown>)
+          : null
+      const locationLabel =
+        (typeof loc?.city === 'string' && loc.city.trim()) ||
+        (typeof loc?.name === 'string' && loc.name.trim()) ||
+        'Liên hệ'
+
+      holdableClasses.push({
+        id: cls.id,
+        name: cls.name,
+        startDateLabel: formatVnDate(cls.startDate),
+        locationLabel,
+        priceVnd: cls.priceVnd,
+        priceLabel: formatVnd(cls.priceVnd),
+        capacity: cls.capacity,
+        seatsTaken: computed.seatsTaken,
+        seatsLeft: computed.seatsLeft,
+        enrollmentStatus: computed.enrollmentStatus === 'almost_full' ? 'almost_full' : 'open',
+      })
+    }
+  }
+
+  if (currentClassId !== null && currentClassName === null) {
+    const currentCls = await payload
+      .findByID({
+        collection: 'classes',
+        id: currentClassId,
+        depth: 0,
+        overrideAccess: true,
+      })
+      .catch(() => null)
+    currentClassName = currentCls?.name ?? null
+  }
 
   const hasCallActivity = callCount.totalDocs > 0
   const rules = canAct ? getAvailableTransitions(currentStatus, actorRole) : []
@@ -626,6 +1333,7 @@ export async function getRegistrationTransitionPanelState(
       rule.reasonMode === 'required' ||
       (rule.reasonMode === 'required_without_call' && !hasCallActivity),
     requiresPreferredLocation: Boolean(rule.requiresPreferredLocation && !hasPreferredLocation),
+    requiresClass: Boolean(rule.requiresClass),
     reasonPlaceholder: rule.reasonPlaceholder,
     conditionHint: rule.conditionHint,
   }))
@@ -636,9 +1344,13 @@ export async function getRegistrationTransitionPanelState(
     currentStatus,
     currentStatusLabel: REGISTRATION_STATUS_LABELS[currentStatus],
     canAct,
+    canSwitchClass,
+    currentClassId,
+    currentClassName,
     hasPreferredLocation,
     hasCallActivity,
     availableLocations: locationsRes.docs.map((loc) => ({ id: loc.id, name: loc.name })),
+    holdableClasses,
     transitions,
   }
 }

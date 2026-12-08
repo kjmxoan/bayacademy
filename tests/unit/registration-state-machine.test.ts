@@ -25,7 +25,7 @@ const EXPECTED_EDGES: Record<
   'NEW->CONTACTED': { allowedRoles: ['admin', 'consultant'] },
   'NEW->CANCELLED': { allowedRoles: ['admin', 'consultant'] },
   'CONTACTED->WAITING': { allowedRoles: ['admin', 'consultant'] },
-  'CONTACTED->HELD': { allowedRoles: ['admin', 'consultant'], notImplementedYet: true },
+  'CONTACTED->HELD': { allowedRoles: ['admin', 'consultant'] },
   'CONTACTED->CANCELLED': { allowedRoles: ['admin', 'consultant'] },
   'WAITING->CONTACTED': { allowedRoles: ['admin', 'consultant'] },
   'WAITING->CANCELLED': { allowedRoles: ['admin', 'consultant'] },
@@ -104,7 +104,7 @@ describe('E5-04 — Registration state machine (BR-REG-04, AC-REG-06, AC-REG-09)
       getAvailableTransitions(from, role).map((rule) => rule.to)
 
     expect(targets('NEW', 'consultant')).toEqual(['CONTACTED', 'CANCELLED'])
-    expect(targets('CONTACTED', 'consultant')).toEqual(['WAITING', 'CANCELLED'])
+    expect(targets('CONTACTED', 'consultant')).toEqual(['WAITING', 'HELD', 'CANCELLED'])
     expect(targets('WAITING', 'consultant')).toEqual(['CONTACTED', 'CANCELLED'])
 
     // AC-REG-06: Consultant cannot release HELD seat or cancel HELD/PAID
