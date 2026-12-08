@@ -14,7 +14,7 @@ Cột "Mã" là mã ticket trong `docs/backlog.md`, dùng để tra cứu với 
 | Dải số liệu uy tín | Khối số liệu nổi bật trên nền tối ở trang chủ (ví dụ số học viên, giờ bay, đối tác), quản trị viên tự chỉnh trong cài đặt chung | Đã xong | E3-06 |
 | Menu đầu trang và chân trang | Tối đa 2 cấp, admin kéo thả sắp xếp. Mục trỏ tới nội dung chưa xuất bản, mục phân loại bị ẩn hoặc tính năng đang tắt tự biến mất | Đã xong | E2-03, E3-06 |
 | Nút nổi Zalo và gọi điện | Luôn hiện ở góc màn hình, số và link lấy từ cài đặt | Đã xong | E3-06 |
-| Danh sách khóa học có bộ lọc | Lọc theo nhóm (Chứng chỉ UAV, Flycam, FPV, Dù lượn) và nhóm con | Kế hoạch | E2-02 |
+| Danh sách khóa học có bộ lọc | Lọc theo nhóm (Chứng chỉ UAV, Flycam, FPV, Dù lượn) và nhóm con | Kế hoạch | E2-02, E4-06 |
 | Trang chi tiết khóa học | Giới thiệu, đầu ra, đối tượng, lộ trình, giảng viên, câu hỏi thường gặp, cảm nhận học viên, giá "Từ …" | Kế hoạch | E4-01 |
 | Danh sách lớp trên trang khóa học | Ngày khai giảng, địa điểm, lịch học, học phí, nhãn Còn chỗ / Còn N chỗ / Đã đủ chỗ / Tạm hoãn | Kế hoạch | E4-02 |
 | Đăng ký sớm khi chưa có lớp | Khóa chưa có lớp thì hiện form chờ: chọn địa điểm, tháng, khung giờ mong muốn | Kế hoạch | E4-03 |
@@ -22,8 +22,8 @@ Cột "Mã" là mã ticket trong `docs/backlog.md`, dùng để tra cứu với 
 | Video dự án thực tế | Trang danh sách có lọc theo lĩnh vực và trang chi tiết các job BAY đã làm (cinematic, sự kiện, khảo sát, nông nghiệp…), có ảnh bìa và video chỉ tải trình phát khi người xem bấm phát | Đã xong | E1-07, E3-07 |
 | Câu chuyện học viên | Học viên đã học khóa nào, sau đó làm được job gì, kèm video. Đã hiển thị trên trang chủ; phần tự hiện trên trang chi tiết khóa học làm tiếp theo | Một phần đã xong | E1-07, E3-07, E4-05 |
 | Video nền trang chủ (showreel) | Clip ngắn tự chạy không tiếng, tự dừng ở ảnh đại diện khi người xem bật giảm chuyển động hoặc tiết kiệm dữ liệu, kèm nút mở xem video đầy đủ | Đã xong | E3-07 |
-| Bài viết và tin tức | Kiến thức bay, pháp lý UAV, sự kiện | Kế hoạch | E1-04 |
-| Trang dịch vụ, trang giới thiệu | Trang nội dung tự do do biên tập viên tạo | Kế hoạch | E1-04 |
+| Bài viết và tin tức | Trang danh sách và chi tiết bài viết kiến thức bay, pháp lý UAV, sự kiện | Kế hoạch | E1-04, E4-06 |
+| Trang dịch vụ, trang giới thiệu | Trang dịch vụ và trang nội dung độc lập do biên tập viên tạo, liên kết trực tiếp từ trang chủ | Kế hoạch | E1-04, E4-06 |
 | SEO | Tiêu đề, mô tả, ảnh chia sẻ mạng xã hội cho mọi trang. Dữ liệu cấu trúc cho khóa học, lớp, video. Sitemap tự sinh | Kế hoạch | E7-01, E7-02, E7-05 |
 | Đổi đường dẫn không mất SEO | Đường dẫn bị khóa sau khi xuất bản; nếu quản trị viên bắt buộc đổi, hệ thống tự tạo chuyển hướng 301 từ link cũ, chặn đặt trùng link cũ và chặn vòng lặp | Đã xong | E1-02, E2-04 |
 | Chính sách bảo mật | Trang chính sách, link từ form đăng ký | Kế hoạch | E7-03 |
@@ -42,7 +42,7 @@ Cột "Mã" là mã ticket trong `docs/backlog.md`, dùng để tra cứu với 
 | Dự án thực tế, câu chuyện học viên | Nhúng video YouTube hoặc Vimeo. Câu chuyện học viên chỉ xuất bản được khi đã xác nhận có đồng ý của học viên | Đã xong | E1-07 |
 | Dữ liệu mẫu học viện | Tạo sẵn bộ khóa học, địa điểm, giảng viên, lớp học đủ trạng thái, dự án, câu chuyện học viên và bài viết mẫu để thử nghiệm; chạy lại không bị trùng, tự chặn trên môi trường chạy thật | Đã xong | E1-06 |
 | Danh mục động | Tự tạo bộ phân loại và cây nhóm – nhóm con cho khóa học, bài viết, dự án, dịch vụ; tự chặn vòng lặp và không cho xóa mục đang được sử dụng (chỉ cho ẩn) | Đã xong | E2-01 |
-| Sắp xếp nội dung hiển thị | Chọn nội dung nào hiện ở khối nào (thủ công, tự động hoặc kết hợp), thứ tự, từ ngày đến ngày; tự ẩn khối tắt hoặc rỗng và tự ẩn sản phẩm khi tắt cửa hàng | Một phần đã xong | E3-01, E3-02, E3-05 |
+| Sắp xếp nội dung hiển thị | Chọn nội dung nào hiện ở khối nào (thủ công, tự động hoặc kết hợp), thứ tự, bật/tắt từng mục, từ ngày đến ngày; xem và gán vị trí hiển thị trực tiếp ngay trên trang sửa khóa học, bài viết, dự án, trang giới thiệu và dịch vụ (tài khoản không có quyền chỉnh sửa chỉ xem); tự ẩn khối tắt hoặc rỗng và tự ẩn sản phẩm khi tắt cửa hàng | Đã xong | E3-01, E3-02, E3-05 |
 | Hủy lớp có xác nhận | Hiện danh sách học viên bị ảnh hưởng trước khi hủy | Kế hoạch | E4-04 |
 
 ## C. Quản lý tuyển sinh (tư vấn viên, quản trị viên)
@@ -96,3 +96,4 @@ Cột "Mã" là mã ticket trong `docs/backlog.md`, dùng để tra cứu với 
 | 08/12/2026 | Hoàn thành giao diện khung trang công khai sáng – tối kết hợp, bộ màu chuẩn tương phản, menu đầu trang/chân trang có ngăn kéo di động, dải số liệu uy tín cấu hình trong cài đặt và nút nổi Zalo/gọi điện (E3-06) |
 | 08/12/2026 | Hoàn thành trang chủ cấu hình động theo vị trí hiển thị (Hero/Showreel, Đang được quan tâm, Nhóm khóa học, Lịch khai giảng, Dự án thực tế, Câu chuyện học viên, Vì sao chọn BAY, Cộng đồng), tự ẩn khối trống/tắt, tự làm mới nội dung khi cập nhật, cùng trang danh sách và chi tiết Dự án thực tế tối ưu tốc độ phát video (E3-03, E3-04, E3-07) |
 | 08/12/2026 | Tinh chỉnh hiển thị trang chủ khớp bản thiết kế chuẩn: hiển thị rõ nhãn loại nội dung trên thẻ Đang được quan tâm và Cộng đồng, bổ sung ảnh đại diện mặc định khi nội dung chưa có ảnh và hình nền Hero dự phòng, mở rộng hiển thị tên khóa học 2 dòng, chuyển khối Vì sao chọn BAY sang 4 điểm giá trị kèm biểu tượng, bố cục Dự án thực tế 1 lớn + 2 nhỏ với 3 dự án mẫu và rút gọn lịch học dễ đọc |
+| 08/12/2026 | Hoàn thành khu "Hiển thị ở đâu" ngay trên trang sửa khóa học, bài viết, dự án, trang giới thiệu và dịch vụ (thêm, đổi thứ tự, bật/tắt, gỡ trực tiếp kèm tự làm mới trang chủ và chế độ chỉ xem theo phân quyền — E3-05); đồng thời bổ sung kế hoạch hoàn thiện các trang công khai được liên kết từ trang chủ (E4-06) |
