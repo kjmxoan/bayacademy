@@ -240,19 +240,34 @@ export default async function CoursesListPage(props: {
 
                     <div className="mt-auto space-y-3 border-t border-border pt-4">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span
-                          data-testid="course-card-price"
-                          className="text-base font-extrabold text-text"
-                        >
-                          {course.priceLabel}
-                        </span>
-                        {course.badgeState ? (
-                          <ClassStatusBadge
-                            status={course.badgeState.status}
-                            seatsLeft={course.badgeState.seatsLeft}
-                            postponed={course.badgeState.postponed}
-                          />
-                        ) : null}
+                        {course.hasDisplayedClasses ? (
+                          <>
+                            <span
+                              data-testid="course-card-price"
+                              className="text-base font-extrabold text-text"
+                            >
+                              {course.priceLabel}
+                            </span>
+                            {course.badgeState ? (
+                              <ClassStatusBadge
+                                status={course.badgeState.status}
+                                seatsLeft={course.badgeState.seatsLeft}
+                                postponed={course.badgeState.postponed}
+                              />
+                            ) : null}
+                          </>
+                        ) : course.acceptsWaitlist ? (
+                          <span data-testid="course-card-price">
+                            <ClassStatusBadge status="waitlist" />
+                          </span>
+                        ) : (
+                          <span
+                            data-testid="course-card-price"
+                            className="text-base font-extrabold text-text"
+                          >
+                            {course.priceLabel}
+                          </span>
+                        )}
                       </div>
 
                       <Button variant="primary" size="sm" href={course.href} className="w-full">

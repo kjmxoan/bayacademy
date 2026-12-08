@@ -2,11 +2,12 @@ import {
   type ClassEnrollmentStatus,
   computeClassStatus,
   DEFAULT_ALMOST_FULL_SEATS,
+  hasCourseDisplayedClasses,
   isClassPubliclyListed,
 } from '@/domain/class'
 import { getTermWithDescendantIdsBySlug, type TaxonomyId } from '@/domain/taxonomy'
 import { COURSE_LEARNING_MODE_LABELS, type CourseTermPillProps } from '@/lib/course-props'
-import { computeCourseDisplayPrice, type CourseClassSummaryInput } from '@/lib/home-props'
+import { computeCourseCardPriceLabel, type CourseClassSummaryInput } from '@/lib/home-props'
 import { type ClassStatusBadgeSpec, getClassStatusBadgeSpec } from '@/lib/layout-props'
 import { sanitizeFilterQueryParams } from '@/lib/list-query'
 import { extractMediaAsset, type MediaAssetProps } from '@/lib/media-asset'
@@ -68,6 +69,8 @@ export interface CourseCatalogCardProps {
   heroImage: MediaAssetProps | null
   learningModeLabel: string | null
   terms: CourseTermPillProps[]
+  hasDisplayedClasses: boolean
+  acceptsWaitlist: boolean
   priceLabel: string
   badge: ClassStatusBadgeSpec | null
   badgeState: CourseCatalogCardBadgeState | null
@@ -363,15 +366,22 @@ export function mapCourseCatalogCard(params: {
 
   const vocabKey = params.vocabularyKey ?? 'linh-vuc'
   const almostFullSeats = params.almostFullSeats ?? DEFAULT_ALMOST_FULL_SEATS
+  const acceptsWaitlist = doc.acceptsWaitlist !== false
+  const hasDisplayedClasses = hasCourseDisplayedClasses(params.classes, {
+    now: params.now,
+    almostFullSeats,
+  })
   const { badge, badgeState, listedPrices } = pickCourseCardBadge({
     classes: params.classes,
-    acceptsWaitlist: doc.acceptsWaitlist !== false,
+    acceptsWaitlist,
     now: params.now,
     almostFullSeats,
   })
 
-  const priceLabel = computeCourseDisplayPrice({
+  const priceLabel = computeCourseCardPriceLabel({
+    hasDisplayedClasses,
     classPrices: listedPrices,
+    acceptsWaitlist,
     referencePriceVnd: typeof doc.referencePriceVnd === 'number' ? doc.referencePriceVnd : null,
   })
 
@@ -414,6 +424,8 @@ export function mapCourseCatalogCard(params: {
     heroImage: extractMediaAsset(doc.heroImage, 'card'),
     learningModeLabel,
     terms,
+    hasDisplayedClasses,
+    acceptsWaitlist,
     priceLabel,
     badge,
     badgeState,

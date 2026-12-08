@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { computeClassStatus } from '@/domain/class'
+import { resolveRegistrationSubmissionType } from '@/domain/registration/public-form'
 import { getRevalidationTargets } from '@/lib/cache'
 import {
   buildCourseSeoMetadata,
@@ -8,7 +9,11 @@ import {
   mapCourseClassesToProps,
   mapCourseDetailProps,
 } from '@/lib/course-props'
-import { computeCourseDisplayPrice } from '@/lib/home-props'
+import {
+  computeCourseCardPriceLabel,
+  computeCourseDisplayPrice,
+  EARLY_SIGNUP_LABEL,
+} from '@/lib/home-props'
 import { parseVnDateTime } from '@/lib/time'
 
 const NOW = parseVnDateTime('2026-12-10', '10:00:00')
@@ -268,6 +273,7 @@ describe('E4-01 & E4-02 — Course detail props, AC-CRS-01 pricing, class status
     })
 
     expect(detail.priceLabel).toBe('Từ 7.500.000 ₫')
+    expect(detail.hasDisplayedClasses).toBe(true)
     expect(detail.learningModeLabel).toBe('Trực tiếp (Offline)')
     expect(detail.instructors.map((i) => i.name)).toEqual(['Nguyễn Văn Quân'])
     expect(detail.faq).toHaveLength(1)
@@ -423,5 +429,124 @@ describe('E4-01 & E4-02 — Course detail props, AC-CRS-01 pricing, class status
 
     const peopleTargets = getRevalidationTargets('people')
     expect(peopleTargets.paths).toContainEqual({ path: '/courses/[slug]', type: 'page' })
+  })
+
+  it('E4-03 (AC-CRS-02 / BR-CRS-02): resolves early-signup mode, card label, and course detail state when no classes are displayed', () => {
+    expect(EARLY_SIGNUP_LABEL).toBe('Đăng ký sớm')
+
+    // Card price label replaces "Từ ..." with "Đăng ký sớm" when no displayed classes & acceptsWaitlist=true
+    expect(
+      computeCourseCardPriceLabel({
+        hasDisplayedClasses: true,
+        classPrices: [9_000_000, 7_500_000],
+        acceptsWaitlist: true,
+        referencePriceVnd: 10_000_000,
+      }),
+    ).toBe('Từ 7.500.000 ₫')
+
+    expect(
+      computeCourseCardPriceLabel({
+        hasDisplayedClasses: false,
+        classPrices: [],
+        acceptsWaitlist: true,
+        referencePriceVnd: 10_000_000,
+      }),
+    ).toBe('Đăng ký sớm')
+
+    expect(
+      computeCourseCardPriceLabel({
+        hasDisplayedClasses: false,
+        classPrices: [],
+        acceptsWaitlist: false,
+        referencePriceVnd: 10_000_000,
+      }),
+    ).toBe('10.000.000 ₫')
+
+    expect(
+      computeCourseCardPriceLabel({
+        hasDisplayedClasses: false,
+        classPrices: [],
+        acceptsWaitlist: false,
+        referencePriceVnd: null,
+      }),
+    ).toBe('Liên hệ')
+
+    // Submission type mapping for reused form/modal
+    expect(
+      resolveRegistrationSubmissionType({
+        mode: 'early_bird',
+        hasAcceptingClasses: false,
+        hasDisplayedClasses: false,
+      }),
+    ).toBe('early_bird')
+    expect(
+      resolveRegistrationSubmissionType({
+        mode: 'waitlist',
+        hasAcceptingClasses: false,
+        hasDisplayedClasses: false,
+      }),
+    ).toBe('early_bird')
+    expect(
+      resolveRegistrationSubmissionType({
+        mode: 'waitlist',
+        hasAcceptingClasses: false,
+        hasDisplayedClasses: true,
+        initialClassId: '42',
+      }),
+    ).toBe('waitlist')
+    expect(
+      resolveRegistrationSubmissionType({
+        mode: 'course',
+        hasAcceptingClasses: true,
+        hasDisplayedClasses: true,
+      }),
+    ).toBe('class')
+    expect(
+      resolveRegistrationSubmissionType({
+        mode: 'course',
+        hasAcceptingClasses: false,
+        hasDisplayedClasses: false,
+      }),
+    ).toBe('early_bird')
+
+    // Course with only finished/draft classes -> hasDisplayedClasses = false
+    const earlyDetail = mapCourseDetailProps({
+      course: {
+        id: 20,
+        title: 'Dù lượn Paramotor',
+        slug: 'du-luon-paramotor',
+        referencePriceVnd: 24_000_000,
+        acceptsWaitlist: true,
+        availableLocations: [
+          { id: 1, name: 'Sân bay Hòa Lạc', city: 'Hà Nội', active: true },
+          { id: 2, name: 'Cơ sở đã dừng', city: 'Huế', active: false },
+        ],
+        _status: 'published',
+      },
+      classes: [
+        {
+          id: 99,
+          name: 'Đợt cũ đã kết thúc',
+          _status: 'published',
+          startDate: '2026-11-01T00:00:00+07:00',
+          endDate: '2026-11-03T00:00:00+07:00',
+          capacity: 8,
+          priceVnd: 24_000_000,
+        },
+      ],
+      contact: {
+        zaloUrl: 'https://zalo.me/0900123456',
+        hotline: '0900 123 456',
+        hotlineHref: 'tel:0900123456',
+      },
+      now: NOW,
+    })
+
+    expect(earlyDetail.hasDisplayedClasses).toBe(false)
+    expect(earlyDetail.hasAcceptingClasses).toBe(false)
+    expect(earlyDetail.acceptsWaitlist).toBe(true)
+    expect(earlyDetail.classes).toHaveLength(0)
+    expect(earlyDetail.availableLocations.map((l) => l.id)).toEqual(['1'])
+    expect(earlyDetail.nowIso).toBe(NOW.toISOString())
   })
 })

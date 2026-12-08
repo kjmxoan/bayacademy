@@ -188,3 +188,36 @@ export function isClassPubliclyListed(
 export function isClassAcceptingRegistration(enrollmentStatus: ClassEnrollmentStatus): boolean {
   return enrollmentStatus === 'open' || enrollmentStatus === 'almost_full'
 }
+
+export interface CourseClassVisibilityInput extends ClassStatusInput {
+  seatsTaken?: number
+}
+
+/**
+ * BR-CLS-05 / BR-CRS-02 / AC-CRS-02:
+ * Determines whether a course has at least one publicly displayed class
+ * (published AND upcoming on Asia/Ho_Chi_Minh calendar day boundaries).
+ * Draft, hidden, cancelled, ongoing, and finished classes are excluded;
+ * upcoming full or postponed classes stay displayed in the schedule.
+ */
+export function hasCourseDisplayedClasses(
+  classes: readonly CourseClassVisibilityInput[],
+  context: { now: DateInput; almostFullSeats?: number },
+): boolean {
+  for (const cls of classes) {
+    let computed: ComputedClassStatus
+    try {
+      computed = computeClassStatus(cls, {
+        now: context.now,
+        seatsTaken: cls.seatsTaken ?? 0,
+        almostFullSeats: context.almostFullSeats,
+      })
+    } catch {
+      continue
+    }
+    if (isClassPubliclyListed(computed)) {
+      return true
+    }
+  }
+  return false
+}

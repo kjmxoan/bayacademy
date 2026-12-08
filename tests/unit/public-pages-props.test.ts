@@ -288,10 +288,55 @@ describe('E4-05 & E4-06 — Public pages props, taxonomy descendant filtering, p
       })
 
       expect(card).not.toBeNull()
+      expect(card?.hasDisplayedClasses).toBe(true)
       expect(card?.priceLabel).toBe('Từ 7.200.000 ₫')
       expect(card?.badge).toEqual({ label: 'Còn chỗ', tone: 'success' })
       expect(card?.terms.map((t) => t.name)).toEqual(['Cinematic'])
       expect(card?.href).toBe('/courses/flycam-cinematic/')
+
+      // E4-03: course with no displayed classes + acceptsWaitlist=true shows "Đăng ký sớm" instead of "Từ ..."
+      const earlyCard = mapCourseCatalogCard({
+        course: {
+          id: 6,
+          title: 'Dù lượn Paramotor',
+          slug: 'du-luon-paramotor',
+          referencePriceVnd: 24_000_000,
+          acceptsWaitlist: true,
+        },
+        classes: [
+          {
+            id: 99,
+            courseId: 6,
+            _status: 'draft',
+            startDate: '2026-12-25T00:00:00+07:00',
+            capacity: 6,
+            priceVnd: 24_000_000,
+          },
+        ],
+        now: NOW,
+        vocabularyKey: 'linh-vuc',
+      })
+      expect(earlyCard?.hasDisplayedClasses).toBe(false)
+      expect(earlyCard?.acceptsWaitlist).toBe(true)
+      expect(earlyCard?.priceLabel).toBe('Đăng ký sớm')
+
+      // Course with no displayed classes + acceptsWaitlist=false does NOT show "Đăng ký sớm"
+      const noWaitlistCard = mapCourseCatalogCard({
+        course: {
+          id: 7,
+          title: 'Khóa chuyên đề riêng',
+          slug: 'khoa-chuyen-de-rieng',
+          referencePriceVnd: null,
+          acceptsWaitlist: false,
+        },
+        classes: [],
+        now: NOW,
+        vocabularyKey: 'linh-vuc',
+      })
+      expect(noWaitlistCard?.hasDisplayedClasses).toBe(false)
+      expect(noWaitlistCard?.acceptsWaitlist).toBe(false)
+      expect(noWaitlistCard?.priceLabel).toBe('Liên hệ')
+      expect(noWaitlistCard?.badge).toBeNull()
     })
   })
 

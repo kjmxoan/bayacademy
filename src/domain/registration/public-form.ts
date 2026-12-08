@@ -77,6 +77,38 @@ export interface UpcomingMonthOption {
   label: string
 }
 
+export type RegistrationFormMode = 'class' | 'waitlist' | 'early_bird' | 'course'
+
+/**
+ * E4-03 / E5-02: Resolves the canonical server registration `type` for the shared form/modal:
+ * - `early_bird` when explicitly requested or when no displayed classes exist for the course.
+ * - `waitlist` when registering from a full/postponed/closed class or a course with listed full classes only.
+ * - `class` when registering for an open/almost_full class.
+ */
+export function resolveRegistrationSubmissionType(params: {
+  mode: RegistrationFormMode
+  hasAcceptingClasses: boolean
+  hasDisplayedClasses: boolean
+  initialClassId?: string | null
+}): 'class' | 'waitlist' | 'early_bird' {
+  if (params.mode === 'early_bird') {
+    return 'early_bird'
+  }
+  if (params.mode === 'waitlist') {
+    if (!params.initialClassId && !params.hasDisplayedClasses) {
+      return 'early_bird'
+    }
+    return 'waitlist'
+  }
+  if (params.mode === 'course') {
+    if (params.hasAcceptingClasses || params.initialClassId) {
+      return 'class'
+    }
+    return params.hasDisplayedClasses ? 'waitlist' : 'early_bird'
+  }
+  return 'class'
+}
+
 const positiveIntIdSchema = z.preprocess(
   (value) => {
     if (typeof value === 'number') {

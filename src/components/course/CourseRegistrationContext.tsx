@@ -51,6 +51,7 @@ export interface CourseRegistrationProviderProps {
   waitlistThreshold: number
   consentText: string
   privacyPolicyHref: string
+  nowIso?: string
   contact: CourseContactConfig
   children: React.ReactNode
 }
@@ -75,6 +76,7 @@ export function CourseRegistrationProvider({
   waitlistThreshold,
   consentText,
   privacyPolicyHref,
+  nowIso,
   contact,
   children,
 }: CourseRegistrationProviderProps) {
@@ -125,6 +127,7 @@ export function CourseRegistrationProvider({
         privacyPolicyHref={privacyPolicyHref}
         contact={session.contact}
         openedAt={session.openedAt}
+        nowIso={nowIso}
         utm={session.utm}
         onClose={handleClose}
       />

@@ -96,6 +96,7 @@ export default async function CourseDetailPage(props: { params: Promise<{ slug: 
       waitlistThreshold={course.waitlistThreshold}
       consentText={course.consentText}
       privacyPolicyHref={course.privacyPolicyHref}
+      nowIso={course.nowIso}
       contact={course.contact}
     >
       {course.isDraft ? (
@@ -169,28 +170,77 @@ export default async function CourseDetailPage(props: { params: Promise<{ slug: 
                     {course.priceLabel}
                   </span>
                 </div>
-                {course.classes.length > 0 ? (
+                {course.hasDisplayedClasses ? (
                   <p className="text-sm text-muted">
                     Hiện có <strong className="text-text">{course.classes.length}</strong> đợt khai
                     giảng sắp tới
                   </p>
-                ) : null}
+                ) : course.acceptsWaitlist ? (
+                  <p className="text-sm text-muted">Đang mở đăng ký sớm đợt khai giảng tiếp theo</p>
+                ) : (
+                  <p className="text-sm text-muted">Hiện chưa có lịch khai giảng</p>
+                )}
               </div>
 
               <div className="flex flex-wrap items-center gap-3">
-                <RegistrationCta
-                  mode={course.hasAcceptingClasses ? 'course' : 'waitlist'}
-                  courseId={course.id}
-                  courseSlug={course.slug}
-                  courseTitle={course.title}
-                  label={course.hasAcceptingClasses ? 'Đăng ký học ngay' : 'Đăng ký chờ đợt sau'}
-                  variant="primary"
-                  size="lg"
-                  contact={course.contact}
-                />
-                {course.classes.length > 0 ? (
+                {course.hasAcceptingClasses ? (
+                  <RegistrationCta
+                    mode="course"
+                    courseId={course.id}
+                    courseSlug={course.slug}
+                    courseTitle={course.title}
+                    label="Đăng ký học ngay"
+                    variant="primary"
+                    size="lg"
+                    contact={course.contact}
+                  />
+                ) : course.acceptsWaitlist ? (
+                  <RegistrationCta
+                    mode={course.hasDisplayedClasses ? 'waitlist' : 'early_bird'}
+                    courseId={course.id}
+                    courseSlug={course.slug}
+                    courseTitle={course.title}
+                    label={course.hasDisplayedClasses ? 'Đăng ký chờ đợt sau' : 'Đăng ký sớm'}
+                    variant="primary"
+                    size="lg"
+                    contact={course.contact}
+                  />
+                ) : (
+                  <>
+                    {course.contact.zaloUrl ? (
+                      <a
+                        href={course.contact.zaloUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        data-testid="course-hero-zalo-cta"
+                        className="inline-flex h-12 items-center justify-center rounded-btn bg-zalo px-6 text-base font-bold text-zalo-on transition-opacity hover:opacity-95"
+                      >
+                        Nhắn Zalo tư vấn
+                      </a>
+                    ) : null}
+                    {course.contact.hotlineHref ? (
+                      <Button
+                        variant={course.contact.zaloUrl ? 'secondary' : 'primary'}
+                        size="lg"
+                        href={course.contact.hotlineHref}
+                      >
+                        {course.contact.hotline ? `Gọi ${course.contact.hotline}` : 'Gọi tư vấn'}
+                      </Button>
+                    ) : null}
+                    {!course.contact.zaloUrl && !course.contact.hotlineHref ? (
+                      <Button variant="primary" size="lg" href="#lich-khai-giang">
+                        Liên hệ tư vấn
+                      </Button>
+                    ) : null}
+                  </>
+                )}
+                {course.hasDisplayedClasses ? (
                   <Button variant="secondary" size="lg" href="#lich-khai-giang">
                     Xem lịch khai giảng
+                  </Button>
+                ) : course.acceptsWaitlist ? (
+                  <Button variant="secondary" size="lg" href="#lich-khai-giang">
+                    Điền form bên dưới
                   </Button>
                 ) : null}
               </div>
@@ -219,19 +269,26 @@ export default async function CourseDetailPage(props: { params: Promise<{ slug: 
       {/* Main light-theme content body */}
       <section className="bg-bg py-12 sm:py-16">
         <Container className="space-y-14">
-          {/* E4-02: Upcoming class schedule */}
+          {/* E4-02 & E4-03: Upcoming class schedule or Early Sign-up / Contact fallback */}
           <div id="lich-khai-giang" className="scroll-mt-24 space-y-6">
-            <SectionHeader
-              eyebrow="Lịch khai giảng"
-              title="Các đợt học sắp tới"
-              subtitle="Ngày khai giảng tính theo giờ Việt Nam; trạng thái chỗ ngồi cập nhật trực tiếp từ hệ thống."
-            />
+            {course.hasDisplayedClasses ? (
+              <SectionHeader
+                eyebrow="Lịch khai giảng"
+                title="Các đợt học sắp tới"
+                subtitle="Ngày khai giảng tính theo giờ Việt Nam; trạng thái chỗ ngồi cập nhật trực tiếp từ hệ thống."
+              />
+            ) : null}
             <CourseClassList
               courseId={course.id}
               courseSlug={course.slug}
               courseTitle={course.title}
               acceptsWaitlist={course.acceptsWaitlist}
               classes={course.classes}
+              availableLocations={course.availableLocations}
+              waitlistThreshold={course.waitlistThreshold}
+              consentText={course.consentText}
+              privacyPolicyHref={course.privacyPolicyHref}
+              nowIso={course.nowIso}
               contact={course.contact}
             />
           </div>
