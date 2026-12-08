@@ -29,7 +29,11 @@ import { Vocabularies } from './collections/Vocabularies'
 import { URL_COLLECTION_SLUGS } from './domain/redirects'
 import { Navigation } from './globals/Navigation'
 import { SiteSettings } from './globals/SiteSettings'
-import { createRedirectBeforeValidateHook } from './hooks/redirects'
+import {
+  createRedirectBeforeValidateHook,
+  createRedirectCacheInvalidateAfterChangeHook,
+  createRedirectCacheInvalidateAfterDeleteHook,
+} from './hooks/redirects'
 import { resolvePayloadRuntimeEnv } from './lib/payload-env'
 import {
   buildContentCanonicalUrl,
@@ -126,6 +130,8 @@ export default buildConfig({
         access: redirectAccess,
         hooks: {
           beforeValidate: [createRedirectBeforeValidateHook()],
+          afterChange: [createRedirectCacheInvalidateAfterChangeHook()],
+          afterDelete: [createRedirectCacheInvalidateAfterDeleteHook()],
         },
         fields: ({ defaultFields }) =>
           defaultFields.map((field): Field => {

@@ -1,0 +1,245 @@
+import { unstable_cache } from 'next/cache'
+import { getPayload, type Payload } from 'payload'
+
+import { isStaffUser } from '@/access'
+import { DEFAULT_ALMOST_FULL_SEATS } from '@/domain/class'
+import { CACHE_TAGS, HOME_REVALIDATE_SECONDS } from '@/lib/cache'
+import {
+  buildCourseContactConfig,
+  buildCourseSeoMetadata,
+  type CourseClassInput,
+  type CourseDetailProps,
+  type CourseSeoMetadataResult,
+  mapCourseDetailProps,
+} from '@/lib/course-props'
+import { resolveSlotFromDb } from '@/lib/placement'
+import config from '@/payload.config'
+import type { User } from '@/payload-types'
+
+export interface CourseDetailPageData {
+  siteName: string
+  course: CourseDetailProps
+  seo: CourseSeoMetadataResult
+}
+
+interface PostgresPoolLike {
+  query: <T = Record<string, unknown>>(sql: string, params?: unknown[]) => Promise<{ rows: T[] }>
+}
+
+/**
+ * BR-CLS-02: Counts HELD/PAID registrations per class once E5-01 adds `registrations`.
+ * Returns an empty map cleanly before `registrations` exists in PostgreSQL.
+ */
+async function loadSeatsTakenByClassIds(
+  payload: Payload,
+  classIds: readonly number[],
+): Promise<Map<string, number>> {
+  const counts = new Map<string, number>()
+  if (classIds.length === 0) {
+    return counts
+  }
+
+  const dbAdapter = payload.db as unknown as { pool?: PostgresPoolLike }
+  const pool = dbAdapter?.pool
+  if (!pool || typeof pool.query !== 'function') {
+    return counts
+  }
+
+  try {
+    const tableCheck = await pool.query<{ exists: string | null }>(
+      `SELECT to_regclass('public.registrations') AS exists`,
+    )
+    if (!tableCheck.rows[0]?.exists) {
+      return counts
+    }
+
+    const result = await pool.query<{ class_id: number; taken: string }>(
+      `SELECT class_id, COUNT(*)::text AS taken
+       FROM "registrations"
+       WHERE class_id = ANY($1::int[]) AND status IN ('HELD', 'PAID')
+       GROUP BY class_id`,
+      [classIds],
+    )
+
+    for (const row of result.rows) {
+      const taken = Number(row.taken)
+      if (Number.isFinite(taken) && taken > 0) {
+        counts.set(String(row.class_id), Math.trunc(taken))
+      }
+    }
+  } catch {
+    // Fail open to 0 seats taken if registrations schema is not yet migrated
+  }
+
+  return counts
+}
+
+async function fetchCourseDetailFromDb(params: {
+  slug: string
+  draft: boolean
+  user?: User | null
+}): Promise<CourseDetailPageData | null> {
+  const payload = await getPayload({ config })
+  const now = new Date()
+
+  const [settings, courseQuery, vocabsResult] = await Promise.all([
+    payload.findGlobal({
+      slug: 'site-settings',
+      depth: 0,
+      overrideAccess: true,
+    }),
+    params.draft
+      ? payload.find({
+          collection: 'courses',
+          where: { slug: { equals: params.slug } },
+          limit: 1,
+          depth: 2,
+          draft: true,
+          user: params.user ?? undefined,
+          overrideAccess: false,
+        })
+      : payload.find({
+          collection: 'courses',
+          where: {
+            and: [{ slug: { equals: params.slug } }, { _status: { equals: 'published' } }],
+          },
+          limit: 1,
+          depth: 2,
+          overrideAccess: true,
+        }),
+    payload.find({
+      collection: 'vocabularies',
+      where: { visible: { equals: true } },
+      limit: 50,
+      depth: 0,
+      overrideAccess: true,
+    }),
+  ])
+
+  const courseDoc = courseQuery.docs[0]
+  if (!courseDoc) {
+    return null
+  }
+
+  const [classesQuery, testimonialsSlotResult] = await Promise.all([
+    payload.find({
+      collection: 'classes',
+      where: {
+        and: [{ course: { equals: courseDoc.id } }, { _status: { equals: 'published' } }],
+      },
+      sort: 'startDate',
+      limit: 100,
+      depth: 1,
+      overrideAccess: true,
+    }),
+    resolveSlotFromDb(payload, 'course.testimonials', {
+      courseId: courseDoc.id,
+      now,
+      depth: 2,
+    }),
+  ])
+
+  const classIds = classesQuery.docs.map((cls) => cls.id)
+  const seatsTakenMap = await loadSeatsTakenByClassIds(payload, classIds)
+
+  const classInputs: CourseClassInput[] = classesQuery.docs
+    .filter((cls) => Boolean(cls.startDate))
+    .map((cls) => {
+      const loc =
+        cls.location && typeof cls.location === 'object'
+          ? (cls.location as unknown as Record<string, unknown>)
+          : null
+
+      return {
+        id: cls.id,
+        name: cls.name,
+        _status: cls._status,
+        startDate: cls.startDate,
+        endDate: cls.endDate ?? null,
+        registrationDeadline: cls.registrationDeadline ?? null,
+        scheduleNote: cls.scheduleNote ?? null,
+        locationName: typeof loc?.name === 'string' ? loc.name : null,
+        locationCity: typeof loc?.city === 'string' ? loc.city : null,
+        locationAddress: typeof loc?.address === 'string' ? loc.address : null,
+        capacity: cls.capacity,
+        priceVnd: cls.priceVnd,
+        manuallyClosed: cls.manuallyClosed,
+        postponed: cls.postponed,
+        postponedNote: cls.postponedNote ?? null,
+        seatsTaken: seatsTakenMap.get(String(cls.id)) ?? 0,
+      }
+    })
+
+  const courseVocab = vocabsResult.docs.find(
+    (vocab) => Array.isArray(vocab.appliesTo) && vocab.appliesTo.includes('courses'),
+  )
+
+  const almostFullSeats =
+    typeof settings.thresholds?.almostFullSeats === 'number'
+      ? settings.thresholds.almostFullSeats
+      : DEFAULT_ALMOST_FULL_SEATS
+
+  const courseRecord = courseDoc as unknown as Record<string, unknown>
+  const detail = mapCourseDetailProps({
+    course: courseRecord,
+    classes: classInputs,
+    testimonialsSlot: testimonialsSlotResult.slot,
+    testimonialsItems: testimonialsSlotResult.items,
+    contact: buildCourseContactConfig(settings.contact),
+    now,
+    almostFullSeats,
+    vocabularyKey: courseVocab?.key ?? 'linh-vuc',
+  })
+
+  const seo = buildCourseSeoMetadata({
+    course: courseRecord,
+  })
+
+  return {
+    siteName: settings.siteName?.trim() || 'BAY Academy',
+    course: detail,
+    seo,
+  }
+}
+
+const getCachedCourseDetail = unstable_cache(
+  async (slug: string): Promise<CourseDetailPageData | null> => {
+    return fetchCourseDetailFromDb({ slug, draft: false })
+  },
+  ['course-detail-data'],
+  {
+    revalidate: HOME_REVALIDATE_SECONDS,
+    tags: [
+      CACHE_TAGS.courses,
+      CACHE_TAGS.classes,
+      CACHE_TAGS.people,
+      CACHE_TAGS.testimonials,
+      CACHE_TAGS.placement,
+      CACHE_TAGS.taxonomy,
+      CACHE_TAGS.layout,
+    ],
+  },
+)
+
+export async function loadCourseDetailData(
+  slug: string,
+  options?: { draft?: boolean; user?: User | null },
+): Promise<CourseDetailPageData | null> {
+  const normalizedSlug = slug.trim()
+  if (!process.env.DATABASE_URI?.trim() || !normalizedSlug) {
+    return null
+  }
+
+  try {
+    if (options?.draft && isStaffUser(options.user)) {
+      return await fetchCourseDetailFromDb({
+        slug: normalizedSlug,
+        draft: true,
+        user: options.user,
+      })
+    }
+    return await getCachedCourseDetail(normalizedSlug)
+  } catch {
+    return null
+  }
+}

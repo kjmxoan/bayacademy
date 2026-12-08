@@ -4,7 +4,12 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
 import { REDIRECT_ERROR_CODES } from '@/domain/redirects'
 import { resolveActiveRedirect } from '@/lib/redirects'
-import { closeRedirectsPool, lookupRedirectInDb } from '@/lib/redirects-db'
+import {
+  closeRedirectsPool,
+  getRedirectsCacheStats,
+  invalidateRedirectsCache,
+  lookupRedirectInDb,
+} from '@/lib/redirects-db'
 import { proxy } from '@/proxy'
 
 import { createMedia } from '../factories/media.factory'
@@ -388,5 +393,68 @@ describe('E2-04 — Redirects plugin, auto-301 slug hook, conflict & loop preven
       }),
       REDIRECT_ERROR_CODES.REDIRECT_LOOP,
     )
+  })
+
+  it('caches redirects in RAM (zero DB queries on repeated lookups), invalidates immediately on change, and fails open', async () => {
+    const admin = await createUser(payload, { roles: ['admin'], name: 'Admin' })
+
+    await payload.create({
+      collection: 'redirects',
+      data: {
+        from: '/courses/cached-old/',
+        to: { type: 'custom', url: '/courses/cached-new/' },
+        type: '301',
+      },
+      user: admin,
+      overrideAccess: false,
+    })
+
+    invalidateRedirectsCache()
+    const beforeStats = getRedirectsCacheStats()
+
+    // First lookup loads snapshot from Postgres
+    const first = await lookupRedirectInDb('/courses/cached-old/')
+    expect(first).toEqual({ destination: '/courses/cached-new/', statusCode: 301 })
+    const afterFirst = getRedirectsCacheStats()
+    expect(afterFirst.dbLoads).toBe(beforeStats.dbLoads + 1)
+
+    // Subsequent lookups (both hit & miss) serve purely from RAM with 0 additional DB queries
+    expect(await lookupRedirectInDb('/courses/cached-old/')).toEqual({
+      destination: '/courses/cached-new/',
+      statusCode: 301,
+    })
+    expect(await lookupRedirectInDb('/courses/non-existent-normal-page/')).toBeNull()
+    const afterHits = getRedirectsCacheStats()
+    expect(afterHits.dbLoads).toBe(afterFirst.dbLoads)
+    expect(afterHits.cacheHits).toBeGreaterThanOrEqual(beforeStats.cacheHits + 2)
+
+    // Creating a new redirect via Payload immediately invalidates RAM cache
+    await payload.create({
+      collection: 'redirects',
+      data: {
+        from: '/courses/brand-new-old/',
+        to: { type: 'custom', url: '/courses/brand-new-target/' },
+        type: '301',
+      },
+      user: admin,
+      overrideAccess: false,
+    })
+
+    const freshProxyRes = await proxy(
+      new NextRequest('http://localhost:3000/courses/brand-new-old/'),
+    )
+    expect(freshProxyRes.status).toBe(301)
+    expect(freshProxyRes.headers.get('location')).toBe(
+      'http://localhost:3000/courses/brand-new-target/',
+    )
+
+    // Fail-open when DATABASE_URI is unset
+    const savedUri = process.env.DATABASE_URI
+    try {
+      process.env.DATABASE_URI = ''
+      expect(await lookupRedirectInDb('/courses/cached-old/')).toBeNull()
+    } finally {
+      process.env.DATABASE_URI = savedUri
+    }
   })
 })

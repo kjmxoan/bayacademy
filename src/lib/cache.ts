@@ -75,17 +75,23 @@ export function getRevalidationTargets(
     case 'placement-items':
     case 'slots':
       tags.add(CACHE_TAGS.placement)
+      paths.push({ path: '/courses/[slug]', type: 'page' })
       break
     case 'courses':
       tags.add(CACHE_TAGS.courses)
       tags.add(CACHE_TAGS.layout)
       tags.add(CACHE_TAGS.projects)
+      paths.push({ path: '/courses/[slug]', type: 'page' })
       paths.push({ path: '/projects/[slug]', type: 'page' })
+      if (slug) {
+        paths.push({ path: `/courses/${slug}` })
+      }
       break
     case 'classes':
     case 'locations':
       tags.add(CACHE_TAGS.classes)
       tags.add(CACHE_TAGS.projects)
+      paths.push({ path: '/courses/[slug]', type: 'page' })
       break
     case 'projects':
       tags.add(CACHE_TAGS.projects)
@@ -105,10 +111,12 @@ export function getRevalidationTargets(
       break
     case 'testimonials':
       tags.add(CACHE_TAGS.testimonials)
+      paths.push({ path: '/courses/[slug]', type: 'page' })
       break
     case 'people':
       tags.add(CACHE_TAGS.people)
       tags.add(CACHE_TAGS.projects)
+      paths.push({ path: '/courses/[slug]', type: 'page' })
       paths.push({ path: '/projects/[slug]', type: 'page' })
       break
     case 'services':
@@ -124,10 +132,12 @@ export function getRevalidationTargets(
       tags.add(CACHE_TAGS.taxonomy)
       tags.add(CACHE_TAGS.layout)
       tags.add(CACHE_TAGS.projects)
+      paths.push({ path: '/courses/[slug]', type: 'page' })
       paths.push({ path: '/projects' })
       break
     case 'media':
       tags.add(CACHE_TAGS.projects)
+      paths.push({ path: '/courses/[slug]', type: 'page' })
       paths.push({ path: '/projects' })
       break
     case 'site-settings':

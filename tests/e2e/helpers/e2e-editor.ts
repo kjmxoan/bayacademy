@@ -53,6 +53,20 @@ async function main(): Promise<void> {
           })
           .catch(() => {})
       }
+    } else if (action === 'set-class-full') {
+      const rawId = process.argv[3]
+      const classId = Number(rawId)
+      if (!Number.isInteger(classId) || classId <= 0) {
+        throw new Error(`Invalid classId for set-class-full: ${String(rawId)}`)
+      }
+      const db = payload.db as unknown as {
+        pool?: { query: (sql: string, params?: unknown[]) => Promise<unknown> }
+      }
+      if (!db.pool) {
+        throw new Error('PostgreSQL pool unavailable')
+      }
+      // Sets capacity = 0 purely in E2E test setup to exercise BR-CLS-03/AC-CLS-03 full state before E5-01 adds registrations
+      await db.pool.query('UPDATE "classes" SET capacity = 0 WHERE id = $1', [classId])
     } else {
       throw new Error(`Unknown action: ${String(action)}`)
     }
