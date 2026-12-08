@@ -9,12 +9,12 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        bg: 'var(--bg)',
-        surface: 'var(--surface)',
+        bg: 'rgb(var(--bg-rgb) / <alpha-value>)',
+        surface: 'rgb(var(--surface-rgb) / <alpha-value>)',
         border: 'var(--border)',
         text: 'var(--text)',
         muted: 'var(--muted)',
-        accent: 'var(--accent)',
+        accent: 'rgb(var(--accent-rgb) / <alpha-value>)',
         'accent-on': 'var(--accent-on)',
         'accent-text': 'var(--accent-text)',
         success: 'var(--success)',

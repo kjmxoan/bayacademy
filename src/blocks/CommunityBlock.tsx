@@ -2,7 +2,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import React from 'react'
 
-import { Container, SectionHeader, VideoFacade } from '@/components/ui'
+import { Container, MediaPlaceholder, SectionHeader, VideoFacade } from '@/components/ui'
 import type { CommunityBlockProps } from '@/lib/home-props'
 
 /**
@@ -24,69 +24,90 @@ export function CommunityBlock({ slotKey, eyebrow, title, subtitle, items }: Com
         />
 
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {items.map((item) =>
-            item.kind === 'post' ? (
-              <article
-                key={item.id}
-                data-testid="community-post-card"
-                className="flex flex-col overflow-hidden rounded-card border border-border bg-bg"
-              >
-                <Link href={item.href} className="group flex h-full flex-col">
-                  <div className="relative h-[180px] w-full overflow-hidden bg-surface">
-                    {item.cover ? (
-                      <Image
-                        src={item.cover.url}
-                        alt={item.cover.alt || item.title}
-                        fill
-                        sizes="(max-width: 768px) 100vw, 33vw"
-                        className="object-cover transition-transform duration-300 group-hover:scale-105"
-                      />
-                    ) : (
-                      <div
-                        aria-hidden="true"
-                        className="h-full w-full bg-gradient-to-br from-surface to-border"
-                      />
-                    )}
-                    <span className="absolute left-3 top-3 inline-flex h-7 items-center rounded-chip border border-border bg-bg/95 px-3 text-xs font-bold text-text">
-                      Bài viết
-                    </span>
-                  </div>
+          {items.map((item) => {
+            const badgeText = item.typeLabel?.trim() || null
 
-                  <div className="flex flex-1 flex-col gap-2 p-5">
-                    <h3 className="line-clamp-2 text-base font-bold leading-snug text-text transition-colors group-hover:text-accent-text">
-                      {item.title}
-                    </h3>
+            if (item.kind === 'post') {
+              return (
+                <article
+                  key={item.id}
+                  data-testid="community-post-card"
+                  className="flex flex-col overflow-hidden rounded-card border border-border bg-bg"
+                >
+                  <Link href={item.href} className="group flex h-full flex-col">
+                    <div className="relative h-[180px] w-full overflow-hidden bg-surface">
+                      {item.cover ? (
+                        <Image
+                          src={item.cover.url}
+                          alt={item.cover.alt || item.title}
+                          fill
+                          sizes="(max-width: 768px) 100vw, 33vw"
+                          className="object-cover transition-transform duration-300 group-hover:scale-105"
+                        />
+                      ) : (
+                        <MediaPlaceholder alt={item.title} compact />
+                      )}
+                      {badgeText ? (
+                        <span
+                          data-testid="card-type-badge"
+                          className="absolute left-3 top-3 z-10 inline-flex h-7 items-center rounded-chip border border-border bg-bg/95 px-3 text-xs font-bold text-text shadow-sm"
+                        >
+                          {badgeText}
+                        </span>
+                      ) : null}
+                    </div>
 
-                    {item.excerpt ? (
-                      <p className="line-clamp-3 text-sm text-muted">{item.excerpt}</p>
-                    ) : null}
+                    <div className="flex flex-1 flex-col gap-2 p-5">
+                      <h3 className="line-clamp-2 text-base font-bold leading-snug text-text transition-colors group-hover:text-accent-text">
+                        {item.title}
+                      </h3>
 
-                    {item.authorName || item.publishedLabel ? (
-                      <p className="mt-auto pt-2 text-xs text-muted">
-                        {[item.authorName, item.publishedLabel].filter(Boolean).join(' · ')}
-                      </p>
-                    ) : null}
-                  </div>
-                </Link>
-              </article>
-            ) : (
+                      {item.excerpt ? (
+                        <p className="line-clamp-3 text-sm text-muted">{item.excerpt}</p>
+                      ) : null}
+
+                      {item.authorName || item.publishedLabel ? (
+                        <p className="mt-auto pt-2 text-xs text-muted">
+                          {[item.authorName, item.publishedLabel].filter(Boolean).join(' · ')}
+                        </p>
+                      ) : null}
+                    </div>
+                  </Link>
+                </article>
+              )
+            }
+
+            return (
               <article
                 key={item.id}
                 data-testid="community-testimonial-card"
                 className="flex flex-col overflow-hidden rounded-card border border-border bg-bg"
               >
-                {item.video ? <VideoFacade video={item.video} compact /> : null}
+                {item.video ? (
+                  <VideoFacade video={item.video} badgeLabel={badgeText} compact />
+                ) : null}
 
                 <div className="flex flex-1 flex-col gap-3 p-5">
-                  {item.rating ? (
-                    <p
-                      className="text-xs font-bold text-accent-text"
-                      aria-label={`Đánh giá ${item.rating} trên 5 sao`}
-                    >
-                      {'★'.repeat(item.rating)}
-                      {'☆'.repeat(5 - item.rating)}
-                    </p>
-                  ) : null}
+                  <div className="flex items-center justify-between gap-2">
+                    {!item.video && badgeText ? (
+                      <span
+                        data-testid="card-type-badge"
+                        className="inline-flex h-7 items-center rounded-chip border border-border bg-surface px-3 text-xs font-bold text-text"
+                      >
+                        {badgeText}
+                      </span>
+                    ) : null}
+
+                    {item.rating ? (
+                      <p
+                        className="text-xs font-bold text-accent-text"
+                        aria-label={`Đánh giá ${item.rating} trên 5 sao`}
+                      >
+                        {'★'.repeat(item.rating)}
+                        {'☆'.repeat(5 - item.rating)}
+                      </p>
+                    ) : null}
+                  </div>
 
                   <blockquote className="text-sm leading-relaxed text-text">
                     “{item.quote}”
@@ -128,8 +149,8 @@ export function CommunityBlock({ slotKey, eyebrow, title, subtitle, items }: Com
                   </div>
                 </div>
               </article>
-            ),
-          )}
+            )
+          })}
         </div>
       </Container>
     </section>

@@ -3,6 +3,7 @@
 import Image from 'next/image'
 import React, { useState } from 'react'
 
+import { MediaPlaceholder } from '@/components/ui/MediaPlaceholder'
 import type { VideoFacadeData } from '@/lib/media-asset'
 
 export interface VideoFacadeProps {
@@ -64,9 +65,10 @@ export function VideoFacade({
               className="object-cover"
             />
           ) : (
-            <div
-              aria-hidden="true"
-              className="absolute inset-0 bg-gradient-to-br from-surface to-bg"
+            <MediaPlaceholder
+              alt={posterAlt}
+              compact={compact}
+              aspectClassName="absolute inset-0 h-full w-full"
             />
           )}
 

@@ -2,7 +2,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import React from 'react'
 
-import { Container, SectionHeader, VideoFacade } from '@/components/ui'
+import { Container, MediaPlaceholder, SectionHeader, VideoFacade } from '@/components/ui'
 import type { ProjectCardProps, ProjectFeatureGridBlockProps } from '@/lib/home-props'
 
 function ProjectMediaFrame({ project, compact }: { project: ProjectCardProps; compact: boolean }) {
@@ -15,7 +15,7 @@ function ProjectMediaFrame({ project, compact }: { project: ProjectCardProps; co
         video={project.video}
         badgeLabel={badgeLabel}
         compact={compact}
-        aspectClassName={compact ? 'aspect-[16/9]' : 'aspect-[16/10] sm:aspect-video'}
+        aspectClassName={compact ? 'aspect-[16/9]' : 'aspect-[16/10] lg:aspect-video'}
       />
     )
   }
@@ -24,7 +24,7 @@ function ProjectMediaFrame({ project, compact }: { project: ProjectCardProps; co
     <Link
       href={project.href}
       className={`relative block w-full overflow-hidden bg-surface ${
-        compact ? 'aspect-[16/9]' : 'aspect-[16/10] sm:aspect-video'
+        compact ? 'aspect-[16/9]' : 'aspect-[16/10] lg:aspect-video'
       }`}
     >
       {project.cover ? (
@@ -36,10 +36,10 @@ function ProjectMediaFrame({ project, compact }: { project: ProjectCardProps; co
           className="object-cover transition-transform duration-300 hover:scale-105"
         />
       ) : (
-        <div aria-hidden="true" className="h-full w-full bg-surface" />
+        <MediaPlaceholder alt={project.title} compact={compact} />
       )}
       {badgeLabel ? (
-        <span className="absolute left-3 top-3 inline-flex h-7 items-center rounded-chip border border-border bg-bg/85 px-3 text-xs font-bold text-text backdrop-blur-sm">
+        <span className="absolute left-3 top-3 z-10 inline-flex h-7 items-center rounded-chip border border-border bg-bg/90 px-3 text-xs font-bold text-text backdrop-blur-sm">
           {badgeLabel}
         </span>
       ) : null}
@@ -48,7 +48,7 @@ function ProjectMediaFrame({ project, compact }: { project: ProjectCardProps; co
 }
 
 /**
- * E3-07 ProjectFeatureGrid block: 1 large featured project + up to 2 compact cards on dark surface.
+ * E3-07 ProjectFeatureGrid block: 1 large featured project + 2 compact cards on dark surface.
  * Uses VideoFacade (BR-VID-02 / AC-VID-03) so zero iframes are mounted before click.
  */
 export function ProjectFeatureGridBlock({
@@ -73,13 +73,13 @@ export function ProjectFeatureGridBlock({
         <div
           className={
             secondary.length > 0
-              ? 'grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]'
+              ? 'grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:items-stretch'
               : 'grid grid-cols-1 gap-5'
           }
         >
           <article
             data-testid="project-featured-card"
-            className="flex flex-col overflow-hidden rounded-card border border-border bg-surface"
+            className="flex h-full flex-col overflow-hidden rounded-card border border-border bg-surface"
           >
             <ProjectMediaFrame project={featured} compact={false} />
             <div className="flex flex-1 flex-col gap-2 p-5 sm:p-6">
@@ -92,7 +92,7 @@ export function ProjectFeatureGridBlock({
                 <p className="line-clamp-2 text-sm text-muted sm:text-base">{featured.summary}</p>
               ) : null}
               {featured.meta ? (
-                <p className="mt-auto pt-1 text-xs text-muted">{featured.meta}</p>
+                <p className="mt-auto pt-2 text-xs text-muted">{featured.meta}</p>
               ) : null}
             </div>
           </article>

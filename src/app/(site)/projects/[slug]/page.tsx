@@ -5,7 +5,7 @@ import { notFound } from 'next/navigation'
 import { connection } from 'next/server'
 import React from 'react'
 
-import { Button, Container, RichText, VideoFacade } from '@/components/ui'
+import { Button, Container, MediaPlaceholder, RichText, VideoFacade } from '@/components/ui'
 import { loadProjectDetailData } from '@/lib/projects-data'
 
 export const revalidate = 300
@@ -138,7 +138,9 @@ export default async function ProjectDetailPage(props: { params: Promise<{ slug:
                   className="object-cover"
                 />
               </div>
-            ) : null}
+            ) : (
+              <MediaPlaceholder alt={project.title} aspectClassName="aspect-video w-full" />
+            )}
           </div>
         </Container>
       </section>

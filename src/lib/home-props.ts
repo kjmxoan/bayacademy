@@ -89,7 +89,7 @@ export interface HeroBlockProps {
 export interface HotTrendCardProps {
   id: string
   contentType: PlacementContentType
-  typeLabel: string
+  typeLabel: string | null
   title: string
   href: string
   meta: string | null
@@ -347,7 +347,7 @@ export function mapHotTrendBlockProps(params: {
     mapped.push({
       id: `${item.contentType}-${String(item.contentId)}`,
       contentType: item.contentType,
-      typeLabel: CONTENT_TYPE_LABELS[item.contentType],
+      typeLabel: cleanString(CONTENT_TYPE_LABELS[item.contentType]),
       title,
       href: buildContentHref(item.contentType, slug),
       meta,

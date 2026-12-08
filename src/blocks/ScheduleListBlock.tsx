@@ -81,7 +81,11 @@ export function ScheduleListBlock({
                   {row.locationLabel}
                 </div>
 
-                <div className="line-clamp-2 text-sm text-muted">
+                <div
+                  data-testid="schedule-note"
+                  title={row.scheduleNote ?? 'Theo thông báo lớp'}
+                  className="line-clamp-2 text-sm text-muted lg:line-clamp-1"
+                >
                   {row.scheduleNote ? (
                     <>
                       <span className="font-semibold lg:hidden">Lịch học: </span>

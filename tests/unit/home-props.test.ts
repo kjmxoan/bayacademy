@@ -598,18 +598,17 @@ describe('E3-03 / E3-04 / E3-07 — Pure data -> props mappers, video façade, a
     )
 
     const whyBay = mapWhyBayBlockProps({
-      slot: { key: 'home.why_bay', title: 'Vì sao chọn BAY' },
+      slot: { key: 'home.why_bay', title: 'Học để bay thật, không chỉ để có chứng chỉ' },
       items: [
         {
           source: 'manual',
-          contentType: 'people',
+          contentType: 'pages',
           contentId: 1,
           data: {
             id: 1,
-            name: 'Nguyễn Văn A',
-            roleTitle: 'Giảng viên trưởng',
-            bio: lexicalSample,
-            avatar: sampleMedia,
+            title: 'Bay thật mỗi buổi',
+            slug: 'bay-that-moi-buoi',
+            summary: 'Tối đa 6 học viên mỗi huấn luyện viên.',
           },
         },
         {
@@ -627,10 +626,36 @@ describe('E3-03 / E3-04 / E3-07 — Pure data -> props mappers, video façade, a
     })
 
     expect(whyBay?.cards).toHaveLength(2)
-    expect(whyBay?.cards[0]?.indexLabel).toBe('01')
-    expect(whyBay?.cards[0]?.description).toContain('sân bay chuẩn an toàn')
-    expect(whyBay?.cards[1]?.indexLabel).toBe('02')
-    expect(whyBay?.cards[1]?.href).toBe('/service/ho-tro-phap-ly-bay/')
+    expect(whyBay?.cards[0]).toMatchObject({
+      indexLabel: '01',
+      iconKey: 'flight',
+      title: 'Bay thật mỗi buổi',
+      description: 'Tối đa 6 học viên mỗi huấn luyện viên.',
+    })
+    expect(whyBay?.cards[1]).toMatchObject({
+      indexLabel: '02',
+      iconKey: 'legal',
+      href: '/service/ho-tro-phap-ly-bay/',
+    })
+
+    const whyBayPeopleFallback = mapWhyBayBlockProps({
+      slot: { key: 'home.why_bay', title: 'Vì sao chọn BAY' },
+      items: [
+        {
+          source: 'manual',
+          contentType: 'people',
+          contentId: 1,
+          data: {
+            id: 1,
+            name: 'Nguyễn Văn A',
+            roleTitle: 'Giảng viên trưởng',
+            bio: lexicalSample,
+            avatar: sampleMedia,
+          },
+        },
+      ],
+    })
+    expect(whyBayPeopleFallback?.cards[0]?.description).toContain('sân bay chuẩn an toàn')
 
     const community = mapCommunityBlockProps({
       slot: { key: 'home.community', title: 'Cộng đồng BAY' },
@@ -665,8 +690,8 @@ describe('E3-03 / E3-04 / E3-07 — Pure data -> props mappers, video façade, a
     })
 
     expect(community?.items).toHaveLength(2)
-    expect(community?.items[0]?.kind).toBe('post')
-    expect(community?.items[1]?.kind).toBe('testimonial')
+    expect(community?.items[0]).toMatchObject({ kind: 'post', typeLabel: 'Bài viết' })
+    expect(community?.items[1]).toMatchObject({ kind: 'testimonial', typeLabel: 'Cảm nhận' })
   })
 
   it('maps Project detail props and basic SEO metadata (E3-07)', () => {

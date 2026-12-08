@@ -62,6 +62,15 @@ test.describe('E3-03 / E3-04 / E3-07 — Homepage blocks, empty slot hiding, rev
         'home.community',
       ])
 
+      // Point 1 (BR-FLG-01 / AC-NAV-01): BAY Store must be hidden in both header and footer when store flag is off
+      await expect(
+        page.locator('header').first().getByRole('link', { name: 'BAY Store' }),
+      ).toHaveCount(0)
+      await expect(
+        page.locator('footer').first().getByRole('link', { name: 'BAY Store' }),
+      ).toHaveCount(0)
+      await expect(page.locator('footer').first()).not.toContainText('BAY Store')
+
       // AC-PLC-04: empty/disabled slot (home.store) must NOT render any section in HTML
       await expect(page.locator('section[data-slot-key="home.store"]')).toHaveCount(0)
 
@@ -70,19 +79,41 @@ test.describe('E3-03 / E3-04 / E3-07 — Homepage blocks, empty slot hiding, rev
       await expect(heroMedia).toHaveAttribute('data-showreel-autoplay', 'paused')
       await expect(heroMedia.locator('video')).toHaveCount(0)
 
-      // HotTrend displays cards with Vietnamese content-type badges
+      // Point 2: HotTrend & Community cards render non-empty Vietnamese type badges with opaque background
       const hotTrend = page.locator('section[data-slot-key="home.hot_trend"]')
       await expect(hotTrend.getByText('Khóa học', { exact: true }).first()).toBeVisible()
       await expect(hotTrend.getByText('Bài viết', { exact: true }).first()).toBeVisible()
       await expect(hotTrend.getByText('Dự án', { exact: true }).first()).toBeVisible()
+
+      const community = page.locator('section[data-slot-key="home.community"]')
+      await expect(community.getByText('Bài viết', { exact: true }).first()).toBeVisible()
+
+      for (const section of [hotTrend, community]) {
+        const badgeChecks = await section
+          .locator('[data-testid="card-type-badge"]')
+          .evaluateAll((elements) =>
+            elements.map((el) => ({
+              text: el.textContent?.trim() ?? '',
+              bg: window.getComputedStyle(el).backgroundColor,
+            })),
+          )
+        expect(badgeChecks.length).toBeGreaterThan(0)
+        for (const badge of badgeChecks) {
+          expect(badge.text.length).toBeGreaterThan(0)
+          expect(badge.bg).not.toBe('rgba(0, 0, 0, 0)')
+          expect(badge.bg).not.toBe('transparent')
+        }
+      }
 
       // CourseGrid displays dynamic taxonomy groups with "Từ ..." prices and status badges
       const courseGrid = page.locator('section[data-slot-key="home.courses"]')
       await expect(courseGrid.locator('[data-testid="course-group-card"]')).toHaveCount(4)
       await expect(courseGrid.getByText(/Từ [\d.]+ ₫/).first()).toBeVisible()
 
-      // ScheduleList renders upcoming classes with Đăng ký / Đăng ký đợt sau pointing to /courses/{slug}/
+      // ScheduleList renders upcoming classes with concise schedule notes (with hover title) and CTAs
       const schedule = page.locator('section[data-slot-key="home.schedule"]')
+      const firstScheduleNote = schedule.locator('[data-testid="schedule-note"]').first()
+      await expect(firstScheduleNote).toHaveAttribute('title', /.+/)
       const registerLink = schedule.getByRole('link', { name: 'Đăng ký', exact: true }).first()
       await expect(registerLink).toBeVisible()
       await expect(registerLink).toHaveAttribute('href', /^\/courses\/[a-z0-9-]+\/?$/)
@@ -93,10 +124,22 @@ test.describe('E3-03 / E3-04 / E3-07 — Homepage blocks, empty slot hiding, rev
       await expect(waitlistLink).toBeVisible()
       await expect(waitlistLink).toHaveAttribute('href', /^\/courses\/[a-z0-9-]+\/?$/)
 
-      // ProjectFeatureGrid renders in dark theme
+      // Point 6: ProjectFeatureGrid renders in dark theme with 1 large featured + 2 compact secondary cards
       const projectsSection = page.locator('section[data-slot-key="home.projects"]')
       await expect(projectsSection).toHaveAttribute('data-theme', 'dark')
       await expect(projectsSection.locator('[data-testid="project-featured-card"]')).toHaveCount(1)
+      await expect(projectsSection.locator('[data-testid="project-secondary-card"]')).toHaveCount(2)
+
+      // Point 5: WhyBay renders 4 value pillars (icon, index, title, short summary), NOT instructor cards
+      const whyBay = page.locator('section[data-slot-key="home.why_bay"]')
+      const whyBayCards = whyBay.locator('[data-testid="why-bay-card"]')
+      await expect(whyBayCards).toHaveCount(4)
+      await expect(whyBay.locator('img')).toHaveCount(0)
+      await expect(whyBay.locator('svg')).toHaveCount(4)
+      await expect(whyBay.getByText('Bay thật mỗi buổi')).toBeVisible()
+      await expect(whyBay.getByText('Giảng viên đang hành nghề')).toBeVisible()
+      await expect(whyBay.getByText('Thiết bị được cấp')).toBeVisible()
+      await expect(whyBay.getByText('Hỗ trợ pháp lý và việc làm')).toBeVisible()
 
       // AC-VID-03: ZERO YouTube/Vimeo iframes exist in initial DOM
       await expect(page.locator('iframe')).toHaveCount(0)
@@ -127,7 +170,7 @@ test.describe('E3-03 / E3-04 / E3-07 — Homepage blocks, empty slot hiding, rev
 
     await expect(page).toHaveTitle(/Dự án thực tế/)
     await expect(page.getByRole('heading', { level: 1, name: 'Dự án thực tế' })).toBeVisible()
-    await expect(page.locator('[data-testid="project-list-card"]')).toHaveCount(2)
+    await expect(page.locator('[data-testid="project-list-card"]')).toHaveCount(3)
     await expect(page.locator('iframe')).toHaveCount(0)
 
     // Filter dynamically by seeded taxonomy term

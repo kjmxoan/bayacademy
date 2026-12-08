@@ -137,7 +137,7 @@ export const DEFAULT_SLOT_DEFINITIONS: readonly DefaultSlotDefinition[] = [
     allowedTypes: ['people', 'pages', 'services'],
     limit: 4,
     emptyBehavior: 'hide',
-    title: 'Vì sao chọn BAY Academy',
+    title: 'Học để bay thật, không chỉ để có chứng chỉ',
   },
   {
     key: 'home.community',
