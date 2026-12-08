@@ -4,6 +4,10 @@ import { classAccess } from '@/access'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
 import { validateClassCapacity, validateClassPriceVnd } from '@/domain/class'
 import { createClassBeforeValidateHook } from '@/hooks/class'
+import {
+  createRevalidateAfterChangeHook,
+  createRevalidateAfterDeleteHook,
+} from '@/hooks/revalidate'
 
 function validateCapacityField(value: number | null | undefined): true | string {
   const result = validateClassCapacity({ capacity: value, seatsTaken: 0 })
@@ -33,6 +37,8 @@ export const Classes: CollectionConfig = {
   access: classAccess,
   hooks: {
     beforeValidate: [createClassBeforeValidateHook()],
+    afterChange: [createRevalidateAfterChangeHook('classes')],
+    afterDelete: [createRevalidateAfterDeleteHook('classes')],
   },
   fields: [
     {

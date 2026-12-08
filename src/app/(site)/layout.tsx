@@ -1,13 +1,12 @@
 import type { Metadata } from 'next'
 import { Be_Vietnam_Pro } from 'next/font/google'
+import { connection } from 'next/server'
 import React from 'react'
 
 import { FloatingContacts, SiteFooter, SiteHeader } from '@/components/layout'
 import { loadSiteLayoutProps } from '@/lib/site-layout'
 
 import './styles.css'
-
-export const dynamic = 'force-dynamic'
 
 const beVietnamPro = Be_Vietnam_Pro({
   subsets: ['latin', 'vietnamese'],
@@ -16,7 +15,10 @@ const beVietnamPro = Be_Vietnam_Pro({
   variable: '--font-be-vietnam-pro',
 })
 
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim() || 'https://bayacademy.com.vn'
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: 'BAY Academy',
   description: 'Học viện đào tạo bay thực chiến tại Việt Nam.',
   openGraph: {
@@ -29,6 +31,7 @@ export const metadata: Metadata = {
 
 export default async function SiteLayout(props: { children: React.ReactNode }) {
   const { children } = props
+  await connection()
   const layoutProps = await loadSiteLayoutProps()
 
   return (

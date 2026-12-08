@@ -1,0 +1,176 @@
+import { revalidatePath, revalidateTag } from 'next/cache'
+
+/**
+ * BR-PLC-04: Time-based revalidation window must not exceed 5 minutes (300 seconds)
+ * so scheduled/expiring placement items disappear promptly even without CMS edits.
+ */
+export const HOME_REVALIDATE_SECONDS = 300
+
+export const CACHE_TAGS = {
+  home: 'home',
+  placement: 'placement',
+  layout: 'layout',
+  courses: 'courses',
+  classes: 'classes',
+  projects: 'projects',
+  studentStories: 'student-stories',
+  posts: 'posts',
+  testimonials: 'testimonials',
+  people: 'people',
+  services: 'services',
+  pages: 'pages',
+  taxonomy: 'taxonomy',
+} as const
+
+export type RevalidationEntity =
+  | 'placement-items'
+  | 'slots'
+  | 'courses'
+  | 'classes'
+  | 'projects'
+  | 'student-stories'
+  | 'posts'
+  | 'testimonials'
+  | 'people'
+  | 'services'
+  | 'pages'
+  | 'terms'
+  | 'vocabularies'
+  | 'locations'
+  | 'media'
+  | 'site-settings'
+  | 'navigation'
+
+export interface RevalidationPathTarget {
+  path: string
+  type?: 'page' | 'layout'
+}
+
+export interface RevalidationTargets {
+  tags: string[]
+  paths: RevalidationPathTarget[]
+}
+
+function readSlug(doc?: Record<string, unknown> | null): string | null {
+  if (!doc || typeof doc.slug !== 'string') {
+    return null
+  }
+  const trimmed = doc.slug.trim()
+  return trimmed.length > 0 ? trimmed : null
+}
+
+/**
+ * Pure mapper determining which Next.js cache tags and paths must be invalidated
+ * whenever a CMS collection document or global changes (BR-PLC-04 / AC-PLC-07).
+ */
+export function getRevalidationTargets(
+  entity: RevalidationEntity,
+  doc?: Record<string, unknown> | null,
+): RevalidationTargets {
+  const tags = new Set<string>([CACHE_TAGS.home])
+  const paths: RevalidationPathTarget[] = [{ path: '/' }]
+  const slug = readSlug(doc)
+
+  switch (entity) {
+    case 'placement-items':
+    case 'slots':
+      tags.add(CACHE_TAGS.placement)
+      break
+    case 'courses':
+      tags.add(CACHE_TAGS.courses)
+      tags.add(CACHE_TAGS.layout)
+      tags.add(CACHE_TAGS.projects)
+      paths.push({ path: '/projects/[slug]', type: 'page' })
+      break
+    case 'classes':
+    case 'locations':
+      tags.add(CACHE_TAGS.classes)
+      tags.add(CACHE_TAGS.projects)
+      break
+    case 'projects':
+      tags.add(CACHE_TAGS.projects)
+      tags.add(CACHE_TAGS.layout)
+      paths.push({ path: '/projects' })
+      paths.push({ path: '/projects/[slug]', type: 'page' })
+      if (slug) {
+        paths.push({ path: `/projects/${slug}` })
+      }
+      break
+    case 'student-stories':
+      tags.add(CACHE_TAGS.studentStories)
+      break
+    case 'posts':
+      tags.add(CACHE_TAGS.posts)
+      tags.add(CACHE_TAGS.layout)
+      break
+    case 'testimonials':
+      tags.add(CACHE_TAGS.testimonials)
+      break
+    case 'people':
+      tags.add(CACHE_TAGS.people)
+      tags.add(CACHE_TAGS.projects)
+      paths.push({ path: '/projects/[slug]', type: 'page' })
+      break
+    case 'services':
+      tags.add(CACHE_TAGS.services)
+      tags.add(CACHE_TAGS.layout)
+      break
+    case 'pages':
+      tags.add(CACHE_TAGS.pages)
+      tags.add(CACHE_TAGS.layout)
+      break
+    case 'terms':
+    case 'vocabularies':
+      tags.add(CACHE_TAGS.taxonomy)
+      tags.add(CACHE_TAGS.layout)
+      tags.add(CACHE_TAGS.projects)
+      paths.push({ path: '/projects' })
+      break
+    case 'media':
+      tags.add(CACHE_TAGS.projects)
+      paths.push({ path: '/projects' })
+      break
+    case 'site-settings':
+    case 'navigation':
+      tags.add(CACHE_TAGS.layout)
+      tags.add(CACHE_TAGS.placement)
+      paths.push({ path: '/', type: 'layout' })
+      break
+  }
+
+  return {
+    tags: Array.from(tags),
+    paths,
+  }
+}
+
+/**
+ * Triggers immediate Next.js cache invalidation (`expire: 0`) so AC-PLC-07 updates appear on the
+ * very next request. Safely no-ops outside a Next.js request context (e.g., CLI seed or Vitest).
+ */
+export function revalidatePublicCache(
+  entity: RevalidationEntity,
+  doc?: Record<string, unknown> | null,
+): void {
+  if (process.env.NODE_ENV === 'test') {
+    return
+  }
+
+  const targets = getRevalidationTargets(entity, doc)
+
+  for (const tag of targets.tags) {
+    try {
+      revalidateTag(tag, { expire: 0 })
+    } catch {
+      // Ignore when called outside Next.js server context (CLI scripts, standalone tools)
+    }
+  }
+
+  for (const entry of targets.paths) {
+    try {
+      revalidatePath(entry.path, entry.type)
+    } catch {
+      // Ignore when called outside Next.js server context
+    }
+  }
+}

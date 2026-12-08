@@ -3,6 +3,10 @@ import type { CollectionConfig } from 'payload'
 import { contentAccess } from '@/access'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
 import { createSlugRedirectAfterChangeHook } from '@/hooks/redirects'
+import {
+  createRevalidateAfterChangeHook,
+  createRevalidateAfterDeleteHook,
+} from '@/hooks/revalidate'
 import { createSeoFallbackBeforeValidateHook } from '@/hooks/seo'
 import {
   createAllowSlugChangeField,
@@ -39,7 +43,11 @@ export const Pages: CollectionConfig = {
         descriptionField: 'summary',
       }),
     ],
-    afterChange: [createSlugRedirectAfterChangeHook('pages')],
+    afterChange: [
+      createSlugRedirectAfterChangeHook('pages'),
+      createRevalidateAfterChangeHook('pages'),
+    ],
+    afterDelete: [createRevalidateAfterDeleteHook('pages')],
   },
   fields: [
     {

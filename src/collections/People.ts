@@ -4,6 +4,10 @@ import { contentAccess } from '@/access'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
 import { createSlugRedirectAfterChangeHook } from '@/hooks/redirects'
 import {
+  createRevalidateAfterChangeHook,
+  createRevalidateAfterDeleteHook,
+} from '@/hooks/revalidate'
+import {
   createAllowSlugChangeField,
   createSlugBeforeValidateHook,
   createSlugLockedField,
@@ -41,7 +45,11 @@ export const People: CollectionConfig = {
         urlCollection: 'people',
       }),
     ],
-    afterChange: [createSlugRedirectAfterChangeHook('people')],
+    afterChange: [
+      createSlugRedirectAfterChangeHook('people'),
+      createRevalidateAfterChangeHook('people'),
+    ],
+    afterDelete: [createRevalidateAfterDeleteHook('people')],
   },
   fields: [
     {

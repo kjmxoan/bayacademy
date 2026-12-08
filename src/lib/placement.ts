@@ -73,6 +73,7 @@ function resolveAutoSort(
 export interface ResolveSlotDbOptions {
   now?: DateInput
   courseId?: number | string
+  depth?: number
 }
 
 export interface ResolveSlotDbResult<TData = Record<string, unknown>> {
@@ -121,6 +122,8 @@ export async function resolveSlotFromDb<TData = Record<string, unknown>>(
     return { slot, items: [] }
   }
 
+  const queryDepth = options.depth ?? 2
+
   // 1. Load manual placement items for this slot
   const manualItems: PlacementManualItem<TData>[] = []
   if (slot.mode === 'manual' || slot.mode === 'mixed') {
@@ -128,7 +131,7 @@ export async function resolveSlotFromDb<TData = Record<string, unknown>>(
       collection: 'placement-items',
       where: { slot: { equals: slot.id } },
       limit: 200,
-      depth: 1,
+      depth: queryDepth,
       overrideAccess: true,
     })
 
@@ -249,7 +252,7 @@ export async function resolveSlotFromDb<TData = Record<string, unknown>>(
       where: whereClauses.length === 1 ? whereClauses[0] : { and: whereClauses },
       sort,
       limit: Math.max(slot.limit * 3, 24),
-      depth: 1,
+      depth: queryDepth,
       overrideAccess: true,
     })
 

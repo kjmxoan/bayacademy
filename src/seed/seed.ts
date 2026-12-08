@@ -15,6 +15,7 @@ export interface SeedResult {
   vocabularies: CollectionSeedStats
   terms: CollectionSeedStats
   slots: CollectionSeedStats
+  placementItems: CollectionSeedStats
   locations: CollectionSeedStats
   people: CollectionSeedStats
   courses: CollectionSeedStats
@@ -1186,6 +1187,7 @@ export async function seedSampleData(
 
   // 9. Default Placement Slots (E3-01)
   const slotStats = createEmptyStats()
+  const slotIdByKey = new Map<string, number>()
 
   for (const spec of DEFAULT_SLOT_DEFINITIONS) {
     const existing = await payload.find({
@@ -1197,6 +1199,7 @@ export async function seedSampleData(
     })
     const existingDoc = existing.docs[0]
     if (existingDoc) {
+      slotIdByKey.set(spec.key, existingDoc.id)
       slotStats.reused += 1
       slotStats.ids.push(existingDoc.id)
       continue
@@ -1218,8 +1221,151 @@ export async function seedSampleData(
       },
       overrideAccess: true,
     })
+    slotIdByKey.set(spec.key, created.id)
     slotStats.created += 1
     slotStats.ids.push(created.id)
+  }
+
+  // 9b. Default sample Placement Items (E3-03 / E3-04 / E3-07) — strictly idempotent
+  const placementItemStats = createEmptyStats()
+  const firstProjectId = projectStats.ids[0]
+  const firstPostId = postStats.ids[0]
+
+  const placementSpecs: Array<{
+    slotKey: string
+    relationTo: 'courses' | 'projects' | 'posts' | 'people'
+    value: number | undefined
+    order: number
+    note: string
+  }> = [
+    {
+      slotKey: 'home.hero',
+      relationTo: 'courses',
+      value: fpvCineId,
+      order: 1,
+      note: '[Mẫu] Khóa học tiêu điểm tại Hero trang chủ',
+    },
+    {
+      slotKey: 'home.showreel',
+      relationTo: 'projects',
+      value: firstProjectId,
+      order: 1,
+      note: '[Mẫu] Dự án video Showreel trang chủ',
+    },
+    {
+      slotKey: 'home.hot_trend',
+      relationTo: 'courses',
+      value: fpvCineId,
+      order: 1,
+      note: '[Mẫu] Hot Trend #1 — Khóa học nổi bật',
+    },
+    {
+      slotKey: 'home.hot_trend',
+      relationTo: 'posts',
+      value: firstPostId,
+      order: 2,
+      note: '[Mẫu] Hot Trend #2 — Bài viết pháp lý UAV',
+    },
+    {
+      slotKey: 'home.hot_trend',
+      relationTo: 'projects',
+      value: firstProjectId,
+      order: 3,
+      note: '[Mẫu] Hot Trend #3 — Dự án thực tế nổi bật',
+    },
+    {
+      slotKey: 'home.why_bay',
+      relationTo: 'people',
+      value: quanId,
+      order: 1,
+      note: '[Mẫu] Điểm nổi bật đội ngũ #1',
+    },
+    {
+      slotKey: 'home.why_bay',
+      relationTo: 'people',
+      value: namId,
+      order: 2,
+      note: '[Mẫu] Điểm nổi bật đội ngũ #2',
+    },
+    {
+      slotKey: 'home.why_bay',
+      relationTo: 'people',
+      value: haId,
+      order: 3,
+      note: '[Mẫu] Điểm nổi bật đội ngũ #3',
+    },
+    {
+      slotKey: 'home.why_bay',
+      relationTo: 'people',
+      value: baoId,
+      order: 4,
+      note: '[Mẫu] Điểm nổi bật đội ngũ #4',
+    },
+  ]
+
+  const existingPlacementBySlotId = new Map<
+    number,
+    Array<{ id: number; relationTo: string; valueId: string }>
+  >()
+
+  for (const spec of placementSpecs) {
+    const slotId = slotIdByKey.get(spec.slotKey)
+    if (slotId === undefined || spec.value === undefined) {
+      continue
+    }
+
+    let existingList = existingPlacementBySlotId.get(slotId)
+    if (!existingList) {
+      const found = await payload.find({
+        collection: 'placement-items',
+        where: { slot: { equals: slotId } },
+        limit: 50,
+        depth: 0,
+        overrideAccess: true,
+      })
+      existingList = found.docs
+        .filter((doc) => doc.content && typeof doc.content === 'object')
+        .map((doc) => ({
+          id: doc.id,
+          relationTo: String(doc.content.relationTo),
+          valueId: String(
+            typeof doc.content.value === 'object' && doc.content.value !== null
+              ? doc.content.value.id
+              : doc.content.value,
+          ),
+        }))
+      existingPlacementBySlotId.set(slotId, existingList)
+    }
+
+    const match = existingList.find(
+      (item) => item.relationTo === spec.relationTo && item.valueId === String(spec.value),
+    )
+    if (match) {
+      placementItemStats.reused += 1
+      placementItemStats.ids.push(match.id)
+      continue
+    }
+
+    const created = await payload.create({
+      collection: 'placement-items',
+      data: {
+        slot: slotId,
+        content: {
+          relationTo: spec.relationTo,
+          value: spec.value,
+        },
+        order: spec.order,
+        note: spec.note,
+      },
+      overrideAccess: true,
+    })
+    existingList.push({
+      id: created.id,
+      relationTo: spec.relationTo,
+      valueId: String(spec.value),
+    })
+    placementItemStats.created += 1
+    placementItemStats.ids.push(created.id)
   }
 
   // 10. Sample SiteSettings (contact & trustStats) and Navigation (header & footer) — idempotent
@@ -1393,6 +1539,7 @@ export async function seedSampleData(
     vocabularies: vocabularyStats,
     terms: termStats,
     slots: slotStats,
+    placementItems: placementItemStats,
     locations: locationStats,
     people: peopleStats,
     courses: courseStats,

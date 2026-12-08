@@ -9,6 +9,10 @@ import {
   TAXONOMY_ERROR_CODES,
 } from '@/domain/taxonomy'
 import { countTermUsages } from '@/fields/terms'
+import {
+  createRevalidateAfterChangeHook,
+  createRevalidateAfterDeleteHook,
+} from '@/hooks/revalidate'
 import { createSlugLockedField } from '@/hooks/slug'
 import { extractRelationId } from '@/lib/seo'
 import { isValidSlug, slugifyVi } from '@/lib/slug'
@@ -253,6 +257,8 @@ export const Terms: CollectionConfig = {
         return data
       },
     ],
+    afterChange: [createRevalidateAfterChangeHook('terms')],
+    afterDelete: [createRevalidateAfterDeleteHook('terms')],
     beforeDelete: [
       async ({ id, req }) => {
         const termDoc = await req.payload

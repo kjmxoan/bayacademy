@@ -1,0 +1,239 @@
+import { unstable_cache } from 'next/cache'
+import { getPayload } from 'payload'
+
+import { DEFAULT_ALMOST_FULL_SEATS } from '@/domain/class'
+import { CACHE_TAGS, HOME_REVALIDATE_SECONDS } from '@/lib/cache'
+import {
+  type CommunityBlockProps,
+  type CourseClassSummaryInput,
+  type CourseGridBlockProps,
+  type CourseTaxonomyTermInput,
+  type HeroBlockProps,
+  HOME_SLOT_KEYS,
+  type HomeSlotKey,
+  type HotTrendBlockProps,
+  mapCommunityBlockProps,
+  mapCourseGridBlockProps,
+  mapHeroBlockProps,
+  mapHotTrendBlockProps,
+  mapProjectFeatureGridProps,
+  mapScheduleListBlockProps,
+  mapStudentStoriesBlockProps,
+  mapWhyBayBlockProps,
+  type ProjectFeatureGridBlockProps,
+  type ScheduleListBlockProps,
+  type StudentStoriesBlockProps,
+  type WhyBayBlockProps,
+} from '@/lib/home-props'
+import { resolveSlotFromDb } from '@/lib/placement'
+import { extractRelationId } from '@/lib/seo'
+import config from '@/payload.config'
+
+export type HomeRenderSection =
+  | { kind: 'hero'; key: string; props: HeroBlockProps }
+  | { kind: 'hot_trend'; key: string; props: HotTrendBlockProps }
+  | { kind: 'courses'; key: string; props: CourseGridBlockProps }
+  | { kind: 'schedule'; key: string; props: ScheduleListBlockProps }
+  | { kind: 'projects'; key: string; props: ProjectFeatureGridBlockProps }
+  | { kind: 'student_stories'; key: string; props: StudentStoriesBlockProps }
+  | { kind: 'why_bay'; key: string; props: WhyBayBlockProps }
+  | { kind: 'community'; key: string; props: CommunityBlockProps }
+
+export interface HomePageData {
+  siteName: string
+  hero: HeroBlockProps | null
+  sections: HomeRenderSection[]
+}
+
+const EMPTY_HOME_DATA: HomePageData = {
+  siteName: 'BAY Academy',
+  hero: null,
+  sections: [],
+}
+
+const getCachedHomePageData = unstable_cache(
+  async (): Promise<HomePageData> => {
+    const payload = await getPayload({ config })
+    const now = new Date()
+
+    const [settings, termsResult, classesResult, ...slotResults] = await Promise.all([
+      payload.findGlobal({
+        slug: 'site-settings',
+        depth: 0,
+        overrideAccess: true,
+      }),
+      payload.find({
+        collection: 'terms',
+        where: { visible: { equals: true } },
+        limit: 500,
+        depth: 1,
+        overrideAccess: true,
+      }),
+      payload.find({
+        collection: 'classes',
+        where: { _status: { equals: 'published' } },
+        sort: 'startDate',
+        limit: 200,
+        depth: 0,
+        overrideAccess: true,
+      }),
+      ...HOME_SLOT_KEYS.map((slotKey) => resolveSlotFromDb(payload, slotKey, { now, depth: 2 })),
+    ])
+
+    const resolvedByKey = new Map<HomeSlotKey, (typeof slotResults)[number]>()
+    HOME_SLOT_KEYS.forEach((slotKey, index) => {
+      const result = slotResults[index]
+      if (result) {
+        resolvedByKey.set(slotKey, result)
+      }
+    })
+
+    const siteName = settings.siteName?.trim() || 'BAY Academy'
+    const almostFullSeats =
+      typeof settings.thresholds?.almostFullSeats === 'number'
+        ? settings.thresholds.almostFullSeats
+        : DEFAULT_ALMOST_FULL_SEATS
+
+    const taxonomyTerms: CourseTaxonomyTermInput[] = termsResult.docs.map((term) => {
+      const vocab = term.vocabulary && typeof term.vocabulary === 'object' ? term.vocabulary : null
+      return {
+        id: term.id,
+        name: term.name,
+        slug: term.slug,
+        description: term.description ?? null,
+        parentId: extractRelationId(term.parent) ?? null,
+        order: term.order ?? 0,
+        visible: term.visible,
+        vocabularyKey: vocab?.key ?? null,
+      }
+    })
+
+    const classSummaries: CourseClassSummaryInput[] = []
+    for (const cls of classesResult.docs) {
+      const courseId = extractRelationId(cls.course)
+      if (courseId === undefined || !cls.startDate) {
+        continue
+      }
+      classSummaries.push({
+        id: cls.id,
+        courseId,
+        _status: cls._status,
+        startDate: cls.startDate,
+        endDate: cls.endDate ?? null,
+        registrationDeadline: cls.registrationDeadline ?? null,
+        capacity: cls.capacity,
+        priceVnd: cls.priceVnd,
+        manuallyClosed: cls.manuallyClosed,
+        postponed: cls.postponed,
+        seatsTaken: 0,
+      })
+    }
+
+    const heroRes = resolvedByKey.get('home.hero')
+    const showreelRes = resolvedByKey.get('home.showreel')
+    const hero = mapHeroBlockProps({
+      siteName,
+      heroSlot: heroRes?.slot ?? null,
+      heroItems: heroRes?.items ?? [],
+      showreelSlot: showreelRes?.slot ?? null,
+      showreelItems: showreelRes?.items ?? [],
+    })
+
+    const sections: HomeRenderSection[] = []
+
+    for (const slotKey of HOME_SLOT_KEYS) {
+      if (slotKey === 'home.hero' || slotKey === 'home.showreel' || slotKey === 'home.store') {
+        continue
+      }
+      const resolved = resolvedByKey.get(slotKey)
+      if (!resolved || !resolved.slot || !resolved.slot.enabled || resolved.items.length === 0) {
+        continue
+      }
+
+      if (slotKey === 'home.hot_trend') {
+        const props = mapHotTrendBlockProps({ slot: resolved.slot, items: resolved.items })
+        if (props) {
+          sections.push({ kind: 'hot_trend', key: slotKey, props })
+        }
+      } else if (slotKey === 'home.courses') {
+        const props = mapCourseGridBlockProps({
+          slot: resolved.slot,
+          items: resolved.items,
+          terms: taxonomyTerms,
+          classes: classSummaries,
+          now,
+          almostFullSeats,
+        })
+        if (props) {
+          sections.push({ kind: 'courses', key: slotKey, props })
+        }
+      } else if (slotKey === 'home.schedule') {
+        const props = mapScheduleListBlockProps({
+          slot: resolved.slot,
+          items: resolved.items,
+          now,
+          almostFullSeats,
+        })
+        if (props) {
+          sections.push({ kind: 'schedule', key: slotKey, props })
+        }
+      } else if (slotKey === 'home.projects') {
+        const props = mapProjectFeatureGridProps({ slot: resolved.slot, items: resolved.items })
+        if (props) {
+          sections.push({ kind: 'projects', key: slotKey, props })
+        }
+      } else if (slotKey === 'home.student_stories') {
+        const props = mapStudentStoriesBlockProps({ slot: resolved.slot, items: resolved.items })
+        if (props) {
+          sections.push({ kind: 'student_stories', key: slotKey, props })
+        }
+      } else if (slotKey === 'home.why_bay') {
+        const props = mapWhyBayBlockProps({ slot: resolved.slot, items: resolved.items })
+        if (props) {
+          sections.push({ kind: 'why_bay', key: slotKey, props })
+        }
+      } else if (slotKey === 'home.community') {
+        const props = mapCommunityBlockProps({ slot: resolved.slot, items: resolved.items })
+        if (props) {
+          sections.push({ kind: 'community', key: slotKey, props })
+        }
+      }
+    }
+
+    return {
+      siteName,
+      hero,
+      sections,
+    }
+  },
+  ['home-page-data'],
+  {
+    revalidate: HOME_REVALIDATE_SECONDS,
+    tags: [
+      CACHE_TAGS.home,
+      CACHE_TAGS.placement,
+      CACHE_TAGS.courses,
+      CACHE_TAGS.classes,
+      CACHE_TAGS.projects,
+      CACHE_TAGS.studentStories,
+      CACHE_TAGS.posts,
+      CACHE_TAGS.testimonials,
+      CACHE_TAGS.people,
+      CACHE_TAGS.services,
+      CACHE_TAGS.pages,
+      CACHE_TAGS.taxonomy,
+    ],
+  },
+)
+
+export async function loadHomePageData(): Promise<HomePageData> {
+  if (!process.env.DATABASE_URI?.trim()) {
+    return EMPTY_HOME_DATA
+  }
+
+  try {
+    return await getCachedHomePageData()
+  } catch {
+    return EMPTY_HOME_DATA
+  }
+}

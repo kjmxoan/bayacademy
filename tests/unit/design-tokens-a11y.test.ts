@@ -11,6 +11,7 @@ import {
 } from '@/lib/design-tokens'
 
 const COMPONENTS_DIR = path.resolve(import.meta.dirname, '../../src/components')
+const BLOCKS_DIR = path.resolve(import.meta.dirname, '../../src/blocks')
 
 function collectTsxFiles(dir: string): string[] {
   if (!fs.existsSync(dir)) {
@@ -156,8 +157,8 @@ describe('E3-06 — Design tokens & AC-A11Y-01 WCAG AA contrast verification', (
     }
   })
 
-  it('enforces zero hardcoded hex color literals in src/components/**/*.tsx', () => {
-    const componentFiles = collectTsxFiles(COMPONENTS_DIR)
+  it('enforces zero hardcoded hex color literals in src/components/**/*.tsx and src/blocks/**/*.tsx', () => {
+    const componentFiles = [...collectTsxFiles(COMPONENTS_DIR), ...collectTsxFiles(BLOCKS_DIR)]
     expect(componentFiles.length).toBeGreaterThan(0)
 
     const hexPattern = /#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\b/g
@@ -168,7 +169,7 @@ describe('E3-06 — Design tokens & AC-A11Y-01 WCAG AA contrast verification', (
       const matches = source.match(hexPattern)
       if (matches && matches.length > 0) {
         violations.push({
-          file: path.relative(COMPONENTS_DIR, file),
+          file: path.relative(path.resolve(import.meta.dirname, '../../src'), file),
           matches,
         })
       }

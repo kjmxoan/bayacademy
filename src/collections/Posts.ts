@@ -8,6 +8,10 @@ import {
   createTermsField,
 } from '@/fields/terms'
 import { createSlugRedirectAfterChangeHook } from '@/hooks/redirects'
+import {
+  createRevalidateAfterChangeHook,
+  createRevalidateAfterDeleteHook,
+} from '@/hooks/revalidate'
 import { createSeoFallbackBeforeValidateHook } from '@/hooks/seo'
 import {
   createAllowSlugChangeField,
@@ -91,7 +95,12 @@ export const Posts: CollectionConfig = {
       },
       createTermsBeforeValidateHook(),
     ],
-    afterChange: [createTermsAfterChangeHook(), createSlugRedirectAfterChangeHook('posts')],
+    afterChange: [
+      createTermsAfterChangeHook(),
+      createSlugRedirectAfterChangeHook('posts'),
+      createRevalidateAfterChangeHook('posts'),
+    ],
+    afterDelete: [createRevalidateAfterDeleteHook('posts')],
   },
   fields: [
     {

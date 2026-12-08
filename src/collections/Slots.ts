@@ -2,6 +2,10 @@ import { type CollectionConfig, ValidationError } from 'payload'
 
 import { placementAccess } from '@/access'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
+import {
+  createRevalidateAfterChangeHook,
+  createRevalidateAfterDeleteHook,
+} from '@/hooks/revalidate'
 
 export const SLOT_CONTENT_TYPE_OPTIONS = [
   { label: 'Khóa học', value: 'courses' },
@@ -87,6 +91,8 @@ export const Slots: CollectionConfig = {
         return data
       },
     ],
+    afterChange: [createRevalidateAfterChangeHook('slots')],
+    afterDelete: [createRevalidateAfterDeleteHook('slots')],
   },
   fields: [
     {

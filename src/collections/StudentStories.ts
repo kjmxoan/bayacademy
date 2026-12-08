@@ -5,6 +5,10 @@ import { ADMIN_GROUPS } from '@/collections/admin-groups'
 import { validateStudentStoryPublishConsent } from '@/domain/story/consent'
 import { createVideosField } from '@/fields/videos'
 import { createSlugRedirectAfterChangeHook } from '@/hooks/redirects'
+import {
+  createRevalidateAfterChangeHook,
+  createRevalidateAfterDeleteHook,
+} from '@/hooks/revalidate'
 import { createSeoFallbackBeforeValidateHook } from '@/hooks/seo'
 import {
   createAllowSlugChangeField,
@@ -114,7 +118,11 @@ export const StudentStories: CollectionConfig = {
         return data
       },
     ],
-    afterChange: [createSlugRedirectAfterChangeHook('student-stories')],
+    afterChange: [
+      createSlugRedirectAfterChangeHook('student-stories'),
+      createRevalidateAfterChangeHook('student-stories'),
+    ],
+    afterDelete: [createRevalidateAfterDeleteHook('student-stories')],
   },
   fields: [
     {

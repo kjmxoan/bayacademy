@@ -142,6 +142,22 @@ export function formatVnLongDate(input: DateInput): string {
   return `${weekday}, ${pad2(day)}/${pad2(month)}/${String(year).padStart(4, '0')}`
 }
 
+export function formatVnDayMonth(input: DateInput): string {
+  const { month, day } = getVnDateParts(input)
+  return `${pad2(day)}/${pad2(month)}`
+}
+
+export function formatVnWeekday(input: DateInput): string {
+  const { year, month, day } = getVnDateParts(input)
+  const weekdayIndex = new Date(Date.UTC(year, month - 1, day)).getUTCDay()
+  return VN_WEEKDAYS[weekdayIndex] ?? ''
+}
+
+export function formatVnMonthYear(input: DateInput): string {
+  const { year, month } = getVnDateParts(input)
+  return `${pad2(month)}/${String(year).padStart(4, '0')}`
+}
+
 export function isSameVnDay(a: DateInput, b: DateInput): boolean {
   return toVnDateKey(a) === toVnDateKey(b)
 }

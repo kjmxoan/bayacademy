@@ -1,6 +1,8 @@
+import { unstable_cache } from 'next/cache'
 import { cache } from 'react'
 import { getPayload } from 'payload'
 
+import { CACHE_TAGS, HOME_REVALIDATE_SECONDS } from '@/lib/cache'
 import { buildSiteLayoutProps, type SiteLayoutProps } from '@/lib/layout-props'
 import { loadResolvedNavigation } from '@/lib/navigation'
 import config from '@/payload.config'
@@ -14,17 +16,8 @@ const FALLBACK_LAYOUT_PROPS: SiteLayoutProps = buildSiteLayoutProps({
   },
 })
 
-/**
- * Loads public layout data (`site-settings` + resolved `navigation`) from PostgreSQL via Payload.
- * Wrapped in React `cache()` to deduplicate reads across layout and page within the same request.
- * Fails open with empty defaults if PostgreSQL is unreachable (e.g., during build-time checks).
- */
-export const loadSiteLayoutProps = cache(async (): Promise<SiteLayoutProps> => {
-  if (!process.env.DATABASE_URI?.trim()) {
-    return FALLBACK_LAYOUT_PROPS
-  }
-
-  try {
+const getCachedSiteLayoutProps = unstable_cache(
+  async (): Promise<SiteLayoutProps> => {
     const payload = await getPayload({ config })
     const [settings, navigation] = await Promise.all([
       payload.findGlobal({
@@ -43,6 +36,34 @@ export const loadSiteLayoutProps = cache(async (): Promise<SiteLayoutProps> => {
         trustStats: settings.trustStats,
       },
     })
+  },
+  ['site-layout-props'],
+  {
+    revalidate: HOME_REVALIDATE_SECONDS,
+    tags: [
+      CACHE_TAGS.layout,
+      CACHE_TAGS.taxonomy,
+      CACHE_TAGS.courses,
+      CACHE_TAGS.projects,
+      CACHE_TAGS.posts,
+      CACHE_TAGS.services,
+      CACHE_TAGS.pages,
+    ],
+  },
+)
+
+/**
+ * Loads public layout data (`site-settings` + resolved `navigation`) from PostgreSQL via Payload.
+ * Cached up to 5 minutes with on-demand tag invalidation (BR-PLC-04), deduplicated per request via
+ * React `cache()`, and fails open with empty defaults if PostgreSQL is unreachable.
+ */
+export const loadSiteLayoutProps = cache(async (): Promise<SiteLayoutProps> => {
+  if (!process.env.DATABASE_URI?.trim()) {
+    return FALLBACK_LAYOUT_PROPS
+  }
+
+  try {
+    return await getCachedSiteLayoutProps()
   } catch {
     return FALLBACK_LAYOUT_PROPS
   }

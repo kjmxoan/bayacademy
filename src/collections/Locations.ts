@@ -2,6 +2,10 @@ import type { CollectionConfig } from 'payload'
 
 import { locationAccess } from '@/access'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
+import {
+  createRevalidateAfterChangeHook,
+  createRevalidateAfterDeleteHook,
+} from '@/hooks/revalidate'
 import { createSlugBeforeValidateHook, createSlugLockedField } from '@/hooks/slug'
 
 function validateOptionalHttpUrl(value: string | null | undefined): true | string {
@@ -39,6 +43,8 @@ export const Locations: CollectionConfig = {
         shouldLockSlug: (data) => data.active === true,
       }),
     ],
+    afterChange: [createRevalidateAfterChangeHook('locations')],
+    afterDelete: [createRevalidateAfterDeleteHook('locations')],
   },
   fields: [
     {

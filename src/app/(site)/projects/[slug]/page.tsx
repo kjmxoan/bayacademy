@@ -1,0 +1,287 @@
+import type { Metadata } from 'next'
+import Image from 'next/image'
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
+import { connection } from 'next/server'
+import React from 'react'
+
+import { Button, Container, RichText, VideoFacade } from '@/components/ui'
+import { loadProjectDetailData } from '@/lib/projects-data'
+
+export const revalidate = 300
+
+export async function generateMetadata(props: {
+  params: Promise<{ slug: string }>
+}): Promise<Metadata> {
+  await connection()
+  const { slug } = await props.params
+  const data = await loadProjectDetailData(slug)
+
+  if (!data) {
+    return {
+      title: 'Không tìm thấy dự án | BAY Academy',
+      robots: { index: false, follow: false },
+    }
+  }
+
+  return {
+    title: data.seo.title,
+    description: data.seo.description || undefined,
+    alternates: {
+      canonical: data.seo.canonical,
+    },
+    openGraph: {
+      title: data.seo.title,
+      description: data.seo.description || undefined,
+      url: data.seo.canonical,
+      type: 'article',
+      locale: 'vi_VN',
+      ...(data.seo.ogImageUrl
+        ? {
+            images: [
+              {
+                url: data.seo.ogImageUrl,
+                alt: data.seo.ogImageAlt || data.project.title,
+              },
+            ],
+          }
+        : {}),
+    },
+  }
+}
+
+export default async function ProjectDetailPage(props: { params: Promise<{ slug: string }> }) {
+  await connection()
+  const { slug } = await props.params
+  const data = await loadProjectDetailData(slug)
+
+  if (!data) {
+    notFound()
+  }
+
+  const { project } = data
+
+  return (
+    <>
+      <section data-theme="dark" className="border-b border-border bg-bg py-12 text-text sm:py-16">
+        <Container>
+          <nav aria-label="Breadcrumb" className="mb-5 text-xs text-muted">
+            <ol className="flex flex-wrap items-center gap-2">
+              <li>
+                <Link href="/" className="transition-colors hover:text-text">
+                  Trang chủ
+                </Link>
+              </li>
+              <li aria-hidden="true">/</li>
+              <li>
+                <Link href="/projects/" className="transition-colors hover:text-text">
+                  Dự án thực tế
+                </Link>
+              </li>
+              <li aria-hidden="true">/</li>
+              <li className="font-semibold text-text">{project.title}</li>
+            </ol>
+          </nav>
+
+          {project.terms.length > 0 ? (
+            <div className="mb-4 flex flex-wrap gap-2">
+              {project.terms.map((term) => (
+                <Link
+                  key={term.id}
+                  href={term.href}
+                  className="inline-flex h-7 items-center rounded-chip border border-border bg-surface px-3 text-xs font-bold text-text transition-colors hover:border-accent-text hover:text-accent-text"
+                >
+                  {term.name}
+                </Link>
+              ))}
+            </div>
+          ) : null}
+
+          <h1 className="max-w-4xl text-3xl font-extrabold tracking-tight text-text sm:text-4xl">
+            {project.title}
+          </h1>
+
+          {project.summary ? (
+            <p className="mt-4 max-w-3xl text-base leading-relaxed text-muted sm:text-lg">
+              {project.summary}
+            </p>
+          ) : null}
+
+          {project.clientName || project.projectDateLabel ? (
+            <dl className="mt-6 flex flex-wrap gap-x-8 gap-y-3 border-t border-border pt-5 text-sm">
+              {project.clientName ? (
+                <div>
+                  <dt className="text-xs text-muted">Khách hàng / Đối tác</dt>
+                  <dd className="font-bold text-text">{project.clientName}</dd>
+                </div>
+              ) : null}
+              {project.projectDateLabel ? (
+                <div>
+                  <dt className="text-xs text-muted">Thời gian triển khai</dt>
+                  <dd className="font-bold text-text">{project.projectDateLabel}</dd>
+                </div>
+              ) : null}
+            </dl>
+          ) : null}
+
+          <div className="mt-8 overflow-hidden rounded-card border border-border bg-surface">
+            {project.primaryVideo ? (
+              <VideoFacade video={project.primaryVideo} priority />
+            ) : project.cover ? (
+              <div className="relative aspect-video w-full">
+                <Image
+                  src={project.cover.url}
+                  alt={project.cover.alt || project.title}
+                  fill
+                  priority
+                  sizes="(max-width: 1200px) 100vw, 1200px"
+                  className="object-cover"
+                />
+              </div>
+            ) : null}
+          </div>
+        </Container>
+      </section>
+
+      <section className="bg-bg py-12 sm:py-16">
+        <Container className="space-y-12">
+          {project.body ? (
+            <div className="rounded-card border border-border bg-surface p-6 sm:p-8">
+              <h2 className="mb-4 text-xl font-extrabold text-text">Chi tiết triển khai</h2>
+              <RichText content={project.body} />
+            </div>
+          ) : null}
+
+          {project.extraVideos.length > 0 ? (
+            <div className="space-y-5">
+              <h2 className="text-2xl font-extrabold text-text">
+                Video hậu trường & sản phẩm khác
+              </h2>
+              <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+                {project.extraVideos.map((video) => (
+                  <div
+                    key={`${video.provider}-${video.videoId}`}
+                    className="overflow-hidden rounded-card border border-border bg-surface"
+                  >
+                    <VideoFacade video={video} />
+                    <div className="p-4">
+                      <p className="font-bold text-text">{video.title}</p>
+                      {video.caption ? (
+                        <p className="mt-1 text-sm text-muted">{video.caption}</p>
+                      ) : null}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
+          {project.gallery.length > 0 ? (
+            <div className="space-y-5">
+              <h2 className="text-2xl font-extrabold text-text">Hình ảnh thực tế</h2>
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                {project.gallery.map((item, idx) => (
+                  <figure
+                    key={`${item.image.url}-${idx}`}
+                    className="overflow-hidden rounded-card border border-border bg-surface"
+                  >
+                    <div className="relative aspect-[4/3] w-full">
+                      <Image
+                        src={item.image.url}
+                        alt={item.image.alt || item.caption || project.title}
+                        fill
+                        sizes="(max-width: 768px) 100vw, 33vw"
+                        className="object-cover"
+                      />
+                    </div>
+                    {item.caption ? (
+                      <figcaption className="p-3 text-sm text-muted">{item.caption}</figcaption>
+                    ) : null}
+                  </figure>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
+          {project.crew.length > 0 ? (
+            <div className="space-y-5">
+              <h2 className="text-2xl font-extrabold text-text">Đội ngũ thực hiện</h2>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {project.crew.map((member) => (
+                  <div
+                    key={member.id}
+                    className="flex items-center gap-3 rounded-card border border-border bg-surface p-4"
+                  >
+                    {member.avatar ? (
+                      <Image
+                        src={member.avatar.url}
+                        alt={member.avatar.alt || member.name}
+                        width={48}
+                        height={48}
+                        className="h-12 w-12 shrink-0 rounded-full object-cover"
+                      />
+                    ) : (
+                      <span
+                        aria-hidden="true"
+                        className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-text text-sm font-extrabold text-bg"
+                      >
+                        {member.initials}
+                      </span>
+                    )}
+                    <div className="min-w-0">
+                      <p className="truncate font-bold text-text">{member.name}</p>
+                      {member.roleTitle ? (
+                        <p className="truncate text-sm text-muted">{member.roleTitle}</p>
+                      ) : null}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
+          {project.relatedCourses.length > 0 ? (
+            <div className="space-y-5">
+              <h2 className="text-2xl font-extrabold text-text">Khóa học liên quan</h2>
+              <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                {project.relatedCourses.map((course) => (
+                  <article
+                    key={course.id}
+                    className="flex flex-col justify-between gap-4 rounded-card border border-border bg-surface p-5"
+                  >
+                    <div>
+                      <h3 className="text-lg font-extrabold text-text">
+                        <Link
+                          href={course.href}
+                          className="transition-colors hover:text-accent-text"
+                        >
+                          {course.title}
+                        </Link>
+                      </h3>
+                      {course.summary ? (
+                        <p className="mt-2 line-clamp-2 text-sm text-muted">{course.summary}</p>
+                      ) : null}
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+                      <span className="text-sm font-bold text-text">{course.priceLabel}</span>
+                      <Button variant="primary" size="sm" href={course.href}>
+                        Đăng ký
+                      </Button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
+          <div className="pt-2">
+            <Button variant="secondary" size="sm" href="/projects/">
+              ← Quay lại danh sách dự án
+            </Button>
+          </div>
+        </Container>
+      </section>
+    </>
+  )
+}
