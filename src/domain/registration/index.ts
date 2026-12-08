@@ -27,6 +27,19 @@ export {
 } from './constants'
 export { buildResubmitActivityNote, computeDedupeLockKeys } from './dedupe'
 export {
+  canTransition,
+  type CanTransitionResult,
+  findTransitionRule,
+  getAvailableTransitions,
+  isOpenRegistrationStatus,
+  REGISTRATION_STATUS_LABELS,
+  REGISTRATION_TRANSITION_RULES,
+  type TransitionActorRole,
+  type TransitionErrorCode,
+  type TransitionReasonMode,
+  type TransitionRule,
+} from './state-machine'
+export {
   type AntiSpamResult,
   buildUpcomingMonthOptions,
   createPublicRegistrationSchema,

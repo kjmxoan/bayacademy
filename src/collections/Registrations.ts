@@ -94,12 +94,22 @@ export const Registrations: CollectionConfig = {
   access: registrationAccess,
   hooks: {
     beforeValidate: [
-      async ({ collection, data, operation, req }) => {
+      async ({ collection, data, operation, originalDoc, req }) => {
         if (!data) {
           return data
         }
 
         const errors: Array<{ message: string; path: string }> = []
+
+        if (operation === 'update' && req.context?.allowStatusTransition !== true) {
+          const originalStatus =
+            originalDoc && typeof originalDoc === 'object'
+              ? (originalDoc as Record<string, unknown>).status
+              : undefined
+          if (originalStatus !== undefined && data.status !== originalStatus) {
+            data.status = originalStatus
+          }
+        }
 
         if (operation === 'create') {
           const allowInitialStatus = req.context?.allowInitialStatus === true
@@ -259,6 +269,17 @@ export const Registrations: CollectionConfig = {
     ],
   },
   fields: [
+    {
+      name: 'statusTransitionPanel',
+      type: 'ui',
+      label: 'Chuyển trạng thái phiếu',
+      admin: {
+        position: 'sidebar',
+        components: {
+          Field: './components/admin/RegistrationTransitionField#RegistrationTransitionField',
+        },
+      },
+    },
     {
       name: 'code',
       type: 'text',
