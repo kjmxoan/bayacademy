@@ -9,7 +9,18 @@ export {
   type CourseTestimonialsSectionComponentProps,
 } from './CourseTestimonialsSection'
 export {
+  CourseRegistrationProvider,
+  type CourseRegistrationProviderProps,
+  type OpenRegistrationRequest,
+  useCourseRegistration,
+} from './CourseRegistrationContext'
+export {
   RegistrationCta,
   type RegistrationCtaMode,
   type RegistrationCtaProps,
 } from './RegistrationCta'
+export {
+  RegistrationModal,
+  type RegistrationModalMode,
+  type RegistrationModalProps,
+} from './RegistrationModal'

@@ -13,6 +13,7 @@ import {
   mapCourseDetailProps,
 } from '@/lib/course-props'
 import { resolveSlotFromDb } from '@/lib/placement'
+import { extractRelationId } from '@/lib/seo'
 import config from '@/payload.config'
 import type { User } from '@/payload-types'
 
@@ -163,6 +164,7 @@ async function fetchCourseDetailFromDb(params: {
         endDate: cls.endDate ?? null,
         registrationDeadline: cls.registrationDeadline ?? null,
         scheduleNote: cls.scheduleNote ?? null,
+        locationId: extractRelationId(cls.location) ?? null,
         locationName: typeof loc?.name === 'string' ? loc.name : null,
         locationCity: typeof loc?.city === 'string' ? loc.city : null,
         locationAddress: typeof loc?.address === 'string' ? loc.address : null,
@@ -183,6 +185,12 @@ async function fetchCourseDetailFromDb(params: {
     typeof settings.thresholds?.almostFullSeats === 'number'
       ? settings.thresholds.almostFullSeats
       : DEFAULT_ALMOST_FULL_SEATS
+  const waitlistThresholdDefault =
+    typeof settings.thresholds?.waitlistThresholdDefault === 'number'
+      ? settings.thresholds.waitlistThresholdDefault
+      : undefined
+  const consentText =
+    typeof settings.legal?.consentText === 'string' ? settings.legal.consentText : null
 
   const courseRecord = courseDoc as unknown as Record<string, unknown>
   const detail = mapCourseDetailProps({
@@ -195,6 +203,8 @@ async function fetchCourseDetailFromDb(params: {
     contact: buildCourseContactConfig(settings.contact),
     now,
     almostFullSeats,
+    waitlistThresholdDefault,
+    consentText,
     vocabularyKey: courseVocab?.key ?? 'linh-vuc',
   })
 

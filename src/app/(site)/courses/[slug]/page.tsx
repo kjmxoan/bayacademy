@@ -8,6 +8,7 @@ import React from 'react'
 import {
   CourseClassList,
   CourseFaqAccordion,
+  CourseRegistrationProvider,
   CourseStoriesSection,
   CourseTestimonialsSection,
   RegistrationCta,
@@ -87,7 +88,16 @@ export default async function CourseDetailPage(props: { params: Promise<{ slug: 
   ].filter((section) => section.content !== null)
 
   return (
-    <>
+    <CourseRegistrationProvider
+      courseId={course.id}
+      courseTitle={course.title}
+      classes={course.classes}
+      availableLocations={course.availableLocations}
+      waitlistThreshold={course.waitlistThreshold}
+      consentText={course.consentText}
+      privacyPolicyHref={course.privacyPolicyHref}
+      contact={course.contact}
+    >
       {course.isDraft ? (
         <DraftPreviewBanner
           exitRedirectPath={`/courses/${course.slug}/`}
@@ -308,6 +318,6 @@ export default async function CourseDetailPage(props: { params: Promise<{ slug: 
           <CourseTestimonialsSection section={course.testimonials} />
         </Container>
       </section>
-    </>
+    </CourseRegistrationProvider>
   )
 }

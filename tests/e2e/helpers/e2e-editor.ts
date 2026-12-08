@@ -53,6 +53,25 @@ async function main(): Promise<void> {
           })
           .catch(() => {})
       }
+    } else if (action === 'delete-registration') {
+      const rawId = process.argv[3]
+      const regId = Number(rawId)
+      if (Number.isInteger(regId) && regId > 0) {
+        await payload
+          .delete({
+            collection: 'registration-activities',
+            where: { registration: { equals: regId } },
+            overrideAccess: true,
+          })
+          .catch(() => {})
+        await payload
+          .delete({
+            collection: 'registrations',
+            id: regId,
+            overrideAccess: true,
+          })
+          .catch(() => {})
+      }
     } else if (action === 'set-class-full') {
       const rawId = process.argv[3]
       const classId = Number(rawId)
