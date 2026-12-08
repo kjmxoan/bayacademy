@@ -637,9 +637,188 @@ describe('E5-01 — CRM collections (registrations, registration-activities, pay
     expect(cancelledPayment.cancelReason).toContain('Khách chuyển nhầm')
   })
 
+  it('always overrides audit fields (actor, at, recordedBy) on logged-in creates, allows systemActivity context, and blocks post-create updates', async () => {
+    const admin = await createUser(payload, { roles: ['admin'], name: 'Admin Audit' })
+    const consultantA = await createUser(payload, { roles: ['consultant'], name: 'Tư vấn A' })
+    const consultantB = await createUser(payload, { roles: ['consultant'], name: 'Tư vấn B' })
+
+    const { course } = await seedBaseEntities(admin)
+
+    const regA = await payload.create({
+      collection: 'registrations',
+      data: {
+        type: 'class',
+        fullName: 'Khách Kiểm Tra Audit',
+        phone: '0955555555',
+        course: course.id,
+        assignedTo: consultantA.id,
+        source: 'web',
+        consentConfirmed: true,
+      } as never,
+      user: admin,
+      overrideAccess: false,
+    })
+
+    // 1. Consultant A attempts to spoof actor = B and at = 2020 on RegistrationActivities
+    const beforeActA = Date.now()
+    const spoofedActByA = await payload.create({
+      collection: 'registration-activities',
+      data: {
+        registration: regA.id,
+        actor: consultantB.id,
+        kind: 'call',
+        note: 'Tư vấn A thử ghi đè actor B và năm 2020',
+        at: '2020-01-01T00:00:00.000Z',
+      },
+      user: consultantA,
+      overrideAccess: false,
+    })
+    const afterActA = Date.now()
+
+    const savedActAActor =
+      typeof spoofedActByA.actor === 'object' ? spoofedActByA.actor?.id : spoofedActByA.actor
+    expect(savedActAActor).toBe(consultantA.id)
+    const savedActATime = new Date(spoofedActByA.at).getTime()
+    expect(savedActATime).toBeGreaterThanOrEqual(beforeActA - 5_000)
+    expect(savedActATime).toBeLessThanOrEqual(afterActA + 5_000)
+    expect(new Date(spoofedActByA.at).getUTCFullYear()).toBeGreaterThan(2020)
+
+    // 2. Admin without systemActivity also gets actor = admin.id and at ≈ now
+    const beforeActAdmin = Date.now()
+    const spoofedActByAdmin = await payload.create({
+      collection: 'registration-activities',
+      data: {
+        registration: regA.id,
+        actor: consultantB.id,
+        kind: 'note',
+        note: 'Admin thử đặt actor khác không dùng systemActivity',
+        at: '2020-06-15T10:00:00.000Z',
+      },
+      user: admin,
+      overrideAccess: false,
+    })
+    const afterActAdmin = Date.now()
+
+    const savedAdminActActor =
+      typeof spoofedActByAdmin.actor === 'object'
+        ? spoofedActByAdmin.actor?.id
+        : spoofedActByAdmin.actor
+    expect(savedAdminActActor).toBe(admin.id)
+    const savedAdminActTime = new Date(spoofedActByAdmin.at).getTime()
+    expect(savedAdminActTime).toBeGreaterThanOrEqual(beforeActAdmin - 5_000)
+    expect(savedAdminActTime).toBeLessThanOrEqual(afterActAdmin + 5_000)
+
+    // 3. System activity with req.context.systemActivity === true preserves custom actor & at
+    const historicalAt = '2020-03-10T08:15:00.000Z'
+    const systemActGuest = await payload.create({
+      collection: 'registration-activities',
+      context: { systemActivity: true },
+      data: {
+        registration: regA.id,
+        actor: null,
+        kind: 'resubmit',
+        note: 'Hệ thống ghi nhận khách gửi lại biểu mẫu',
+        at: historicalAt,
+      },
+      user: consultantA,
+      overrideAccess: true,
+    })
+    expect(systemActGuest.actor).toBeNull()
+    expect(systemActGuest.at).toBe(historicalAt)
+
+    const systemActCustomActor = await payload.create({
+      collection: 'registration-activities',
+      context: { systemActivity: true },
+      data: {
+        registration: regA.id,
+        actor: consultantB.id,
+        kind: 'assign',
+        note: 'Hook hệ thống ghi nhận người thực hiện chỉ định',
+        at: historicalAt,
+      },
+      user: admin,
+      overrideAccess: true,
+    })
+    const savedSystemActor =
+      typeof systemActCustomActor.actor === 'object'
+        ? systemActCustomActor.actor?.id
+        : systemActCustomActor.actor
+    expect(savedSystemActor).toBe(consultantB.id)
+    expect(systemActCustomActor.at).toBe(historicalAt)
+
+    // 4. Consultant A attempts to spoof recordedBy = B on Payments, while supplying actual transfer date (paidAt)
+    const actualTransferAt = '2026-12-01T09:30:00.000Z'
+    const paymentByA = await payload.create({
+      collection: 'payments',
+      data: {
+        registration: regA.id,
+        amountVnd: 2_500_000,
+        method: 'bank_transfer',
+        paidAt: actualTransferAt,
+        recordedBy: consultantB.id,
+        note: 'Tư vấn A thử ghi đè recordedBy = B',
+        status: 'recorded',
+      },
+      user: consultantA,
+      overrideAccess: false,
+    })
+    const savedPaymentARecordedBy =
+      typeof paymentByA.recordedBy === 'object' ? paymentByA.recordedBy?.id : paymentByA.recordedBy
+    expect(savedPaymentARecordedBy).toBe(consultantA.id)
+    expect(paymentByA.paidAt).toBe(actualTransferAt)
+
+    // 5. Admin creating payment also always gets recordedBy = admin.id
+    const paymentByAdmin = await payload.create({
+      collection: 'payments',
+      data: {
+        registration: regA.id,
+        amountVnd: 1_500_000,
+        method: 'cash',
+        paidAt: actualTransferAt,
+        recordedBy: consultantB.id,
+        note: 'Admin thử đặt recordedBy = B',
+        status: 'recorded',
+      },
+      user: admin,
+      overrideAccess: false,
+    })
+    const savedPaymentAdminRecordedBy =
+      typeof paymentByAdmin.recordedBy === 'object'
+        ? paymentByAdmin.recordedBy?.id
+        : paymentByAdmin.recordedBy
+    expect(savedPaymentAdminRecordedBy).toBe(admin.id)
+
+    // 6. Field-level access: Admin cannot alter recordedBy when updating/cancelling a payment
+    const cancelledByAdmin = await payload.update({
+      collection: 'payments',
+      id: paymentByA.id,
+      data: {
+        recordedBy: consultantB.id,
+        status: 'cancelled',
+        cancelReason: 'Hủy để kiểm tra trường recordedBy bất biến',
+      },
+      user: admin,
+      overrideAccess: false,
+    })
+    const recordedByAfterUpdate =
+      typeof cancelledByAdmin.recordedBy === 'object'
+        ? cancelledByAdmin.recordedBy?.id
+        : cancelledByAdmin.recordedBy
+    expect(recordedByAfterUpdate).toBe(consultantA.id)
+    expect(cancelledByAdmin.status).toBe('cancelled')
+  })
+
   it('seeds 5 sample [Mẫu] registrations idempotently outside production without logging PII', async () => {
     const first = await seedSampleData(payload, { now: new Date('2026-12-08T03:00:00.000Z') })
     expect(first.registrations.created).toBe(5)
+
+    const seededActs = await payload.find({
+      collection: 'registration-activities',
+      limit: 20,
+      overrideAccess: true,
+    })
+    expect(seededActs.totalDocs).toBe(5)
+    expect(seededActs.docs.some((act) => act.at === '2026-12-06T17:00:00.000Z')).toBe(true)
 
     const allRegs = await payload.find({
       collection: 'registrations',

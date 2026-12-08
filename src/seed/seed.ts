@@ -1959,6 +1959,7 @@ export async function seedSampleData(
 
       const createdAct = await payload.create({
         collection: 'registration-activities',
+        context: { systemActivity: true },
         data: {
           registration: createdReg.id,
           kind: spec.activityKind,
