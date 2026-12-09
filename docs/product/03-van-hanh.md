@@ -155,7 +155,7 @@ Khi bật tính năng này, mỗi lần có **phiếu mới trên website**, **k
 
 | Việc | Ai | Ở đâu |
 | --- | --- | --- |
-| Mở và theo dõi lớp học | Biên tập viên hoặc admin | Lớp học (mặc định sắp lớp sắp khai giảng gần nhất lên đầu, lớp đã kết thúc xuống cuối, có cột **Sĩ số** `đã giữ/sức chứa` dạng thanh tiến độ) → Tạo mới → chọn khóa, địa điểm, ngày, sức chứa, học phí → Xuất bản |
+| Mở và theo dõi lớp học | Biên tập viên hoặc admin | Lớp học (phân trang 25 lớp/trang tại DB, mặc định sắp lớp sắp khai giảng gần nhất lên đầu, lớp đã kết thúc xuống cuối; tìm tên lớp, lọc khóa/địa điểm/tiến độ, có cột **Sĩ số** `đã giữ/sức chứa` và link **"Xem dạng bảng đầy đủ"** khi cần chọn nhiều/xóa hàng loạt) → Tạo mới → chọn khóa, địa điểm, ngày, sức chứa, học phí → Xuất bản |
 | Cập nhật trình độ & thời lượng khóa học | Biên tập viên hoặc admin | Khóa học → chọn khóa → điền **Trình độ** (`Cơ bản` / `Trung cấp` / `Nâng cao`) và **Thời lượng** (ví dụ `"3 ngày"`) để hiện trên thẻ học phí và bộ lọc `/courses` |
 | Đổi nội dung trang chủ | Biên tập viên | Hiển thị → chọn khối → thêm, bỏ, sắp xếp nội dung, đặt ngày bắt đầu và kết thúc |
 | Đăng video dự án | Biên tập viên | Đăng video lên YouTube BAY trước → Dự án thực tế → Tạo mới → dán link YouTube, chọn ảnh bìa |

@@ -6,6 +6,7 @@ import {
   resolvePreviousStatsDateRange,
   resolveStatsDateRange,
 } from '@/domain/stats'
+import { buildClassListHref, parseClassListSearchParams } from '@/lib/list-query'
 
 describe('UX-02 — Admin Dashboard KPI delta, previous period range, and classes list sorting', () => {
   describe('computePeriodDelta', () => {
@@ -175,6 +176,130 @@ describe('UX-02 — Admin Dashboard KPI delta, previous period range, and classe
         'finished-old',
         'cancelled-future',
       ])
+    })
+  })
+
+  describe('parseClassListSearchParams & buildClassListHref (whitelist)', () => {
+    it('parses whitelisted phase, course, location, q, page, view params and ignores unknown/invalid params', () => {
+      expect(
+        parseClassListSearchParams({
+          phase: 'upcoming',
+          course: '12',
+          location: '5',
+          q: '  FPV   Hà Nội  ',
+          page: '2',
+          view: 'full',
+          utm_source: 'spam',
+          limit: '9999',
+          evil: '<script>',
+        }),
+      ).toEqual({
+        phase: 'upcoming',
+        courseId: 12,
+        locationId: 5,
+        q: 'FPV Hà Nội',
+        page: 2,
+        view: 'full',
+      })
+
+      expect(
+        parseClassListSearchParams({
+          phase: 'invalid_phase',
+          course: '0',
+          location: 'abc',
+          q: '   ',
+          page: '-3',
+          view: 'raw',
+        }),
+      ).toEqual({
+        phase: 'all',
+        page: 1,
+        view: 'progress',
+      })
+
+      const longQuery = 'A'.repeat(150)
+      expect(parseClassListSearchParams({ q: longQuery }).q).toHaveLength(100)
+    })
+
+    it('builds clean class list URLs omitting defaults and supporting full table toggle', () => {
+      expect(buildClassListHref({})).toBe('/admin/collections/classes')
+      expect(buildClassListHref({ phase: 'all', page: 1, view: 'progress' })).toBe(
+        '/admin/collections/classes',
+      )
+      expect(
+        buildClassListHref({
+          phase: 'finished',
+          courseId: 7,
+          locationId: 3,
+          q: 'UAV Hạng A',
+          page: 2,
+        }),
+      ).toBe(
+        '/admin/collections/classes?phase=finished&course=7&location=3&q=UAV+H%E1%BA%A1ng+A&page=2',
+      )
+      expect(buildClassListHref({ view: 'full' })).toBe('/admin/collections/classes?view=full')
+    })
+  })
+
+  describe('parseClassListSearchParams & buildClassListHref (whitelist)', () => {
+    it('parses whitelisted phase, course, location, q, page, view params and ignores unknown/invalid params', () => {
+      expect(
+        parseClassListSearchParams({
+          phase: 'upcoming',
+          course: '12',
+          location: '5',
+          q: '  FPV   Hà Nội  ',
+          page: '2',
+          view: 'full',
+          utm_source: 'spam',
+          limit: '9999',
+          evil: '<script>',
+        }),
+      ).toEqual({
+        phase: 'upcoming',
+        courseId: 12,
+        locationId: 5,
+        q: 'FPV Hà Nội',
+        page: 2,
+        view: 'full',
+      })
+
+      expect(
+        parseClassListSearchParams({
+          phase: 'invalid_phase',
+          course: '0',
+          location: 'abc',
+          q: '   ',
+          page: '-3',
+          view: 'raw',
+        }),
+      ).toEqual({
+        phase: 'all',
+        page: 1,
+        view: 'progress',
+      })
+
+      const longQuery = 'A'.repeat(150)
+      expect(parseClassListSearchParams({ q: longQuery }).q).toHaveLength(100)
+    })
+
+    it('builds clean class list URLs omitting defaults and supporting full table toggle', () => {
+      expect(buildClassListHref({})).toBe('/admin/collections/classes')
+      expect(buildClassListHref({ phase: 'all', page: 1, view: 'progress' })).toBe(
+        '/admin/collections/classes',
+      )
+      expect(
+        buildClassListHref({
+          phase: 'finished',
+          courseId: 7,
+          locationId: 3,
+          q: 'UAV Hạng A',
+          page: 2,
+        }),
+      ).toBe(
+        '/admin/collections/classes?phase=finished&course=7&location=3&q=UAV+H%E1%BA%A1ng+A&page=2',
+      )
+      expect(buildClassListHref({ view: 'full' })).toBe('/admin/collections/classes?view=full')
     })
   })
 })

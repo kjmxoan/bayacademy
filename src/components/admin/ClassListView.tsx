@@ -1,21 +1,18 @@
-import { Gutter } from '@payloadcms/ui'
+import { DefaultListView, Gutter } from '@payloadcms/ui'
 import Link from 'next/link'
-import type { ListViewServerProps } from 'payload'
+import type { ListViewClientProps, ListViewServerProps } from 'payload'
 import React from 'react'
 
+import { CLASS_PUBLISH_STATUS_LABELS } from '@/domain/class'
+import { loadClassListFilterOptions, queryAdminClassList } from '@/lib/class-list'
 import {
-  CLASS_PUBLISH_STATUS_LABELS,
-  computeClassStatus,
-  DEFAULT_ALMOST_FULL_SEATS,
-  sortAdminClassesForList,
-} from '@/domain/class'
-import { loadSeatsTakenByClassIds } from '@/lib/course-data'
+  buildClassListHref,
+  type ClassListPhase,
+  parseClassListSearchParams,
+} from '@/lib/list-query'
 import { formatVnd } from '@/lib/money'
-import { formatVnDate } from '@/lib/time'
 
-type PhaseFilter = 'all' | 'upcoming' | 'ongoing' | 'finished' | 'cancelled'
-
-const PHASE_FILTER_OPTIONS: ReadonlyArray<{ key: PhaseFilter; label: string }> = [
+const PHASE_FILTER_OPTIONS: ReadonlyArray<{ key: ClassListPhase; label: string }> = [
   { key: 'all', label: 'Tất cả' },
   { key: 'upcoming', label: 'Sắp khai giảng' },
   { key: 'ongoing', label: 'Đang diễn ra' },
@@ -36,166 +33,142 @@ const ENROLLMENT_LABELS: Record<'open' | 'almost_full' | 'full' | 'closed', stri
   closed: 'Đóng nhận',
 }
 
-function parsePhaseFilter(raw: string | string[] | undefined): PhaseFilter {
-  const value = Array.isArray(raw) ? raw[0] : raw
-  if (
-    value === 'upcoming' ||
-    value === 'ongoing' ||
-    value === 'finished' ||
-    value === 'cancelled'
-  ) {
-    return value
+function pickDefaultListClientProps(props: ListViewServerProps): ListViewClientProps {
+  return {
+    AfterList: props.AfterList,
+    AfterListTable: props.AfterListTable,
+    beforeActions: props.beforeActions,
+    BeforeList: props.BeforeList,
+    BeforeListTable: props.BeforeListTable,
+    collectionSlug: props.collectionSlug,
+    columnState: props.columnState,
+    Description: props.Description,
+    disableBulkDelete: props.disableBulkDelete,
+    disableBulkEdit: props.disableBulkEdit,
+    disableQueryPresets: props.disableQueryPresets,
+    enableRowSelections: props.enableRowSelections,
+    hasCreatePermission: props.hasCreatePermission,
+    hasDeletePermission: props.hasDeletePermission,
+    hasTrashPermission: props.hasTrashPermission,
+    listMenuItems: props.listMenuItems,
+    listPreferences: props.listPreferences,
+    newDocumentURL: props.newDocumentURL,
+    preferenceKey: props.preferenceKey,
+    queryPreset: props.queryPreset,
+    queryPresetPermissions: props.queryPresetPermissions,
+    renderedFilters: props.renderedFilters,
+    resolvedFilterOptions: props.resolvedFilterOptions,
+    Table: props.Table,
+    viewType: props.viewType,
   }
-  return 'all'
 }
 
-async function loadAlmostFullSeatsThreshold(
-  payload: ListViewServerProps['payload'],
-): Promise<number> {
-  try {
-    const settings = await payload.findGlobal({
-      slug: 'site-settings',
-      depth: 0,
-      overrideAccess: true,
-    })
-    const raw = settings.thresholds?.almostFullSeats
-    return typeof raw === 'number' && Number.isInteger(raw) && raw >= 1
-      ? raw
-      : DEFAULT_ALMOST_FULL_SEATS
-  } catch {
-    return DEFAULT_ALMOST_FULL_SEATS
-  }
-}
+export async function ClassListView(props: ListViewServerProps) {
+  const { hasCreatePermission, newDocumentURL, payload, searchParams, user } = props
 
-export async function ClassListView({
-  hasCreatePermission,
-  newDocumentURL,
-  payload,
-  searchParams,
-  user,
-}: ListViewServerProps) {
   if (!user || user.active === false) {
     return null
   }
 
-  const activePhase = parsePhaseFilter(
-    (searchParams as Record<string, string | string[] | undefined> | undefined)?.phase,
+  const filters = parseClassListSearchParams(
+    searchParams as Record<string, string | string[] | undefined> | undefined,
   )
-  const now = new Date()
 
-  const [classesRes, almostFullSeats] = await Promise.all([
-    payload.find({
-      collection: 'classes',
-      limit: 250,
-      depth: 1,
-      user: user as never,
-      overrideAccess: false,
+  if (filters.view === 'full') {
+    const defaultListProps = pickDefaultListClientProps(props)
+    return (
+      <>
+        <Gutter>
+          <div className="bay-cls-full-banner" data-testid="classes-full-table-banner">
+            <span>
+              Đang xem dạng bảng đầy đủ của Payload (hỗ trợ chọn nhiều, xóa hàng loạt và tùy chỉnh
+              cột).
+            </span>
+            <Link
+              href={buildClassListHref({ view: 'progress' })}
+              className="bay-reg-btn bay-reg-btn--sm"
+              data-testid="classes-progress-view-link"
+            >
+              ← Quay lại chế độ xem theo tiến độ
+            </Link>
+          </div>
+        </Gutter>
+        <DefaultListView {...defaultListProps} />
+      </>
+    )
+  }
+
+  const [data, filterOptions] = await Promise.all([
+    queryAdminClassList(payload, {
+      user,
+      filters: {
+        phase: filters.phase,
+        courseId: filters.courseId,
+        locationId: filters.locationId,
+        q: filters.q,
+        page: filters.page,
+      },
     }),
-    loadAlmostFullSeatsThreshold(payload),
+    loadClassListFilterOptions(payload, user),
   ])
 
-  const classIds = classesRes.docs.map((doc) => doc.id)
-  const seatsTakenMap = await loadSeatsTakenByClassIds(payload, classIds)
-
-  const sortedDocs = sortAdminClassesForList(classesRes.docs, now)
-
-  const rows = sortedDocs.map((doc) => {
-    const seatsTaken = seatsTakenMap.get(String(doc.id)) ?? 0
-    const computed = doc.startDate
-      ? computeClassStatus(
-          {
-            _status: doc._status,
-            publishStatus: doc.publishStatus,
-            startDate: doc.startDate,
-            endDate: doc.endDate,
-            registrationDeadline: doc.registrationDeadline,
-            capacity: doc.capacity ?? 0,
-            manuallyClosed: doc.manuallyClosed,
-            postponed: doc.postponed,
-          },
-          {
-            now,
-            seatsTaken,
-            almostFullSeats,
-          },
-        )
-      : null
-
-    const publishStatus = computed?.publishStatus ?? doc.publishStatus ?? doc._status ?? 'draft'
-    const phase: Exclude<PhaseFilter, 'all'> =
-      publishStatus === 'cancelled' ? 'cancelled' : (computed?.progressStatus ?? 'upcoming')
-
-    const capacity = Math.max(0, Math.trunc(doc.capacity ?? 0))
-    const pct = capacity > 0 ? Math.min(100, Math.round((seatsTaken / capacity) * 100)) : 0
-    const occupancyTone: 'full' | 'almost' | 'normal' =
-      capacity > 0 && seatsTaken >= capacity
-        ? 'full'
-        : capacity > 0 && capacity - seatsTaken <= almostFullSeats
-          ? 'almost'
-          : 'normal'
-
-    const courseTitle =
-      doc.course && typeof doc.course === 'object' && 'title' in doc.course && doc.course.title
-        ? doc.course.title
-        : '—'
-    const locationName =
-      doc.location &&
-      typeof doc.location === 'object' &&
-      'name' in doc.location &&
-      doc.location.name
-        ? doc.location.name
-        : '—'
-
-    return {
-      id: doc.id,
-      name: doc.name || `Lớp #${doc.id}`,
-      courseTitle,
-      locationName,
-      startDateLabel: doc.startDate ? formatVnDate(doc.startDate) : 'Chưa đặt ngày',
-      endDateLabel: doc.endDate ? formatVnDate(doc.endDate) : null,
-      capacity,
-      seatsTaken,
-      seatsLeft: computed?.seatsLeft ?? Math.max(0, capacity - seatsTaken),
-      pct,
-      occupancyTone,
-      priceVnd: typeof doc.priceVnd === 'number' ? doc.priceVnd : 0,
-      publishStatus,
-      enrollmentStatus: computed?.enrollmentStatus ?? 'closed',
-      progressStatus: computed?.progressStatus ?? 'upcoming',
-      postponed: doc.postponed === true,
-      phase,
-    }
-  })
-
-  const phaseCounts: Record<PhaseFilter, number> = {
-    all: rows.length,
-    upcoming: 0,
-    ongoing: 0,
-    finished: 0,
-    cancelled: 0,
+  if (!data) {
+    return null
   }
-  for (const row of rows) {
-    phaseCounts[row.phase] += 1
-  }
-
-  const visibleRows = activePhase === 'all' ? rows : rows.filter((row) => row.phase === activePhase)
 
   const createHref = newDocumentURL || '/admin/collections/classes/create'
+  const hasActiveFilters =
+    filters.phase !== 'all' ||
+    filters.courseId !== undefined ||
+    filters.locationId !== undefined ||
+    Boolean(filters.q)
+  const formResetKey = `${filters.phase}-${filters.courseId ?? ''}-${filters.locationId ?? ''}-${filters.q ?? ''}`
+
+  const rangeStart = data.totalDocs === 0 ? 0 : (data.page - 1) * data.limit + 1
+  const rangeEnd = Math.min(data.totalDocs, data.page * data.limit)
+
+  const prevPageHref = data.hasPrevPage
+    ? buildClassListHref({
+        phase: filters.phase,
+        courseId: filters.courseId,
+        locationId: filters.locationId,
+        q: filters.q,
+        page: data.page - 1,
+      })
+    : null
+
+  const nextPageHref = data.hasNextPage
+    ? buildClassListHref({
+        phase: filters.phase,
+        courseId: filters.courseId,
+        locationId: filters.locationId,
+        q: filters.q,
+        page: data.page + 1,
+      })
+    : null
 
   return (
     <Gutter>
-      <div className="bay-reg-workspace" data-testid="admin-classes-list">
+      <div className="bay-reg-page" data-testid="admin-classes-list">
         <div className="bay-reg-header">
           <div>
             <h1>Lớp học</h1>
             <p className="bay-dash-disclaimer" style={{ marginBottom: 0 }}>
               Mặc định ưu tiên lớp sắp khai giảng gần nhất lên đầu, lớp đang diễn ra ở giữa và lớp
-              đã kết thúc / đã hủy ở cuối danh sách (tính theo ngày Việt Nam UTC+7).
+              đã kết thúc / đã hủy ở cuối danh sách (lọc &amp; phân trang trực tiếp tại cơ sở dữ
+              liệu theo giờ Việt Nam UTC+7).
             </p>
           </div>
           <div className="bay-reg-header-actions">
+            <Link
+              href={buildClassListHref({ view: 'full' })}
+              className="bay-cls-full-link"
+              data-testid="classes-full-table-link"
+            >
+              Xem dạng bảng đầy đủ
+            </Link>
             <span className="bay-reg-count-pill" data-testid="admin-classes-total">
-              {visibleRows.length} lớp
+              {data.totalDocs} lớp
             </span>
             {hasCreatePermission ? (
               <Link
@@ -212,14 +185,17 @@ export async function ClassListView({
         <nav
           className="bay-reg-pills"
           aria-label="Lọc lớp học theo tiến độ"
-          style={{ marginBottom: '14px' }}
+          style={{ marginBottom: '12px' }}
         >
           {PHASE_FILTER_OPTIONS.map((opt) => {
-            const isActive = activePhase === opt.key
-            const href =
-              opt.key === 'all'
-                ? '/admin/collections/classes'
-                : `/admin/collections/classes?phase=${opt.key}`
+            const isActive = data.activePhase === opt.key
+            const href = buildClassListHref({
+              phase: opt.key,
+              courseId: filters.courseId,
+              locationId: filters.locationId,
+              q: filters.q,
+              page: 1,
+            })
             return (
               <Link
                 key={opt.key}
@@ -228,14 +204,104 @@ export async function ClassListView({
                 aria-current={isActive ? 'page' : undefined}
                 data-testid={`classes-phase-${opt.key}`}
               >
-                {opt.label} ({phaseCounts[opt.key]})
+                {opt.label} ({data.phaseCounts[opt.key]})
               </Link>
             )
           })}
         </nav>
 
-        {visibleRows.length === 0 ? (
-          <div className="bay-reg-empty">Không có lớp học nào trong nhóm lọc này.</div>
+        <form
+          key={formResetKey}
+          method="get"
+          action="/admin/collections/classes"
+          className="bay-cls-filter-bar"
+          aria-label="Tìm kiếm và lọc danh sách lớp học"
+          data-testid="classes-filter-form"
+        >
+          {filters.phase !== 'all' ? (
+            <input type="hidden" name="phase" value={filters.phase} />
+          ) : null}
+
+          <div className="bay-cls-filter-field bay-cls-filter-field--search">
+            <label htmlFor="bay-cls-search-input" className="bay-reg-field-label">
+              Tìm tên lớp
+            </label>
+            <input
+              id="bay-cls-search-input"
+              name="q"
+              type="search"
+              defaultValue={filters.q ?? ''}
+              placeholder="Nhập tên lớp cần tìm..."
+              maxLength={100}
+              className="bay-reg-select"
+              data-testid="classes-search-input"
+            />
+          </div>
+
+          <div className="bay-cls-filter-field">
+            <label htmlFor="bay-cls-course-select" className="bay-reg-field-label">
+              Khóa học
+            </label>
+            <select
+              id="bay-cls-course-select"
+              name="course"
+              defaultValue={filters.courseId !== undefined ? String(filters.courseId) : ''}
+              className="bay-reg-select"
+              data-testid="classes-filter-course"
+            >
+              <option value="">Tất cả khóa học</option>
+              {filterOptions.courses.map((course) => (
+                <option key={course.id} value={String(course.id)}>
+                  {course.title}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="bay-cls-filter-field">
+            <label htmlFor="bay-cls-location-select" className="bay-reg-field-label">
+              Địa điểm
+            </label>
+            <select
+              id="bay-cls-location-select"
+              name="location"
+              defaultValue={filters.locationId !== undefined ? String(filters.locationId) : ''}
+              className="bay-reg-select"
+              data-testid="classes-filter-location"
+            >
+              <option value="">Tất cả địa điểm</option>
+              {filterOptions.locations.map((loc) => (
+                <option key={loc.id} value={String(loc.id)}>
+                  {loc.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="bay-cls-filter-actions">
+            <button
+              type="submit"
+              className="bay-reg-btn bay-reg-btn--primary bay-reg-btn--sm"
+              data-testid="classes-filter-submit"
+            >
+              Lọc
+            </button>
+            {hasActiveFilters ? (
+              <Link
+                href={buildClassListHref({})}
+                className="bay-reg-btn bay-reg-btn--sm"
+                data-testid="classes-filter-clear"
+              >
+                Xóa bộ lọc
+              </Link>
+            ) : null}
+          </div>
+        </form>
+
+        {data.rows.length === 0 ? (
+          <div className="bay-reg-empty" data-testid="classes-empty">
+            Không có lớp học nào khớp bộ lọc hiện tại.
+          </div>
         ) : (
           <div className="bay-reg-table-wrap">
             <table className="bay-reg-table">
@@ -252,7 +318,7 @@ export async function ClassListView({
                 </tr>
               </thead>
               <tbody>
-                {visibleRows.map((row) => (
+                {data.rows.map((row) => (
                   <tr
                     key={row.id}
                     className={
@@ -309,7 +375,7 @@ export async function ClassListView({
                         >
                           <div
                             className={`bay-cls-occupancy-fill bay-cls-occupancy-fill--${row.occupancyTone}`}
-                            style={{ width: `${row.pct}%` }}
+                            style={{ width: `${row.occupancyPct}%` }}
                           />
                         </div>
                       </div>
@@ -345,6 +411,55 @@ export async function ClassListView({
             </table>
           </div>
         )}
+
+        <nav
+          className="bay-cls-pagination"
+          aria-label="Phân trang danh sách lớp học"
+          data-testid="classes-pagination"
+        >
+          <span className="bay-cls-pagination-info" data-testid="classes-pagination-summary">
+            Hiển thị {rangeStart}–{rangeEnd} / {data.totalDocs} lớp · Trang {data.page} /{' '}
+            {data.totalPages}
+          </span>
+
+          <div className="bay-cls-pagination-actions">
+            {prevPageHref ? (
+              <Link
+                href={prevPageHref}
+                className="bay-reg-btn bay-reg-btn--sm"
+                data-testid="classes-page-prev"
+              >
+                ← Trang trước
+              </Link>
+            ) : (
+              <span
+                className="bay-reg-btn bay-reg-btn--sm bay-wl-btn--disabled"
+                aria-disabled="true"
+                data-testid="classes-page-prev"
+              >
+                ← Trang trước
+              </span>
+            )}
+
+            {nextPageHref ? (
+              <Link
+                href={nextPageHref}
+                className="bay-reg-btn bay-reg-btn--sm"
+                data-testid="classes-page-next"
+              >
+                Trang sau →
+              </Link>
+            ) : (
+              <span
+                className="bay-reg-btn bay-reg-btn--sm bay-wl-btn--disabled"
+                aria-disabled="true"
+                data-testid="classes-page-next"
+              >
+                Trang sau →
+              </span>
+            )}
+          </div>
+        </nav>
       </div>
     </Gutter>
   )

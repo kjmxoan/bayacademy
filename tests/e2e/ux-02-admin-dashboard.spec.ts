@@ -137,4 +137,102 @@ test.describe('UX-02 — Admin Dashboard KPI cards, block ordering, stats deltas
     await expect(page.getByTestId('dashboard-kpi-cards')).toHaveCount(0)
     await expect(page.getByTestId('dashboard-waitlist-groups')).toHaveCount(0)
   })
+
+  test('Classes list paginates at 25/page (navigates to page 2), searches/filters at DB level, and toggles Payload native full table view without creating published courses', async ({
+    page,
+    request,
+  }, testInfo) => {
+    test.setTimeout(90_000)
+    expect(admin).not.toBeNull()
+
+    const suffix = `pg-${testInfo.project.name}-${Date.now()}`
+    const createdDraftClassIds: number[] = []
+
+    const loginRes = await request.post('/api/users/login', {
+      data: { email: admin!.email, password: admin!.password },
+    })
+    expect(loginRes.ok()).toBe(true)
+    const token = ((await loginRes.json()) as { token?: string }).token ?? ''
+    const authHeaders = { Authorization: `JWT ${token}` }
+
+    try {
+      // Reuse seeded course & location — NEVER create a new published course
+      const [coursesRes, locationsRes] = await Promise.all([
+        request.get('/api/courses?limit=1', { headers: authHeaders }),
+        request.get('/api/locations?limit=1', { headers: authHeaders }),
+      ])
+      expect(coursesRes.ok()).toBe(true)
+      expect(locationsRes.ok()).toBe(true)
+      const courseId = ((await coursesRes.json()) as { docs: Array<{ id: number }> }).docs[0]?.id
+      const locationId = ((await locationsRes.json()) as { docs: Array<{ id: number }> }).docs[0]
+        ?.id
+      expect(courseId).toBeTruthy()
+      expect(locationId).toBeTruthy()
+
+      // Create 26 temporary DRAFT classes so search by suffix spans 2 pages (25 + 1)
+      for (let i = 1; i <= 26; i += 1) {
+        const month = i <= 15 ? '03' : '04'
+        const day = String(((i - 1) % 15) + 10).padStart(2, '0')
+        const createRes = await request.post('/api/classes?draft=true', {
+          headers: authHeaders,
+          data: {
+            name: `[Draft] Lop ${suffix} #${String(i).padStart(2, '0')}`,
+            course: courseId,
+            location: locationId,
+            startDate: `2029-${month}-${day}T01:00:00.000Z`,
+            capacity: 10,
+            priceVnd: 5_000_000,
+            publishStatus: 'draft',
+            _status: 'draft',
+          },
+        })
+        expect(createRes.ok()).toBe(true)
+        const docId = ((await createRes.json()) as { doc: { id: number } }).doc.id
+        createdDraftClassIds.push(docId)
+      }
+
+      const browserLogin = await page.request.post('/api/users/login', {
+        data: { email: admin!.email, password: admin!.password },
+      })
+      expect(browserLogin.ok()).toBe(true)
+
+      // 1. Open /admin/collections/classes -> 25 rows on Page 1, navigate to Page 2
+      await page.goto('/admin/collections/classes')
+      await expect(page.getByTestId('admin-classes-list')).toBeVisible({ timeout: 20_000 })
+      await expect(page.locator('[data-testid^="admin-class-row-"]')).toHaveCount(25)
+      await expect(page.getByTestId('classes-pagination-summary')).toContainText('Trang 1 / ')
+
+      await page.getByTestId('classes-page-next').click()
+      await expect(page).toHaveURL(/page=2/, { timeout: 15_000 })
+      await expect(page.getByTestId('classes-pagination-summary')).toContainText('Trang 2 / ')
+      expect(await page.locator('[data-testid^="admin-class-row-"]').count()).toBeGreaterThan(0)
+
+      // 2. Search by unique suffix + course filter -> exactly 26 docs (25 on page 1, 1 on page 2)
+      await page.getByTestId('classes-search-input').fill(suffix)
+      await page.getByTestId('classes-filter-course').selectOption(String(courseId))
+      await page.getByTestId('classes-filter-submit').click()
+      await expect(page).toHaveURL(new RegExp(`q=${encodeURIComponent(suffix)}`), {
+        timeout: 15_000,
+      })
+      await expect(page.getByTestId('admin-classes-total')).toHaveText('26 lớp')
+      await expect(page.locator('[data-testid^="admin-class-row-"]')).toHaveCount(25)
+
+      await page.getByTestId('classes-page-next').click()
+      await expect(page).toHaveURL(/page=2/, { timeout: 15_000 })
+      await expect(page.locator('[data-testid^="admin-class-row-"]')).toHaveCount(1)
+
+      // 3. Toggle "Xem dạng bảng đầy đủ" -> native Payload list view with return link
+      await page.getByTestId('classes-full-table-link').click()
+      await expect(page).toHaveURL(/view=full/, { timeout: 15_000 })
+      await expect(page.getByTestId('classes-full-table-banner')).toBeVisible({ timeout: 15_000 })
+      await expect(page.locator('.collection-list')).toBeVisible({ timeout: 15_000 })
+
+      await page.getByTestId('classes-progress-view-link').click()
+      await expect(page.getByTestId('admin-classes-list')).toBeVisible({ timeout: 15_000 })
+    } finally {
+      for (const id of createdDraftClassIds) {
+        await request.delete(`/api/classes/${id}`, { headers: authHeaders }).catch(() => {})
+      }
+    }
+  })
 })
