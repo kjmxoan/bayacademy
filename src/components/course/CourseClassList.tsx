@@ -279,7 +279,21 @@ export function CourseClassList({
                     : ''}
                   )
                 </span>
-                <span>{cls.locationLabel}</span>
+                <span
+                  data-testid="course-class-location"
+                  title={
+                    cls.locationAddress
+                      ? `${cls.locationLabel} — ${cls.locationAddress}`
+                      : cls.locationLabel
+                  }
+                  className={
+                    cls.locationAddress
+                      ? 'cursor-help underline decoration-border decoration-dotted underline-offset-2'
+                      : undefined
+                  }
+                >
+                  {cls.locationLabel}
+                </span>
               </div>
 
               <p
@@ -289,12 +303,6 @@ export function CourseClassList({
               >
                 Lịch học: {cls.scheduleNote ?? 'Theo thông báo lớp'}
               </p>
-
-              {cls.locationAddress ? (
-                <p title={cls.locationAddress} className="line-clamp-1 text-xs text-muted">
-                  Địa chỉ: {cls.locationAddress}
-                </p>
-              ) : null}
 
               {cls.postponedNote ? (
                 <p className="text-xs font-semibold text-warning">{cls.postponedNote}</p>
@@ -366,7 +374,17 @@ export function CourseClassList({
             <dl className="space-y-1.5 border-y border-border py-3 text-sm">
               <div className="flex justify-between gap-3">
                 <dt className="shrink-0 text-muted">Địa điểm</dt>
-                <dd className="text-right font-semibold text-text">{cls.locationLabel}</dd>
+                <dd
+                  data-testid="course-class-location"
+                  title={
+                    cls.locationAddress
+                      ? `${cls.locationLabel} — ${cls.locationAddress}`
+                      : cls.locationLabel
+                  }
+                  className="text-right font-semibold text-text"
+                >
+                  {cls.locationLabel}
+                </dd>
               </div>
               <div className="flex justify-between gap-3">
                 <dt className="shrink-0 text-muted">Lịch học</dt>

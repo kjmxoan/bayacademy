@@ -1,4 +1,5 @@
 import { unstable_cache } from 'next/cache'
+import { cache } from 'react'
 import { getPayload, type Where } from 'payload'
 
 import { DEFAULT_ALMOST_FULL_SEATS } from '@/domain/class'
@@ -121,6 +122,15 @@ const getCachedCoursesList = unstable_cache(
         sort: 'order',
         limit: 500,
         depth: 0,
+        select: {
+          vocabulary: true,
+          name: true,
+          slug: true,
+          description: true,
+          parent: true,
+          order: true,
+          visible: true,
+        },
         overrideAccess: true,
       }),
       payload.find({
@@ -129,6 +139,12 @@ const getCachedCoursesList = unstable_cache(
         sort: 'name',
         limit: 100,
         depth: 0,
+        select: {
+          slug: true,
+          name: true,
+          city: true,
+          active: true,
+        },
         overrideAccess: true,
       }),
       resolveSlotFromDb(payload, 'home.hot_trend', { now, depth: 0 }).catch(() => null),
@@ -256,7 +272,21 @@ const getCachedCoursesList = unstable_cache(
       where: whereClauses.length === 1 ? whereClauses[0] : { and: whereClauses },
       sort: 'title',
       limit: 100,
-      depth: 2,
+      depth: 1,
+      select: {
+        title: true,
+        slug: true,
+        summary: true,
+        heroImage: true,
+        learningMode: true,
+        level: true,
+        durationLabel: true,
+        terms: true,
+        availableLocations: true,
+        referencePriceVnd: true,
+        acceptsWaitlist: true,
+        _status: true,
+      },
       overrideAccess: true,
     })
 
@@ -286,6 +316,19 @@ const getCachedCoursesList = unstable_cache(
         sort: 'startDate',
         limit: 300,
         depth: 0,
+        select: {
+          course: true,
+          location: true,
+          _status: true,
+          publishStatus: true,
+          startDate: true,
+          endDate: true,
+          registrationDeadline: true,
+          capacity: true,
+          priceVnd: true,
+          manuallyClosed: true,
+          postponed: true,
+        },
         overrideAccess: true,
       })
 
@@ -383,6 +426,14 @@ const getCachedCoursesList = unstable_cache(
   },
 )
 
+const loadCachedCoursesListByKey = cache(async (cacheKey: string): Promise<CoursesListData> =>
+  getCachedCoursesList(cacheKey),
+)
+
+const loadAllowedCourseVocabularyKeys = cache(async (): Promise<string[]> =>
+  getCachedCourseVocabularyKeys(),
+)
+
 export async function loadCoursesListData(
   searchParams: Record<string, string | string[] | undefined>,
 ): Promise<CoursesListData> {
@@ -391,12 +442,12 @@ export async function loadCoursesListData(
   }
 
   try {
-    const allowedVocabularyKeys = await getCachedCourseVocabularyKeys()
+    const allowedVocabularyKeys = await loadAllowedCourseVocabularyKeys()
     const cacheKey = serializeFilterQuery({
       searchParams,
       allowedVocabularyKeys: [...allowedVocabularyKeys, ...EXTRA_COURSE_FILTER_KEYS],
     })
-    return await getCachedCoursesList(cacheKey)
+    return await loadCachedCoursesListByKey(cacheKey)
   } catch {
     return EMPTY_COURSES_LIST
   }

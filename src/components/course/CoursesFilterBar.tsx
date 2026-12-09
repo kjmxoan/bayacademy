@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import React from 'react'
+import React, { useEffect, useRef } from 'react'
 
 import type { CourseLevelValue } from '@/lib/course-props'
 import {
@@ -26,9 +26,13 @@ export interface CoursesFilterBarProps {
 }
 
 /**
- * UX-01 #5: Client filter & sort controls for `/courses/` (Location, Level, Sort + count + clear).
- * Uses strict whitelisted query params via `buildCoursesFilterHref`, >= 44px tap targets, and
- * zero horizontal overflow on 375px viewports.
+ * UX-01 #5: Progressive filter & sort toolbar for `/courses/` (Location, Level, Sort + count + clear).
+ * - Wrapped in `<form method="get" action="/courses/">` with `<noscript>` submit fallback so
+ *   filtering still works without JS.
+ * - Uses uncontrolled `defaultValue` (keyed by active server params) + post-hydration ref sync
+ *   so selections made before React finishes hydrating are preserved and immediately navigated.
+ * - Uses strict whitelisted query params via `buildCoursesFilterHref`, >= 44px tap targets,
+ *   and zero horizontal overflow on 375px viewports.
  */
 export function CoursesFilterBar({
   resultCount,
@@ -44,6 +48,11 @@ export function CoursesFilterBar({
   sortOptions,
 }: CoursesFilterBarProps) {
   const router = useRouter()
+  const locationSelectRef = useRef<HTMLSelectElement | null>(null)
+  const levelSelectRef = useRef<HTMLSelectElement | null>(null)
+  const sortSelectRef = useRef<HTMLSelectElement | null>(null)
+
+  const filterSyncKey = `${activeVocabKey ?? ''}:${activeTermSlug ?? ''}:${activeLocationSlug ?? ''}:${activeLevel ?? ''}:${activeSort}`
 
   function navigateWithUpdate(patch: {
     locationSlug?: string | null
@@ -60,14 +69,53 @@ export function CoursesFilterBar({
     router.push(nextHref)
   }
 
+  // If a user or automated browser changed a <select> before React finished hydrating,
+  // honor that DOM value immediately on mount instead of losing the interaction.
+  useEffect(() => {
+    const domLocation = locationSelectRef.current?.value ?? ''
+    const domLevel = levelSelectRef.current?.value ?? ''
+    const domSort = sortSelectRef.current?.value ?? activeSort
+
+    const expectedLocation = activeLocationSlug ?? ''
+    const expectedLevel = activeLevel ?? ''
+
+    if (domLocation !== expectedLocation || domLevel !== expectedLevel || domSort !== activeSort) {
+      const nextHref = buildCoursesFilterHref({
+        vocabKey: activeVocabKey,
+        termSlug: activeTermSlug,
+        locationSlug: domLocation || null,
+        level: (domLevel || null) as CourseLevelValue | null,
+        sort: domSort as CourseSortKey,
+      })
+      router.push(nextHref)
+    }
+  }, [activeLevel, activeLocationSlug, activeSort, activeTermSlug, activeVocabKey, router])
+
+  function handleFormSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const formData = new FormData(event.currentTarget)
+    const locationSlug = String(formData.get('dia-diem') ?? '').trim() || null
+    const level = (String(formData.get('trinh-do') ?? '').trim() || null) as CourseLevelValue | null
+    const sort = (String(formData.get('sap-xep') ?? '').trim() || 'noi-bat') as CourseSortKey
+    navigateWithUpdate({ locationSlug, level, sort })
+  }
+
   const selectClass =
     'min-h-[44px] w-full rounded-btn border border-border bg-bg px-3 text-sm font-semibold text-text transition-colors hover:border-accent-text sm:w-auto sm:min-w-[168px]'
 
   return (
-    <div
+    <form
+      key={filterSyncKey}
+      method="get"
+      action="/courses/"
+      onSubmit={handleFormSubmit}
       data-testid="courses-toolbar"
       className="mb-6 flex flex-col gap-3 rounded-card border border-border bg-bg p-4 lg:flex-row lg:items-center lg:justify-between"
     >
+      {activeVocabKey && activeTermSlug ? (
+        <input type="hidden" name={activeVocabKey} value={activeTermSlug} />
+      ) : null}
+
       <div className="flex flex-wrap items-center justify-between gap-2 lg:justify-start">
         <p data-testid="courses-result-count" className="text-sm font-extrabold text-text">
           {resultCount} khóa học
@@ -90,9 +138,11 @@ export function CoursesFilterBar({
           <label className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
             <span className="text-xs font-bold text-muted">Địa điểm</span>
             <select
+              ref={locationSelectRef}
+              name="dia-diem"
               aria-label="Lọc khóa học theo địa điểm"
               data-testid="courses-filter-location"
-              value={activeLocationSlug ?? ''}
+              defaultValue={activeLocationSlug ?? ''}
               onChange={(event) => navigateWithUpdate({ locationSlug: event.target.value || null })}
               className={selectClass}
             >
@@ -109,9 +159,11 @@ export function CoursesFilterBar({
         <label className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
           <span className="text-xs font-bold text-muted">Trình độ</span>
           <select
+            ref={levelSelectRef}
+            name="trinh-do"
             aria-label="Lọc khóa học theo trình độ"
             data-testid="courses-filter-level"
-            value={activeLevel ?? ''}
+            defaultValue={activeLevel ?? ''}
             onChange={(event) =>
               navigateWithUpdate({
                 level: (event.target.value || null) as CourseLevelValue | null,
@@ -131,9 +183,11 @@ export function CoursesFilterBar({
         <label className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
           <span className="text-xs font-bold text-muted">Sắp xếp</span>
           <select
+            ref={sortSelectRef}
+            name="sap-xep"
             aria-label="Sắp xếp danh sách khóa học"
             data-testid="courses-sort-select"
-            value={activeSort}
+            defaultValue={activeSort}
             onChange={(event) => navigateWithUpdate({ sort: event.target.value as CourseSortKey })}
             className={selectClass}
           >
@@ -144,7 +198,16 @@ export function CoursesFilterBar({
             ))}
           </select>
         </label>
+
+        <noscript>
+          <button
+            type="submit"
+            className="inline-flex min-h-[44px] items-center justify-center rounded-btn bg-accent px-4 text-sm font-bold text-accent-on"
+          >
+            Áp dụng bộ lọc
+          </button>
+        </noscript>
       </div>
-    </div>
+    </form>
   )
 }

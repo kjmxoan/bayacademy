@@ -85,12 +85,15 @@ test.describe('UX-01 — Public UX upgrades (mobile bottom bar, sticky course ta
     await expect(tuitionCard).toContainText('Chọn lớp khai giảng')
     await expect(tuitionCard).toContainText('Nhận tư vấn')
 
-    // Class card with big date badge & seat occupancy progress bar (counts only, no PII)
+    // Class card with big date badge, single deduplicated location line, & seat occupancy progress bar (counts only, no PII)
     const classSelector = isMobile
       ? '[data-testid="course-class-card"]'
       : '[data-testid="course-class-row"]'
     const firstClass = page.locator(classSelector).first()
     await expect(firstClass).toBeVisible()
+    const locationLine = firstClass.locator('[data-testid="course-class-location"]')
+    await expect(locationLine).toBeVisible()
+    await expect(locationLine).not.toContainText('Hà Nội · Hà Nội')
     const progress = firstClass.locator('[data-testid="course-class-seat-progress"]')
     await expect(progress).toBeVisible()
     await expect(progress).toContainText(/Còn \d+\/\d+ chỗ|Đã đủ chỗ/)
@@ -127,8 +130,11 @@ test.describe('UX-01 — Public UX upgrades (mobile bottom bar, sticky course ta
     await page.goto('/courses/')
 
     const countLabel = page.locator('[data-testid="courses-result-count"]')
-    await expect(countLabel).toHaveText('8 khóa học')
-    await expect(page.locator('[data-testid="course-catalog-card"]')).toHaveCount(8)
+    const cards = page.locator('[data-testid="course-catalog-card"]')
+    await expect(countLabel).toBeVisible()
+    const initialCount = await cards.count()
+    expect(initialCount).toBeGreaterThanOrEqual(8)
+    await expect(countLabel).toHaveText(`${initialCount} khóa học`)
 
     // Seeded cards with open classes display "Đang mở N lớp · Khai giảng dd/MM"
     const openScheduleSummary = page
@@ -137,29 +143,37 @@ test.describe('UX-01 — Public UX upgrades (mobile bottom bar, sticky course ta
     expect(await openScheduleSummary.count()).toBeGreaterThan(0)
     await expect(openScheduleSummary.first()).toBeVisible()
 
-    // Filter by TP.HCM -> seeded data has 6 courses available in TP.HCM (excludes the 2 Dù lượn courses)
+    // Filter by seeded TP.HCM location -> exact 6 seeded courses (excludes the 2 Dù lượn courses)
     const locationSelect = page.locator('[data-testid="courses-filter-location"]')
     await expect(locationSelect).toBeVisible()
     await locationSelect.selectOption('tp-hcm')
 
     await expect(page).toHaveURL(/\/courses\/?\?dia-diem=tp-hcm$/)
     await expect(countLabel).toHaveText('6 khóa học')
-    await expect(page.locator('[data-testid="course-catalog-card"]')).toHaveCount(6)
+    await expect(cards).toHaveCount(6)
+
+    // Combined seeded category + location filter -> exact 1 Flycam course in Đà Nẵng
+    await page.goto('/courses/?linh-vuc=flycam&dia-diem=da-nang')
+    await expect(countLabel).toHaveText('1 khóa học')
+    await expect(cards).toHaveCount(1)
 
     // Unknown/invalid query params are safely ignored by whitelist
     await page.goto('/courses/?dia-diem=khong-ton-tai&trinh-do=invalid&sap-xep=hack')
-    await expect(countLabel).toHaveText('8 khóa học')
-    await expect(page.locator('[data-testid="course-catalog-card"]')).toHaveCount(8)
+    await expect(countLabel).toHaveText(`${initialCount} khóa học`)
+    await expect(cards).toHaveCount(initialCount)
 
-    // Combination with zero matching courses shows empty state + working "Xóa bộ lọc" button
+    // Combination with zero matching courses shows empty state + working "Xóa bộ lọc" button (not covered by mobile bottom bar)
     await page.goto('/courses/?linh-vuc=du-luon&dia-diem=tp-hcm')
     await expect(countLabel).toHaveText('0 khóa học')
     const emptyState = page.locator('[data-testid="courses-empty-state"]')
     await expect(emptyState).toBeVisible()
-    await emptyState.getByRole('link', { name: 'Xóa bộ lọc' }).click()
+    const clearBtn = emptyState.getByRole('link', { name: 'Xóa bộ lọc' })
+    await expect(clearBtn).toBeVisible()
+    await clearBtn.click()
 
     await expect(page).toHaveURL(/\/courses\/?$/)
-    await expect(countLabel).toHaveText('8 khóa học')
+    await expect(countLabel).toHaveText(`${initialCount} khóa học`)
+    await expect(cards).toHaveCount(initialCount)
 
     const hasOverflow = await page.evaluate(
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth,

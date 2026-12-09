@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import {
   computeSeatProgress,
+  formatClassLocationLabel,
   mapCourseClassesToProps,
   mapPastCourseClassesToProps,
 } from '@/lib/course-props'
@@ -169,6 +170,16 @@ describe('UX-01 — Public UX unit helpers (filters, sorting, seat progress, cou
       expect(past[1]?.statusLabel).toBe('Đã kết thúc')
       expect(past[1]?.startDayNumber).toBe('10')
       expect(past[1]?.startMonthShort).toBe('TH12')
+    })
+
+    it('deduplicates repeated city names in class location label while keeping "name · city" when distinct', () => {
+      expect(formatClassLocationLabel('[Mẫu] Sân bay thực hành Hòa Lạc — Hà Nội', 'Hà Nội')).toBe(
+        '[Mẫu] Sân bay thực hành Hòa Lạc — Hà Nội',
+      )
+      expect(formatClassLocationLabel('Sân bay Hòa Lạc', 'Hà Nội')).toBe('Sân bay Hòa Lạc · Hà Nội')
+      expect(formatClassLocationLabel('Hà Nội', 'Hà Nội')).toBe('Hà Nội')
+      expect(formatClassLocationLabel(null, 'Đà Nẵng')).toBe('Đà Nẵng')
+      expect(formatClassLocationLabel(null, null)).toBe('Liên hệ')
     })
   })
 

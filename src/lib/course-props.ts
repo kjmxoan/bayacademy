@@ -361,6 +361,28 @@ export function buildCourseContactConfig(
  * BR-CLS-05 & AC-CLS-03: Filters to published upcoming classes, sorts by startDate asc,
  * computes status purely from `src/domain/class/status.ts`, and chooses class vs waitlist CTA.
  */
+export function formatClassLocationLabel(
+  locationName?: string | null,
+  locationCity?: string | null,
+): string {
+  const name = cleanString(locationName)
+  const city = cleanString(locationCity)
+  if (!name && !city) {
+    return 'Liên hệ'
+  }
+  if (!name) {
+    return city!
+  }
+  if (!city) {
+    return name
+  }
+  // Avoid repeating city when location name already includes it (e.g. "Sân bay Hòa Lạc — Hà Nội")
+  if (name.toLocaleLowerCase('vi').includes(city.toLocaleLowerCase('vi'))) {
+    return name
+  }
+  return `${name} · ${city}`
+}
+
 export function mapCourseClassesToProps(params: {
   classes: readonly CourseClassInput[]
   now: DateInput
@@ -411,13 +433,7 @@ export function mapCourseClassesToProps(params: {
       }
     }
 
-    const locationParts = [cleanString(cls.locationName), cleanString(cls.locationCity)].filter(
-      (part): part is string => Boolean(part),
-    )
-    const uniqueLocationParts = locationParts.filter(
-      (part, index) =>
-        locationParts.findIndex((p) => p.toLowerCase() === part.toLowerCase()) === index,
-    )
+    const locationLabel = formatClassLocationLabel(cls.locationName, cls.locationCity)
 
     const vnStart = getVnDateParts(cls.startDate)
     const startDayNumber = String(vnStart.day).padStart(2, '0')
@@ -441,7 +457,7 @@ export function mapCourseClassesToProps(params: {
         weekdayLabel: formatVnWeekday(cls.startDate),
         locationId:
           cls.locationId !== undefined && cls.locationId !== null ? String(cls.locationId) : null,
-        locationLabel: uniqueLocationParts.join(' · ') || 'Liên hệ',
+        locationLabel,
         locationAddress: cleanString(cls.locationAddress),
         scheduleNote: cleanString(cls.scheduleNote),
         priceVnd,
@@ -525,13 +541,7 @@ export function mapPastCourseClassesToProps(params: {
       }
     }
 
-    const locationParts = [cleanString(cls.locationName), cleanString(cls.locationCity)].filter(
-      (part): part is string => Boolean(part),
-    )
-    const uniqueLocationParts = locationParts.filter(
-      (part, index) =>
-        locationParts.findIndex((p) => p.toLowerCase() === part.toLowerCase()) === index,
-    )
+    const locationLabel = formatClassLocationLabel(cls.locationName, cls.locationCity)
 
     past.push({
       sortTime: startTime,
@@ -542,7 +552,7 @@ export function mapPastCourseClassesToProps(params: {
         startDayNumber,
         startMonthShort,
         endDateLabel,
-        locationLabel: uniqueLocationParts.join(' · ') || 'Liên hệ',
+        locationLabel,
         scheduleNote: cleanString(cls.scheduleNote),
         statusLabel: computed.progressStatus === 'ongoing' ? 'Đang diễn ra' : 'Đã kết thúc',
       },

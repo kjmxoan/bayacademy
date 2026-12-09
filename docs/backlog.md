@@ -89,7 +89,7 @@ Làm theo thứ tự epic. Trong epic, làm theo thứ tự ticket. Mỗi ticket
 - E8-04 Checklist ra mắt (`06-deployment-ops.md` mục 9).
 
 ## Đề xuất (AI agent ghi vào đây, không tự làm)
-- …
+- Fix cleanup trong `tests/e2e/manual-registration.spec.ts` (E5-10): dùng khóa seed thay vì tạo khóa `published` mới, hoặc xóa `registration_activities` trước `registrations` để tránh lỗi ràng buộc FK (`registration_activities.registration_id NOT NULL`, `registrations.course_id NOT NULL`) làm rò rỉ khóa E2E trong cùng shard CI.
 
 ## Giai đoạn 2 (chưa làm)
 Tài khoản học viên + OTP · Khóa học của tôi · Webhook đối soát ngân hàng · Bật Store · Cross-sell, voucher, entitlement · Dịch vụ giấy phép · Zalo ZNS.
