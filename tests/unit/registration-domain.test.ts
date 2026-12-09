@@ -33,7 +33,15 @@ describe('E5-01 — Registration, Activity & Payment domain constants, code gene
       'CANCELLED',
     ])
     expect(REGISTRATION_TYPES).toEqual(['class', 'waitlist', 'early_bird'])
-    expect(REGISTRATION_SOURCES).toEqual(['web', 'phone', 'zalo', 'manual', 'walk_in', 'other'])
+    expect(REGISTRATION_SOURCES).toEqual([
+      'web',
+      'phone',
+      'zalo',
+      'facebook',
+      'manual',
+      'walk_in',
+      'other',
+    ])
     expect(PREFERRED_SLOTS).toEqual(['weekend', 'weekday', 'flexible'])
     expect(ACTIVITY_KINDS).toEqual([
       'status_change',

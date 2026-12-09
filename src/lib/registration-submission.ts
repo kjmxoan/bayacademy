@@ -21,6 +21,7 @@ import {
   type PublicRegistrationActionInput,
   type PublicRegistrationActionResult,
   type PublicRegistrationFieldName,
+  type RegistrationType,
   SlidingWindowRateLimiter,
 } from '@/domain/registration'
 import { loadSeatsTakenByClassIds } from '@/lib/course-data'
@@ -102,84 +103,45 @@ function extractNumericId(raw: unknown): number | undefined {
   return undefined
 }
 
-export async function acquireDedupeAdvisoryLock(
-  payload: Payload,
-  transactionID: string | number,
-  normalizedPhone: string,
-  courseId: number,
-): Promise<void> {
-  const txDb = requireTxDb(payload, transactionID)
-  const [key1, key2] = computeDedupeLockKeys(normalizedPhone, courseId)
-  await txDb.execute(sql`SELECT pg_advisory_xact_lock(${key1}, ${key2})`)
+export interface RegistrationTargetValidationSuccess {
+  ok: true
+  courseId: number
+  courseTitle: string
+  validatedClassId: number | undefined
+  validatedClassName: string | null
+  validatedStartDateLabel: string | null
+  referencedWaitlistClassName: string | null
+  validatedLocationId: number | undefined
+  validatedLocationName: string | null
+  displayClassName: string | null
+}
+
+export interface RegistrationTargetValidationFailure {
+  ok: false
+  error: string
+  fieldErrors?: Partial<Record<'courseId' | 'classId' | 'preferredLocationId', string>>
 }
 
 /**
- * E5-02 + E5-03 server-authoritative submission core (BR-REG-01, BR-REG-02, BR-REG-03;
- * AC-REG-01, AC-REG-02, AC-REG-03, AC-REG-04, AC-REG-15).
- *
- * Security & concurrency invariants:
- * - Never trusts client validation, class availability, code, or status.
- * - Uses scoped `overrideAccess: true` strictly inside this controlled submission flow.
- * - Serializes concurrent (phone, course) submissions inside a PostgreSQL transaction with
- *   `pg_advisory_xact_lock` (backed by DB partial unique index) so duplicate open tickets can never exist.
- * - Daily per-phone quota (3/VN day) counts both new registrations and `resubmit` activities.
- * - Never returns PII (phone, email, zalo, fullName) in responses, never reveals prior registration
- *   status or phone existence, and never logs PII.
+ * Shared server-authoritative validation for course, class availability, and preferred location
+ * used by both public form submission (E5-02) and staff manual registration creation (E5-10).
  */
-export async function submitPublicRegistrationCore(params: {
+export async function validateRegistrationTargets(params: {
   payload: Payload
-  input: PublicRegistrationActionInput
-  clientIp: string
-  now?: Date
-  ipRateLimiter?: SlidingWindowRateLimiter
-}): Promise<PublicRegistrationActionResult> {
-  const { payload, input, clientIp } = params
-  const now = params.now ?? new Date()
-  const nowMs = now.getTime()
-  const ipLimiter = params.ipRateLimiter ?? defaultIpRateLimiter
+  courseId: number
+  type: RegistrationType
+  classId?: number
+  preferredLocationId?: number
+  now: Date
+  enforceAcceptsWaitlist?: boolean
+}): Promise<RegistrationTargetValidationSuccess | RegistrationTargetValidationFailure> {
+  const { payload, courseId, type, classId, preferredLocationId, now } = params
+  const enforceAcceptsWaitlist = params.enforceAcceptsWaitlist ?? true
 
-  // 1. Pre-check IP rate limit (read-only) before processing further
-  if (!ipLimiter.check(clientIp, nowMs).allowed) {
-    return { ok: false, error: GENERIC_ANTI_SPAM_MESSAGE }
-  }
-
-  // 2. Anti-spam checks: hidden honeypot + minimum 3-second fill time
-  const antiSpam = evaluateAntiSpamSignals({
-    honeypot: input.honeypot,
-    startedAt: input.startedAt,
-    nowMs,
-  })
-  if (!antiSpam.ok) {
-    ipLimiter.consume(clientIp, nowMs)
-    return { ok: false, error: GENERIC_ANTI_SPAM_MESSAGE }
-  }
-
-  // 3. Full server-side Zod validation & VN phone normalization (AC-REG-02, AC-REG-03)
-  const schema = createPublicRegistrationSchema(now)
-  const parsedResult = schema.safeParse(input)
-  if (!parsedResult.success) {
-    const fieldErrors = extractFieldErrors(parsedResult.error.issues)
-    const firstMessage =
-      parsedResult.error.issues[0]?.message ?? 'Vui lòng kiểm tra lại thông tin đã nhập.'
-    return {
-      ok: false,
-      error: firstMessage,
-      fieldErrors,
-    }
-  }
-
-  const parsed = parsedResult.data
-
-  // 4. Consume IP sliding-window quota (AC-REG-15: max 5 per 10 minutes per IP)
-  if (!ipLimiter.consume(clientIp, nowMs).allowed) {
-    return { ok: false, error: GENERIC_ANTI_SPAM_MESSAGE }
-  }
-
-  // 5. Verify target course exists and is published (BR-REG-01)
   const course = await payload
     .findByID({
       collection: 'courses',
-      id: parsed.courseId,
+      id: courseId,
       depth: 0,
       overrideAccess: true,
     })
@@ -189,10 +151,11 @@ export async function submitPublicRegistrationCore(params: {
     return {
       ok: false,
       error: 'Khóa học hiện không mở đăng ký. Vui lòng tải lại trang và thử lại.',
+      fieldErrors: { courseId: 'Khóa học không hợp lệ hoặc chưa xuất bản.' },
     }
   }
 
-  if (parsed.type !== 'class' && course.acceptsWaitlist === false) {
+  if (enforceAcceptsWaitlist && type !== 'class' && course.acceptsWaitlist === false) {
     return {
       ok: false,
       error:
@@ -206,8 +169,8 @@ export async function submitPublicRegistrationCore(params: {
   let referencedWaitlistClassName: string | null = null
   let referencedWaitlistLocationId: number | undefined
 
-  if (parsed.type === 'class') {
-    if (parsed.classId === undefined) {
+  if (type === 'class') {
+    if (classId === undefined) {
       return {
         ok: false,
         error: 'Vui lòng chọn đợt khai giảng bạn muốn đăng ký.',
@@ -219,7 +182,7 @@ export async function submitPublicRegistrationCore(params: {
       payload
         .findByID({
           collection: 'classes',
-          id: parsed.classId,
+          id: classId,
           depth: 0,
           overrideAccess: true,
         })
@@ -306,11 +269,11 @@ export async function submitPublicRegistrationCore(params: {
     validatedStartDateLabel = targetClass.startDate ? formatVnDate(targetClass.startDate) : null
   } else {
     // Waitlist / early_bird: optionally verify referenced full class (for context & default location)
-    if (parsed.classId !== undefined) {
+    if (classId !== undefined) {
       const refClass = await payload
         .findByID({
           collection: 'classes',
-          id: parsed.classId,
+          id: classId,
           depth: 0,
           overrideAccess: true,
         })
@@ -324,12 +287,14 @@ export async function submitPublicRegistrationCore(params: {
         return {
           ok: false,
           error: 'Đợt khai giảng tham chiếu không hợp lệ hoặc đã bị hủy. Vui lòng tải lại trang.',
+          fieldErrors: { classId: 'Đợt khai giảng tham chiếu không hợp lệ.' },
         }
       }
       if (extractNumericId(refClass.course) !== course.id) {
         return {
           ok: false,
           error: 'Đợt khai giảng không thuộc khóa học đã chọn.',
+          fieldErrors: { classId: 'Đợt khai giảng không hợp lệ.' },
         }
       }
       referencedWaitlistClassName = refClass.name
@@ -337,12 +302,11 @@ export async function submitPublicRegistrationCore(params: {
     }
   }
 
-  // 6. Validate preferredLocation for waitlist/early_bird against course.availableLocations (BR-REG-01)
   let validatedLocationId: number | undefined
   let validatedLocationName: string | null = null
-  if (parsed.type !== 'class') {
+  if (type !== 'class') {
     const allowedLocationIds = extractNumericRelationIds(course.availableLocations)
-    const candidateLocationId = parsed.preferredLocationId ?? referencedWaitlistLocationId
+    const candidateLocationId = preferredLocationId ?? referencedWaitlistLocationId
 
     if (allowedLocationIds.length > 0) {
       if (candidateLocationId === undefined) {
@@ -395,11 +359,127 @@ export async function submitPublicRegistrationCore(params: {
     }
   }
 
+  return {
+    ok: true,
+    courseId: course.id,
+    courseTitle: course.title,
+    validatedClassId,
+    validatedClassName,
+    validatedStartDateLabel,
+    referencedWaitlistClassName,
+    validatedLocationId,
+    validatedLocationName,
+    displayClassName: validatedClassName ?? referencedWaitlistClassName,
+  }
+}
+
+export async function acquireDedupeAdvisoryLock(
+  payload: Payload,
+  transactionID: string | number,
+  normalizedPhone: string,
+  courseId: number,
+): Promise<void> {
+  const txDb = requireTxDb(payload, transactionID)
+  const [key1, key2] = computeDedupeLockKeys(normalizedPhone, courseId)
+  await txDb.execute(sql`SELECT pg_advisory_xact_lock(${key1}, ${key2})`)
+}
+
+/**
+ * E5-02 + E5-03 server-authoritative submission core (BR-REG-01, BR-REG-02, BR-REG-03;
+ * AC-REG-01, AC-REG-02, AC-REG-03, AC-REG-04, AC-REG-15).
+ *
+ * Security & concurrency invariants:
+ * - Never trusts client validation, class availability, code, or status.
+ * - Uses scoped `overrideAccess: true` strictly inside this controlled submission flow.
+ * - Serializes concurrent (phone, course) submissions inside a PostgreSQL transaction with
+ *   `pg_advisory_xact_lock` (backed by DB partial unique index) so duplicate open tickets can never exist.
+ * - Daily per-phone quota (3/VN day) counts both new registrations and `resubmit` activities.
+ * - Never returns PII (phone, email, zalo, fullName) in responses, never reveals prior registration
+ *   status or phone existence, and never logs PII.
+ */
+export async function submitPublicRegistrationCore(params: {
+  payload: Payload
+  input: PublicRegistrationActionInput
+  clientIp: string
+  now?: Date
+  ipRateLimiter?: SlidingWindowRateLimiter
+}): Promise<PublicRegistrationActionResult> {
+  const { payload, input, clientIp } = params
+  const now = params.now ?? new Date()
+  const nowMs = now.getTime()
+  const ipLimiter = params.ipRateLimiter ?? defaultIpRateLimiter
+
+  // 1. Pre-check IP rate limit (read-only) before processing further
+  if (!ipLimiter.check(clientIp, nowMs).allowed) {
+    return { ok: false, error: GENERIC_ANTI_SPAM_MESSAGE }
+  }
+
+  // 2. Anti-spam checks: hidden honeypot + minimum 3-second fill time
+  const antiSpam = evaluateAntiSpamSignals({
+    honeypot: input.honeypot,
+    startedAt: input.startedAt,
+    nowMs,
+  })
+  if (!antiSpam.ok) {
+    ipLimiter.consume(clientIp, nowMs)
+    return { ok: false, error: GENERIC_ANTI_SPAM_MESSAGE }
+  }
+
+  // 3. Full server-side Zod validation & VN phone normalization (AC-REG-02, AC-REG-03)
+  const schema = createPublicRegistrationSchema(now)
+  const parsedResult = schema.safeParse(input)
+  if (!parsedResult.success) {
+    const fieldErrors = extractFieldErrors(parsedResult.error.issues)
+    const firstMessage =
+      parsedResult.error.issues[0]?.message ?? 'Vui lòng kiểm tra lại thông tin đã nhập.'
+    return {
+      ok: false,
+      error: firstMessage,
+      fieldErrors,
+    }
+  }
+
+  const parsed = parsedResult.data
+
+  // 4. Consume IP sliding-window quota (AC-REG-15: max 5 per 10 minutes per IP)
+  if (!ipLimiter.consume(clientIp, nowMs).allowed) {
+    return { ok: false, error: GENERIC_ANTI_SPAM_MESSAGE }
+  }
+
+  // 5 & 6. Shared target validation (course, class availability, preferredLocation)
+  const targets = await validateRegistrationTargets({
+    payload,
+    courseId: parsed.courseId,
+    type: parsed.type,
+    classId: parsed.classId,
+    preferredLocationId: parsed.preferredLocationId,
+    now,
+    enforceAcceptsWaitlist: true,
+  })
+  if (!targets.ok) {
+    return {
+      ok: false,
+      error: targets.error,
+      ...(targets.fieldErrors ? { fieldErrors: targets.fieldErrors } : {}),
+    }
+  }
+
+  const {
+    courseId,
+    courseTitle,
+    validatedClassId,
+    validatedClassName,
+    validatedStartDateLabel,
+    referencedWaitlistClassName,
+    validatedLocationId,
+    validatedLocationName,
+    displayClassName,
+  } = targets
+
   // 7. Transactional phone daily quota + BR-REG-02 deduplication + persistence with pg_advisory_xact_lock
   const vnDayStartUtc = getVnDayStartUtcIso(now)
   const vnNextDayStartUtc = getVnNextDayStartUtcIso(now)
   const consentAt = toUtcIso(now)
-  const displayClassName = validatedClassName ?? referencedWaitlistClassName
 
   const transactionID = await payload.db.beginTransaction()
   if (!transactionID) {
@@ -411,7 +491,7 @@ export async function submitPublicRegistrationCore(params: {
 
   try {
     // Serialize concurrent submissions for the same (phone, course) pair
-    await acquireDedupeAdvisoryLock(payload, transactionID, parsed.phone, course.id)
+    await acquireDedupeAdvisoryLock(payload, transactionID, parsed.phone, courseId)
 
     // Daily per-phone quota (max 3 per VN calendar day): counts BOTH new registrations AND resubmit activities
     const todayNewRegs = await payload.count({
@@ -451,7 +531,7 @@ export async function submitPublicRegistrationCore(params: {
       where: {
         and: [
           { phone: { equals: parsed.phone } },
-          { course: { equals: course.id } },
+          { course: { equals: courseId } },
           { status: { in: [...OPEN_REGISTRATION_STATUSES] } },
         ],
       },
@@ -512,7 +592,7 @@ export async function submitPublicRegistrationCore(params: {
           phone: parsed.phone,
           ...(parsed.email ? { email: parsed.email } : {}),
           ...(parsed.zalo ? { zalo: parsed.zalo } : {}),
-          course: course.id,
+          course: courseId,
           ...(validatedClassId !== undefined ? { class: validatedClassId } : {}),
           ...(validatedLocationId !== undefined ? { preferredLocation: validatedLocationId } : {}),
           ...(parsed.preferredMonth ? { preferredMonth: parsed.preferredMonth } : {}),
@@ -532,10 +612,10 @@ export async function submitPublicRegistrationCore(params: {
         parsed.type === 'class' && validatedClassName
           ? `Khách gửi phiếu đăng ký lớp ${validatedClassName} qua website.`
           : parsed.type === 'early_bird'
-            ? `Khách gửi phiếu đăng ký sớm khóa ${course.title} qua website.`
+            ? `Khách gửi phiếu đăng ký sớm khóa ${courseTitle} qua website.`
             : referencedWaitlistClassName
               ? `Khách gửi phiếu đăng ký chờ đợt sau (từ lớp đầy: ${referencedWaitlistClassName}) qua website.`
-              : `Khách gửi phiếu đăng ký chờ đợt sau khóa ${course.title} qua website.`
+              : `Khách gửi phiếu đăng ký chờ đợt sau khóa ${courseTitle} qua website.`
 
       await payload.create({
         collection: 'registration-activities',
@@ -563,7 +643,7 @@ export async function submitPublicRegistrationCore(params: {
       ok: true,
       code: resolvedCode,
       type: parsed.type,
-      courseTitle: course.title,
+      courseTitle,
       className: displayClassName,
       startDateLabel: validatedStartDateLabel,
       message: SUCCESS_CONFIRMATION_MESSAGE,

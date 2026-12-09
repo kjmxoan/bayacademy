@@ -42,6 +42,7 @@ export const REGISTRATION_SOURCE_OPTIONS = [
   { label: 'Website (Biểu mẫu trực tuyến)', value: 'web' },
   { label: 'Gọi điện thoại', value: 'phone' },
   { label: 'Nhắn tin Zalo', value: 'zalo' },
+  { label: 'Facebook (Tin nhắn / Bình luận)', value: 'facebook' },
   { label: 'Nhập tay từ quản trị', value: 'manual' },
   { label: 'Đến trực tiếp', value: 'walk_in' },
   { label: 'Nguồn khác', value: 'other' },

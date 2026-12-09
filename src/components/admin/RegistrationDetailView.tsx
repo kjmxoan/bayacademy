@@ -1,11 +1,13 @@
-import { DefaultEditView, Gutter } from '@payloadcms/ui'
+import { Gutter } from '@payloadcms/ui'
 import type { DocumentViewServerProps } from 'payload'
 import React from 'react'
 
+import { loadManualRegistrationFormOptions } from '@/lib/registration-manual'
 import { getRegistrationDetailWorkspace } from '@/lib/registration-workspace'
 import { getVnDateParts } from '@/lib/time'
 
 import { RegistrationDetailWorkspaceClient } from './RegistrationDetailWorkspaceClient'
+import { RegistrationManualCreateClient } from './RegistrationManualCreateClient'
 
 function formatVnDateTimeLocalInput(date: Date): string {
   const parts = getVnDateParts(date)
@@ -14,52 +16,31 @@ function formatVnDateTimeLocalInput(date: Date): string {
 }
 
 export async function RegistrationDetailView(props: DocumentViewServerProps) {
-  const {
-    BeforeDocumentControls,
-    Description,
-    EditMenuItems,
-    LivePreview,
-    PreviewButton,
-    PublishButton,
-    SaveButton,
-    SaveDraftButton,
-    Status,
-    UnpublishButton,
-    Upload,
-    UploadControls,
-    doc,
-    documentSubViewType,
-    formState,
-    initPageResult,
-    payload,
-    user,
-    viewType,
-  } = props
+  const { doc, initPageResult, payload, user } = props
+  const effectiveUser = initPageResult?.req?.user ?? user
 
   const docId = doc?.id
   if (docId === undefined || docId === null || docId === '') {
+    const manualOptions = await loadManualRegistrationFormOptions(payload, effectiveUser)
+    if (!manualOptions) {
+      return (
+        <Gutter>
+          <div className="bay-reg-page">
+            <div className="bay-reg-alert" role="alert">
+              Bạn không có quyền tạo phiếu đăng ký thủ công.
+            </div>
+          </div>
+        </Gutter>
+      )
+    }
+
     return (
-      <DefaultEditView
-        BeforeDocumentControls={BeforeDocumentControls}
-        Description={Description}
-        EditMenuItems={EditMenuItems}
-        LivePreview={LivePreview}
-        PreviewButton={PreviewButton}
-        PublishButton={PublishButton}
-        SaveButton={SaveButton}
-        SaveDraftButton={SaveDraftButton}
-        Status={Status}
-        UnpublishButton={UnpublishButton}
-        Upload={Upload}
-        UploadControls={UploadControls}
-        documentSubViewType={documentSubViewType}
-        formState={formState}
-        viewType={viewType}
-      />
+      <Gutter>
+        <RegistrationManualCreateClient options={manualOptions} />
+      </Gutter>
     )
   }
 
-  const effectiveUser = initPageResult?.req?.user ?? user
   const workspace = await getRegistrationDetailWorkspace(payload, {
     registrationId: docId,
     user: effectiveUser,

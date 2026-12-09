@@ -190,7 +190,7 @@ Slot mặc định trang chủ (seed): `home.hero`, `home.showreel` (video nền
 | consentConfirmed | checkbox, bắt buộc | Xác nhận khách đồng ý xử lý dữ liệu cá nhân |
 | consentAt | date, bắt buộc | Thời điểm khách tick đồng ý (UTC) |
 | lastActivityAt | date, bắt buộc, chỉ đọc | Thời điểm tương tác gần nhất (UTC); danh sách Admin mặc định sắp xếp giảm dần theo trường này |
-| source | select: web, phone, zalo, manual, walk_in, other | Nguồn tiếp nhận |
+| source | select: web, phone, zalo, facebook, manual, walk_in, other | Nguồn tiếp nhận (nhập tay E5-10 chỉ nhận nguồn khác `web`: phone, zalo, facebook, walk_in, other) |
 | utm | group (source, medium, campaign) | |
 | assignedTo | relationship → users (role consultant/admin) | |
 | nextFollowUpAt | date | Hẹn gọi lại |

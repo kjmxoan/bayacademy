@@ -165,6 +165,7 @@ export const REGISTRATION_SOURCE_LABELS: Record<string, string> = {
   web: 'Website',
   phone: 'Gọi điện',
   zalo: 'Zalo',
+  facebook: 'Facebook',
   manual: 'Nhập tay',
   walk_in: 'Trực tiếp',
   other: 'Nguồn khác',
