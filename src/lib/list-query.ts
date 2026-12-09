@@ -16,7 +16,7 @@ export interface RegistrationListUrlFilters {
   courseId?: number
   classId?: number
   preferredLocationId?: number | 'none'
-  preferredMonth?: string | 'any'
+  preferredMonth?: string | 'any' | 'past'
   includeAnyMonth?: boolean
   page?: number
 }
@@ -81,8 +81,8 @@ export function parseRegistrationListSearchParams(
   }
 
   const rawMonth = firstParam(searchParams.month)
-  if (rawMonth === 'any') {
-    out.preferredMonth = 'any'
+  if (rawMonth === 'any' || rawMonth === 'past') {
+    out.preferredMonth = rawMonth
   } else if (rawMonth && isValidPreferredMonth(rawMonth)) {
     out.preferredMonth = rawMonth
     const rawIncludeAny = firstParam(searchParams.includeAnyMonth)
@@ -119,6 +119,32 @@ export function buildWaitlistRegistrationsHref(params: {
     query.set('month', 'any')
   }
   return `/admin/collections/registrations?${query.toString()}`
+}
+
+/**
+ * Builds an Admin-only link to Payload's class create screen prefilled from a ready waitlist group.
+ * Strictly non-PII (contains only numeric IDs and YYYY-MM / "any").
+ */
+export function buildCreateClassFromWaitlistHref(params: {
+  courseId: number
+  locationId: number | null
+  preferredMonth: string | null
+}): string {
+  const query = new URLSearchParams()
+  query.set('fromWaitlist', '1')
+  query.set('course', String(params.courseId))
+  if (params.locationId !== null) {
+    query.set('location', String(params.locationId))
+  }
+  query.set('month', params.preferredMonth ?? 'any')
+  return `/admin/collections/classes/create?${query.toString()}`
+}
+
+/**
+ * Builds the non-PII link opening WAITING registrations whose preferredMonth has passed (VN time).
+ */
+export function buildPastMonthWaitlistHref(): string {
+  return '/admin/collections/registrations?status=WAITING&month=past'
 }
 
 /**

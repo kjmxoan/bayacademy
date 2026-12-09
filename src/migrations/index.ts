@@ -20,6 +20,7 @@ import * as migration_20261209_044612_add_registration_dashboard_alert_indexes f
 import * as migration_20261209_062253_add_registration_source_facebook from './20261209_062253_add_registration_source_facebook';
 import * as migration_20261209_074909_add_stats_analytics_indexes from './20261209_074909_add_stats_analytics_indexes';
 import * as migration_20261209_091810_add_waitlist_group_indexes from './20261209_091810_add_waitlist_group_indexes';
+import * as migration_20261209_101335_add_classes_waitlist_origin from './20261209_101335_add_classes_waitlist_origin';
 
 export const migrations = [
   {
@@ -130,6 +131,11 @@ export const migrations = [
   {
     up: migration_20261209_091810_add_waitlist_group_indexes.up,
     down: migration_20261209_091810_add_waitlist_group_indexes.down,
-    name: '20261209_091810_add_waitlist_group_indexes'
+    name: '20261209_091810_add_waitlist_group_indexes',
+  },
+  {
+    up: migration_20261209_101335_add_classes_waitlist_origin.up,
+    down: migration_20261209_101335_add_classes_waitlist_origin.down,
+    name: '20261209_101335_add_classes_waitlist_origin'
   },
 ];

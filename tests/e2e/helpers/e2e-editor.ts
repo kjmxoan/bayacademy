@@ -413,8 +413,20 @@ async function main(): Promise<void> {
           ? rawPayload
           : Buffer.from(rawPayload, 'base64').toString('utf8')
         const parsed = JSON.parse(decodedJson) as {
+          classIds?: number[]
           registrationIds?: number[]
           userIds?: Array<number | string>
+        }
+        for (const classId of parsed.classIds ?? []) {
+          if (typeof classId === 'number' && Number.isInteger(classId) && classId > 0) {
+            await payload
+              .delete({
+                collection: 'classes',
+                id: classId,
+                overrideAccess: true,
+              })
+              .catch(() => {})
+          }
         }
         for (const regId of parsed.registrationIds ?? []) {
           if (typeof regId === 'number' && Number.isInteger(regId) && regId > 0) {

@@ -12,6 +12,7 @@ import {
   validateClassDateRange,
   validateClassPriceVnd,
 } from '@/domain/class'
+import { verifyWaitlistOriginToken } from '@/domain/waitlist'
 import { type DateInput, toUtcIso } from '@/lib/time'
 
 type DateFieldName = 'startDate' | 'endDate' | 'registrationDeadline'
@@ -136,6 +137,59 @@ export function createClassBeforeValidateHook(
     const errors: Array<{ message: string; path: string }> = []
     const classId = extractId(originalRecord?.id)
     const allowClassCancellation = req?.context?.allowClassCancellation === true
+    const allowWaitlistOrigin = req?.context?.allowWaitlistOrigin === true
+
+    // 0a. Guard server-only waitlistOrigin metadata from any direct client forging or mutation (E6-03 / BR-WL-03)
+    const rawOriginToken =
+      typeof data.waitlistOriginToken === 'string' ? data.waitlistOriginToken.trim() : ''
+    if ('waitlistOriginToken' in data) {
+      delete data.waitlistOriginToken
+    }
+
+    if (operation === 'create') {
+      if (!allowWaitlistOrigin) {
+        data.waitlistOrigin = undefined
+        if (
+          rawOriginToken.length > 0 &&
+          req?.user &&
+          req.user.active !== false &&
+          isAdminUser(req.user)
+        ) {
+          const rawUserId = extractId(req.user.id)
+          const rawCourseId = extractId(data.course)
+          const rawLocationId = extractId(data.location)
+          const userIdNum = typeof rawUserId === 'number' ? rawUserId : Number(rawUserId)
+          const courseIdNum = typeof rawCourseId === 'number' ? rawCourseId : Number(rawCourseId)
+          const locationIdNum = rawLocationId !== undefined ? Number(rawLocationId) : null
+
+          if (
+            Number.isInteger(userIdNum) &&
+            userIdNum > 0 &&
+            Number.isInteger(courseIdNum) &&
+            courseIdNum > 0
+          ) {
+            const verified = verifyWaitlistOriginToken(rawOriginToken, {
+              secret: req.payload.secret,
+              expectedUserId: userIdNum,
+              expectedCourseId: courseIdNum,
+              expectedLocationId:
+                locationIdNum !== null && Number.isInteger(locationIdNum) && locationIdNum > 0
+                  ? locationIdNum
+                  : null,
+            })
+            if (verified) {
+              data.waitlistOrigin = {
+                month: verified.month,
+                fromUnspecifiedLocation: verified.locationId === null,
+                createdFromGroupAt: toUtcIso(new Date()),
+              }
+            }
+          }
+        }
+      }
+    } else if (operation === 'update' && !allowWaitlistOrigin) {
+      data.waitlistOrigin = originalRecord?.waitlistOrigin ?? null
+    }
 
     // 0. Guard cancellation audit metadata from direct tampering outside confirmed cancellation flow
     if (operation === 'update' && !allowClassCancellation) {

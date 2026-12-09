@@ -46,8 +46,8 @@ export async function DashboardWaitlistGroups({ payload, user }: ServerProps) {
 
       <p className="bay-dash-disclaimer">
         Hệ thống tổng hợp số học viên duy nhất (theo SĐT) đang ở trạng thái Đang chờ lớp theo khóa,
-        địa điểm và tháng (ngưỡng mặc định {data.defaultThreshold} học viên) — chỉ nhắc mở lớp,
-        không tự động tạo lớp hay đổi trạng thái phiếu.
+        địa điểm và tháng hiện tại trở đi (ngưỡng mặc định {data.defaultThreshold} học viên) — chỉ
+        nhắc mở lớp, không tự động tạo lớp hay giữ chỗ.
       </p>
 
       <div
@@ -91,6 +91,16 @@ export async function DashboardWaitlistGroups({ payload, user }: ServerProps) {
                   >
                     Xem danh sách
                   </Link>
+
+                  {data.isAdmin && group.createClassHref ? (
+                    <Link
+                      href={group.createClassHref}
+                      className="bay-reg-btn bay-reg-btn--primary bay-reg-btn--sm"
+                      data-testid={`waitlist-create-class-${group.groupKey}`}
+                    >
+                      Tạo lớp
+                    </Link>
+                  ) : null}
                 </div>
               </div>
             ))}
@@ -119,7 +129,113 @@ export async function DashboardWaitlistGroups({ payload, user }: ServerProps) {
             </div>
           </div>
         ) : null}
+
+        {data.pastMonthCount > 0 ? (
+          <div className="bay-wl-past-bar" data-testid="waitlist-past-month-notice">
+            <span>
+              Có <strong>{data.pastMonthCount}</strong> phiếu chờ có tháng mong muốn đã qua — nên
+              gọi lại để cập nhật.
+            </span>
+            <Link
+              href={data.pastMonthListHref}
+              className="bay-reg-btn bay-reg-btn--sm"
+              data-testid="waitlist-past-month-link"
+            >
+              Xem danh sách
+            </Link>
+          </div>
+        ) : null}
       </div>
+
+      {data.openedClasses.length > 0 ? (
+        <div className="bay-wl-opened-wrap" data-testid="dashboard-waitlist-opened-classes">
+          <div className="bay-wl-opened-header">
+            <h3>Lớp mới mở từ nhóm chờ</h3>
+            <span className="bay-reg-muted">
+              Sắp xếp theo phiếu cũ nhất trước · Phiếu đã chuyển trạng thái sẽ tự động ẩn
+            </span>
+          </div>
+
+          <div className="bay-wl-opened-list">
+            {data.openedClasses.map((opened) => (
+              <div
+                key={opened.classId}
+                className="bay-dash-card bay-wl-opened-card"
+                data-testid={`dashboard-opened-class-${opened.classId}`}
+              >
+                <div className="bay-wl-opened-card-head">
+                  <div className="bay-wl-row-main">
+                    <div className="bay-wl-opened-title-row">
+                      <Link href={opened.classHref} className="bay-reg-code-link">
+                        {opened.className}
+                      </Link>
+                      <span className="bay-reg-count-pill">
+                        {opened.isDraft ? 'Bản nháp' : 'Đã xuất bản'}
+                      </span>
+                    </div>
+                    <div className="bay-wl-meta">
+                      <span>{opened.courseTitle}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{opened.locationName}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{opened.originMonthLabel}</span>
+                    </div>
+                  </div>
+
+                  <span className="bay-wl-ratio bay-wl-ratio--ready">
+                    {opened.totalCount} phiếu chờ gọi
+                  </span>
+                </div>
+
+                <div className="bay-reg-table-wrap">
+                  <table className="bay-reg-table">
+                    <thead>
+                      <tr>
+                        <th>Mã phiếu</th>
+                        <th>Họ tên</th>
+                        <th>SĐT</th>
+                        <th>Người phụ trách</th>
+                        <th>Ngày tạo phiếu</th>
+                        <th>Thao tác</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {opened.items.map((item) => (
+                        <tr key={item.id}>
+                          <td data-label="Mã phiếu">
+                            <Link href={item.href} className="bay-reg-code-link">
+                              {item.code}
+                            </Link>
+                          </td>
+                          <td data-label="Họ tên">
+                            <strong>{item.fullName}</strong>
+                          </td>
+                          <td data-label="SĐT" style={{ whiteSpace: 'nowrap' }}>
+                            <a href={item.telHref} className="bay-reg-code-link">
+                              {item.phone}
+                            </a>
+                          </td>
+                          <td data-label="Người phụ trách">
+                            {item.assigneeName ?? 'Chưa phân công'}
+                          </td>
+                          <td data-label="Ngày tạo phiếu" style={{ whiteSpace: 'nowrap' }}>
+                            {item.createdAtLabel}
+                          </td>
+                          <td data-label="Thao tác" style={{ whiteSpace: 'nowrap' }}>
+                            <Link href={item.href} className="bay-reg-btn bay-reg-btn--sm">
+                              Mở phiếu →
+                            </Link>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : null}
     </section>
   )
 }

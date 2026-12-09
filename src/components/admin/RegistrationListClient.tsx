@@ -117,7 +117,9 @@ export function RegistrationListClient({
         preferredLocationId,
         preferredMonth,
         includeAnyMonth:
-          preferredMonth !== null && preferredMonth !== 'any' ? next.includeAnyMonth : false,
+          preferredMonth !== null && preferredMonth !== 'any' && preferredMonth !== 'past'
+            ? next.includeAnyMonth
+            : false,
         assigneeId: next.quickFilter === 'all' && next.assigneeId ? Number(next.assigneeId) : null,
         search: next.search,
         page: next.page,
@@ -180,7 +182,10 @@ export function RegistrationListClient({
   }
 
   function handleMonthChange(nextMonth: string) {
-    const keepIncludeAny = nextMonth !== '' && nextMonth !== 'any' ? filters.includeAnyMonth : false
+    const keepIncludeAny =
+      nextMonth !== '' && nextMonth !== 'any' && nextMonth !== 'past'
+        ? filters.includeAnyMonth
+        : false
     runQuery({
       ...filters,
       preferredMonth: nextMonth,
@@ -470,6 +475,7 @@ export function RegistrationListClient({
             >
               <option value="">Tất cả tháng</option>
               <option value="any">{ANY_MONTH_LABEL}</option>
+              <option value="past">Tháng mong muốn đã qua</option>
               {monthOptions.map((opt) => (
                 <option key={opt.value} value={opt.value}>
                   {opt.label}
@@ -503,7 +509,9 @@ export function RegistrationListClient({
           ) : null}
         </div>
 
-        {filters.preferredMonth !== '' && filters.preferredMonth !== 'any' ? (
+        {filters.preferredMonth !== '' &&
+        filters.preferredMonth !== 'any' &&
+        filters.preferredMonth !== 'past' ? (
           <div className="bay-wl-filter-hint" data-testid="reg-filter-include-any-month">
             <label className="bay-wl-filter-hint-label">
               <input

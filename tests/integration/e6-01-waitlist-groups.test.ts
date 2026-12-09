@@ -288,12 +288,19 @@ describe('E6-01 + E6-02 — Waitlist SQL aggregation, Dashboard ready/almost-rea
     expect(await getDashboardWaitlistGroups(payload, { user: null })).toBeNull()
     expect(await getDashboardWaitlistGroups(payload, { user: inactiveAdmin })).toBeNull()
 
-    // Admin & Consultant BOTH receive the aggregated waitlist groups
+    // Admin & Consultant BOTH receive the aggregated waitlist groups; ONLY Admin receives createClassHref
     const adminData = await getDashboardWaitlistGroups(payload, { user: admin })
     const consultantData = await getDashboardWaitlistGroups(payload, { user: consultantA })
 
     expect(adminData).not.toBeNull()
-    expect(consultantData).toEqual(adminData)
+    expect(consultantData).not.toBeNull()
+    expect(adminData?.isAdmin).toBe(true)
+    expect(consultantData?.isAdmin).toBe(false)
+    expect(adminData?.readyGroups.every((g) => Boolean(g.createClassHref))).toBe(true)
+    expect(consultantData?.readyGroups.every((g) => g.createClassHref === null)).toBe(true)
+    expect(
+      consultantData?.readyGroups.map((g) => ({ key: g.groupKey, count: g.memberCount })),
+    ).toEqual(adminData?.readyGroups.map((g) => ({ key: g.groupKey, count: g.memberCount })))
 
     expect(adminData?.defaultThreshold).toBe(5)
     expect(adminData?.readyGroups).toHaveLength(2)

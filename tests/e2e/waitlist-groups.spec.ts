@@ -106,11 +106,11 @@ test.describe('E6-01 + E6-02 — Dashboard waitlist ready groups block & pre-fil
       `${current.threshold} / ${current.threshold}`,
     )
 
-    // Zero customer PII in Dashboard waitlist section & no E6-03 "Tạo lớp" button yet
-    const sectionText = await waitlistSection.innerText()
-    expect(sectionText).not.toContain(current.secretCustomerName)
-    expect(sectionText).not.toContain(current.secretCustomerPhone)
-    expect(sectionText).not.toContain('Tạo lớp')
+    // Zero customer PII in ready group row & Admin sees "Tạo lớp" action (E6-03)
+    const readyCardText = await page.getByTestId('waitlist-ready-card').innerText()
+    expect(readyCardText).not.toContain(current.secretCustomerName)
+    expect(readyCardText).not.toContain(current.secretCustomerPhone)
+    await expect(page.getByTestId(`waitlist-create-class-${groupKey}`)).toBeVisible()
 
     if (isMobile) {
       const overflow = await page.evaluate(

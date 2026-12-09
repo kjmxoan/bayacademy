@@ -56,6 +56,7 @@ export async function RegistrationListView({
   if (
     initialFilters.preferredMonth &&
     initialFilters.preferredMonth !== 'any' &&
+    initialFilters.preferredMonth !== 'past' &&
     !monthOptions.some((opt) => opt.value === initialFilters.preferredMonth)
   ) {
     monthOptions.unshift({

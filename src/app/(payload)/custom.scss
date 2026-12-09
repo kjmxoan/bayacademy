@@ -1570,3 +1570,134 @@
   color: var(--theme-elevation-700);
   cursor: pointer;
 }
+
+/* E6-03 — Past-month reminder, Opened classes from waitlist & Class call list */
+.bay-wl-past-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 9px 12px;
+  border-radius: 5px;
+  border: 1px solid var(--theme-warning-300);
+  background: var(--theme-warning-50);
+  color: var(--theme-warning-700);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.bay-wl-opened-wrap {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.bay-wl-opened-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.bay-wl-opened-header h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--theme-text);
+}
+
+.bay-wl-opened-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.bay-wl-opened-card {
+  border-top-color: var(--theme-elevation-700);
+}
+
+.bay-wl-opened-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.bay-wl-opened-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.bay-wl-prefill-banner {
+  border: 1px solid var(--theme-success-300);
+  border-left: 4px solid var(--theme-success-500);
+  border-radius: 6px;
+  background: var(--theme-success-50);
+  color: var(--theme-text);
+  padding: 12px 14px;
+  margin-bottom: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bay-wl-prefill-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--theme-success-700);
+}
+
+.bay-wl-prefill-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+
+.bay-wl-prefill-note {
+  margin: 0;
+  font-size: 12px;
+  color: var(--theme-elevation-700);
+  line-height: 1.45;
+}
+
+.bay-wl-call-panel {
+  border: 1px solid var(--theme-elevation-200);
+  border-top: 3px solid var(--theme-success-500);
+  border-radius: 6px;
+  background: var(--theme-elevation-50);
+  padding: 14px 16px;
+  margin-bottom: 20px;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+.bay-wl-call-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+
+.bay-wl-call-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--theme-text);
+}
+
+.bay-wl-call-desc {
+  margin: 0 0 12px 0;
+  font-size: 12px;
+  color: var(--theme-elevation-650);
+  line-height: 1.5;
+}
