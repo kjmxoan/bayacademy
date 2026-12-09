@@ -501,7 +501,7 @@ export interface Course {
    */
   acceptsWaitlist: boolean;
   /**
-   * Để trống để dùng ngưỡng mặc định trong Cài đặt hệ thống.
+   * Chỉ Quản trị viên được sửa. Để trống để dùng ngưỡng mặc định trong Cài đặt hệ thống.
    */
   waitlistThreshold?: number | null;
   /**

@@ -2,6 +2,7 @@ import type { Payload, Where } from 'payload'
 
 import { isAdminUser, isConsultantUser } from '@/access'
 import {
+  isValidPreferredMonth,
   REGISTRATION_STATUS_LABELS,
   type ActivityKind,
   type RegistrationStatus,
@@ -56,6 +57,9 @@ export interface RegistrationListFilterInput {
   status?: RegistrationStatus | ''
   courseId?: number | null
   classId?: number | null
+  preferredLocationId?: number | 'none' | null
+  preferredMonth?: string | 'any' | null
+  includeAnyMonth?: boolean
   assigneeId?: number | null
   search?: string
   page?: number
@@ -84,6 +88,7 @@ export interface RegistrationListRow {
 export interface RegistrationListFilterOptions {
   courses: Array<{ id: number; title: string }>
   classes: Array<{ id: number; name: string; courseId: number | null }>
+  locations: Array<{ id: number; name: string }>
   assignees: Array<{ id: number; name: string; active: boolean }>
 }
 
@@ -416,12 +421,12 @@ export async function loadRegistrationListFilterOptions(
   user: TransitionActorUser | null | undefined,
 ): Promise<RegistrationListFilterOptions> {
   if (!isAuthorizedCrmUser(user)) {
-    return { courses: [], classes: [], assignees: [] }
+    return { courses: [], classes: [], locations: [], assignees: [] }
   }
 
   const isAdmin = isAdminUser(user)
 
-  const [coursesRes, classesRes, usersRes] = await Promise.all([
+  const [coursesRes, classesRes, locationsRes, usersRes] = await Promise.all([
     payload.find({
       collection: 'courses',
       sort: 'title',
@@ -433,6 +438,13 @@ export async function loadRegistrationListFilterOptions(
       collection: 'classes',
       sort: '-startDate',
       limit: 300,
+      depth: 0,
+      overrideAccess: true,
+    }),
+    payload.find({
+      collection: 'locations',
+      sort: 'name',
+      limit: 200,
       depth: 0,
       overrideAccess: true,
     }),
@@ -457,6 +469,7 @@ export async function loadRegistrationListFilterOptions(
       name: cls.name,
       courseId: extractNumericId(cls.course) ?? null,
     })),
+    locations: locationsRes.docs.map((loc) => ({ id: loc.id, name: loc.name })),
     assignees: usersRes.docs.map((u) => ({
       id: u.id,
       name: (typeof u.name === 'string' && u.name.trim()) || u.email,
@@ -512,6 +525,37 @@ export async function queryRegistrationListWorkspace(
   }
   if (typeof filters.classId === 'number' && Number.isInteger(filters.classId)) {
     conditions.push({ class: { equals: filters.classId } })
+  }
+  if (
+    typeof filters.preferredLocationId === 'number' &&
+    Number.isInteger(filters.preferredLocationId) &&
+    filters.preferredLocationId > 0
+  ) {
+    conditions.push({ preferredLocation: { equals: filters.preferredLocationId } })
+  } else if (filters.preferredLocationId === 'none') {
+    conditions.push({ preferredLocation: { exists: false } })
+  }
+
+  if (filters.preferredMonth === 'any') {
+    conditions.push({
+      or: [{ preferredMonth: { exists: false } }, { preferredMonth: { equals: '' } }],
+    })
+  } else if (
+    typeof filters.preferredMonth === 'string' &&
+    isValidPreferredMonth(filters.preferredMonth)
+  ) {
+    const normalizedMonth = filters.preferredMonth.trim()
+    if (filters.includeAnyMonth === true) {
+      conditions.push({
+        or: [
+          { preferredMonth: { equals: normalizedMonth } },
+          { preferredMonth: { exists: false } },
+          { preferredMonth: { equals: '' } },
+        ],
+      })
+    } else {
+      conditions.push({ preferredMonth: { equals: normalizedMonth } })
+    }
   }
   if (
     quickFilter === 'all' &&

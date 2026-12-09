@@ -1,8 +1,125 @@
+import {
+  isValidPreferredMonth,
+  REGISTRATION_STATUSES,
+  type RegistrationStatus,
+} from '@/domain/registration'
 import { isValidSlug } from '@/lib/slug'
 
 export const MAX_LIST_PAGE = 100
 
 const DIGITS_ONLY_REGEX = /^[0-9]+$/
+const POSITIVE_INT_ID_REGEX = /^[1-9][0-9]{0,9}$/
+const REGISTRATION_STATUS_SET = new Set<string>(REGISTRATION_STATUSES)
+
+export interface RegistrationListUrlFilters {
+  status?: RegistrationStatus
+  courseId?: number
+  classId?: number
+  preferredLocationId?: number | 'none'
+  preferredMonth?: string | 'any'
+  includeAnyMonth?: boolean
+  page?: number
+}
+
+function firstParam(raw: string | string[] | undefined): string | null {
+  const value = Array.isArray(raw) ? raw[0] : raw
+  if (typeof value !== 'string') {
+    return null
+  }
+  const trimmed = value.trim()
+  return trimmed.length > 0 ? trimmed : null
+}
+
+function parsePositiveIntId(raw: string | string[] | undefined): number | null {
+  const val = firstParam(raw)
+  if (!val || !POSITIVE_INT_ID_REGEX.test(val)) {
+    return null
+  }
+  const parsed = Number.parseInt(val, 10)
+  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null
+}
+
+/**
+ * Whitelist-only sanitizer for Admin Registration List URL searchParams (E5-08 / E6-02).
+ * - Accepts ONLY non-PII structural filter keys: `status`, `course`, `class`, `location` (`<id>` | `"none"`),
+ *   `month` (`YYYY-MM` | `"any"`), `includeAnyMonth` (`"1"` | `"true"`, only with a specific month), and `page`.
+ * - Strictly discards `search`, `phone`, `email`, `fullName`, `utm_*`, and any unknown parameter
+ *   so customer PII is never read from or persisted in URLs.
+ */
+export function parseRegistrationListSearchParams(
+  searchParams?: Record<string, string | string[] | undefined>,
+): RegistrationListUrlFilters {
+  if (!searchParams) {
+    return {}
+  }
+
+  const out: RegistrationListUrlFilters = {}
+
+  const rawStatus = firstParam(searchParams.status)
+  if (rawStatus && REGISTRATION_STATUS_SET.has(rawStatus)) {
+    out.status = rawStatus as RegistrationStatus
+  }
+
+  const courseId = parsePositiveIntId(searchParams.course)
+  if (courseId !== null) {
+    out.courseId = courseId
+  }
+
+  const classId = parsePositiveIntId(searchParams.class)
+  if (classId !== null) {
+    out.classId = classId
+  }
+
+  const rawLocation = firstParam(searchParams.location)
+  if (rawLocation === 'none') {
+    out.preferredLocationId = 'none'
+  } else {
+    const locationId = parsePositiveIntId(searchParams.location)
+    if (locationId !== null) {
+      out.preferredLocationId = locationId
+    }
+  }
+
+  const rawMonth = firstParam(searchParams.month)
+  if (rawMonth === 'any') {
+    out.preferredMonth = 'any'
+  } else if (rawMonth && isValidPreferredMonth(rawMonth)) {
+    out.preferredMonth = rawMonth
+    const rawIncludeAny = firstParam(searchParams.includeAnyMonth)
+    if (rawIncludeAny === '1' || rawIncludeAny === 'true') {
+      out.includeAnyMonth = true
+    }
+  }
+
+  const validPage = parseValidPageParam(searchParams.page)
+  if (validPage !== null && validPage > 1) {
+    out.page = validPage
+  }
+
+  return out
+}
+
+/**
+ * Builds a clean, strictly non-PII admin link opening the E5-08 registration list
+ * pre-filtered to a specific waitlist group (`status=WAITING`, course, location, month).
+ */
+export function buildWaitlistRegistrationsHref(params: {
+  courseId: number
+  locationId: number | null
+  preferredMonth: string | null
+}): string {
+  const query = new URLSearchParams()
+  query.set('status', 'WAITING')
+  query.set('course', String(params.courseId))
+  query.set('location', params.locationId !== null ? String(params.locationId) : 'none')
+  if (params.preferredMonth) {
+    query.set('month', params.preferredMonth)
+    query.set('includeAnyMonth', '1')
+  } else {
+    query.set('month', 'any')
+  }
+  return `/admin/collections/registrations?${query.toString()}`
+}
 
 /**
  * Strictly validates a pagination query param as an integer in [1, MAX_LIST_PAGE].

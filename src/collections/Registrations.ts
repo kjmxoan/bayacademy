@@ -565,6 +565,7 @@ export const Registrations: CollectionConfig = {
       name: 'preferredMonth',
       type: 'text',
       label: 'Tháng dự kiến học (YYYY-MM)',
+      index: true,
       admin: {
         description: 'Tháng khách mong muốn tham gia, định dạng YYYY-MM (để trống nếu linh hoạt).',
       },

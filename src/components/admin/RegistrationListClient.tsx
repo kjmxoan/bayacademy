@@ -8,6 +8,8 @@ import {
   REGISTRATION_STATUSES,
   type RegistrationStatus,
 } from '@/domain/registration'
+import { ANY_MONTH_LABEL, UNSPECIFIED_LOCATION_LABEL } from '@/domain/waitlist'
+import type { RegistrationListUrlFilters } from '@/lib/list-query'
 import type { RegistrationQuickFilterKey } from '@/lib/registration-assignment'
 import type {
   RegistrationListFilterOptions,
@@ -19,6 +21,8 @@ import { searchRegistrationsAction } from './registration-workspace/actions'
 export interface RegistrationListClientProps {
   initialData: RegistrationListWorkspaceResult
   filterOptions: RegistrationListFilterOptions
+  initialFilters?: RegistrationListUrlFilters
+  monthOptions?: Array<{ value: string; label: string }>
   hasCreatePermission: boolean
   newDocumentURL: string
 }
@@ -28,6 +32,9 @@ interface FilterState {
   status: RegistrationStatus | ''
   courseId: string
   classId: string
+  preferredLocationId: string
+  preferredMonth: string
+  includeAnyMonth: boolean
   assigneeId: string
   search: string
   page: number
@@ -38,19 +45,45 @@ const DEFAULT_FILTER_STATE: FilterState = {
   status: '',
   courseId: '',
   classId: '',
+  preferredLocationId: '',
+  preferredMonth: '',
+  includeAnyMonth: false,
   assigneeId: '',
   search: '',
   page: 1,
 }
 
+function buildInitialFilterState(initialFilters?: RegistrationListUrlFilters): FilterState {
+  if (!initialFilters) {
+    return DEFAULT_FILTER_STATE
+  }
+  return {
+    ...DEFAULT_FILTER_STATE,
+    status: initialFilters.status ?? '',
+    courseId: initialFilters.courseId !== undefined ? String(initialFilters.courseId) : '',
+    classId: initialFilters.classId !== undefined ? String(initialFilters.classId) : '',
+    preferredLocationId:
+      initialFilters.preferredLocationId === 'none'
+        ? 'none'
+        : initialFilters.preferredLocationId !== undefined
+          ? String(initialFilters.preferredLocationId)
+          : '',
+    preferredMonth: initialFilters.preferredMonth ?? '',
+    includeAnyMonth: initialFilters.includeAnyMonth === true,
+    page: initialFilters.page ?? 1,
+  }
+}
+
 export function RegistrationListClient({
   initialData,
   filterOptions,
+  initialFilters,
+  monthOptions = [],
   hasCreatePermission,
   newDocumentURL,
 }: RegistrationListClientProps) {
   const [data, setData] = useState<RegistrationListWorkspaceResult>(initialData)
-  const [filters, setFilters] = useState<FilterState>(DEFAULT_FILTER_STATE)
+  const [filters, setFilters] = useState<FilterState>(() => buildInitialFilterState(initialFilters))
   const [searchInput, setSearchInput] = useState('')
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
@@ -68,11 +101,23 @@ export function RegistrationListClient({
     setErrorMessage(null)
 
     startTransition(async () => {
+      const preferredLocationId =
+        next.preferredLocationId === 'none'
+          ? ('none' as const)
+          : next.preferredLocationId
+            ? Number(next.preferredLocationId)
+            : null
+      const preferredMonth = next.preferredMonth ? next.preferredMonth : null
+
       const res = await searchRegistrationsAction({
         quickFilter: next.quickFilter,
         status: next.status,
         courseId: next.courseId ? Number(next.courseId) : null,
         classId: next.classId ? Number(next.classId) : null,
+        preferredLocationId,
+        preferredMonth,
+        includeAnyMonth:
+          preferredMonth !== null && preferredMonth !== 'any' ? next.includeAnyMonth : false,
         assigneeId: next.quickFilter === 'all' && next.assigneeId ? Number(next.assigneeId) : null,
         search: next.search,
         page: next.page,
@@ -126,6 +171,32 @@ export function RegistrationListClient({
     })
   }
 
+  function handleLocationChange(nextLocationId: string) {
+    runQuery({
+      ...filters,
+      preferredLocationId: nextLocationId,
+      page: 1,
+    })
+  }
+
+  function handleMonthChange(nextMonth: string) {
+    const keepIncludeAny = nextMonth !== '' && nextMonth !== 'any' ? filters.includeAnyMonth : false
+    runQuery({
+      ...filters,
+      preferredMonth: nextMonth,
+      includeAnyMonth: keepIncludeAny,
+      page: 1,
+    })
+  }
+
+  function handleIncludeAnyMonthToggle(checked: boolean) {
+    runQuery({
+      ...filters,
+      includeAnyMonth: checked,
+      page: 1,
+    })
+  }
+
   function handleAssigneeChange(nextAssigneeId: string) {
     runQuery({
       ...filters,
@@ -145,6 +216,9 @@ export function RegistrationListClient({
 
   function handleResetFilters() {
     setSearchInput('')
+    if (typeof window !== 'undefined' && window.location.search) {
+      window.history.replaceState(null, '', window.location.pathname)
+    }
     runQuery(DEFAULT_FILTER_STATE)
   }
 
@@ -163,6 +237,8 @@ export function RegistrationListClient({
     filters.status !== '' ||
     filters.courseId !== '' ||
     filters.classId !== '' ||
+    filters.preferredLocationId !== '' ||
+    filters.preferredMonth !== '' ||
     filters.assigneeId !== '' ||
     filters.search.trim() !== ''
 
@@ -358,6 +434,50 @@ export function RegistrationListClient({
             </select>
           </div>
 
+          <div className="bay-reg-field-group">
+            <label htmlFor="reg-filter-location" className="bay-reg-field-label">
+              Địa điểm mong muốn
+            </label>
+            <select
+              id="reg-filter-location"
+              className="bay-reg-select"
+              value={filters.preferredLocationId}
+              onChange={(e) => handleLocationChange(e.target.value)}
+              disabled={isPending}
+              data-testid="reg-filter-location"
+            >
+              <option value="">Tất cả địa điểm</option>
+              <option value="none">{UNSPECIFIED_LOCATION_LABEL}</option>
+              {filterOptions.locations.map((loc) => (
+                <option key={loc.id} value={String(loc.id)}>
+                  {loc.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="bay-reg-field-group">
+            <label htmlFor="reg-filter-month" className="bay-reg-field-label">
+              Tháng mong muốn
+            </label>
+            <select
+              id="reg-filter-month"
+              className="bay-reg-select"
+              value={filters.preferredMonth}
+              onChange={(e) => handleMonthChange(e.target.value)}
+              disabled={isPending}
+              data-testid="reg-filter-month"
+            >
+              <option value="">Tất cả tháng</option>
+              <option value="any">{ANY_MONTH_LABEL}</option>
+              {monthOptions.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
           {data.isAdmin ? (
             <div className="bay-reg-field-group">
               <label htmlFor="reg-filter-assignee" className="bay-reg-field-label">
@@ -382,6 +502,23 @@ export function RegistrationListClient({
             </div>
           ) : null}
         </div>
+
+        {filters.preferredMonth !== '' && filters.preferredMonth !== 'any' ? (
+          <div className="bay-wl-filter-hint" data-testid="reg-filter-include-any-month">
+            <label className="bay-wl-filter-hint-label">
+              <input
+                type="checkbox"
+                checked={filters.includeAnyMonth}
+                disabled={isPending}
+                onChange={(e) => handleIncludeAnyMonthToggle(e.target.checked)}
+                data-testid="reg-filter-include-any-month-checkbox"
+              />
+              <span>
+                Bao gồm cả phiếu chọn &ldquo;{ANY_MONTH_LABEL}&rdquo; cùng khóa &amp; địa điểm
+              </span>
+            </label>
+          </div>
+        ) : null}
       </div>
 
       {errorMessage ? (

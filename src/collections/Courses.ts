@@ -1,6 +1,6 @@
 import type { CollectionConfig } from 'payload'
 
-import { contentAccess } from '@/access'
+import { contentAccess, isAdminField } from '@/access'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
 import { createPlacementDrawerField } from '@/fields/placement-drawer'
 import {
@@ -243,8 +243,13 @@ export const Courses: CollectionConfig = {
       label: 'Ngưỡng gom lớp riêng',
       min: 1,
       validate: validateOptionalPositiveInteger,
+      access: {
+        create: isAdminField,
+        update: isAdminField,
+      },
       admin: {
-        description: 'Để trống để dùng ngưỡng mặc định trong Cài đặt hệ thống.',
+        description:
+          'Chỉ Quản trị viên được sửa. Để trống để dùng ngưỡng mặc định trong Cài đặt hệ thống.',
       },
     },
     {

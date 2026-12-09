@@ -35,6 +35,7 @@ import { RegistrationDetailView as RegistrationDetailView_9fd391fef6d894ac93b13f
 import { RegistrationFullFormView as RegistrationFullFormView_dba52b1362d1ff109c0dcf666caad7b6 } from '../../../components/admin/RegistrationFullFormView'
 import { RegistrationListView as RegistrationListView_c87a6d3bab573fd3a4709de4df46437d } from '../../../components/admin/RegistrationListView'
 import { CrmDashboardAlerts as CrmDashboardAlerts_14ca3c3457ff29d602345580c652891d } from '../../../components/admin/CrmDashboardAlerts'
+import { DashboardWaitlistGroups as DashboardWaitlistGroups_c83ee559c2006a4e9192efa7c6ac7874 } from '../../../components/admin/DashboardWaitlistGroups'
 import { StatsNavLink as StatsNavLink_eccba08ccde8e814762b4504db821205 } from '../../../components/admin/StatsNavLink'
 import { StatsAdminView as StatsAdminView_a1a1bec45be0b291ee4873fbbc12af28 } from '../../../components/admin/StatsAdminView'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
@@ -78,6 +79,7 @@ export const importMap = {
   "./components/admin/RegistrationFullFormView#RegistrationFullFormView": RegistrationFullFormView_dba52b1362d1ff109c0dcf666caad7b6,
   "./components/admin/RegistrationListView#RegistrationListView": RegistrationListView_c87a6d3bab573fd3a4709de4df46437d,
   "./components/admin/CrmDashboardAlerts#CrmDashboardAlerts": CrmDashboardAlerts_14ca3c3457ff29d602345580c652891d,
+  "./components/admin/DashboardWaitlistGroups#DashboardWaitlistGroups": DashboardWaitlistGroups_c83ee559c2006a4e9192efa7c6ac7874,
   "./components/admin/StatsNavLink#StatsNavLink": StatsNavLink_eccba08ccde8e814762b4504db821205,
   "./components/admin/StatsAdminView#StatsAdminView": StatsAdminView_a1a1bec45be0b291ee4873fbbc12af28,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1

@@ -279,6 +279,179 @@ async function main(): Promise<void> {
         }
       }
       process.stdout.write('\nE2E_EDITOR_JSON:{"ok":true}\n')
+    } else if (action === 'setup-waitlist-fixture') {
+      const rawPayload = process.argv[3] ?? ''
+      const decodedJson = rawPayload.trim().startsWith('{')
+        ? rawPayload
+        : rawPayload
+          ? Buffer.from(rawPayload, 'base64').toString('utf8')
+          : '{}'
+      const parsed = JSON.parse(decodedJson) as {
+        suffix?: string
+        locationIndex?: number
+        preferredMonth?: string
+        phonePrefix?: string
+      }
+      const unique = parsed.suffix || `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+      const email = `e2e-admin-wl-${unique}@bayacademy.test`
+      const password = `E2eStaff!${unique}99`
+      const adminUser = await payload.create({
+        collection: 'users',
+        data: {
+          email,
+          password,
+          name: `E2E Admin WL ${unique.slice(-4)}`,
+          roles: ['admin'],
+          active: true,
+        },
+        overrideAccess: true,
+      })
+
+      // Reuse an existing seeded published course and seeded active location (NEVER create published courses!)
+      const [coursesRes, locationsRes, siteSettings] = await Promise.all([
+        payload.find({
+          collection: 'courses',
+          where: { _status: { equals: 'published' } },
+          sort: 'id',
+          limit: 1,
+          depth: 0,
+          overrideAccess: true,
+        }),
+        payload.find({
+          collection: 'locations',
+          where: { active: { equals: true } },
+          sort: 'id',
+          limit: 5,
+          depth: 0,
+          overrideAccess: true,
+        }),
+        payload.findGlobal({
+          slug: 'site-settings',
+          depth: 0,
+          overrideAccess: true,
+        }),
+      ])
+
+      const seededCourse = coursesRes.docs[0]
+      if (!seededCourse) {
+        throw new Error('Expected at least 1 seeded published course for waitlist E2E fixture.')
+      }
+      const locIdx =
+        typeof parsed.locationIndex === 'number' && parsed.locationIndex >= 0
+          ? parsed.locationIndex % Math.max(1, locationsRes.docs.length)
+          : 0
+      const seededLocation = locationsRes.docs[locIdx] ?? locationsRes.docs[0]
+      if (!seededLocation) {
+        throw new Error('Expected at least 1 seeded active location for waitlist E2E fixture.')
+      }
+
+      const defaultThreshold =
+        typeof siteSettings.thresholds?.waitlistThresholdDefault === 'number' &&
+        Number.isInteger(siteSettings.thresholds.waitlistThresholdDefault) &&
+        siteSettings.thresholds.waitlistThresholdDefault >= 1
+          ? siteSettings.thresholds.waitlistThresholdDefault
+          : 5
+      const courseThreshold =
+        typeof seededCourse.waitlistThreshold === 'number' &&
+        Number.isInteger(seededCourse.waitlistThreshold) &&
+        seededCourse.waitlistThreshold >= 1
+          ? seededCourse.waitlistThreshold
+          : null
+      const threshold = courseThreshold ?? defaultThreshold
+
+      const preferredMonth = parsed.preferredMonth || '2028-07'
+      const phonePrefix = parsed.phonePrefix || '0921'
+      const baseDigits = String(Math.floor(10_000 + Math.random() * 89_000))
+      const registrationIds: number[] = []
+      let secretCustomerName = ''
+      let secretCustomerPhone = ''
+
+      for (let i = 0; i < threshold; i += 1) {
+        const phone = `${phonePrefix}${baseDigits}${i}`
+        const fullName = `Khách Chờ Bí Mật ${unique.slice(-5)} #${i + 1}`
+        if (i === 0) {
+          secretCustomerName = fullName
+          secretCustomerPhone = phone
+        }
+        const created = await payload.create({
+          collection: 'registrations',
+          context: { allowInitialStatus: true },
+          data: {
+            type: 'waitlist',
+            status: 'WAITING',
+            fullName,
+            phone,
+            course: seededCourse.id,
+            preferredLocation: seededLocation.id,
+            preferredMonth,
+            source: 'web',
+            consentConfirmed: true,
+          } as never,
+          overrideAccess: true,
+        })
+        registrationIds.push(created.id)
+      }
+
+      process.stdout.write(
+        `\nE2E_EDITOR_JSON:${JSON.stringify({
+          admin: { id: adminUser.id, email, password },
+          courseId: seededCourse.id,
+          courseTitle: seededCourse.title,
+          locationId: seededLocation.id,
+          locationName: seededLocation.name,
+          preferredMonth,
+          threshold,
+          registrationIds,
+          secretCustomerName,
+          secretCustomerPhone,
+        })}\n`,
+      )
+    } else if (action === 'teardown-waitlist-fixture') {
+      const rawPayload = process.argv[3]
+      if (rawPayload) {
+        const decodedJson = rawPayload.trim().startsWith('{')
+          ? rawPayload
+          : Buffer.from(rawPayload, 'base64').toString('utf8')
+        const parsed = JSON.parse(decodedJson) as {
+          registrationIds?: number[]
+          userIds?: Array<number | string>
+        }
+        for (const regId of parsed.registrationIds ?? []) {
+          if (typeof regId === 'number' && Number.isInteger(regId) && regId > 0) {
+            await payload
+              .delete({
+                collection: 'payments',
+                where: { registration: { equals: regId } },
+                overrideAccess: true,
+              })
+              .catch(() => {})
+            await payload
+              .delete({
+                collection: 'registration-activities',
+                where: { registration: { equals: regId } },
+                overrideAccess: true,
+              })
+              .catch(() => {})
+            await payload
+              .delete({
+                collection: 'registrations',
+                id: regId,
+                overrideAccess: true,
+              })
+              .catch(() => {})
+          }
+        }
+        for (const uid of parsed.userIds ?? []) {
+          await payload
+            .delete({
+              collection: 'users',
+              id: uid,
+              overrideAccess: true,
+            })
+            .catch(() => {})
+        }
+      }
+      process.stdout.write('\nE2E_EDITOR_JSON:{"ok":true}\n')
     } else {
       throw new Error(`Unknown action: ${String(action)}`)
     }

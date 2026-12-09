@@ -5,7 +5,7 @@ import { headers } from 'next/headers'
 import { getPayload } from 'payload'
 import { z } from 'zod'
 
-import { REGISTRATION_STATUSES } from '@/domain/registration'
+import { PREFERRED_MONTH_REGEX, REGISTRATION_STATUSES } from '@/domain/registration'
 import {
   addQuickRegistrationActivityNote,
   queryRegistrationListWorkspace,
@@ -19,6 +19,15 @@ const searchRegistrationsSchema = z.object({
   status: z.union([z.literal(''), z.enum(REGISTRATION_STATUSES)]).optional(),
   courseId: z.number().int().positive().nullable().optional(),
   classId: z.number().int().positive().nullable().optional(),
+  preferredLocationId: z
+    .union([z.number().int().positive(), z.literal('none')])
+    .nullable()
+    .optional(),
+  preferredMonth: z
+    .union([z.literal('any'), z.string().trim().regex(PREFERRED_MONTH_REGEX)])
+    .nullable()
+    .optional(),
+  includeAnyMonth: z.boolean().optional(),
   assigneeId: z.number().int().positive().nullable().optional(),
   search: z.string().max(120).optional(),
   page: z.number().int().min(1).max(1000).optional(),
