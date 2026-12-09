@@ -58,7 +58,10 @@ export default buildConfig({
       titleSuffix: ' — Quản trị BAY Academy',
     },
     components: {
-      beforeDashboard: ['./components/admin/CrmDashboardAlerts#CrmDashboardAlerts'],
+      beforeDashboard: [
+        './components/admin/CrmDashboardAlerts#CrmDashboardAlerts',
+        './components/admin/DashboardWaitlistGroups#DashboardWaitlistGroups',
+      ],
       beforeNavLinks: ['./components/admin/StatsNavLink#StatsNavLink'],
       views: {
         stats: {

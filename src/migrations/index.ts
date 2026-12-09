@@ -19,6 +19,7 @@ import * as migration_20261208_162538_add_class_cancellation_and_refund_flag fro
 import * as migration_20261209_044612_add_registration_dashboard_alert_indexes from './20261209_044612_add_registration_dashboard_alert_indexes';
 import * as migration_20261209_062253_add_registration_source_facebook from './20261209_062253_add_registration_source_facebook';
 import * as migration_20261209_074909_add_stats_analytics_indexes from './20261209_074909_add_stats_analytics_indexes';
+import * as migration_20261209_091810_add_waitlist_group_indexes from './20261209_091810_add_waitlist_group_indexes';
 
 export const migrations = [
   {
@@ -124,6 +125,11 @@ export const migrations = [
   {
     up: migration_20261209_074909_add_stats_analytics_indexes.up,
     down: migration_20261209_074909_add_stats_analytics_indexes.down,
-    name: '20261209_074909_add_stats_analytics_indexes'
+    name: '20261209_074909_add_stats_analytics_indexes',
+  },
+  {
+    up: migration_20261209_091810_add_waitlist_group_indexes.up,
+    down: migration_20261209_091810_add_waitlist_group_indexes.down,
+    name: '20261209_091810_add_waitlist_group_indexes'
   },
 ];
