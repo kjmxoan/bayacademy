@@ -9,8 +9,12 @@ import {
   CourseClassList,
   CourseFaqAccordion,
   CourseRegistrationProvider,
+  type CourseSectionTabItem,
+  CourseSectionTabs,
   CourseStoriesSection,
   CourseTestimonialsSection,
+  CourseTuitionCard,
+  CourseWaitlistGroups,
   RegistrationCta,
 } from '@/components/course'
 import { JsonLd } from '@/components/seo/JsonLd'
@@ -82,18 +86,26 @@ export default async function CourseDetailPage(props: { params: Promise<{ slug: 
     { name: 'Khóa học', path: '/courses/' },
     { name: course.title, path: `/courses/${course.slug}/` },
   ])
-  const detailSections: Array<{ id: string; title: string; content: unknown }> = [
+  const overviewSections: Array<{ id: string; title: string; content: unknown }> = [
     { id: 'gioi-thieu', title: 'Giới thiệu khóa học', content: course.intro },
     { id: 'dau-ra', title: 'Đầu ra sau khóa học', content: course.outcomes },
     { id: 'doi-tuong', title: 'Đối tượng phù hợp', content: course.audienceNote },
     { id: 'dieu-kien', title: 'Điều kiện đầu vào', content: course.prerequisites },
-    { id: 'lo-trinh', title: 'Lộ trình & nội dung chương trình', content: course.curriculum },
   ].filter((section) => section.content !== null)
+
+  const sectionTabs: CourseSectionTabItem[] = [
+    ...(overviewSections.length > 0 ? [{ id: 'tong-quan', label: 'Tổng quan' }] : []),
+    ...(course.curriculum !== null ? [{ id: 'lo-trinh', label: 'Chương trình' }] : []),
+    { id: 'lich-khai-giang', label: 'Lịch khai giảng' },
+    ...(course.instructors.length > 0 ? [{ id: 'giang-vien', label: 'Giảng viên' }] : []),
+    ...(course.faq.length > 0 ? [{ id: 'cau-hoi-thuong-gap', label: 'FAQ' }] : []),
+  ]
 
   return (
     <CourseRegistrationProvider
       courseId={course.id}
       courseTitle={course.title}
+      acceptsWaitlist={course.acceptsWaitlist}
       classes={course.classes}
       availableLocations={course.availableLocations}
       waitlistThreshold={course.waitlistThreshold}
@@ -271,113 +283,159 @@ export default async function CourseDetailPage(props: { params: Promise<{ slug: 
         </Container>
       </section>
 
-      {/* Main light-theme content body */}
-      <section className="bg-bg py-12 sm:py-16">
-        <Container className="space-y-14">
-          {/* E4-02 & E4-03: Upcoming class schedule or Early Sign-up / Contact fallback */}
-          <div id="lich-khai-giang" className="scroll-mt-24 space-y-6">
-            {course.hasDisplayedClasses ? (
-              <SectionHeader
-                eyebrow="Lịch khai giảng"
-                title="Các đợt học sắp tới"
-                subtitle="Ngày khai giảng tính theo giờ Việt Nam; trạng thái chỗ ngồi cập nhật trực tiếp từ hệ thống."
-              />
-            ) : null}
-            <CourseClassList
-              courseId={course.id}
-              courseSlug={course.slug}
-              courseTitle={course.title}
-              acceptsWaitlist={course.acceptsWaitlist}
-              classes={course.classes}
-              availableLocations={course.availableLocations}
-              waitlistThreshold={course.waitlistThreshold}
-              consentText={course.consentText}
-              privacyPolicyHref={course.privacyPolicyHref}
-              nowIso={course.nowIso}
-              contact={course.contact}
-            />
-          </div>
+      {/* UX-01 #2a: Sticky section tabs beneath header */}
+      <CourseSectionTabs tabs={sectionTabs} />
 
-          {/* Course syllabus & outcomes */}
-          {detailSections.length > 0 ? (
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-              {detailSections.map((section) => (
+      {/* Main light-theme content body + sticky tuition card (mobile below hero, desktop sticky right col) */}
+      <section className="bg-bg py-10 sm:py-14">
+        <Container>
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start lg:gap-10">
+            {/* Sticky tuition card: below hero on mobile, sticky right column on desktop */}
+            <div className="order-first lg:sticky lg:top-[136px] lg:order-last lg:col-span-4">
+              <CourseTuitionCard course={course} />
+            </div>
+
+            {/* Primary course sections column */}
+            <div className="space-y-12 lg:col-span-8">
+              {/* Overview sections (#tong-quan) */}
+              {overviewSections.length > 0 ? (
+                <div id="tong-quan" className="scroll-mt-32 space-y-6">
+                  <SectionHeader eyebrow="Tổng quan" title="Thông tin khóa học" />
+                  <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+                    {overviewSections.map((section) => (
+                      <article
+                        key={section.id}
+                        id={section.id}
+                        data-testid={`course-section-${section.id}`}
+                        className="rounded-card border border-border bg-surface p-6"
+                      >
+                        <h3 className="mb-3 text-lg font-extrabold tracking-tight text-text">
+                          {section.title}
+                        </h3>
+                        <RichText content={section.content} />
+                      </article>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+
+              {/* Curriculum (#lo-trinh) */}
+              {course.curriculum !== null ? (
                 <article
-                  key={section.id}
-                  id={section.id}
-                  data-testid={`course-section-${section.id}`}
-                  className={`rounded-card border border-border bg-surface p-6 sm:p-7 ${
-                    section.id === 'lo-trinh' ? 'lg:col-span-2' : ''
-                  }`.trim()}
+                  id="lo-trinh"
+                  data-testid="course-section-lo-trinh"
+                  className="scroll-mt-32 rounded-card border border-border bg-surface p-6 sm:p-7"
                 >
                   <h2 className="mb-4 text-xl font-extrabold tracking-tight text-text">
-                    {section.title}
+                    Lộ trình & nội dung chương trình
                   </h2>
-                  <RichText content={section.content} />
+                  <RichText content={course.curriculum} />
                 </article>
-              ))}
-            </div>
-          ) : null}
+              ) : null}
 
-          {/* Instructors */}
-          {course.instructors.length > 0 ? (
-            <div data-testid="course-instructors" className="space-y-6">
-              <SectionHeader eyebrow="Đội ngũ đào tạo" title="Giảng viên trực tiếp hướng dẫn" />
-              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                {course.instructors.map((instructor) => (
-                  <article
-                    key={instructor.id}
-                    data-testid="course-instructor-card"
-                    className="flex flex-col gap-4 rounded-card border border-border bg-surface p-5"
-                  >
-                    <div className="flex items-center gap-3.5">
-                      {instructor.avatar ? (
-                        <Image
-                          src={instructor.avatar.url}
-                          alt={instructor.avatar.alt || instructor.name}
-                          width={56}
-                          height={56}
-                          className="h-14 w-14 shrink-0 rounded-full object-cover"
-                        />
-                      ) : (
-                        <span
-                          aria-hidden="true"
-                          className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-text text-sm font-extrabold text-bg"
-                        >
-                          {instructor.initials}
-                        </span>
-                      )}
-                      <div className="min-w-0">
-                        <h3 className="truncate text-base font-extrabold text-text">
-                          {instructor.name}
-                        </h3>
-                        {instructor.roleTitle ? (
-                          <p className="truncate text-sm text-muted">{instructor.roleTitle}</p>
-                        ) : null}
-                      </div>
-                    </div>
-                    {instructor.bioExcerpt ? (
-                      <p className="text-sm leading-relaxed text-muted">{instructor.bioExcerpt}</p>
-                    ) : null}
-                  </article>
-                ))}
+              {/* E4-02, E4-03 & UX-01 #3/#4: Upcoming class schedule + seat progress + waitlist groups */}
+              <div id="lich-khai-giang" className="scroll-mt-32 space-y-6">
+                {course.hasDisplayedClasses ? (
+                  <SectionHeader
+                    eyebrow="Lịch khai giảng"
+                    title="Các đợt học sắp tới"
+                    subtitle="Ngày khai giảng tính theo giờ Việt Nam; trạng thái chỗ ngồi cập nhật trực tiếp từ hệ thống."
+                  />
+                ) : null}
+                <CourseClassList
+                  courseId={course.id}
+                  courseSlug={course.slug}
+                  courseTitle={course.title}
+                  acceptsWaitlist={course.acceptsWaitlist}
+                  classes={course.classes}
+                  pastClasses={course.pastClasses}
+                  availableLocations={course.availableLocations}
+                  waitlistThreshold={course.waitlistThreshold}
+                  consentText={course.consentText}
+                  privacyPolicyHref={course.privacyPolicyHref}
+                  nowIso={course.nowIso}
+                  contact={course.contact}
+                />
+
+                {course.acceptsWaitlist && course.waitlistGroups.length > 0 ? (
+                  <CourseWaitlistGroups
+                    courseId={course.id}
+                    courseSlug={course.slug}
+                    courseTitle={course.title}
+                    groups={course.waitlistGroups}
+                    contact={course.contact}
+                  />
+                ) : null}
               </div>
+
+              {/* Instructors (#giang-vien) */}
+              {course.instructors.length > 0 ? (
+                <div
+                  id="giang-vien"
+                  data-testid="course-instructors"
+                  className="scroll-mt-32 space-y-6"
+                >
+                  <SectionHeader eyebrow="Đội ngũ đào tạo" title="Giảng viên trực tiếp hướng dẫn" />
+                  <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                    {course.instructors.map((instructor) => (
+                      <article
+                        key={instructor.id}
+                        data-testid="course-instructor-card"
+                        className="flex flex-col gap-4 rounded-card border border-border bg-surface p-5"
+                      >
+                        <div className="flex items-center gap-3.5">
+                          {instructor.avatar ? (
+                            <Image
+                              src={instructor.avatar.url}
+                              alt={instructor.avatar.alt || instructor.name}
+                              width={56}
+                              height={56}
+                              sizes="56px"
+                              className="h-14 w-14 shrink-0 rounded-full object-cover"
+                            />
+                          ) : (
+                            <span
+                              aria-hidden="true"
+                              className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-text text-sm font-extrabold text-bg"
+                            >
+                              {instructor.initials}
+                            </span>
+                          )}
+                          <div className="min-w-0">
+                            <h3 className="truncate text-base font-extrabold text-text">
+                              {instructor.name}
+                            </h3>
+                            {instructor.roleTitle ? (
+                              <p className="truncate text-sm text-muted">{instructor.roleTitle}</p>
+                            ) : null}
+                          </div>
+                        </div>
+                        {instructor.bioExcerpt ? (
+                          <p className="text-sm leading-relaxed text-muted">
+                            {instructor.bioExcerpt}
+                          </p>
+                        ) : null}
+                      </article>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+
+              {/* FAQ Accordion (#cau-hoi-thuong-gap) */}
+              {course.faq.length > 0 ? (
+                <div id="cau-hoi-thuong-gap" className="scroll-mt-32 space-y-6">
+                  <SectionHeader eyebrow="Giải đáp" title="Câu hỏi thường gặp" />
+                  <CourseFaqAccordion items={course.faq} />
+                </div>
+              ) : null}
+
+              {/* E4-05: Slot-backed Student Stories (`course.stories`) */}
+              <CourseStoriesSection section={course.stories} />
+
+              {/* Slot-backed Testimonials (`course.testimonials`) */}
+              <CourseTestimonialsSection section={course.testimonials} />
             </div>
-          ) : null}
-
-          {/* FAQ Accordion */}
-          {course.faq.length > 0 ? (
-            <div className="space-y-6">
-              <SectionHeader eyebrow="Giải đáp" title="Câu hỏi thường gặp" />
-              <CourseFaqAccordion items={course.faq} />
-            </div>
-          ) : null}
-
-          {/* E4-05: Slot-backed Student Stories (`course.stories`) */}
-          <CourseStoriesSection section={course.stories} />
-
-          {/* Slot-backed Testimonials (`course.testimonials`) */}
-          <CourseTestimonialsSection section={course.testimonials} />
+          </div>
         </Container>
       </section>
     </CourseRegistrationProvider>

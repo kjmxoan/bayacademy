@@ -8,6 +8,9 @@ const dirname = path.dirname(__filename)
 
 const nextConfig: NextConfig = {
   output: 'standalone',
+  // Render dynamic generateMetadata tags directly into <head> on initial HTML
+  // instead of streaming them into <body> on mobile/non-bot browsers.
+  htmlLimitedBots: /.*/,
   images: {
     localPatterns: [
       {

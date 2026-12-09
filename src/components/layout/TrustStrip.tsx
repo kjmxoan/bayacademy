@@ -3,9 +3,12 @@ import React from 'react'
 import { Container } from '@/components/ui'
 import type { TrustStripProps } from '@/lib/layout-props'
 
+import { AnimatedStatValue } from './AnimatedStatValue'
+
 /**
  * Dark-themed trust metrics bar populated dynamically from `site-settings.trustStats`.
- * Renders nothing when no stats are configured.
+ * Renders nothing when no stats are configured; smoothly counts up on scroll while
+ * respecting `prefers-reduced-motion`.
  */
 export function TrustStrip({ stats }: TrustStripProps) {
   if (stats.length === 0) {
@@ -24,9 +27,10 @@ export function TrustStrip({ stats }: TrustStripProps) {
           {stats.map((item) => (
             <div key={`${item.value}-${item.label}`} className="flex flex-col gap-1">
               <dt className="text-sm text-muted">{item.label}</dt>
-              <dd className="order-first text-2xl font-extrabold tracking-tight text-text sm:text-3xl">
-                {item.value}
-              </dd>
+              <AnimatedStatValue
+                value={item.value}
+                className="order-first text-2xl font-extrabold tracking-tight tabular-nums text-text sm:text-3xl"
+              />
             </div>
           ))}
         </dl>

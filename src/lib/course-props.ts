@@ -29,12 +29,101 @@ import {
   buildDefaultSeoTitle,
   extractRelationId,
 } from '@/lib/seo'
-import { type DateInput, formatVnDate, formatVnWeekday, toDate } from '@/lib/time'
+import {
+  type DateInput,
+  formatVnDate,
+  formatVnWeekday,
+  getVnDateParts,
+  toDate,
+  toVnDateKey,
+} from '@/lib/time'
 
 export const COURSE_LEARNING_MODE_LABELS: Record<'offline' | 'online' | 'hybrid', string> = {
   offline: 'Trực tiếp (Offline)',
   online: 'Trực tuyến (Online)',
   hybrid: 'Kết hợp (Hybrid)',
+}
+
+export const COURSE_LEVEL_VALUES = ['beginner', 'intermediate', 'advanced'] as const
+export type CourseLevelValue = (typeof COURSE_LEVEL_VALUES)[number]
+
+export const COURSE_LEVEL_LABELS: Record<CourseLevelValue, string> = {
+  beginner: 'Cơ bản (Người mới)',
+  intermediate: 'Trung cấp',
+  advanced: 'Chuyên sâu',
+}
+
+export function isCourseLevelValue(value: unknown): value is CourseLevelValue {
+  return (
+    typeof value === 'string' && (COURSE_LEVEL_VALUES as readonly string[]).includes(value.trim())
+  )
+}
+
+export interface SeatProgressProps {
+  capacity: number
+  seatsLeft: number
+  seatsTaken: number
+  occupancyPercent: number
+  tone: 'success' | 'warning' | 'danger'
+  label: string
+}
+
+/**
+ * UX-01: Pure helper computing class seat occupancy progress bar percentage, semantic color tone,
+ * and aggregate label (e.g. "Còn 10/12 chỗ"). Contains strictly aggregate counts, zero PII.
+ */
+export function computeSeatProgress(params: {
+  capacity: number
+  seatsLeft: number
+  enrollmentStatus: ClassEnrollmentStatus
+  postponed: boolean
+}): SeatProgressProps {
+  const safeCapacity =
+    typeof params.capacity === 'number' && Number.isFinite(params.capacity) && params.capacity > 0
+      ? Math.trunc(params.capacity)
+      : 0
+  const safeSeatsLeft =
+    typeof params.seatsLeft === 'number' && Number.isFinite(params.seatsLeft)
+      ? Math.min(safeCapacity, Math.max(0, Math.trunc(params.seatsLeft)))
+      : 0
+  const seatsTaken = Math.max(0, safeCapacity - safeSeatsLeft)
+  const occupancyPercent =
+    safeCapacity > 0
+      ? Math.min(100, Math.max(0, Math.round((seatsTaken / safeCapacity) * 100)))
+      : 100
+
+  let tone: 'success' | 'warning' | 'danger'
+  if (params.postponed) {
+    tone = 'warning'
+  } else if (
+    params.enrollmentStatus === 'full' ||
+    params.enrollmentStatus === 'closed' ||
+    safeSeatsLeft === 0
+  ) {
+    tone = 'danger'
+  } else if (params.enrollmentStatus === 'almost_full' || occupancyPercent >= 75) {
+    tone = 'warning'
+  } else {
+    tone = 'success'
+  }
+
+  let label: string
+  if (params.enrollmentStatus === 'full' || (safeCapacity > 0 && safeSeatsLeft === 0)) {
+    label = `Đã đủ ${safeCapacity}/${safeCapacity} chỗ`
+  } else if (params.enrollmentStatus === 'closed' && !params.postponed) {
+    label = `Đóng đăng ký (${seatsTaken}/${safeCapacity} chỗ)`
+  } else {
+    label = `Còn ${safeSeatsLeft}/${safeCapacity} chỗ`
+  }
+
+  return {
+    capacity: safeCapacity,
+    seatsLeft: safeSeatsLeft,
+    seatsTaken,
+    occupancyPercent,
+    tone,
+    label,
+  }
 }
 
 export interface CourseContactConfig {
@@ -82,6 +171,8 @@ export interface CourseClassRowProps {
   id: string
   name: string
   startDateLabel: string
+  startDayNumber: string
+  startMonthShort: string
   endDateLabel: string | null
   weekdayLabel: string
   locationId: string | null
@@ -91,13 +182,43 @@ export interface CourseClassRowProps {
   priceVnd: number
   priceLabel: string
   enrollmentStatus: ClassEnrollmentStatus
+  capacity: number
+  seatsTaken: number
   seatsLeft: number
+  occupancyPercent: number
+  seatProgressTone: 'success' | 'warning' | 'danger'
+  seatProgressLabel: string
   postponed: boolean
   postponedNote: string | null
   badge: ClassStatusBadgeSpec
   canRegister: boolean
   ctaMode: 'class' | 'waitlist'
   ctaLabel: string
+}
+
+export interface CoursePastClassRowProps {
+  id: string
+  name: string
+  startDateLabel: string
+  startDayNumber: string
+  startMonthShort: string
+  endDateLabel: string | null
+  locationLabel: string
+  scheduleNote: string | null
+  statusLabel: 'Đang diễn ra' | 'Đã kết thúc'
+}
+
+export interface CoursePublicWaitlistGroup {
+  groupKey: string
+  locationId: string | null
+  locationName: string
+  preferredMonth: string | null
+  monthLabel: string
+  memberCount: number
+  threshold: number
+  progressPercent: number
+  isReady: boolean
+  isAlmostReady: boolean
 }
 
 export interface CourseInstructorProps {
@@ -154,11 +275,14 @@ export interface CourseDetailProps {
   summary: string | null
   heroImage: MediaAssetProps | null
   learningModeLabel: string | null
+  levelLabel: string | null
+  durationLabel: string | null
   terms: CourseTermPillProps[]
   priceLabel: string
   acceptsWaitlist: boolean
   hasDisplayedClasses: boolean
   hasAcceptingClasses: boolean
+  openClassCount: number
   nowIso: string
   waitlistThreshold: number
   availableLocations: CourseLocationOptionProps[]
@@ -172,6 +296,8 @@ export interface CourseDetailProps {
   instructors: CourseInstructorProps[]
   faq: CourseFaqItemProps[]
   classes: CourseClassRowProps[]
+  pastClasses: CoursePastClassRowProps[]
+  waitlistGroups: CoursePublicWaitlistGroup[]
   stories: CourseStoriesSectionProps | null
   testimonials: CourseTestimonialsSectionProps | null
   contact: CourseContactConfig
@@ -235,6 +361,28 @@ export function buildCourseContactConfig(
  * BR-CLS-05 & AC-CLS-03: Filters to published upcoming classes, sorts by startDate asc,
  * computes status purely from `src/domain/class/status.ts`, and chooses class vs waitlist CTA.
  */
+export function formatClassLocationLabel(
+  locationName?: string | null,
+  locationCity?: string | null,
+): string {
+  const name = cleanString(locationName)
+  const city = cleanString(locationCity)
+  if (!name && !city) {
+    return 'Liên hệ'
+  }
+  if (!name) {
+    return city!
+  }
+  if (!city) {
+    return name
+  }
+  // Avoid repeating city when location name already includes it (e.g. "Sân bay Hòa Lạc — Hà Nội")
+  if (name.toLocaleLowerCase('vi').includes(city.toLocaleLowerCase('vi'))) {
+    return name
+  }
+  return `${name} · ${city}`
+}
+
 export function mapCourseClassesToProps(params: {
   classes: readonly CourseClassInput[]
   now: DateInput
@@ -285,13 +433,17 @@ export function mapCourseClassesToProps(params: {
       }
     }
 
-    const locationParts = [cleanString(cls.locationName), cleanString(cls.locationCity)].filter(
-      (part): part is string => Boolean(part),
-    )
-    const uniqueLocationParts = locationParts.filter(
-      (part, index) =>
-        locationParts.findIndex((p) => p.toLowerCase() === part.toLowerCase()) === index,
-    )
+    const locationLabel = formatClassLocationLabel(cls.locationName, cls.locationCity)
+
+    const vnStart = getVnDateParts(cls.startDate)
+    const startDayNumber = String(vnStart.day).padStart(2, '0')
+    const startMonthShort = `TH${String(vnStart.month).padStart(2, '0')}`
+    const seatProgress = computeSeatProgress({
+      capacity: cls.capacity,
+      seatsLeft: computed.seatsLeft,
+      enrollmentStatus: computed.enrollmentStatus,
+      postponed: computed.postponed,
+    })
 
     listed.push({
       sortTime: startTime,
@@ -299,17 +451,24 @@ export function mapCourseClassesToProps(params: {
         id: String(cls.id),
         name: cleanString(cls.name) || 'Đợt khai giảng',
         startDateLabel: formatVnDate(cls.startDate),
+        startDayNumber,
+        startMonthShort,
         endDateLabel,
         weekdayLabel: formatVnWeekday(cls.startDate),
         locationId:
           cls.locationId !== undefined && cls.locationId !== null ? String(cls.locationId) : null,
-        locationLabel: uniqueLocationParts.join(' · ') || 'Liên hệ',
+        locationLabel,
         locationAddress: cleanString(cls.locationAddress),
         scheduleNote: cleanString(cls.scheduleNote),
         priceVnd,
         priceLabel: formatVnd(priceVnd),
         enrollmentStatus: computed.enrollmentStatus,
+        capacity: seatProgress.capacity,
+        seatsTaken: seatProgress.seatsTaken,
         seatsLeft: computed.seatsLeft,
+        occupancyPercent: seatProgress.occupancyPercent,
+        seatProgressTone: seatProgress.tone,
+        seatProgressLabel: seatProgress.label,
         postponed: computed.postponed,
         postponedNote: computed.postponed ? cleanString(cls.postponedNote) : null,
         badge: getCourseClassBadgeSpec(computed),
@@ -321,6 +480,109 @@ export function mapCourseClassesToProps(params: {
   }
 
   return listed.sort((a, b) => a.sortTime - b.sortTime).map((entry) => entry.row)
+}
+
+/**
+ * UX-01: Extracts published non-cancelled, non-hidden classes that have already started or finished
+ * (VN timezone) for the collapsible "Xem N lớp đã khai giảng" archive on the course detail page.
+ * Sorted newest first; strictly non-PII.
+ */
+export function mapPastCourseClassesToProps(params: {
+  classes: readonly CourseClassInput[]
+  now: DateInput
+  almostFullSeats?: number
+}): CoursePastClassRowProps[] {
+  const almostFullSeats = params.almostFullSeats ?? DEFAULT_ALMOST_FULL_SEATS
+  const past: Array<{ sortTime: number; row: CoursePastClassRowProps }> = []
+
+  for (const cls of params.classes) {
+    let startTime: number
+    try {
+      startTime = toDate(cls.startDate).getTime()
+    } catch {
+      continue
+    }
+
+    const computed = computeClassStatus(
+      {
+        _status: cls._status ?? 'draft',
+        publishStatus: cls.publishStatus ?? null,
+        startDate: cls.startDate,
+        endDate: cls.endDate ?? null,
+        registrationDeadline: cls.registrationDeadline ?? null,
+        capacity: cls.capacity,
+        manuallyClosed: cls.manuallyClosed === true,
+        postponed: cls.postponed === true,
+      },
+      {
+        now: params.now,
+        seatsTaken: cls.seatsTaken ?? 0,
+        almostFullSeats,
+      },
+    )
+
+    if (
+      computed.publishStatus !== 'published' ||
+      (computed.progressStatus !== 'ongoing' && computed.progressStatus !== 'finished')
+    ) {
+      continue
+    }
+
+    const vnStart = getVnDateParts(cls.startDate)
+    const startDayNumber = String(vnStart.day).padStart(2, '0')
+    const startMonthShort = `TH${String(vnStart.month).padStart(2, '0')}`
+
+    let endDateLabel: string | null = null
+    if (cls.endDate) {
+      try {
+        endDateLabel = formatVnDate(cls.endDate)
+      } catch {
+        endDateLabel = null
+      }
+    }
+
+    const locationLabel = formatClassLocationLabel(cls.locationName, cls.locationCity)
+
+    past.push({
+      sortTime: startTime,
+      row: {
+        id: String(cls.id),
+        name: cleanString(cls.name) || 'Đợt khai giảng',
+        startDateLabel: formatVnDate(cls.startDate),
+        startDayNumber,
+        startMonthShort,
+        endDateLabel,
+        locationLabel,
+        scheduleNote: cleanString(cls.scheduleNote),
+        statusLabel: computed.progressStatus === 'ongoing' ? 'Đang diễn ra' : 'Đã kết thúc',
+      },
+    })
+  }
+
+  return past.sort((a, b) => b.sortTime - a.sortTime).map((entry) => entry.row)
+}
+
+function deriveDurationFromClasses(classes: readonly CourseClassInput[]): string | null {
+  for (const cls of classes) {
+    if (!cls.startDate || !cls.endDate) {
+      continue
+    }
+    try {
+      const startKey = toVnDateKey(cls.startDate)
+      const endKey = toVnDateKey(cls.endDate)
+      const startMs = Date.parse(`${startKey}T00:00:00Z`)
+      const endMs = Date.parse(`${endKey}T00:00:00Z`)
+      if (Number.isFinite(startMs) && Number.isFinite(endMs) && endMs >= startMs) {
+        const days = Math.round((endMs - startMs) / 86_400_000) + 1
+        if (days >= 1 && days <= 90) {
+          return `${days} ngày`
+        }
+      }
+    } catch {
+      continue
+    }
+  }
+  return null
 }
 
 function mapTestimonialsSection(params: {
@@ -422,6 +684,7 @@ function mapStoriesSection(params: {
 export function mapCourseDetailProps(params: {
   course: Record<string, unknown>
   classes: readonly CourseClassInput[]
+  waitlistGroups?: readonly CoursePublicWaitlistGroup[]
   storiesSlot?: SlotHeadingMeta | null
   storiesItems?: readonly ResolvedPlacementItem<Record<string, unknown>>[]
   testimonialsSlot?: SlotHeadingMeta | null
@@ -442,6 +705,11 @@ export function mapCourseDetailProps(params: {
     now: params.now,
     almostFullSeats: params.almostFullSeats,
   })
+  const pastClasses = mapPastCourseClassesToProps({
+    classes: params.classes,
+    now: params.now,
+    almostFullSeats: params.almostFullSeats,
+  })
 
   const priceLabel = computeCourseDisplayPrice({
     classPrices: listedClasses.map((cls) => cls.priceVnd),
@@ -453,6 +721,11 @@ export function mapCourseDetailProps(params: {
     rawLearningMode === 'offline' || rawLearningMode === 'online' || rawLearningMode === 'hybrid'
       ? COURSE_LEARNING_MODE_LABELS[rawLearningMode]
       : null
+
+  const rawLevel = cleanString(doc.level)
+  const levelLabel = isCourseLevelValue(rawLevel) ? COURSE_LEVEL_LABELS[rawLevel] : null
+  const durationLabel = cleanString(doc.durationLabel) ?? deriveDurationFromClasses(params.classes)
+  const openClassCount = listedClasses.filter((cls) => cls.canRegister).length
 
   const terms: CourseTermPillProps[] = []
   if (Array.isArray(doc.terms)) {
@@ -588,11 +861,14 @@ export function mapCourseDetailProps(params: {
     summary: cleanString(doc.summary),
     heroImage: extractMediaAsset(doc.heroImage, 'hero'),
     learningModeLabel,
+    levelLabel,
+    durationLabel,
     terms,
     priceLabel,
     acceptsWaitlist: doc.acceptsWaitlist !== false,
     hasDisplayedClasses: listedClasses.length > 0,
-    hasAcceptingClasses: listedClasses.some((cls) => cls.canRegister),
+    hasAcceptingClasses: openClassCount > 0,
+    openClassCount,
     nowIso: toDate(params.now).toISOString(),
     waitlistThreshold,
     availableLocations,
@@ -606,6 +882,8 @@ export function mapCourseDetailProps(params: {
     instructors,
     faq,
     classes: listedClasses,
+    pastClasses,
+    waitlistGroups: [...(params.waitlistGroups ?? [])],
     stories,
     testimonials,
     contact: params.contact,

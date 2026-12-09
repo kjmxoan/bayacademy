@@ -473,6 +473,14 @@ export interface Course {
    */
   learningMode?: ('offline' | 'online' | 'hybrid') | null;
   /**
+   * Trình độ mục tiêu của khóa học, dùng hiển thị trên thẻ học phí và bộ lọc trang danh sách khóa.
+   */
+  level?: ('beginner' | 'intermediate' | 'advanced') | null;
+  /**
+   * Ví dụ: 3 ngày thực chiến (24 giờ) hoặc 2 ngày cuối tuần. Để trống sẽ tự ước tính từ lịch lớp nếu có.
+   */
+  durationLabel?: string | null;
+  /**
    * Danh sách giảng viên chính giảng dạy khóa học này.
    */
   instructors?: (number | Person)[] | null;
@@ -2145,6 +2153,8 @@ export interface CoursesSelect<T extends boolean = true> {
   curriculum?: T;
   audienceNote?: T;
   learningMode?: T;
+  level?: T;
+  durationLabel?: T;
   instructors?: T;
   referencePriceVnd?: T;
   faq?:

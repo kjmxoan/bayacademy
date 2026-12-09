@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { connection } from 'next/server'
 import React from 'react'
 
+import { CoursesFilterBar } from '@/components/course/CoursesFilterBar'
 import { Button, ClassStatusBadge, Container, MediaPlaceholder } from '@/components/ui'
 import { loadCoursesListData } from '@/lib/courses-list-data'
 import { buildPublicPageMetadata, hasNonEmptyQueryParams } from '@/lib/seo'
@@ -84,8 +85,8 @@ export default async function CoursesListPage(props: {
                 aria-label="Lọc khóa học theo danh mục"
               >
                 <Link
-                  href="/courses/"
-                  className={`inline-flex h-9 items-center rounded-chip border px-4 text-sm font-bold transition-colors ${
+                  href={data.allCategoryHref}
+                  className={`inline-flex min-h-[44px] items-center rounded-chip border px-4 text-sm font-bold transition-colors ${
                     !data.hasFilter
                       ? 'border-accent bg-accent text-accent-on'
                       : 'border-border bg-surface text-text hover:border-accent-text'
@@ -99,7 +100,7 @@ export default async function CoursesListPage(props: {
                     <Link
                       key={filter.id}
                       href={filter.href}
-                      className={`inline-flex h-9 items-center rounded-chip border px-4 text-sm font-bold transition-colors ${
+                      className={`inline-flex min-h-[44px] items-center rounded-chip border px-4 text-sm font-bold transition-colors ${
                         isHighlighted
                           ? 'border-accent bg-accent text-accent-on'
                           : 'border-border bg-surface text-text hover:border-accent-text'
@@ -150,8 +151,22 @@ export default async function CoursesListPage(props: {
         </Container>
       </section>
 
-      <section className="bg-surface py-12 sm:py-16">
+      <section className="bg-surface py-10 sm:py-14">
         <Container>
+          <CoursesFilterBar
+            resultCount={data.courses.length}
+            activeVocabKey={data.activeVocabKey}
+            activeTermSlug={data.activeTermSlug}
+            activeLocationSlug={data.activeLocationSlug}
+            activeLevel={data.activeLevel}
+            activeSort={data.activeSort}
+            hasAnyActiveFilter={data.hasAnyActiveFilter}
+            clearFiltersHref={data.clearFiltersHref}
+            locationOptions={data.locationOptions}
+            levelOptions={data.levelOptions}
+            sortOptions={data.sortOptions}
+          />
+
           {data.courses.length === 0 ? (
             <div
               data-testid="courses-empty-state"
@@ -161,11 +176,16 @@ export default async function CoursesListPage(props: {
                 Chưa có khóa học nào phù hợp bộ lọc hiện tại.
               </p>
               <p className="mt-2 text-sm text-muted">
-                Vui lòng chọn nhóm khác hoặc xem toàn bộ chương trình đào tạo.
+                Vui lòng chọn điều kiện khác hoặc xóa bộ lọc để xem toàn bộ chương trình đào tạo.
               </p>
               <div className="mt-5">
-                <Button variant="secondary" size="sm" href="/courses/">
-                  Xem tất cả khóa học
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  href={data.clearFiltersHref}
+                  ariaLabel="Xóa bộ lọc và xem tất cả khóa học"
+                >
+                  Xóa bộ lọc
                 </Button>
               </div>
             </div>
@@ -230,6 +250,23 @@ export default async function CoursesListPage(props: {
                     {course.summary ? (
                       <p className="line-clamp-3 text-sm leading-relaxed text-muted">
                         {course.summary}
+                      </p>
+                    ) : null}
+
+                    {course.openClassCount > 0 && course.earliestStartDayMonth ? (
+                      <p
+                        data-testid="course-card-schedule-summary"
+                        className="text-xs font-bold text-accent-text"
+                      >
+                        Đang mở {course.openClassCount} lớp · Khai giảng{' '}
+                        {course.earliestStartDayMonth}
+                      </p>
+                    ) : course.hasDisplayedClasses && course.earliestStartDayMonth ? (
+                      <p
+                        data-testid="course-card-schedule-summary"
+                        className="text-xs font-semibold text-muted"
+                      >
+                        Khai giảng {course.earliestStartDayMonth}
                       </p>
                     ) : null}
 

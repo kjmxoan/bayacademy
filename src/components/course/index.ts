@@ -1,6 +1,17 @@
 export { CourseClassList, type CourseClassListProps } from './CourseClassList'
 export { CourseFaqAccordion, type CourseFaqAccordionProps } from './CourseFaqAccordion'
 export {
+  CourseRegistrationProvider,
+  type CourseRegistrationProviderProps,
+  type OpenRegistrationRequest,
+  useCourseRegistration,
+} from './CourseRegistrationContext'
+export {
+  CourseSectionTabs,
+  type CourseSectionTabItem,
+  type CourseSectionTabsProps,
+} from './CourseSectionTabs'
+export {
   CourseStoriesSection,
   type CourseStoriesSectionComponentProps,
 } from './CourseStoriesSection'
@@ -8,12 +19,8 @@ export {
   CourseTestimonialsSection,
   type CourseTestimonialsSectionComponentProps,
 } from './CourseTestimonialsSection'
-export {
-  CourseRegistrationProvider,
-  type CourseRegistrationProviderProps,
-  type OpenRegistrationRequest,
-  useCourseRegistration,
-} from './CourseRegistrationContext'
+export { CourseTuitionCard, type CourseTuitionCardProps } from './CourseTuitionCard'
+export { CourseWaitlistGroups, type CourseWaitlistGroupsProps } from './CourseWaitlistGroups'
 export {
   RegistrationCta,
   type RegistrationCtaMode,

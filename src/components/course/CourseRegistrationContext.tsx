@@ -1,7 +1,11 @@
 'use client'
 
-import React, { createContext, useCallback, useContext, useState } from 'react'
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react'
 
+import {
+  OPEN_COURSE_REGISTRATION_EVENT,
+  type OpenCourseRegistrationEventDetail,
+} from '@/components/layout/FloatingContacts'
 import type {
   CourseClassRowProps,
   CourseContactConfig,
@@ -16,6 +20,8 @@ export interface OpenRegistrationRequest {
   courseTitle: string
   classId?: string
   classNameLabel?: string
+  preferredLocationId?: string
+  preferredMonth?: string
   contact?: CourseContactConfig
 }
 
@@ -46,6 +52,7 @@ function readUtmFromWindow(): { source?: string; medium?: string; campaign?: str
 export interface CourseRegistrationProviderProps {
   courseId: string
   courseTitle: string
+  acceptsWaitlist?: boolean
   classes: readonly CourseClassRowProps[]
   availableLocations: readonly CourseLocationOptionProps[]
   waitlistThreshold: number
@@ -63,6 +70,8 @@ interface ModalSessionState {
   courseTitle: string
   classId?: string
   classNameLabel?: string
+  preferredLocationId?: string
+  preferredMonth?: string
   contact: CourseContactConfig
   openedAt: number
   utm?: { source?: string; medium?: string; campaign?: string }
@@ -71,6 +80,7 @@ interface ModalSessionState {
 export function CourseRegistrationProvider({
   courseId,
   courseTitle,
+  acceptsWaitlist = true,
   classes,
   availableLocations,
   waitlistThreshold,
@@ -98,6 +108,8 @@ export function CourseRegistrationProvider({
         courseTitle: request.courseTitle,
         classId: request.classId,
         classNameLabel: request.classNameLabel,
+        preferredLocationId: request.preferredLocationId,
+        preferredMonth: request.preferredMonth,
         contact: request.contact ?? contact,
         openedAt: Date.now(),
         utm: readUtmFromWindow(),
@@ -105,6 +117,33 @@ export function CourseRegistrationProvider({
     },
     [contact],
   )
+
+  // UX-01 #1: Allow mobile bottom contact bar's "Đăng ký" button to open this course's contextual modal
+  useEffect(() => {
+    const hasAccepting = classes.some((cls) => cls.canRegister)
+    const hasDisplayed = classes.length > 0
+
+    const handleGlobalOpen = (rawEvent: Event) => {
+      const event = rawEvent as CustomEvent<OpenCourseRegistrationEventDetail>
+      if (!hasAccepting && !acceptsWaitlist) {
+        return
+      }
+      if (event.detail) {
+        event.detail.handled = true
+      }
+      openRegistration({
+        mode: hasAccepting ? 'course' : hasDisplayed ? 'waitlist' : 'early_bird',
+        courseId,
+        courseTitle,
+        contact,
+      })
+    }
+
+    window.addEventListener(OPEN_COURSE_REGISTRATION_EVENT, handleGlobalOpen)
+    return () => {
+      window.removeEventListener(OPEN_COURSE_REGISTRATION_EVENT, handleGlobalOpen)
+    }
+  }, [acceptsWaitlist, classes, contact, courseId, courseTitle, openRegistration])
 
   const handleClose = useCallback(() => {
     setSession((prev) => ({ ...prev, isOpen: false }))
@@ -120,6 +159,8 @@ export function CourseRegistrationProvider({
         courseTitle={session.courseTitle}
         initialClassId={session.classId}
         initialClassNameLabel={session.classNameLabel}
+        initialPreferredLocationId={session.preferredLocationId}
+        initialPreferredMonth={session.preferredMonth}
         classes={classes}
         availableLocations={availableLocations}
         waitlistThreshold={waitlistThreshold}

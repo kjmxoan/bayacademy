@@ -1,44 +1,78 @@
 import { unstable_cache } from 'next/cache'
+import { cache } from 'react'
 import { getPayload, type Where } from 'payload'
 
 import { DEFAULT_ALMOST_FULL_SEATS } from '@/domain/class'
 import { CACHE_TAGS, HOME_REVALIDATE_SECONDS } from '@/lib/cache'
 import { loadSeatsTakenByClassIds } from '@/lib/course-data'
+import type { CourseLevelValue } from '@/lib/course-props'
 import {
+  buildCoursesFilterHref,
+  COURSE_LEVEL_FILTER_OPTIONS,
+  COURSE_SORT_OPTIONS,
   type CourseCatalogCardProps,
   type CourseCatalogFilterPill,
+  type CoursesCatalogLocationOption,
+  type CourseSortKey,
+  filterAndSortCourseCatalogCards,
   mapCourseCatalogCard,
+  parseCoursesCatalogExtraParams,
   resolveCourseCatalogFilter,
 } from '@/lib/courses-list-props'
 import type { CourseClassSummaryInput } from '@/lib/home-props'
 import { deserializeFilterQuery, serializeFilterQuery } from '@/lib/list-query'
+import { resolveSlotFromDb } from '@/lib/placement'
 import { DEFAULT_SITE_NAME, extractRelationId, resolveSiteName } from '@/lib/seo'
 import config from '@/payload.config'
+
+const EXTRA_COURSE_FILTER_KEYS = ['dia-diem', 'trinh-do', 'sap-xep'] as const
 
 export interface CoursesListData {
   siteName: string
   courses: CourseCatalogCardProps[]
+  activeVocabKey: string | null
   activeTermName: string | null
   activeTermDescription: string | null
   activeTermSlug: string | null
   activeRootTermName: string | null
   activeRootTermHref: string | null
+  activeLocationSlug: string | null
+  activeLocationLabel: string | null
+  activeLevel: CourseLevelValue | null
+  activeSort: CourseSortKey
   hasFilter: boolean
+  hasAnyActiveFilter: boolean
+  clearFiltersHref: string
+  allCategoryHref: string
   rootFilters: CourseCatalogFilterPill[]
   childFilters: CourseCatalogFilterPill[]
+  locationOptions: CoursesCatalogLocationOption[]
+  levelOptions: ReadonlyArray<{ value: CourseLevelValue; label: string }>
+  sortOptions: ReadonlyArray<{ value: CourseSortKey; label: string }>
 }
 
 const EMPTY_COURSES_LIST: CoursesListData = {
   siteName: DEFAULT_SITE_NAME,
   courses: [],
+  activeVocabKey: null,
   activeTermName: null,
   activeTermDescription: null,
   activeTermSlug: null,
   activeRootTermName: null,
   activeRootTermHref: null,
+  activeLocationSlug: null,
+  activeLocationLabel: null,
+  activeLevel: null,
+  activeSort: 'noi-bat',
   hasFilter: false,
+  hasAnyActiveFilter: false,
+  clearFiltersHref: '/courses/',
+  allCategoryHref: '/courses/',
   rootFilters: [],
   childFilters: [],
+  locationOptions: [],
+  levelOptions: COURSE_LEVEL_FILTER_OPTIONS,
+  sortOptions: COURSE_SORT_OPTIONS,
 }
 
 const getCachedCourseVocabularyKeys = unstable_cache(
@@ -70,7 +104,7 @@ const getCachedCoursesList = unstable_cache(
     const now = new Date()
     const searchParams = deserializeFilterQuery(serializedQuery)
 
-    const [settings, vocabsResult, termsResult] = await Promise.all([
+    const [settings, vocabsResult, termsResult, locationsResult, hotTrendSlot] = await Promise.all([
       payload.findGlobal({
         slug: 'site-settings',
         depth: 0,
@@ -88,9 +122,50 @@ const getCachedCoursesList = unstable_cache(
         sort: 'order',
         limit: 500,
         depth: 0,
+        select: {
+          vocabulary: true,
+          name: true,
+          slug: true,
+          description: true,
+          parent: true,
+          order: true,
+          visible: true,
+        },
         overrideAccess: true,
       }),
+      payload.find({
+        collection: 'locations',
+        where: { active: { equals: true } },
+        sort: 'name',
+        limit: 100,
+        depth: 0,
+        select: {
+          slug: true,
+          name: true,
+          city: true,
+          active: true,
+        },
+        overrideAccess: true,
+      }),
+      resolveSlotFromDb(payload, 'home.hot_trend', { now, depth: 0 }).catch(() => null),
     ])
+
+    const locationInputs = locationsResult.docs.map((loc) => ({
+      id: loc.id,
+      slug: loc.slug,
+      name: loc.name,
+      city: loc.city ?? null,
+    }))
+    const locationOptions: CoursesCatalogLocationOption[] = locationInputs.map((loc) => ({
+      id: String(loc.id),
+      slug: loc.slug,
+      label: loc.city?.trim() || loc.name.trim(),
+    }))
+
+    const extraParams = parseCoursesCatalogExtraParams({
+      searchParams,
+      locations: locationInputs,
+    })
 
     const courseVocabs = vocabsResult.docs
       .filter((vocab) => Array.isArray(vocab.appliesTo) && vocab.appliesTo.includes('courses'))
@@ -124,6 +199,11 @@ const getCachedCoursesList = unstable_cache(
       searchParams,
       vocabularies: courseVocabs,
       terms: termInputs,
+      extraFilters: {
+        locationSlug: extraParams.locationSlug,
+        level: extraParams.level,
+        sort: extraParams.sort,
+      },
     })
 
     const siteName = resolveSiteName(settings.siteName)
@@ -132,21 +212,51 @@ const getCachedCoursesList = unstable_cache(
 
     const activeRootTermHref =
       filterResolution.activeRootTerm && activeVocabKey
-        ? `/courses/?${encodeURIComponent(activeVocabKey)}=${encodeURIComponent(filterResolution.activeRootTerm.slug)}`
+        ? buildCoursesFilterHref({
+            vocabKey: activeVocabKey,
+            termSlug: filterResolution.activeRootTerm.slug,
+            locationSlug: extraParams.locationSlug,
+            level: extraParams.level,
+            sort: extraParams.sort,
+          })
         : null
+
+    const allCategoryHref = buildCoursesFilterHref({
+      locationSlug: extraParams.locationSlug,
+      level: extraParams.level,
+      sort: extraParams.sort,
+    })
+
+    const hasAnyActiveFilter = Boolean(
+      filterResolution.hasFilter ||
+      extraParams.locationSlug ||
+      extraParams.level ||
+      extraParams.sort !== 'noi-bat',
+    )
 
     if (filterResolution.hasFilter && filterResolution.matchingTermIds.length === 0) {
       return {
         siteName,
         courses: [],
+        activeVocabKey,
         activeTermName: null,
         activeTermDescription: null,
         activeTermSlug: filterResolution.activeTermSlug,
         activeRootTermName: null,
         activeRootTermHref: null,
+        activeLocationSlug: extraParams.locationSlug,
+        activeLocationLabel: extraParams.locationLabel,
+        activeLevel: extraParams.level,
+        activeSort: extraParams.sort,
         hasFilter: true,
+        hasAnyActiveFilter: true,
+        clearFiltersHref: '/courses/',
+        allCategoryHref,
         rootFilters: filterResolution.rootFilters,
         childFilters: [],
+        locationOptions,
+        levelOptions: COURSE_LEVEL_FILTER_OPTIONS,
+        sortOptions: COURSE_SORT_OPTIONS,
       }
     }
 
@@ -162,9 +272,37 @@ const getCachedCoursesList = unstable_cache(
       where: whereClauses.length === 1 ? whereClauses[0] : { and: whereClauses },
       sort: 'title',
       limit: 100,
-      depth: 2,
+      depth: 1,
+      select: {
+        title: true,
+        slug: true,
+        summary: true,
+        heroImage: true,
+        learningMode: true,
+        level: true,
+        durationLabel: true,
+        terms: true,
+        availableLocations: true,
+        referencePriceVnd: true,
+        acceptsWaitlist: true,
+        _status: true,
+      },
       overrideAccess: true,
     })
+
+    const featuredRankByCourseId = new Map<string, number>()
+    if (hotTrendSlot) {
+      let rank = 1
+      for (const item of hotTrendSlot.items) {
+        if (item.contentType === 'courses') {
+          const key = String(item.contentId)
+          if (!featuredRankByCourseId.has(key)) {
+            featuredRankByCourseId.set(key, rank)
+            rank += 1
+          }
+        }
+      }
+    }
 
     const courseIds = coursesResult.docs.map((doc) => doc.id)
     const classesByCourseId = new Map<string, CourseClassSummaryInput[]>()
@@ -178,6 +316,19 @@ const getCachedCoursesList = unstable_cache(
         sort: 'startDate',
         limit: 300,
         depth: 0,
+        select: {
+          course: true,
+          location: true,
+          _status: true,
+          publishStatus: true,
+          startDate: true,
+          endDate: true,
+          registrationDeadline: true,
+          capacity: true,
+          priceVnd: true,
+          manuallyClosed: true,
+          postponed: true,
+        },
         overrideAccess: true,
       })
 
@@ -206,6 +357,7 @@ const getCachedCoursesList = unstable_cache(
           manuallyClosed: cls.manuallyClosed,
           postponed: cls.postponed,
           seatsTaken: seatsTakenMap.get(String(cls.id)) ?? 0,
+          locationId: extractRelationId(cls.location) ?? null,
         })
         classesByCourseId.set(key, bucket)
       }
@@ -216,7 +368,7 @@ const getCachedCoursesList = unstable_cache(
         ? settings.thresholds.almostFullSeats
         : DEFAULT_ALMOST_FULL_SEATS
 
-    const courses: CourseCatalogCardProps[] = []
+    const rawCards: CourseCatalogCardProps[] = []
     for (const rawDoc of coursesResult.docs) {
       const card = mapCourseCatalogCard({
         course: rawDoc as unknown as Record<string, unknown>,
@@ -224,30 +376,62 @@ const getCachedCoursesList = unstable_cache(
         now,
         almostFullSeats,
         vocabularyKey: activeVocabKey,
+        featuredRank: featuredRankByCourseId.get(String(rawDoc.id)) ?? null,
       })
       if (card) {
-        courses.push(card)
+        rawCards.push(card)
       }
     }
+
+    const courses = filterAndSortCourseCatalogCards(rawCards, {
+      locationId: extraParams.locationId,
+      level: extraParams.level,
+      sort: extraParams.sort,
+    })
 
     return {
       siteName,
       courses,
+      activeVocabKey,
       activeTermName: filterResolution.activeTerm?.name ?? null,
       activeTermDescription: filterResolution.activeTerm?.description ?? null,
       activeTermSlug: filterResolution.activeTermSlug,
       activeRootTermName: filterResolution.activeRootTerm?.name ?? null,
       activeRootTermHref,
+      activeLocationSlug: extraParams.locationSlug,
+      activeLocationLabel: extraParams.locationLabel,
+      activeLevel: extraParams.level,
+      activeSort: extraParams.sort,
       hasFilter: filterResolution.hasFilter,
+      hasAnyActiveFilter,
+      clearFiltersHref: '/courses/',
+      allCategoryHref,
       rootFilters: filterResolution.rootFilters,
       childFilters: filterResolution.childFilters,
+      locationOptions,
+      levelOptions: COURSE_LEVEL_FILTER_OPTIONS,
+      sortOptions: COURSE_SORT_OPTIONS,
     }
   },
-  ['courses-list-data'],
+  ['courses-list-data-v2'],
   {
     revalidate: HOME_REVALIDATE_SECONDS,
-    tags: [CACHE_TAGS.courses, CACHE_TAGS.classes, CACHE_TAGS.taxonomy, CACHE_TAGS.layout],
+    tags: [
+      CACHE_TAGS.courses,
+      CACHE_TAGS.classes,
+      CACHE_TAGS.taxonomy,
+      CACHE_TAGS.placement,
+      CACHE_TAGS.layout,
+    ],
   },
+)
+
+const loadCachedCoursesListByKey = cache(async (cacheKey: string): Promise<CoursesListData> =>
+  getCachedCoursesList(cacheKey),
+)
+
+const loadAllowedCourseVocabularyKeys = cache(async (): Promise<string[]> =>
+  getCachedCourseVocabularyKeys(),
 )
 
 export async function loadCoursesListData(
@@ -258,12 +442,12 @@ export async function loadCoursesListData(
   }
 
   try {
-    const allowedVocabularyKeys = await getCachedCourseVocabularyKeys()
+    const allowedVocabularyKeys = await loadAllowedCourseVocabularyKeys()
     const cacheKey = serializeFilterQuery({
       searchParams,
-      allowedVocabularyKeys,
+      allowedVocabularyKeys: [...allowedVocabularyKeys, ...EXTRA_COURSE_FILTER_KEYS],
     })
-    return await getCachedCoursesList(cacheKey)
+    return await loadCachedCoursesListByKey(cacheKey)
   } catch {
     return EMPTY_COURSES_LIST
   }

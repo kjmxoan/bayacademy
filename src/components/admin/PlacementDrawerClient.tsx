@@ -1,7 +1,7 @@
 'use client'
 
 import { useDocumentInfo } from '@payloadcms/ui'
-import React, { useEffect, useState, useTransition } from 'react'
+import React, { useEffect, useState, useSyncExternalStore, useTransition } from 'react'
 
 import {
   formatPlacementScheduleWindow,
@@ -94,6 +94,8 @@ const labelStyle: React.CSSProperties = {
   marginBottom: '4px',
 }
 
+const emptySubscribe = () => () => {}
+
 function buildOrderDraftMap(items: readonly PlacementDrawerItemDto[]): Record<number, string> {
   const map: Record<number, string> = {}
   for (const item of items) {
@@ -107,6 +109,11 @@ export function PlacementDrawerClient({
   initialDocId,
   initialState,
 }: PlacementDrawerClientProps) {
+  const isHydrated = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  )
   const docInfo = useDocumentInfo()
   const effectiveDocId = docInfo?.id ?? initialDocId ?? null
 
@@ -490,7 +497,7 @@ export function PlacementDrawerClient({
                     </label>
                     <input
                       data-testid="placement-item-order-input"
-                      disabled={isPending}
+                      disabled={isPending || !isHydrated}
                       id={`placement-order-${item.id}`}
                       onChange={(event) => {
                         const value = event.target.value
@@ -504,7 +511,7 @@ export function PlacementDrawerClient({
                     {orderChanged && (
                       <button
                         data-testid="placement-item-save-order"
-                        disabled={isPending}
+                        disabled={isPending || !isHydrated}
                         onClick={() => handleSaveOrder(item)}
                         style={primaryButtonStyle}
                         type="button"
@@ -514,7 +521,7 @@ export function PlacementDrawerClient({
                     )}
                     <button
                       data-testid="placement-item-toggle"
-                      disabled={isPending}
+                      disabled={isPending || !isHydrated}
                       onClick={() => handleToggleEnabled(item)}
                       style={buttonBaseStyle}
                       type="button"
@@ -523,7 +530,7 @@ export function PlacementDrawerClient({
                     </button>
                     <button
                       data-testid="placement-item-remove"
-                      disabled={isPending}
+                      disabled={isPending || !isHydrated}
                       onClick={() => handleRemove(item)}
                       style={dangerButtonStyle}
                       type="button"
@@ -545,7 +552,7 @@ export function PlacementDrawerClient({
       {canManage && !isAddOpen && (
         <button
           data-testid="placement-drawer-add-open"
-          disabled={isPending || availableSlots.length === 0}
+          disabled={isPending || !isHydrated || availableSlots.length === 0}
           onClick={() => {
             setErrorMessage(null)
             setStatusMessage(null)
