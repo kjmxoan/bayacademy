@@ -1585,12 +1585,19 @@ export async function seedSampleData(
   const needsSettingsSeed =
     !currentSettings.contact?.hotline &&
     (!Array.isArray(currentSettings.trustStats) || currentSettings.trustStats.length === 0)
+  const needsSeoSeed = !currentSettings.seo?.defaultOgImage || !currentSettings.seo?.logo
 
   if (needsSettingsSeed) {
     await payload.updateGlobal({
       slug: 'site-settings',
       data: {
         siteName: 'BAY Academy',
+        seo: {
+          logo: mediaIds.course,
+          defaultDescription:
+            'Học viện đào tạo bay UAV, Flycam, FPV và Dù lượn thực chiến tại Việt Nam.',
+          defaultOgImage: mediaIds.course,
+        },
         contact: {
           hotline: '0900 000 000',
           email: 'lienhe@bayacademy.com.vn',
@@ -1605,6 +1612,20 @@ export async function seedSampleData(
           { value: '4', label: '[Mẫu] nhóm khóa học' },
           { value: '3', label: '[Mẫu] sân bay thực hành' },
         ],
+      },
+      overrideAccess: true,
+    })
+  } else if (needsSeoSeed) {
+    await payload.updateGlobal({
+      slug: 'site-settings',
+      data: {
+        seo: {
+          logo: currentSettings.seo?.logo ?? mediaIds.course,
+          defaultDescription:
+            currentSettings.seo?.defaultDescription?.trim() ||
+            'Học viện đào tạo bay UAV, Flycam, FPV và Dù lượn thực chiến tại Việt Nam.',
+          defaultOgImage: currentSettings.seo?.defaultOgImage ?? mediaIds.course,
+        },
       },
       overrideAccess: true,
     })

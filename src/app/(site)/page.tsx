@@ -14,40 +14,29 @@ import {
 } from '@/blocks'
 import { TrustStrip } from '@/components/layout'
 import { type HomeRenderSection, loadHomePageData } from '@/lib/home-data'
+import { buildPublicPageMetadata } from '@/lib/seo'
 import { loadSiteLayoutProps } from '@/lib/site-layout'
+import { loadSiteSeoSettings } from '@/lib/site-seo'
 
 export const revalidate = 300
 
 export async function generateMetadata(): Promise<Metadata> {
   await connection()
-  const home = await loadHomePageData()
-  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? 'https://bayacademy.com.vn').replace(
-    /\/+$/,
-    '',
-  )
-  const title = home.hero?.title ? `${home.hero.title} | ${home.siteName}` : home.siteName
-  const description =
-    home.hero?.subtitle || `${home.siteName} — Học viện đào tạo bay thực chiến tại Việt Nam.`
+  const [home, siteSeo] = await Promise.all([loadHomePageData(), loadSiteSeoSettings()])
 
-  return {
-    title,
-    description,
-    alternates: {
-      canonical: `${siteUrl}/`,
-    },
-    openGraph: {
-      title,
-      description,
-      url: `${siteUrl}/`,
-      type: 'website',
-      locale: 'vi_VN',
-      ...(home.hero?.poster
-        ? {
-            images: [{ url: home.hero.poster.url, alt: home.hero.poster.alt || title }],
-          }
-        : {}),
-    },
-  }
+  return buildPublicPageMetadata({
+    pageTitle: home.hero?.title ?? null,
+    summary: home.hero?.subtitle ?? null,
+    pathname: '/',
+    siteSeo,
+    ogType: 'website',
+    coverImage: home.hero?.poster
+      ? {
+          url: home.hero.poster.url,
+          alt: home.hero.poster.alt || home.hero.title,
+        }
+      : null,
+  })
 }
 
 function renderSection(section: HomeRenderSection): React.ReactNode {

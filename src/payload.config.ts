@@ -55,7 +55,11 @@ export default buildConfig({
   admin: {
     user: Users.slug,
     meta: {
-      titleSuffix: ' — Quản trị BAY Academy',
+      titleSuffix: ' — Quản trị',
+      robots: {
+        index: false,
+        follow: false,
+      },
     },
     components: {
       beforeDashboard: [
@@ -261,10 +265,23 @@ export default buildConfig({
           }
           return field
         }),
-      generateTitle: ({ doc }) => {
+      generateTitle: async ({ doc, req }) => {
         const record = doc as Record<string, unknown> | undefined
         const title = typeof record?.title === 'string' ? record.title : ''
-        return buildDefaultSeoTitle(title)
+        let siteName: string | null = null
+        if (req?.payload) {
+          try {
+            const settings = await req.payload.findGlobal({
+              slug: 'site-settings',
+              depth: 0,
+              overrideAccess: true,
+            })
+            siteName = settings.siteName
+          } catch {
+            // Fall back to default siteName if global lookup fails
+          }
+        }
+        return buildDefaultSeoTitle(title, siteName)
       },
       generateDescription: ({ doc }) => {
         const record = doc as Record<string, unknown> | undefined

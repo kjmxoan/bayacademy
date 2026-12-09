@@ -5,6 +5,7 @@ import {
   type ResolvedNavigation,
   type ResolvedNavigationItem,
 } from '@/domain/navigation'
+import { resolveSiteName } from '@/lib/seo'
 
 export interface SiteSettingsLayoutInput {
   siteName?: string | null
@@ -98,7 +99,7 @@ export function buildSiteLayoutProps(params: {
   navigation: ResolvedNavigation
   settings: SiteSettingsLayoutInput
 }): SiteLayoutProps {
-  const siteName = params.settings.siteName?.trim() || 'BAY Academy'
+  const siteName = resolveSiteName(params.settings.siteName)
   const contact = params.settings.contact ?? {}
 
   const hotline = contact.hotline?.trim() || null

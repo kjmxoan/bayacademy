@@ -12,15 +12,31 @@ import {
   type CourseSeoMetadataResult,
   mapCourseDetailProps,
 } from '@/lib/course-props'
+import { buildCourseJsonLd } from '@/lib/jsonld'
+import { extractMediaAsset, type MediaAssetProps } from '@/lib/media-asset'
 import { resolveSlotFromDb } from '@/lib/placement'
 import { extractRelationId } from '@/lib/seo'
+import {
+  mapSiteSeoSettings,
+  type SiteSeoSettings,
+  type SiteSettingsSeoSource,
+} from '@/lib/site-seo'
 import config from '@/payload.config'
 import type { User } from '@/payload-types'
 
+export interface ContentSeoMetaFields {
+  metaTitle: string | null
+  metaDescription: string | null
+  metaImage: MediaAssetProps | null
+}
+
 export interface CourseDetailPageData {
   siteName: string
+  siteSeo: SiteSeoSettings
   course: CourseDetailProps
   seo: CourseSeoMetadataResult
+  seoMeta: ContentSeoMetaFields
+  courseJsonLd: Record<string, unknown>
 }
 
 interface PostgresPoolLike {
@@ -86,7 +102,7 @@ async function fetchCourseDetailFromDb(params: {
   const [settings, courseQuery, vocabsResult] = await Promise.all([
     payload.findGlobal({
       slug: 'site-settings',
-      depth: 0,
+      depth: 1,
       overrideAccess: true,
     }),
     params.draft
@@ -209,14 +225,52 @@ async function fetchCourseDetailFromDb(params: {
     vocabularyKey: courseVocab?.key ?? 'linh-vuc',
   })
 
+  const siteSeo = mapSiteSeoSettings(settings as unknown as SiteSettingsSeoSource)
+  const rawMeta =
+    courseRecord.meta && typeof courseRecord.meta === 'object'
+      ? (courseRecord.meta as Record<string, unknown>)
+      : null
+  const metaTitle =
+    typeof rawMeta?.title === 'string' && rawMeta.title.trim().length > 0
+      ? rawMeta.title.trim()
+      : null
+  const metaDescription =
+    typeof rawMeta?.description === 'string' && rawMeta.description.trim().length > 0
+      ? rawMeta.description.trim()
+      : null
+  const metaImage = extractMediaAsset(rawMeta?.image, 'hero')
+
   const seo = buildCourseSeoMetadata({
     course: courseRecord,
   })
 
+  const courseJsonLd = buildCourseJsonLd({
+    course: {
+      title: detail.title,
+      slug: detail.slug,
+      summary: detail.summary,
+      metaDescription,
+      learningMode:
+        typeof courseRecord.learningMode === 'string' ? courseRecord.learningMode : null,
+      imageUrl: metaImage?.url ?? detail.heroImage?.url ?? null,
+    },
+    classes: classInputs,
+    siteSeo,
+    now,
+    almostFullSeats,
+  })
+
   return {
-    siteName: settings.siteName?.trim() || 'BAY Academy',
+    siteName: siteSeo.siteName,
+    siteSeo,
     course: detail,
     seo,
+    seoMeta: {
+      metaTitle,
+      metaDescription,
+      metaImage,
+    },
+    courseJsonLd,
   }
 }
 

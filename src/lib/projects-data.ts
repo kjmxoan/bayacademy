@@ -4,14 +4,21 @@ import { getPayload, type Where } from 'payload'
 import { computeClassStatus, isClassPubliclyListed } from '@/domain/class'
 import { getTermWithDescendantIdsBySlug } from '@/domain/taxonomy'
 import { CACHE_TAGS, HOME_REVALIDATE_SECONDS } from '@/lib/cache'
+import type { ContentSeoMetaFields } from '@/lib/course-data'
 import { mapProjectRecordToCard, type ProjectCardProps } from '@/lib/home-secondary-props'
+import { extractMediaAsset } from '@/lib/media-asset'
 import {
   buildProjectSeoMetadata,
   mapProjectDetailProps,
   type ProjectDetailProps,
   type ProjectSeoMetadataResult,
 } from '@/lib/project-props'
-import { extractRelationId } from '@/lib/seo'
+import { DEFAULT_SITE_NAME, extractRelationId, resolveSiteName } from '@/lib/seo'
+import {
+  mapSiteSeoSettings,
+  type SiteSeoSettings,
+  type SiteSettingsSeoSource,
+} from '@/lib/site-seo'
 import config from '@/payload.config'
 
 export interface ProjectFilterOption {
@@ -33,12 +40,14 @@ export interface ProjectsListData {
 
 export interface ProjectDetailPageData {
   siteName: string
+  siteSeo: SiteSeoSettings
   project: ProjectDetailProps
   seo: ProjectSeoMetadataResult
+  seoMeta: ContentSeoMetaFields
 }
 
 const EMPTY_PROJECTS_LIST: ProjectsListData = {
-  siteName: 'BAY Academy',
+  siteName: DEFAULT_SITE_NAME,
   projects: [],
   filterVocabKey: null,
   activeTermSlug: null,
@@ -106,7 +115,7 @@ const getCachedProjectsList = unstable_cache(
         whereClauses.push({ terms: { in: matchingIds } })
       } else {
         return {
-          siteName: settings.siteName?.trim() || 'BAY Academy',
+          siteName: resolveSiteName(settings.siteName),
           projects: [],
           filterVocabKey,
           activeTermSlug,
@@ -151,7 +160,7 @@ const getCachedProjectsList = unstable_cache(
       : []
 
     return {
-      siteName: settings.siteName?.trim() || 'BAY Academy',
+      siteName: resolveSiteName(settings.siteName),
       projects,
       filterVocabKey,
       activeTermSlug,
@@ -173,7 +182,7 @@ const getCachedProjectDetail = unstable_cache(
     const [settings, projectQuery, vocabsResult] = await Promise.all([
       payload.findGlobal({
         slug: 'site-settings',
-        depth: 0,
+        depth: 1,
         overrideAccess: true,
       }),
       payload.find({
@@ -259,14 +268,35 @@ const getCachedProjectDetail = unstable_cache(
       classPricesByCourseId,
       vocabularyKey: projectVocab?.key ?? 'loai-job',
     })
+    const siteSeo = mapSiteSeoSettings(settings as unknown as SiteSettingsSeoSource)
+    const rawMeta =
+      projectRecord.meta && typeof projectRecord.meta === 'object'
+        ? (projectRecord.meta as Record<string, unknown>)
+        : null
+    const metaTitle =
+      typeof rawMeta?.title === 'string' && rawMeta.title.trim().length > 0
+        ? rawMeta.title.trim()
+        : null
+    const metaDescription =
+      typeof rawMeta?.description === 'string' && rawMeta.description.trim().length > 0
+        ? rawMeta.description.trim()
+        : null
+    const metaImage = extractMediaAsset(rawMeta?.image, 'hero')
+
     const seo = buildProjectSeoMetadata({
       project: projectRecord,
     })
 
     return {
-      siteName: settings.siteName?.trim() || 'BAY Academy',
+      siteName: siteSeo.siteName,
+      siteSeo,
       project: detail,
       seo,
+      seoMeta: {
+        metaTitle,
+        metaDescription,
+        metaImage,
+      },
     }
   },
   ['project-detail-data'],
@@ -278,6 +308,7 @@ const getCachedProjectDetail = unstable_cache(
       CACHE_TAGS.classes,
       CACHE_TAGS.people,
       CACHE_TAGS.taxonomy,
+      CACHE_TAGS.layout,
     ],
   },
 )

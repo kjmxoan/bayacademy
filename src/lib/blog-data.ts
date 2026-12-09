@@ -16,7 +16,15 @@ import {
   serializeBlogListCacheKey,
 } from '@/lib/blog-props'
 import { CACHE_TAGS, HOME_REVALIDATE_SECONDS } from '@/lib/cache'
+import type { ContentSeoMetaFields } from '@/lib/course-data'
 import { deserializeFilterQuery } from '@/lib/list-query'
+import { extractMediaAsset } from '@/lib/media-asset'
+import { DEFAULT_SITE_NAME, resolveSiteName } from '@/lib/seo'
+import {
+  mapSiteSeoSettings,
+  type SiteSeoSettings,
+  type SiteSettingsSeoSource,
+} from '@/lib/site-seo'
 import config from '@/payload.config'
 import type { User } from '@/payload-types'
 
@@ -29,12 +37,14 @@ export interface BlogListData {
 
 export interface BlogDetailPageData {
   siteName: string
+  siteSeo: SiteSeoSettings
   post: BlogDetailProps
   seo: BlogPostSeoMetadataResult
+  seoMeta: ContentSeoMetaFields
 }
 
 const EMPTY_BLOG_LIST: BlogListData = {
-  siteName: 'BAY Academy',
+  siteName: DEFAULT_SITE_NAME,
   posts: [],
   totalDocs: 0,
   pagination: buildBlogPagination({ currentPage: 1, totalPages: 1 }),
@@ -87,7 +97,7 @@ const getCachedBlogList = unstable_cache(
     }
 
     return {
-      siteName: settings.siteName?.trim() || 'BAY Academy',
+      siteName: resolveSiteName(settings.siteName),
       posts,
       totalDocs: finalResult.totalDocs,
       pagination: buildBlogPagination({
@@ -113,7 +123,7 @@ async function fetchBlogDetailFromDb(params: {
   const [settings, postQuery] = await Promise.all([
     payload.findGlobal({
       slug: 'site-settings',
-      depth: 0,
+      depth: 1,
       overrideAccess: true,
     }),
     params.draft
@@ -143,11 +153,29 @@ async function fetchBlogDetailFromDb(params: {
   }
 
   const record = postDoc as unknown as Record<string, unknown>
+  const siteSeo = mapSiteSeoSettings(settings as unknown as SiteSettingsSeoSource)
+  const rawMeta =
+    record.meta && typeof record.meta === 'object' ? (record.meta as Record<string, unknown>) : null
+  const metaTitle =
+    typeof rawMeta?.title === 'string' && rawMeta.title.trim().length > 0
+      ? rawMeta.title.trim()
+      : null
+  const metaDescription =
+    typeof rawMeta?.description === 'string' && rawMeta.description.trim().length > 0
+      ? rawMeta.description.trim()
+      : null
+  const metaImage = extractMediaAsset(rawMeta?.image, 'hero')
 
   return {
-    siteName: settings.siteName?.trim() || 'BAY Academy',
+    siteName: siteSeo.siteName,
+    siteSeo,
     post: mapBlogDetailProps(record),
     seo: buildBlogPostSeoMetadata({ post: record }),
+    seoMeta: {
+      metaTitle,
+      metaDescription,
+      metaImage,
+    },
   }
 }
 

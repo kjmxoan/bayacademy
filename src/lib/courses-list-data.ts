@@ -12,7 +12,7 @@ import {
 } from '@/lib/courses-list-props'
 import type { CourseClassSummaryInput } from '@/lib/home-props'
 import { deserializeFilterQuery, serializeFilterQuery } from '@/lib/list-query'
-import { extractRelationId } from '@/lib/seo'
+import { DEFAULT_SITE_NAME, extractRelationId, resolveSiteName } from '@/lib/seo'
 import config from '@/payload.config'
 
 export interface CoursesListData {
@@ -29,7 +29,7 @@ export interface CoursesListData {
 }
 
 const EMPTY_COURSES_LIST: CoursesListData = {
-  siteName: 'BAY Academy',
+  siteName: DEFAULT_SITE_NAME,
   courses: [],
   activeTermName: null,
   activeTermDescription: null,
@@ -126,7 +126,7 @@ const getCachedCoursesList = unstable_cache(
       terms: termInputs,
     })
 
-    const siteName = settings.siteName?.trim() || 'BAY Academy'
+    const siteName = resolveSiteName(settings.siteName)
     const activeVocabKey =
       filterResolution.matchedVocabulary?.key ?? filterResolution.primaryVocabKey ?? 'linh-vuc'
 

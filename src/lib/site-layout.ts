@@ -5,12 +5,13 @@ import { getPayload } from 'payload'
 import { CACHE_TAGS, HOME_REVALIDATE_SECONDS } from '@/lib/cache'
 import { buildSiteLayoutProps, type SiteLayoutProps } from '@/lib/layout-props'
 import { loadResolvedNavigation } from '@/lib/navigation'
+import { DEFAULT_SITE_NAME } from '@/lib/seo'
 import config from '@/payload.config'
 
 const FALLBACK_LAYOUT_PROPS: SiteLayoutProps = buildSiteLayoutProps({
   navigation: { header: [], footer: [] },
   settings: {
-    siteName: 'BAY Academy',
+    siteName: DEFAULT_SITE_NAME,
     contact: {},
     trustStats: [],
   },

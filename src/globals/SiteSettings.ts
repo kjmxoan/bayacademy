@@ -55,6 +55,49 @@ export const SiteSettings: GlobalConfig = {
       },
     },
     {
+      name: 'seo',
+      type: 'group',
+      label: 'Cấu hình SEO & Thương hiệu',
+      access: {
+        update: isAdminField,
+      },
+      admin: {
+        description:
+          'Logo tổ chức, mô tả SEO mặc định và ảnh chia sẻ mạng xã hội mặc định (1200×630) khi trang không đặt riêng.',
+      },
+      fields: [
+        {
+          name: 'logo',
+          type: 'upload',
+          relationTo: 'media',
+          label: 'Logo thương hiệu',
+          admin: {
+            description:
+              'Logo chính thức hiển thị trong dữ liệu cấu trúc tổ chức (JSON-LD Organization).',
+          },
+        },
+        {
+          name: 'defaultDescription',
+          type: 'textarea',
+          label: 'Mô tả SEO mặc định',
+          admin: {
+            description:
+              'Mô tả ngắn mặc định cho trang chủ và các trang chưa nhập mô tả SEO riêng (khuyến nghị 120–160 ký tự).',
+          },
+        },
+        {
+          name: 'defaultOgImage',
+          type: 'upload',
+          relationTo: 'media',
+          label: 'Ảnh chia sẻ mặc định (OG Image)',
+          admin: {
+            description:
+              'Ảnh chia sẻ mạng xã hội mặc định (khuyến nghị 1200×630 px) dùng khi trang không có ảnh SEO hoặc ảnh bìa riêng.',
+          },
+        },
+      ],
+    },
+    {
       name: 'contact',
       type: 'group',
       label: 'Thông tin liên hệ & Mạng xã hội',

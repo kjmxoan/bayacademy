@@ -6,33 +6,33 @@ import React from 'react'
 
 import { Button, Container, MediaPlaceholder, VideoFacade } from '@/components/ui'
 import { loadProjectsListData } from '@/lib/projects-data'
+import { buildPublicPageMetadata, hasNonEmptyQueryParams } from '@/lib/seo'
+import { loadSiteSeoSettings } from '@/lib/site-seo'
 
 export const revalidate = 300
 
-export async function generateMetadata(): Promise<Metadata> {
+export async function generateMetadata(props: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}): Promise<Metadata> {
   await connection()
-  const data = await loadProjectsListData({})
-  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? 'https://bayacademy.com.vn').replace(
-    /\/+$/,
-    '',
-  )
-  const title = `Dự án thực tế | ${data.siteName}`
-  const description = `Tuyển tập video và hình ảnh các dự án bay thực tế do đội ngũ ${data.siteName} triển khai.`
+  const searchParams = await props.searchParams
+  const [data, siteSeo] = await Promise.all([
+    loadProjectsListData(searchParams),
+    loadSiteSeoSettings(),
+  ])
+  const hasQuery = hasNonEmptyQueryParams(searchParams)
+  const activeFilter = data.filters.find((item) => item.active)
+  const pageTitle = activeFilter ? `Dự án thực tế — ${activeFilter.name}` : 'Dự án thực tế'
 
-  return {
-    title,
-    description,
-    alternates: {
-      canonical: `${siteUrl}/projects/`,
-    },
-    openGraph: {
-      title,
-      description,
-      url: `${siteUrl}/projects/`,
-      type: 'website',
-      locale: 'vi_VN',
-    },
-  }
+  return buildPublicPageMetadata({
+    pageTitle,
+    summary: `Tuyển tập video và hình ảnh các dự án bay thực tế do đội ngũ ${siteSeo.siteName} triển khai.`,
+    pathname: '/projects/',
+    siteSeo,
+    ogType: 'website',
+    noindex: hasQuery,
+    nofollow: false,
+  })
 }
 
 export default async function ProjectsListPage(props: {

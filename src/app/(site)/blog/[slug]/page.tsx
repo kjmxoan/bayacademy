@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation'
 import { connection } from 'next/server'
 import React from 'react'
 
+import { JsonLd } from '@/components/seo/JsonLd'
 import {
   Button,
   Container,
@@ -14,7 +15,10 @@ import {
   VideoFacade,
 } from '@/components/ui'
 import { loadBlogDetailData } from '@/lib/blog-data'
+import { buildBreadcrumbJsonLd } from '@/lib/jsonld'
 import { resolveAuthorizedDraftContext } from '@/lib/preview-server'
+import { buildPublicPageMetadata } from '@/lib/seo'
+import { loadSiteSeoSettings } from '@/lib/site-seo'
 
 export const revalidate = 300
 
@@ -27,37 +31,31 @@ export async function generateMetadata(props: {
   const data = await loadBlogDetailData(slug, { draft: isDraftPreview, user })
 
   if (!data) {
-    return {
-      title: 'Không tìm thấy bài viết | BAY Academy',
-      robots: { index: false, follow: false },
-    }
+    const siteSeo = await loadSiteSeoSettings()
+    return buildPublicPageMetadata({
+      pageTitle: 'Không tìm thấy bài viết',
+      pathname: `/blog/${slug}/`,
+      siteSeo,
+      noindex: true,
+      nofollow: true,
+    })
   }
 
-  return {
-    title: data.seo.title,
-    description: data.seo.description || undefined,
-    alternates: {
-      canonical: data.seo.canonical,
-    },
-    ...(data.post.isDraft ? { robots: { index: false, follow: false } } : {}),
-    openGraph: {
-      title: data.seo.title,
-      description: data.seo.description || undefined,
-      url: data.seo.canonical,
-      type: 'article',
-      locale: 'vi_VN',
-      ...(data.seo.ogImageUrl
-        ? {
-            images: [
-              {
-                url: data.seo.ogImageUrl,
-                alt: data.seo.ogImageAlt || data.post.title,
-              },
-            ],
-          }
-        : {}),
-    },
-  }
+  const isPreviewOrDraft = data.post.isDraft || isDraftPreview
+
+  return buildPublicPageMetadata({
+    pageTitle: data.post.title,
+    metaTitle: data.seoMeta.metaTitle,
+    metaDescription: data.seoMeta.metaDescription,
+    summary: data.post.excerpt || data.seo.description,
+    pathname: `/blog/${data.post.slug}/`,
+    siteSeo: data.siteSeo,
+    ogType: 'article',
+    metaImage: data.seoMeta.metaImage,
+    coverImage: data.post.cover,
+    noindex: isPreviewOrDraft,
+    nofollow: isPreviewOrDraft,
+  })
 }
 
 export default async function BlogDetailPage(props: { params: Promise<{ slug: string }> }) {
@@ -71,9 +69,15 @@ export default async function BlogDetailPage(props: { params: Promise<{ slug: st
   }
 
   const { post } = data
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd([
+    { name: 'Trang chủ', path: '/' },
+    { name: 'Bài viết', path: '/blog/' },
+    { name: post.title, path: `/blog/${post.slug}/` },
+  ])
 
   return (
     <>
+      <JsonLd data={breadcrumbJsonLd} />
       {post.isDraft ? <DraftPreviewBanner exitRedirectPath={`/blog/${post.slug}/`} /> : null}
 
       <article className="bg-bg py-10 text-text sm:py-14">

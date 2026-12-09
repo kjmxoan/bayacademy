@@ -16,7 +16,7 @@ import {
   type VideoFacadeData,
 } from '@/lib/media-asset'
 import { formatFromVnd, formatVnd, isValidVnd } from '@/lib/money'
-import { extractRelationId } from '@/lib/seo'
+import { extractRelationId, resolveSiteName } from '@/lib/seo'
 import { type DateInput, formatVnDate, formatVnDayMonth, formatVnWeekday } from '@/lib/time'
 
 import type { SlotHeadingMeta } from './home-secondary-props'
@@ -314,7 +314,7 @@ export function mapHeroBlockProps(params: {
 
   return {
     slotKey: params.heroSlot?.key ?? params.showreelSlot?.key ?? 'home.hero',
-    eyebrow: params.siteName.trim() || 'BAY Academy',
+    eyebrow: resolveSiteName(params.siteName),
     title,
     subtitle,
     primaryCtaLabel,

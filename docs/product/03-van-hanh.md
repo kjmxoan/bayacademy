@@ -157,7 +157,13 @@ Khi bật tính năng này, mỗi lần có **phiếu mới trên website**, **k
 | Đổi nội dung trang chủ | Biên tập viên | Hiển thị → chọn khối → thêm, bỏ, sắp xếp nội dung, đặt ngày bắt đầu và kết thúc |
 | Đăng video dự án | Biên tập viên | Đăng video lên YouTube BAY trước → Dự án thực tế → Tạo mới → dán link YouTube, chọn ảnh bìa |
 | Đăng câu chuyện học viên | Biên tập viên | Phải có đồng ý của học viên (tin nhắn hoặc văn bản) trước → Câu chuyện học viên → tick "Đã có đồng ý" |
-| Đổi hotline, tài khoản ngân hàng, số liệu uy tín | Admin | Cài đặt hệ thống |
+| Đổi hotline, tài khoản ngân hàng, số liệu uy tín, cấu hình SEO mặc định | Admin | Cài đặt hệ thống |
+
+**Cấu hình tên website, logo và ảnh chia sẻ SEO mặc định (chỉ Quản trị viên — E7-01):**
+
+- Vào **Cài đặt hệ thống** để chỉnh **Tên website** và nhóm **Cấu hình SEO & Thương hiệu** (**Logo thương hiệu**, **Mô tả SEO mặc định**, **Ảnh chia sẻ mặc định 1200×630**).
+- Ngay khi bấm Lưu, toàn bộ tiêu đề các trang công khai (`<Tên trang> | <Tên web>`), thẻ hiển thị khi chia sẻ link lên Facebook/Zalo/X, dữ liệu cấu trúc gửi Google (thông tin tổ chức và khóa học) cùng tiêu đề thông báo Telegram sẽ tự động cập nhật theo tên và cấu hình mới mà không cần chỉnh mã nguồn.
+- Với từng khóa học, dự án, bài viết, dịch vụ hoặc trang giới thiệu, Biên tập viên có thể điền riêng tab **Tối ưu tìm kiếm (SEO)**; nếu để trống, hệ thống tự lấy tên trang, tóm tắt và ảnh bìa (hoặc ảnh mặc định trong Cài đặt hệ thống). Các trang bản nháp xem trước, trang quản trị, trang lỗi 404 và trang lọc/phân trang tự động không cho công cụ tìm kiếm lập chỉ mục.
 
 **Quy tắc về video:** không tải video dài lên trang quản trị. Video luôn đăng lên YouTube rồi dán link. Chỉ clip nền trang chủ (dưới 15 giây, dưới 3 MB) được tải trực tiếp.
 
@@ -245,3 +251,4 @@ Khi bàn giao cho đối tác hoặc nhân sự mới, chuyển quyền sở h�
 | 09/12/2026 | Bổ sung hướng dẫn sử dụng Trang thống kê tuyển sinh & doanh thu (`/admin/thong-ke`) dành riêng cho Quản trị viên (E5-12): lọc khoảng thời gian theo giờ Việt Nam, đọc phễu chuyển đổi lịch sử, doanh thu theo tháng, hiệu suất tư vấn viên và xuất báo cáo CSV không chứa thông tin cá nhân khách hàng |
 | 09/12/2026 | Bổ sung hướng dẫn theo dõi khối **"Đủ ngưỡng mở lớp"** và dòng tóm tắt **"Sắp đủ ngưỡng"** trên Bảng điều khiển quản trị (E6-01, E6-02), thao tác bấm **"Xem danh sách"** lọc sẵn danh sách phiếu chờ và quyền chỉ Quản trị viên chỉnh ngưỡng gom lớp mặc định hoặc riêng từng khóa |
 | 09/12/2026 | Bổ sung hướng dẫn thao tác **"Tạo lớp"** từ nhóm đủ ngưỡng dành riêng cho Quản trị viên (lưu Bản nháp điền sẵn khóa/địa điểm/ngày mùng 1), sử dụng **Danh sách gọi** tự cập nhật trên trang sửa lớp và mục **"Lớp mới mở từ nhóm chờ"** trên Bảng điều khiển, và xử lý dòng nhắc phiếu chờ có tháng mong muốn đã qua theo giờ Việt Nam (E6-03) |
+| 09/12/2026 | Bổ sung hướng dẫn cấu hình **Tên website** và nhóm **Cấu hình SEO & Thương hiệu** (Logo thương hiệu, Mô tả SEO mặc định, Ảnh chia sẻ mặc định 1200×630) trong Cài đặt hệ thống dành cho Quản trị viên (E7-01) |

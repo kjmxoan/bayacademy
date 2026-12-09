@@ -4,9 +4,13 @@ import { notFound } from 'next/navigation'
 import { connection } from 'next/server'
 import React from 'react'
 
+import { JsonLd } from '@/components/seo/JsonLd'
 import { Button, Container, DraftPreviewBanner, RichText } from '@/components/ui'
 import { loadStaticPageData } from '@/lib/content-pages-data'
+import { buildBreadcrumbJsonLd } from '@/lib/jsonld'
 import { resolveAuthorizedDraftContext } from '@/lib/preview-server'
+import { buildPublicPageMetadata } from '@/lib/seo'
+import { loadSiteSeoSettings } from '@/lib/site-seo'
 
 export const revalidate = 300
 
@@ -19,37 +23,30 @@ export async function generateMetadata(props: {
   const data = await loadStaticPageData(slug, { draft: isDraftPreview, user })
 
   if (!data) {
-    return {
-      title: 'Không tìm thấy trang | BAY Academy',
-      robots: { index: false, follow: false },
-    }
+    const siteSeo = await loadSiteSeoSettings()
+    return buildPublicPageMetadata({
+      pageTitle: 'Không tìm thấy trang',
+      pathname: `/p/${slug}/`,
+      siteSeo,
+      noindex: true,
+      nofollow: true,
+    })
   }
 
-  return {
-    title: data.seo.title,
-    description: data.seo.description || undefined,
-    alternates: {
-      canonical: data.seo.canonical,
-    },
-    ...(data.page.isDraft ? { robots: { index: false, follow: false } } : {}),
-    openGraph: {
-      title: data.seo.title,
-      description: data.seo.description || undefined,
-      url: data.seo.canonical,
-      type: 'website',
-      locale: 'vi_VN',
-      ...(data.seo.ogImageUrl
-        ? {
-            images: [
-              {
-                url: data.seo.ogImageUrl,
-                alt: data.seo.ogImageAlt || data.page.title,
-              },
-            ],
-          }
-        : {}),
-    },
-  }
+  const isPreviewOrDraft = data.page.isDraft || isDraftPreview
+
+  return buildPublicPageMetadata({
+    pageTitle: data.page.title,
+    metaTitle: data.seoMeta.metaTitle,
+    metaDescription: data.seoMeta.metaDescription,
+    summary: data.page.summary || data.seo.description,
+    pathname: `/p/${data.page.slug}/`,
+    siteSeo: data.siteSeo,
+    ogType: 'website',
+    metaImage: data.seoMeta.metaImage,
+    noindex: isPreviewOrDraft,
+    nofollow: isPreviewOrDraft,
+  })
 }
 
 export default async function StaticContentPage(props: { params: Promise<{ slug: string }> }) {
@@ -63,9 +60,14 @@ export default async function StaticContentPage(props: { params: Promise<{ slug:
   }
 
   const { page } = data
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd([
+    { name: 'Trang chủ', path: '/' },
+    { name: page.title, path: `/p/${page.slug}/` },
+  ])
 
   return (
     <>
+      <JsonLd data={breadcrumbJsonLd} />
       {page.isDraft ? <DraftPreviewBanner exitRedirectPath={`/p/${page.slug}/`} /> : null}
 
       <section className="border-b border-border bg-bg py-10 text-text sm:py-14">
