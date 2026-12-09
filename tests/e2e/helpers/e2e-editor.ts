@@ -150,6 +150,135 @@ async function main(): Promise<void> {
       process.stdout.write(
         `\nE2E_EDITOR_JSON:${JSON.stringify({ id: created.id, code: created.code })}\n`,
       )
+    } else if (action === 'setup-stats-fixture') {
+      const rawPayload = process.argv[3] ?? ''
+      const decodedJson = rawPayload.trim().startsWith('{')
+        ? rawPayload
+        : rawPayload
+          ? Buffer.from(rawPayload, 'base64').toString('utf8')
+          : '{}'
+      const parsed = JSON.parse(decodedJson) as {
+        suffix?: string
+        secretCustomerName?: string
+        secretCustomerPhone?: string
+      }
+      const unique = parsed.suffix || `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+      const createStaff = async (role: 'admin' | 'consultant' | 'editor') => {
+        const email = `e2e-${role}-${unique}@bayacademy.test`
+        const password = `E2eStaff!${unique}99`
+        const created = await payload.create({
+          collection: 'users',
+          data: {
+            email,
+            password,
+            name: `E2E ${role} ${unique.slice(-4)}`,
+            roles: [role],
+            active: true,
+          },
+          overrideAccess: true,
+        })
+        return { id: created.id, email, password }
+      }
+
+      // Reuse an existing seeded course — NEVER create a published course that alters public pages!
+      const coursesRes = await payload.find({
+        collection: 'courses',
+        where: { _status: { equals: 'published' } },
+        sort: 'id',
+        limit: 1,
+        depth: 0,
+        overrideAccess: true,
+      })
+      const seededCourse = coursesRes.docs[0]
+      if (!seededCourse) {
+        throw new Error('Expected at least 1 seeded published course for stats E2E fixture.')
+      }
+
+      const admin = await createStaff('admin')
+      const consultant = await createStaff('consultant')
+      const editor = await createStaff('editor')
+
+      const digits = String(Date.now()).slice(-6)
+      const secretCustomerName = parsed.secretCustomerName || `Khách Ẩn Danh ${unique}`
+      const secretCustomerPhone = parsed.secretCustomerPhone || `0938${digits}`
+
+      const createdReg = await payload.create({
+        collection: 'registrations',
+        context: { allowInitialStatus: true },
+        data: {
+          type: 'class',
+          status: 'CONTACTED',
+          fullName: secretCustomerName,
+          phone: secretCustomerPhone,
+          course: seededCourse.id,
+          assignedTo: consultant.id,
+          source: 'phone',
+          consentConfirmed: true,
+        } as never,
+        overrideAccess: true,
+      })
+
+      process.stdout.write(
+        `\nE2E_EDITOR_JSON:${JSON.stringify({
+          admin,
+          consultant,
+          editor,
+          courseId: seededCourse.id,
+          courseTitle: seededCourse.title,
+          registrationId: createdReg.id,
+          registrationCode: createdReg.code,
+          secretCustomerName,
+          secretCustomerPhone,
+        })}\n`,
+      )
+    } else if (action === 'teardown-stats-fixture') {
+      const rawPayload = process.argv[3]
+      if (rawPayload) {
+        const decodedJson = rawPayload.trim().startsWith('{')
+          ? rawPayload
+          : Buffer.from(rawPayload, 'base64').toString('utf8')
+        const parsed = JSON.parse(decodedJson) as {
+          registrationId?: number
+          userIds?: Array<number | string>
+        }
+        if (
+          typeof parsed.registrationId === 'number' &&
+          Number.isInteger(parsed.registrationId) &&
+          parsed.registrationId > 0
+        ) {
+          await payload
+            .delete({
+              collection: 'payments',
+              where: { registration: { equals: parsed.registrationId } },
+              overrideAccess: true,
+            })
+            .catch(() => {})
+          await payload
+            .delete({
+              collection: 'registration-activities',
+              where: { registration: { equals: parsed.registrationId } },
+              overrideAccess: true,
+            })
+            .catch(() => {})
+          await payload
+            .delete({
+              collection: 'registrations',
+              id: parsed.registrationId,
+              overrideAccess: true,
+            })
+            .catch(() => {})
+        }
+        for (const uid of parsed.userIds ?? []) {
+          await payload
+            .delete({
+              collection: 'users',
+              id: uid,
+              overrideAccess: true,
+            })
+            .catch(() => {})
+        }
+      }
+      process.stdout.write('\nE2E_EDITOR_JSON:{"ok":true}\n')
     } else {
       throw new Error(`Unknown action: ${String(action)}`)
     }

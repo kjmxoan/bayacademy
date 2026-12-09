@@ -155,6 +155,7 @@ export const RegistrationActivities: CollectionConfig = {
       name: 'toStatus',
       type: 'select',
       label: 'Trạng thái sau khi đổi',
+      index: true,
       options: REGISTRATION_STATUS_OPTIONS,
       admin: {
         description: 'Trạng thái mới của phiếu (áp dụng với sự kiện chuyển trạng thái).',

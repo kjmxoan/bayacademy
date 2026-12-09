@@ -18,6 +18,7 @@ import * as migration_20261208_132807_add_registrations_last_activity_at_and_ded
 import * as migration_20261208_162538_add_class_cancellation_and_refund_flag from './20261208_162538_add_class_cancellation_and_refund_flag';
 import * as migration_20261209_044612_add_registration_dashboard_alert_indexes from './20261209_044612_add_registration_dashboard_alert_indexes';
 import * as migration_20261209_062253_add_registration_source_facebook from './20261209_062253_add_registration_source_facebook';
+import * as migration_20261209_074909_add_stats_analytics_indexes from './20261209_074909_add_stats_analytics_indexes';
 
 export const migrations = [
   {
@@ -118,6 +119,11 @@ export const migrations = [
   {
     up: migration_20261209_062253_add_registration_source_facebook.up,
     down: migration_20261209_062253_add_registration_source_facebook.down,
-    name: '20261209_062253_add_registration_source_facebook'
+    name: '20261209_062253_add_registration_source_facebook',
+  },
+  {
+    up: migration_20261209_074909_add_stats_analytics_indexes.up,
+    down: migration_20261209_074909_add_stats_analytics_indexes.down,
+    name: '20261209_074909_add_stats_analytics_indexes'
   },
 ];
