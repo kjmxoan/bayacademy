@@ -67,6 +67,8 @@ Làm theo thứ tự epic. Trong epic, làm theo thứ tự ticket. Mỗi ticket
 - E5-08 Màn danh sách phiếu (lọc trạng thái/khóa/lớp/người phụ trách, tìm theo SĐT/mã) và màn chi tiết phiếu dạng 1 màn hình (custom view Payload): thông tin khách, mã phiếu, lịch sử hoạt động, nút chuyển trạng thái hợp lệ theo vai trò, VietQR + nút copy nội dung gửi Zalo.
 - E5-09 Dashboard cảnh báo (AC-REG-07, 14).
 - E5-10 Nhập phiếu tay cho khách gọi điện/Zalo (BR-REG-10).
+- E5-11 Thông báo phiếu mới qua Telegram bot (tùy chọn thêm email): gửi khi có phiếu mới hoặc khách gửi lại; nội dung chỉ gồm mã phiếu, loại phiếu, khóa, lớp, nguồn và link mở phiếu trong admin; KHÔNG gửi SĐT, email, tên khách. Token bot và chat ID cấu hình qua biến môi trường. Gửi bất đồng bộ, lỗi gửi không làm hỏng việc tạo phiếu.
+- E5-12 Trang thống kê cho Admin: số phiếu theo ngày/tuần/tháng, theo khóa, theo nguồn; phễu chuyển đổi NEW → CONTACTED → HELD → PAID; doanh thu đã thu theo tháng; hiệu suất từng tư vấn viên; lọc theo khoảng thời gian (giờ Việt Nam).
 
 ## E6 — Gom lớp chờ
 - E6-01 Hàm gom nhóm + ngưỡng (AC-WL-02, 03, 05).

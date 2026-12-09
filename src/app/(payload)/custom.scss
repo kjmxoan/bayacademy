@@ -904,3 +904,128 @@
     min-width: 0;
   }
 }
+
+/* BAY Academy — E5-10 Manual Registration Admin Form */
+
+.bay-reg-form-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.bay-reg-form-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.bay-reg-form-row-2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+}
+
+.bay-reg-type-group {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.bay-reg-type-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  text-align: left;
+  padding: 9px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--theme-elevation-250);
+  background: var(--theme-elevation-0);
+  color: var(--theme-text);
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+.bay-reg-type-btn:hover:not(:disabled) {
+  border-color: var(--theme-elevation-450);
+  background: var(--theme-elevation-50);
+}
+
+.bay-reg-type-btn--active {
+  border-color: var(--theme-elevation-850);
+  background: var(--theme-elevation-850);
+  color: var(--theme-elevation-0);
+}
+
+.bay-reg-type-hint {
+  font-size: 11px;
+  opacity: 0.78;
+  line-height: 1.3;
+}
+
+.bay-reg-readonly-box {
+  border: 1px solid var(--theme-elevation-200);
+  border-radius: 5px;
+  background: var(--theme-elevation-50);
+  color: var(--theme-text);
+  padding: 8px 10px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.bay-reg-checkbox-box {
+  border: 1px solid var(--theme-elevation-200);
+  border-radius: 6px;
+  background: var(--theme-elevation-50);
+  padding: 10px 12px;
+}
+
+.bay-reg-checkbox-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--theme-text);
+}
+
+.bay-reg-checkbox-label input[type='checkbox'] {
+  margin-top: 2px;
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+}
+
+.bay-reg-field-error {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--theme-error-700);
+}
+
+.bay-reg-warning {
+  border: 1px solid var(--theme-warning-300);
+  background: var(--theme-warning-50);
+  color: var(--theme-warning-700);
+  border-radius: 6px;
+  padding: 12px 14px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+@media (max-width: 960px) {
+  .bay-reg-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+}
+
+@media (max-width: 640px) {
+  .bay-reg-form-row-2,
+  .bay-reg-type-group {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -1620,7 +1620,7 @@ export interface Registration {
   /**
    * Kênh khách hàng để lại thông tin đăng ký (website, gọi điện, Zalo, nhập tay).
    */
-  source: 'web' | 'phone' | 'zalo' | 'manual' | 'walk_in' | 'other';
+  source: 'web' | 'phone' | 'zalo' | 'facebook' | 'manual' | 'walk_in' | 'other';
   /**
    * Thông tin nguồn chiến dịch tiếp thị khi khách gửi form từ website.
    */

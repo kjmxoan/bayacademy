@@ -177,8 +177,12 @@ export function RegistrationListClient({
         </div>
 
         {hasCreatePermission ? (
-          <Link href={newDocumentURL} className="bay-reg-btn bay-reg-btn--primary">
-            + Tạo phiếu mới
+          <Link
+            href={newDocumentURL}
+            className="bay-reg-btn bay-reg-btn--primary"
+            data-testid="reg-manual-create-btn"
+          >
+            + Tạo phiếu thủ công
           </Link>
         ) : null}
       </div>

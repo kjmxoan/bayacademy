@@ -9,6 +9,8 @@ export {
   ACTIVITY_KINDS,
   type ActivityKind,
   canConsultantSelfUnassignStatus,
+  MANUAL_REGISTRATION_SOURCES,
+  type ManualRegistrationSource,
   OPEN_REGISTRATION_STATUSES,
   type OpenRegistrationStatus,
   PAYMENT_METHODS,
@@ -42,6 +44,18 @@ export {
   type TransitionReasonMode,
   type TransitionRule,
 } from './state-machine'
+export {
+  buildManualRegistrationActivityNote,
+  createManualRegistrationSchema,
+  MANUAL_REGISTRATION_SOURCE_LABELS,
+  type ManualRegistrationDuplicateResult,
+  type ManualRegistrationErrorResult,
+  type ManualRegistrationFieldName,
+  type ManualRegistrationInput,
+  type ManualRegistrationResult,
+  type ManualRegistrationSuccessResult,
+  type ValidatedManualRegistration,
+} from './manual-form'
 export {
   type AntiSpamResult,
   buildUpcomingMonthOptions,

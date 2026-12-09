@@ -128,7 +128,7 @@ const positiveIntIdSchema = z.preprocess(
     .positive('Mã định danh không hợp lệ.'),
 )
 
-const optionalPositiveIntIdSchema = z.preprocess((value) => {
+export const optionalPositiveIntIdSchema = z.preprocess((value) => {
   if (value === undefined || value === null) {
     return undefined
   }
@@ -197,10 +197,9 @@ const optionalUtmSchema = z
   })
 
 /**
- * BR-REG-01, AC-REG-02, AC-REG-03:
- * Pure server-authoritative Zod schema for public course/class/waitlist registration forms.
+ * Shared base Zod field schemas reused by both public form (E5-02) and staff manual creation (E5-10).
  */
-export function createPublicRegistrationSchema(now: Date = new Date()) {
+export function createBaseRegistrationFieldSchemas(now: Date = new Date()) {
   const currentVnMonth = toVnYearMonth(now)
 
   const optionalPreferredMonthSchema = z.preprocess(
@@ -225,37 +224,49 @@ export function createPublicRegistrationSchema(now: Date = new Date()) {
       .optional(),
   )
 
+  return {
+    type: z.enum(REGISTRATION_TYPES, { message: 'Loại đăng ký không hợp lệ.' }),
+    courseId: positiveIntIdSchema,
+    classId: optionalPositiveIntIdSchema,
+    fullName: z
+      .string({ message: 'Vui lòng nhập họ và tên.' })
+      .trim()
+      .min(2, 'Họ và tên phải có ít nhất 2 ký tự.')
+      .max(80, 'Họ và tên không được vượt quá 80 ký tự.'),
+    phone: z
+      .string({ message: 'Vui lòng nhập số điện thoại.' })
+      .trim()
+      .min(1, 'Vui lòng nhập số điện thoại.')
+      .transform((raw, ctx) => {
+        const normalized = tryNormalizePhone(raw)
+        if (!normalized) {
+          ctx.addIssue({
+            code: 'custom',
+            message: 'Số điện thoại chưa đúng. Ví dụ: 0912 345 678',
+          })
+          return z.NEVER
+        }
+        return normalized
+      }),
+    email: optionalEmailSchema,
+    zalo: optionalTrimmedString(80, 'Tài khoản Zalo không được vượt quá 80 ký tự.'),
+    preferredLocationId: optionalPositiveIntIdSchema,
+    preferredMonth: optionalPreferredMonthSchema,
+    preferredSlot: optionalPreferredSlotSchema,
+    note: optionalTrimmedString(1000, 'Ghi chú không được vượt quá 1.000 ký tự.'),
+  }
+}
+
+/**
+ * BR-REG-01, AC-REG-02, AC-REG-03:
+ * Pure server-authoritative Zod schema for public course/class/waitlist registration forms.
+ */
+export function createPublicRegistrationSchema(now: Date = new Date()) {
+  const baseFields = createBaseRegistrationFieldSchemas(now)
+
   return z
     .object({
-      type: z.enum(REGISTRATION_TYPES, { message: 'Loại đăng ký không hợp lệ.' }),
-      courseId: positiveIntIdSchema,
-      classId: optionalPositiveIntIdSchema,
-      fullName: z
-        .string({ message: 'Vui lòng nhập họ và tên.' })
-        .trim()
-        .min(2, 'Họ và tên phải có ít nhất 2 ký tự.')
-        .max(80, 'Họ và tên không được vượt quá 80 ký tự.'),
-      phone: z
-        .string({ message: 'Vui lòng nhập số điện thoại.' })
-        .trim()
-        .min(1, 'Vui lòng nhập số điện thoại.')
-        .transform((raw, ctx) => {
-          const normalized = tryNormalizePhone(raw)
-          if (!normalized) {
-            ctx.addIssue({
-              code: 'custom',
-              message: 'Số điện thoại chưa đúng. Ví dụ: 0912 345 678',
-            })
-            return z.NEVER
-          }
-          return normalized
-        }),
-      email: optionalEmailSchema,
-      zalo: optionalTrimmedString(80, 'Tài khoản Zalo không được vượt quá 80 ký tự.'),
-      preferredLocationId: optionalPositiveIntIdSchema,
-      preferredMonth: optionalPreferredMonthSchema,
-      preferredSlot: optionalPreferredSlotSchema,
-      note: optionalTrimmedString(1000, 'Ghi chú không được vượt quá 1.000 ký tự.'),
+      ...baseFields,
       consentConfirmed: z
         .boolean({ message: 'Vui lòng đồng ý xử lý thông tin cá nhân để tiếp tục.' })
         .refine((val) => val === true, {

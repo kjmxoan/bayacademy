@@ -34,9 +34,30 @@ export const REGISTRATION_TYPES = ['class', 'waitlist', 'early_bird'] as const
 
 export type RegistrationType = (typeof REGISTRATION_TYPES)[number]
 
-export const REGISTRATION_SOURCES = ['web', 'phone', 'zalo', 'manual', 'walk_in', 'other'] as const
+export const REGISTRATION_SOURCES = [
+  'web',
+  'phone',
+  'zalo',
+  'facebook',
+  'manual',
+  'walk_in',
+  'other',
+] as const
 
 export type RegistrationSource = (typeof REGISTRATION_SOURCES)[number]
+
+/**
+ * E5-10 / BR-REG-10: Allowed sources for staff manual registration creation (strictly non-web).
+ */
+export const MANUAL_REGISTRATION_SOURCES = [
+  'phone',
+  'zalo',
+  'facebook',
+  'walk_in',
+  'other',
+] as const
+
+export type ManualRegistrationSource = (typeof MANUAL_REGISTRATION_SOURCES)[number]
 
 export const PREFERRED_SLOTS = ['weekend', 'weekday', 'flexible'] as const
 

@@ -1,6 +1,6 @@
 # 03 — Hướng dẫn vận hành
 
-Cập nhật: 08/12/2026
+Cập nhật: 09/12/2026
 
 Tài liệu mô tả cách vận hành theo thiết kế. Các phần ghi "(E5)", "(E8)" sẽ được bổ sung ảnh chụp màn hình và thao tác chi tiết khi tính năng đó hoàn thành.
 
@@ -24,6 +24,13 @@ Mỗi người dùng một tài khoản riêng. Không dùng chung tài khoản,
 - Hệ thống tự kiểm tra số điện thoại Việt Nam, bắt buộc xác nhận đồng ý xử lý dữ liệu cá nhân, áp dụng chống spam ẩn và giới hạn tần suất (tối đa 5 lần/10 phút theo IP và 3 phiếu/ngày theo số điện thoại).
 - Mỗi lượt gửi hợp lệ tự tạo một phiếu ở trạng thái **Mới tiếp nhận (`NEW`)**, nguồn `Website`, kèm một dòng nhật ký hệ thống **"Khách gửi phiếu"** và mã phiếu dạng `BAY-YYMM-XXXX` (sinh ngẫu nhiên an toàn ở máy chủ, không sửa được). **Gửi biểu mẫu chưa trừ chỗ của lớp**; màn hình thành công thông báo rõ tư vấn viên sẽ gọi xác nhận trong giờ làm việc.
 - **Chống gửi trùng (đã hoạt động — E5-03):** Nếu khách gửi lại cùng số điện thoại và khóa học khi phiếu cũ vẫn đang mở (`Mới tiếp nhận`, `Đã liên hệ`, `Đang chờ lớp`, `Đã giữ chỗ`), hệ thống không tạo phiếu mới mà ghi thêm nhật ký `Khách gửi lại biểu mẫu` (kèm lớp, địa điểm, tháng, ghi chú mới) vào phiếu cũ và cập nhật **Hoạt động gần nhất** để phiếu nổi lên đầu danh sách quản trị (danh sách mặc định sắp giảm dần theo `Hoạt động gần nhất`). Khách vẫn thấy đúng màn hình thành công và mã phiếu cũ. Nếu phiếu cũ đã `Hoàn thành` hoặc `Đã hủy`, hệ thống tạo phiếu mới bình thường. Giới hạn 3 lần/ngày/SĐT tính cả các lần gửi lại.
+
+- **Tiếp nhận khách qua điện thoại / Zalo / Facebook — Nhập phiếu thủ công (đã hoạt động — E5-10, BR-REG-10):**
+  - Khi khách gọi hotline, nhắn Zalo, nhắn Facebook hoặc đến trực tiếp, Quản trị viên hoặc Tư vấn viên mở màn **Phiếu đăng ký** và bấm nút **"+ Tạo phiếu thủ công"**.
+  - Nhập họ tên, số điện thoại (hệ thống tự chuẩn hóa số di động Việt Nam), email/Zalo tùy chọn, chọn **Nguồn tiếp nhận** bắt buộc khác Website (`Gọi điện`, `Zalo`, `Facebook`, `Trực tiếp`, `Khác`), chọn **Khóa học** và **Loại phiếu** (`Đăng ký lớp` kèm lớp còn chỗ, `Chờ đợt sau` hoặc `Đăng ký sớm` kèm địa điểm/tháng/khung giờ mong muốn), ghi chú nếu có.
+  - Bắt buộc tick ô xác nhận **"Khách đã đồng ý cho lưu thông tin qua điện thoại/tin nhắn"** (hệ thống tự lưu thời điểm đồng ý ngay khi bấm lưu). Không áp giới hạn tần suất theo IP cho nhân viên nhưng vẫn kiểm tra đầy đủ dữ liệu ở máy chủ.
+  - *Chống tạo phiếu trùng:* Nếu khách đã có phiếu đang mở (`Mới tiếp nhận`, `Đã liên hệ`, `Đang chờ lớp`, `Đã giữ chỗ`) cho cùng số điện thoại và khóa học, hệ thống **không tạo phiếu mới** mà báo rõ **"Khách đã có phiếu đang mở: <mã>"** kèm liên kết mở thẳng phiếu cũ để tiếp tục chăm sóc.
+  - *Trạng thái & phân công:* Phiếu tạo tay khởi tạo ở trạng thái **Mới tiếp nhận (`NEW`)**, chưa giữ chỗ; nếu Tư vấn viên tạo, phiếu **tự động gán cho chính tư vấn viên đó**; nếu Quản trị viên tạo, có thể chọn người phụ trách hoặc để trống. Hệ thống tự ghi 1 dòng nhật ký `"Nhân viên tạo phiếu thủ công (nguồn: …)"` với tên người tạo.
 
 - **Nhận phiếu, trả phiếu và chuyển phiếu (đã hoạt động — E5-06, BR-REG-07):**
   - *Nguyên tắc bắt buộc — **Phải Nhận phiếu trước khi xử lý**:* Với phiếu chưa ai nhận, tư vấn viên chỉ được **xem** thông tin và bấm **"Nhận phiếu"**; hệ thống chặn sửa thông tin phiếu, chuyển trạng thái (`NOT_ASSIGNED` — *"Hãy bấm Nhận phiếu trước khi xử lý."*), thêm nhật ký chăm sóc và ghi khoản thu trên phiếu chưa ai nhận (tất cả nút chuyển trạng thái chỉ mở sau khi đã nhận phiếu). Quản trị viên giữ nguyên toàn quyền xử lý trực tiếp mọi phiếu.
@@ -183,3 +190,4 @@ Khi bàn giao cho đối tác hoặc nhân sự mới, chuyển quyền sở h�
 | 09/12/2026 | Bổ sung quy trình cấu hình Tài khoản nhận chuyển khoản (chỉ Quản trị viên), sinh mã VietQR chuẩn NAPAS nội bộ trên phiếu giữ chỗ, ghi nhận khoản thu từng đợt kèm chứng từ, đối soát thủ công bấm **Xác nhận Đã thanh toán** (chặn nếu còn thiếu, không tự chuyển) và cảnh báo chênh lệch khi Quản trị viên hủy khoản thu trên phiếu Đã thanh toán (E5-07) |
 | 09/12/2026 | Bổ sung hướng dẫn sử dụng màn Danh sách phiếu (tìm theo SĐT nhiều định dạng không đưa lên URL, lọc trạng thái/khóa/lớp/người phụ trách, cột số tiền còn thiếu) và màn Chi tiết phiếu 1 màn hình (bố cục 2 cột máy tính / 1 cột điện thoại, nút gọi điện/mở Zalo, nút **Copy nội dung gửi Zalo** và thêm ghi chú nhanh trên dòng thời gian — E5-08) |
 | 09/12/2026 | Bổ sung hướng dẫn sử dụng Bảng điều khiển 4 khối cảnh báo hằng ngày tại `/admin` (Chưa gọi, Giữ chỗ lâu chưa chuyển khoản, Đến hẹn gọi lại theo giờ Việt Nam, Cần xử lý hoàn tiền/chuyển lớp — chỉ nhắc, không tự trả chỗ), lọc theo người phụ trách cho Quản trị viên, chỉnh ngưỡng trong Cài đặt hệ thống và đặt lịch hẹn gọi lại trực tiếp trên màn chi tiết phiếu (E5-09) |
+| 09/12/2026 | Bổ sung quy trình nhận khách gọi điện, nhắn Zalo, Facebook hoặc đến trực tiếp bằng nút **"+ Tạo phiếu thủ công"** trên màn Danh sách phiếu (E5-10): bắt buộc chọn nguồn khác Website và tick xác nhận khách đã đồng ý qua điện thoại/tin nhắn, kiểm tra trùng phiếu đang mở hiện mã phiếu cũ kèm đường dẫn mở phiếu, tự gán phụ trách cho tư vấn viên tạo (Quản trị viên chọn được người phụ trách), không giới hạn IP và tự ghi nhật ký người tạo |
