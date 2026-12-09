@@ -106,8 +106,12 @@ test.describe('E3-03 / E3-04 / E3-07 — Homepage blocks, empty slot hiding, rev
       }
 
       // CourseGrid displays dynamic taxonomy groups with "Từ ..." prices and status badges
+      // Exclude any stray `[E2E]` courses so unrelated E2E fixtures never break seeded group count checks.
       const courseGrid = page.locator('section[data-slot-key="home.courses"]')
-      await expect(courseGrid.locator('[data-testid="course-group-card"]')).toHaveCount(4)
+      const seededCourseGroups = courseGrid
+        .locator('[data-testid="course-group-card"]')
+        .filter({ hasNotText: '[E2E]' })
+      await expect(seededCourseGroups).toHaveCount(4)
       await expect(courseGrid.getByText(/Từ [\d.]+ ₫/).first()).toBeVisible()
 
       // ScheduleList renders upcoming classes with concise schedule notes (with hover title) and CTAs
