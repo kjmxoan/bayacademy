@@ -26,6 +26,7 @@ import {
 } from '@/domain/registration'
 import { loadSeatsTakenByClassIds } from '@/lib/course-data'
 import { requireTxDb } from '@/lib/db-tx'
+import { scheduleRegistrationTelegramNotification } from '@/lib/notify/telegram'
 import { extractRelationId } from '@/lib/seo'
 import { formatVnDate, toUtcIso } from '@/lib/time'
 
@@ -544,8 +545,11 @@ export async function submitPublicRegistrationCore(params: {
 
     const existingReg = existingOpen.docs[0]
     let resolvedCode: string
+    let resolvedRegistrationId: number
+    let isResubmit = false
 
     if (existingReg) {
+      isResubmit = true
       // Merge into existing open ticket: append `resubmit` activity (PII-free) and bump `lastActivityAt`
       const resubmitNote = buildResubmitActivityNote({
         type: parsed.type,
@@ -581,6 +585,7 @@ export async function submitPublicRegistrationCore(params: {
       })
 
       resolvedCode = existingReg.code
+      resolvedRegistrationId = existingReg.id
     } else {
       // Create fresh NEW registration (server generates BAY-YYMM-XXXX via crypto.randomInt; seats untouched)
       const createdReg = await payload.create({
@@ -633,10 +638,24 @@ export async function submitPublicRegistrationCore(params: {
       })
 
       resolvedCode = createdReg.code
+      resolvedRegistrationId = createdReg.id
     }
 
     await payload.db.commitTransaction(transactionID)
     committed = true
+
+    // E5-11: Schedule non-blocking PII-free Telegram alert strictly AFTER DB commit
+    scheduleRegistrationTelegramNotification({
+      event: isResubmit ? 'public_resubmit' : 'public_new',
+      registrationId: resolvedRegistrationId,
+      code: resolvedCode,
+      type: parsed.type,
+      courseTitle,
+      className: displayClassName,
+      preferredLocationName: validatedLocationName,
+      preferredMonth: parsed.preferredMonth ?? null,
+      source: 'web',
+    })
 
     // Return identical non-PII confirmation payload whether newly created or deduped
     return {
