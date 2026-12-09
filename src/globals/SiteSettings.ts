@@ -195,9 +195,12 @@ export const SiteSettings: GlobalConfig = {
       name: 'thresholds',
       type: 'group',
       label: 'Ngưỡng vận hành',
+      access: {
+        update: isAdminField,
+      },
       admin: {
         description:
-          'Các mốc số lượng và thời gian phục vụ gom lớp chờ, nhãn sắp đầy và cảnh báo CRM.',
+          'Chỉ Quản trị viên được sửa. Các mốc số lượng và thời gian phục vụ gom lớp chờ, nhãn sắp đầy và cảnh báo CRM.',
       },
       fields: [
         {

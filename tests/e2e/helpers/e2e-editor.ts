@@ -105,10 +105,14 @@ async function main(): Promise<void> {
         fullName: string
         phone: string
         courseId: number
-        classId: number
+        classId?: number | null
         status: 'NEW' | 'CONTACTED' | 'WAITING' | 'HELD' | 'PAID'
         assignedToId?: number | null
         amountDueVnd?: number
+        heldAt?: string | null
+        nextFollowUpAt?: string | null
+        needsRefundOrTransfer?: boolean
+        backdateCreatedAt?: string | null
       }
       const nowIso = new Date().toISOString()
       const created = await payload.create({
@@ -120,16 +124,29 @@ async function main(): Promise<void> {
           fullName: parsed.fullName,
           phone: parsed.phone,
           course: parsed.courseId,
-          class: parsed.classId,
+          ...(parsed.classId ? { class: parsed.classId } : {}),
           ...(parsed.assignedToId ? { assignedTo: parsed.assignedToId } : {}),
-          ...(parsed.status === 'HELD' ? { heldAt: nowIso } : {}),
+          ...(parsed.status === 'HELD' ? { heldAt: parsed.heldAt ?? nowIso } : {}),
           ...(parsed.status === 'PAID' ? { paidAt: nowIso } : {}),
+          ...(parsed.nextFollowUpAt ? { nextFollowUpAt: parsed.nextFollowUpAt } : {}),
+          ...(parsed.needsRefundOrTransfer ? { needsRefundOrTransfer: true } : {}),
           ...(parsed.amountDueVnd !== undefined ? { amountDueVnd: parsed.amountDueVnd } : {}),
           source: 'phone',
           consentConfirmed: true,
         } as never,
         overrideAccess: true,
       })
+      if (parsed.backdateCreatedAt) {
+        const db = payload.db as unknown as {
+          pool?: { query: (sql: string, params?: unknown[]) => Promise<unknown> }
+        }
+        if (db.pool) {
+          await db.pool.query(
+            'UPDATE "registrations" SET created_at = $1::timestamptz WHERE id = $2',
+            [parsed.backdateCreatedAt, created.id],
+          )
+        }
+      }
       process.stdout.write(
         `\nE2E_EDITOR_JSON:${JSON.stringify({ id: created.id, code: created.code })}\n`,
       )

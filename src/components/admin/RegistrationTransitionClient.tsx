@@ -4,6 +4,7 @@ import { useDocumentInfo } from '@payloadcms/ui'
 import { useRouter } from 'next/navigation'
 import React, { useState, useTransition } from 'react'
 
+import { formatVnd } from '@/lib/money'
 import type {
   RegistrationHoldableClassOption,
   RegistrationTransitionPanelOption,
@@ -424,21 +425,50 @@ export function RegistrationTransitionClient({
               </button>
             ) : null}
 
-            {state.transitions.map((option) => (
-              <button
-                key={option.to}
-                type="button"
-                disabled={isPending}
-                data-testid={`transition-btn-${option.to}`}
-                onClick={() => handleSelectOption(option)}
-                style={{
-                  ...getToneButtonStyle(option.buttonTone),
-                  opacity: isPending ? 0.6 : 1,
-                }}
-              >
-                {option.buttonLabel}
-              </button>
-            ))}
+            {state.transitions.map((option) => {
+              const shortfallVnd =
+                option.to === 'PAID' &&
+                state.paymentSummary &&
+                state.paymentSummary.remainingVnd > 0
+                  ? state.paymentSummary.remainingVnd
+                  : 0
+              const isPaidDisabledByShortfall = shortfallVnd > 0
+              const buttonDisabled = isPending || isPaidDisabledByShortfall
+
+              return (
+                <div
+                  key={option.to}
+                  style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}
+                >
+                  <button
+                    type="button"
+                    disabled={buttonDisabled}
+                    data-testid={`transition-btn-${option.to}`}
+                    onClick={() => handleSelectOption(option)}
+                    style={{
+                      ...getToneButtonStyle(option.buttonTone),
+                      opacity: buttonDisabled ? 0.5 : 1,
+                      cursor: buttonDisabled ? 'not-allowed' : 'pointer',
+                    }}
+                  >
+                    {option.buttonLabel}
+                  </button>
+                  {isPaidDisabledByShortfall ? (
+                    <span
+                      data-testid="transition-paid-shortfall-hint"
+                      style={{
+                        fontSize: '12px',
+                        color: 'var(--theme-elevation-650)',
+                        lineHeight: 1.4,
+                      }}
+                    >
+                      Còn thiếu {formatVnd(shortfallVnd)} — hãy ghi đủ khoản thu trước khi xác nhận
+                      Đã thanh toán.
+                    </span>
+                  ) : null}
+                </div>
+              )
+            })}
           </div>
 
           {isSwitchClassOpen ? (

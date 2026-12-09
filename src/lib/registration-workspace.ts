@@ -24,7 +24,7 @@ import {
   type TransitionActorUser,
 } from '@/lib/registration-transition'
 import { extractRelationId } from '@/lib/seo'
-import { formatVnDate, formatVnDateTime, toUtcIso } from '@/lib/time'
+import { formatVnDate, formatVnDateTime, getVnDateParts, toUtcIso } from '@/lib/time'
 import { parseBankTransferConfig, resolveNapasBankName } from '@/lib/vietqr'
 
 export type RegistrationSearchQuery =
@@ -143,6 +143,7 @@ export interface RegistrationDetailWorkspaceData {
   internalNote: string | null
   consentAtLabel: string | null
   nextFollowUpAtLabel: string | null
+  nextFollowUpAtInput: string | null
   lastActivityAtLabel: string
   needsRefundOrTransfer: boolean
   zaloMessage: string
@@ -822,6 +823,13 @@ export async function getRegistrationDetailWorkspace(
     consentAtLabel: registration.consentAt ? formatVnDateTime(registration.consentAt) : null,
     nextFollowUpAtLabel: registration.nextFollowUpAt
       ? formatVnDateTime(registration.nextFollowUpAt)
+      : null,
+    nextFollowUpAtInput: registration.nextFollowUpAt
+      ? (() => {
+          const p = getVnDateParts(registration.nextFollowUpAt)
+          const pad = (n: number) => String(n).padStart(2, '0')
+          return `${String(p.year).padStart(4, '0')}-${pad(p.month)}-${pad(p.day)}T${pad(p.hour)}:${pad(p.minute)}`
+        })()
       : null,
     lastActivityAtLabel: formatVnDateTime(registration.lastActivityAt || registration.createdAt),
     needsRefundOrTransfer: registration.needsRefundOrTransfer === true,

@@ -57,6 +57,9 @@ export default buildConfig({
     meta: {
       titleSuffix: ' — Quản trị BAY Academy',
     },
+    components: {
+      beforeDashboard: ['./components/admin/CrmDashboardAlerts#CrmDashboardAlerts'],
+    },
     importMap: {
       baseDir: path.resolve(dirname),
     },

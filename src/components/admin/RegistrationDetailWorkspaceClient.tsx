@@ -12,7 +12,10 @@ import type {
 import { RegistrationAssignmentClient } from './RegistrationAssignmentClient'
 import { RegistrationPaymentClient } from './RegistrationPaymentClient'
 import { RegistrationTransitionClient } from './RegistrationTransitionClient'
-import { addQuickActivityNoteAction } from './registration-workspace/actions'
+import {
+  addQuickActivityNoteAction,
+  updateRegistrationFollowUpAction,
+} from './registration-workspace/actions'
 
 export interface RegistrationDetailWorkspaceClientProps {
   data: RegistrationDetailWorkspaceData
@@ -62,6 +65,12 @@ export function RegistrationDetailWorkspaceClient({
   const [noteSuccess, setNoteSuccess] = useState<string | null>(null)
   const [isNotePending, startNoteTransition] = useTransition()
 
+  const [followUpInput, setFollowUpInput] = useState<string>(data.nextFollowUpAtInput ?? '')
+  const [followUpLabel, setFollowUpLabel] = useState<string | null>(data.nextFollowUpAtLabel)
+  const [followUpError, setFollowUpError] = useState<string | null>(null)
+  const [followUpSuccess, setFollowUpSuccess] = useState<string | null>(null)
+  const [isFollowUpPending, startFollowUpTransition] = useTransition()
+
   // Merge newly appended local notes with server timeline (deduplicated by ID, newest on top)
   const timeline = useMemo(() => {
     const seen = new Set<number>()
@@ -88,6 +97,7 @@ export function RegistrationDetailWorkspaceClient({
         data.transitionState.currentStatus,
         String(data.transitionState.canAct),
         String(data.transitionState.currentClassId ?? ''),
+        String(data.transitionState.paymentSummary?.remainingVnd ?? ''),
       ].join(':')
     : `${data.id}:transition`
 
@@ -145,6 +155,26 @@ export function RegistrationDetailWorkspaceClient({
       setLocalNotes((prev) => [res.item, ...prev])
       setNoteText('')
       setNoteSuccess(res.message)
+      router.refresh()
+    })
+  }
+
+  function handleSaveFollowUp(rawValue: string | null) {
+    setFollowUpError(null)
+    setFollowUpSuccess(null)
+
+    startFollowUpTransition(async () => {
+      const res = await updateRegistrationFollowUpAction({
+        registrationId: data.id,
+        nextFollowUpAtRaw: rawValue,
+      })
+      if (!res.ok) {
+        setFollowUpError(res.error)
+        return
+      }
+      setFollowUpLabel(res.nextFollowUpAtLabel)
+      setFollowUpInput(res.nextFollowUpAtInput ?? '')
+      setFollowUpSuccess(res.message)
       router.refresh()
     })
   }
@@ -272,12 +302,12 @@ export function RegistrationDetailWorkspaceClient({
                 <span className="bay-reg-kv-key">Hoạt động gần nhất</span>
                 <span className="bay-reg-kv-val">{data.lastActivityAtLabel}</span>
               </div>
-              {data.nextFollowUpAtLabel ? (
-                <div className="bay-reg-kv-row">
-                  <span className="bay-reg-kv-key">Hẹn gọi lại</span>
-                  <span className="bay-reg-kv-val">{data.nextFollowUpAtLabel}</span>
-                </div>
-              ) : null}
+              <div className="bay-reg-kv-row">
+                <span className="bay-reg-kv-key">Hẹn gọi lại</span>
+                <span className="bay-reg-kv-val" data-testid="workspace-followup-label">
+                  {followUpLabel ?? 'Chưa đặt lịch hẹn'}
+                </span>
+              </div>
               {data.consentAtLabel ? (
                 <div className="bay-reg-kv-row">
                   <span className="bay-reg-kv-key">Đồng ý dữ liệu lúc</span>
@@ -306,6 +336,65 @@ export function RegistrationDetailWorkspaceClient({
                 </a>
               ) : null}
             </div>
+
+            {data.canAddQuickNote ? (
+              <div className="bay-reg-followup-box" data-testid="workspace-followup-editor">
+                <label htmlFor="workspace-followup-input" className="bay-reg-field-label">
+                  Đặt lịch hẹn gọi lại (giờ VN)
+                </label>
+                <div className="bay-reg-followup-controls">
+                  <input
+                    id="workspace-followup-input"
+                    type="datetime-local"
+                    className="bay-reg-select"
+                    value={followUpInput}
+                    onChange={(e) => {
+                      setFollowUpInput(e.target.value)
+                      if (followUpError) {
+                        setFollowUpError(null)
+                      }
+                    }}
+                    disabled={isFollowUpPending}
+                    data-testid="followup-input"
+                  />
+                  <button
+                    type="button"
+                    className="bay-reg-btn bay-reg-btn--primary bay-reg-btn--sm"
+                    disabled={isFollowUpPending || !followUpInput.trim()}
+                    onClick={() => handleSaveFollowUp(followUpInput)}
+                    data-testid="followup-save-btn"
+                  >
+                    {isFollowUpPending ? 'Đang lưu…' : 'Lưu lịch hẹn'}
+                  </button>
+                  {followUpLabel ? (
+                    <button
+                      type="button"
+                      className="bay-reg-btn bay-reg-btn--sm"
+                      disabled={isFollowUpPending}
+                      onClick={() => handleSaveFollowUp(null)}
+                      data-testid="followup-clear-btn"
+                    >
+                      Xóa hẹn
+                    </button>
+                  ) : null}
+                </div>
+                {followUpError ? (
+                  <div role="alert" className="bay-reg-alert" style={{ marginTop: '6px' }}>
+                    {followUpError}
+                  </div>
+                ) : null}
+                {followUpSuccess ? (
+                  <div
+                    role="status"
+                    className="bay-reg-success"
+                    style={{ marginTop: '6px' }}
+                    data-testid="followup-success"
+                  >
+                    {followUpSuccess}
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
           </section>
 
           {/* Course & Class card */}

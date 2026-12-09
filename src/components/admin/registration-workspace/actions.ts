@@ -12,6 +12,7 @@ import {
   type RegistrationListWorkspaceResult,
   type RegistrationTimelineItem,
 } from '@/lib/registration-workspace'
+import { formatVnDateTime, parseVnDateTime, toUtcIso } from '@/lib/time'
 
 const searchRegistrationsSchema = z.object({
   quickFilter: z.enum(['all', 'mine', 'unassigned', 'inactive_assignee']).optional(),
@@ -39,6 +40,20 @@ export type SearchRegistrationsActionResult =
 
 export type AddQuickActivityNoteActionResult =
   { ok: true; item: RegistrationTimelineItem; message: string } | { ok: false; error: string }
+
+export type UpdateRegistrationFollowUpActionResult =
+  | {
+      ok: true
+      nextFollowUpAtLabel: string | null
+      nextFollowUpAtInput: string | null
+      message: string
+    }
+  | { ok: false; error: string }
+
+const updateFollowUpSchema = z.object({
+  registrationId: z.union([z.number().int().positive(), z.string().trim().min(1)]),
+  nextFollowUpAtRaw: z.string().trim().max(40).nullable().optional(),
+})
 
 async function getAuthenticatedContext() {
   const payload = await getPayload({ config })
@@ -122,6 +137,81 @@ export async function addQuickActivityNoteAction(input: {
     return {
       ok: false,
       error: 'Không thể thêm ghi chú lúc này. Vui lòng kiểm tra quyền và thử lại.',
+    }
+  }
+}
+
+export async function updateRegistrationFollowUpAction(input: {
+  registrationId: number | string
+  nextFollowUpAtRaw?: string | null
+}): Promise<UpdateRegistrationFollowUpActionResult> {
+  try {
+    const parsed = updateFollowUpSchema.safeParse(input)
+    if (!parsed.success) {
+      return { ok: false, error: 'Thông tin lịch hẹn gọi lại không hợp lệ.' }
+    }
+
+    const { payload, user } = await getAuthenticatedContext()
+    if (!user) {
+      return { ok: false, error: 'Vui lòng đăng nhập để cập nhật lịch hẹn gọi lại.' }
+    }
+
+    const numericRegId =
+      typeof parsed.data.registrationId === 'number'
+        ? parsed.data.registrationId
+        : /^\d+$/.test(parsed.data.registrationId)
+          ? Number(parsed.data.registrationId)
+          : undefined
+    if (numericRegId === undefined) {
+      return { ok: false, error: 'Mã phiếu đăng ký không hợp lệ.' }
+    }
+
+    const raw = parsed.data.nextFollowUpAtRaw?.trim() ?? ''
+    let nextFollowUpUtcIso: string | null = null
+    if (raw.length > 0) {
+      const localMatch = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})(?::(\d{2}))?$/.exec(raw)
+      try {
+        if (localMatch && localMatch[1] && localMatch[2]) {
+          nextFollowUpUtcIso = toUtcIso(
+            parseVnDateTime(localMatch[1], `${localMatch[2]}:${localMatch[3] ?? '00'}`),
+          )
+        } else {
+          nextFollowUpUtcIso = toUtcIso(raw)
+        }
+      } catch {
+        return { ok: false, error: 'Ngày giờ hẹn gọi lại không hợp lệ.' }
+      }
+    }
+
+    await payload.update({
+      collection: 'registrations',
+      id: numericRegId,
+      data: {
+        nextFollowUpAt: nextFollowUpUtcIso,
+      },
+      depth: 0,
+      user,
+      overrideAccess: false,
+    })
+
+    return {
+      ok: true,
+      nextFollowUpAtLabel: nextFollowUpUtcIso ? formatVnDateTime(nextFollowUpUtcIso) : null,
+      nextFollowUpAtInput: raw.length > 0 ? raw : null,
+      message: nextFollowUpUtcIso
+        ? `Đã đặt lịch hẹn gọi lại vào ${formatVnDateTime(nextFollowUpUtcIso)}.`
+        : 'Đã xóa lịch hẹn gọi lại.',
+    }
+  } catch (err) {
+    if (err instanceof Error && err.name === 'Forbidden') {
+      return {
+        ok: false,
+        error: 'Hãy bấm Nhận phiếu trước khi đặt lịch hẹn gọi lại.',
+      }
+    }
+    return {
+      ok: false,
+      error: 'Không thể cập nhật lịch hẹn gọi lại lúc này. Vui lòng thử lại.',
     }
   }
 }

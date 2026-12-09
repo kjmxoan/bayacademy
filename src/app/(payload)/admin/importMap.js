@@ -34,6 +34,7 @@ import { RegistrationPaymentField as RegistrationPaymentField_3bd4bb54cb29465712
 import { RegistrationDetailView as RegistrationDetailView_9fd391fef6d894ac93b13fbbfe4459e7 } from '../../../components/admin/RegistrationDetailView'
 import { RegistrationFullFormView as RegistrationFullFormView_dba52b1362d1ff109c0dcf666caad7b6 } from '../../../components/admin/RegistrationFullFormView'
 import { RegistrationListView as RegistrationListView_c87a6d3bab573fd3a4709de4df46437d } from '../../../components/admin/RegistrationListView'
+import { CrmDashboardAlerts as CrmDashboardAlerts_14ca3c3457ff29d602345580c652891d } from '../../../components/admin/CrmDashboardAlerts'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 
 /** @type import('payload').ImportMap */
@@ -74,5 +75,6 @@ export const importMap = {
   "./components/admin/RegistrationDetailView#RegistrationDetailView": RegistrationDetailView_9fd391fef6d894ac93b13fbbfe4459e7,
   "./components/admin/RegistrationFullFormView#RegistrationFullFormView": RegistrationFullFormView_dba52b1362d1ff109c0dcf666caad7b6,
   "./components/admin/RegistrationListView#RegistrationListView": RegistrationListView_c87a6d3bab573fd3a4709de4df46437d,
+  "./components/admin/CrmDashboardAlerts#CrmDashboardAlerts": CrmDashboardAlerts_14ca3c3457ff29d602345580c652891d,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1
 }
