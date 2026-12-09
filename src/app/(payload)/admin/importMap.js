@@ -30,6 +30,7 @@ import { PlacementDrawerField as PlacementDrawerField_a7046ec147e060fdda95894997
 import { ClassCancelField as ClassCancelField_903edb5618fa52b2e4a0f3fed731a31e } from '../../../components/admin/ClassCancelField'
 import { RegistrationAssignmentField as RegistrationAssignmentField_4b35ab6cac1f0114f6bbde4aad76c995 } from '../../../components/admin/RegistrationAssignmentField'
 import { RegistrationTransitionField as RegistrationTransitionField_6de6d71270a20ad2f628903b74a61d66 } from '../../../components/admin/RegistrationTransitionField'
+import { RegistrationPaymentField as RegistrationPaymentField_3bd4bb54cb29465712ef36f2868d6035 } from '../../../components/admin/RegistrationPaymentField'
 import { RegistrationListQuickFilters as RegistrationListQuickFilters_ebb8197bb200b58a895820e4bf0834ca } from '../../../components/admin/RegistrationListQuickFilters'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 
@@ -67,6 +68,7 @@ export const importMap = {
   "./components/admin/ClassCancelField#ClassCancelField": ClassCancelField_903edb5618fa52b2e4a0f3fed731a31e,
   "./components/admin/RegistrationAssignmentField#RegistrationAssignmentField": RegistrationAssignmentField_4b35ab6cac1f0114f6bbde4aad76c995,
   "./components/admin/RegistrationTransitionField#RegistrationTransitionField": RegistrationTransitionField_6de6d71270a20ad2f628903b74a61d66,
+  "./components/admin/RegistrationPaymentField#RegistrationPaymentField": RegistrationPaymentField_3bd4bb54cb29465712ef36f2868d6035,
   "./components/admin/RegistrationListQuickFilters#RegistrationListQuickFilters": RegistrationListQuickFilters_ebb8197bb200b58a895820e4bf0834ca,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1
 }

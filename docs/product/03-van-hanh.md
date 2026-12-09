@@ -58,13 +58,18 @@ stateDiagram-v2
 2. Với phiếu mới: bấm "Nhận phiếu", gọi khách trong 24 giờ, ghi nội dung cuộc gọi, chuyển sang "Đã liên hệ".
 3. Khách chọn lớp: chuyển sang "Giữ chỗ". Gửi khách mã QR và nội dung chuyển khoản qua Zalo (có nút sao chép nhanh ngay trên màn hình chi tiết phiếu, số tiền và nội dung chuyển khoản đã điền sẵn).
 4. Khách chưa có lớp phù hợp: chuyển sang "Chờ lớp", ghi địa điểm và tháng mong muốn.
-5. Nhận được tiền: ghi khoản thu trên phiếu. Đủ tiền thì chuyển "Đã thanh toán".
+5. **Nhận tiền & đối soát học phí (đã hoạt động — E5-07, BR-REG-08):**
+   - *Mã VietQR tự động:* Khi phiếu ở trạng thái `Đã giữ chỗ` và còn thiếu học phí, khu **Thanh toán học phí & VietQR** trên trang chi tiết phiếu tự sinh mã QR chuẩn NAPAS ngay trên máy chủ (không qua dịch vụ ngoài) với số tiền đúng bằng phần còn thiếu và nội dung chuyển khoản là mã phiếu `BAY-YYMM-XXXX` (không chứa tên hay số điện thoại khách). Tư vấn viên có thể bấm **"Sao chép thông tin chuyển khoản"** để gửi khách qua Zalo.
+   - *Ghi nhận khoản thu:* Tư vấn viên phụ trách phiếu (đã bấm Nhận phiếu) hoặc Quản trị viên bấm **"+ Ghi khoản thu"** để nhập số tiền VNĐ nguyên dương, phương thức (chuyển khoản ngân hàng hoặc tiền mặt), ngày giờ nhận tiền (giờ Việt Nam), mã giao dịch sao kê, ảnh chứng từ (tùy chọn) và ghi chú. Có thể ghi nhiều đợt (đặt cọc + phần còn lại); tổng đã thu và số còn thiếu tự cập nhật ngay.
+   - *Xác nhận Đã thanh toán thủ công:* Hệ thống **không bao giờ tự chuyển** phiếu sang `Đã thanh toán` dù tổng tiền đã ghi đủ. Sau khi đối soát sao kê ngân hàng thực tế, nhân sự tự bấm **"Xác nhận Đã thanh toán"** ở hộp **Chuyển trạng thái phiếu** bên phải. Nếu tổng khoản thu hợp lệ chưa đủ học phí phải thu, hệ thống sẽ từ chối và báo rõ `"Còn thiếu X ₫"`.
+   - *Hủy khoản thu (chỉ Quản trị viên):* Khoản thu không được xóa để bảo toàn sổ sách; chỉ Quản trị viên được bấm **"Hủy khoản thu"** kèm lý do bắt buộc. Khoản thu đã hủy không còn tính vào tổng đã thu. Nếu hủy khoản thu trên phiếu đã ở trạng thái `Đã thanh toán` làm tổng hợp lệ thấp hơn học phí phải thu, hệ thống **giữ nguyên trạng thái Đã thanh toán** và hiển thị cảnh báo chênh lệch học phí nổi bật để Quản trị viên kiểm tra hoặc ghi bù.
 6. Khách hẹn gọi lại: đặt ngày gọi lại để hệ thống nhắc.
 
 **Quản trị viên:**
 
 - Mỗi ngày: xem cảnh báo giữ chỗ quá 3 ngày chưa trả tiền, quyết định gia hạn hay trả chỗ. Hệ thống không tự trả chỗ.
 - Mỗi tuần: xem khối "Đủ ngưỡng mở lớp". Bấm "Tạo lớp" để mở lớp mới, tư vấn viên gọi danh sách chờ.
+- **Cấu hình tài khoản nhận chuyển khoản (chỉ Quản trị viên — E5-07):** Vào **Cài đặt hệ thống → Tài khoản nhận chuyển khoản**, nhập đầy đủ **Mã ngân hàng (BIN NAPAS 6 chữ số)**, **Số tài khoản** và **Tên chủ tài khoản** (viết in hoa không dấu). Nếu chưa cấu hình đủ, mã VietQR sẽ tự động ẩn trên phiếu đăng ký và hiển thị cảnh báo nhắc Quản trị viên cấu hình.
 - **Hủy lớp có xác nhận (đã hoạt động — E4-04, BR-CLS-06):**
   - *Quyền thực hiện:* Chỉ **Quản trị viên** được hủy lớp; hệ thống chặn ở máy chủ mọi thao tác đổi trực tiếp trường trạng thái lớp sang `Đã hủy` khi lớp còn học viên giữ chỗ (`HELD`) hoặc đã thanh toán (`PAID`), đồng thời chặn Tư vấn viên và Biên tập viên hủy lớp.
   - *Quy trình thao tác:* Trên trang sửa lớp trong quản trị, Quản trị viên bấm nút **"Hủy lớp"** ở cột phải để mở hộp thoại xác nhận hiển thị đầy đủ danh sách các phiếu `Đã giữ chỗ` và `Đã thanh toán` bị ảnh hưởng (mã phiếu, họ tên học viên, trạng thái, người phụ trách — không hiển thị số điện thoại), nhập **lý do hủy lớp bắt buộc** rồi bấm **"Xác nhận hủy lớp"**.
@@ -158,3 +163,4 @@ Khi bàn giao cho đối tác hoặc nhân sự mới, chuyển quyền sở h�
 | 08/12/2026 | Bổ sung thao tác chuyển trạng thái phiếu ngay trên màn sửa phiếu quản trị theo máy trạng thái phân quyền, bắt buộc nhập lý do khi hủy/trả chỗ và tự ghi nhật ký chuyển trạng thái (E5-04) |
 | 08/12/2026 | Bổ sung quy trình hủy lớp có xác nhận học viên bị ảnh hưởng dành riêng cho Quản trị viên (E4-04): chặn hủy trực tiếp ở máy chủ khi còn phiếu giữ chỗ/đã thanh toán, tự động trả chỗ phiếu giữ chỗ về Đã liên hệ kèm nhật ký "Lớp bị hủy", bật cờ lọc "Cần xử lý hoàn tiền / chuyển lớp" cho phiếu đã thanh toán và ẩn lớp đã hủy khỏi website |
 | 09/12/2026 | Bổ sung quy trình nhận phiếu chống nhận trùng đồng thời, nguyên tắc bắt buộc **Phải Nhận phiếu trước khi xử lý** đồng bộ trên sửa phiếu/chuyển trạng thái/nhật ký/khoản thu, tự trả phiếu kèm lý do (NEW/CONTACTED/WAITING), Quản trị viên chuyển phiếu sang nhân sự đang hoạt động kèm nhật ký tên người cũ – người mới và thanh lọc nhanh danh sách phiếu quản trị (E5-06) |
+| 09/12/2026 | Bổ sung quy trình cấu hình Tài khoản nhận chuyển khoản (chỉ Quản trị viên), sinh mã VietQR chuẩn NAPAS nội bộ trên phiếu giữ chỗ, ghi nhận khoản thu từng đợt kèm chứng từ, đối soát thủ công bấm **Xác nhận Đã thanh toán** (chặn nếu còn thiếu, không tự chuyển) và cảnh báo chênh lệch khi Quản trị viên hủy khoản thu trên phiếu Đã thanh toán (E5-07) |

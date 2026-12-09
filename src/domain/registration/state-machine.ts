@@ -14,6 +14,7 @@ export interface TransitionRule {
   reasonMode: TransitionReasonMode
   requiresPreferredLocation?: boolean
   requiresClass?: boolean
+  requiresFullPayment?: boolean
   requiresFinishedClass?: boolean
   implemented: boolean
   buttonLabel: string
@@ -38,8 +39,6 @@ export const REGISTRATION_STATUS_LABELS: Record<RegistrationStatus, string> = {
 /**
  * BR-REG-04 authoritative transition table (docs/03-business-rules.md).
  * COMPLETED and CANCELLED are terminal states with no outgoing transitions.
- * HELD (E5-05) and PAID (E5-07) targets are declared as valid edges but flagged
- * `implemented: false` so `canTransition` returns `NOT_IMPLEMENTED_YET` for authorized roles.
  */
 export const REGISTRATION_TRANSITION_RULES: readonly TransitionRule[] = [
   {
@@ -127,11 +126,13 @@ export const REGISTRATION_TRANSITION_RULES: readonly TransitionRule[] = [
     to: 'PAID',
     allowedRoles: ['admin', 'consultant'],
     reasonMode: 'optional',
-    implemented: false,
+    requiresFullPayment: true,
+    implemented: true,
     buttonLabel: 'Xác nhận Đã thanh toán',
     buttonTone: 'primary',
-    reasonPlaceholder: 'Ghi chú thanh toán...',
-    conditionHint: 'Luồng xác nhận thanh toán sẽ được mở ở E5-07.',
+    reasonPlaceholder: 'Ghi chú xác nhận đối soát thanh toán (tùy chọn)...',
+    conditionHint:
+      'Chỉ xác nhận khi tổng các khoản thu hợp lệ đã đủ số tiền cần thu (đối soát thủ công, không tự chuyển).',
   },
   {
     from: 'HELD',

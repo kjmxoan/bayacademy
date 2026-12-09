@@ -59,6 +59,13 @@ async function main(): Promise<void> {
       if (Number.isInteger(regId) && regId > 0) {
         await payload
           .delete({
+            collection: 'payments',
+            where: { registration: { equals: regId } },
+            overrideAccess: true,
+          })
+          .catch(() => {})
+        await payload
+          .delete({
             collection: 'registration-activities',
             where: { registration: { equals: regId } },
             overrideAccess: true,

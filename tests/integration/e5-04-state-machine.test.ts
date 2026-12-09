@@ -297,7 +297,7 @@ describe('E5-04 — Registration state machine service (AC-REG-06, AC-REG-09, AC
       } as never,
       overrideAccess: true,
     })
-    // HELD -> PAID still returns NOT_IMPLEMENTED_YET until E5-07
+    // HELD -> PAID is implemented in E5-07 and rejects when recorded payments < amountDueVnd
     await expect(
       transitionRegistration(payload, {
         registrationId: heldCheckReg.id,
@@ -306,8 +306,8 @@ describe('E5-04 — Registration state machine service (AC-REG-06, AC-REG-09, AC
         now: t1,
       }),
     ).rejects.toMatchObject({
-      code: 'NOT_IMPLEMENTED_YET',
-      statusCode: 501,
+      code: 'INSUFFICIENT_PAYMENT',
+      statusCode: 400,
     })
 
     // CONTACTED -> WAITING fails without preferredLocation, succeeds when provided
@@ -648,25 +648,27 @@ describe('E5-04 — Registration state machine service (AC-REG-06, AC-REG-09, AC
       overrideAccess: true,
     })
 
-    // Admin sees HELD -> CONTACTED & CANCELLED (both requiring reason); zero PII in panel state
+    // Admin sees HELD -> PAID, CONTACTED & CANCELLED (CONTACTED/CANCELLED require reason); zero PII in panel state
     const adminPanel = await getRegistrationTransitionPanelState(payload, {
       registrationId: regHeld.id,
       user: admin,
     })
     expect(adminPanel).not.toBeNull()
     expect(adminPanel?.canAct).toBe(true)
-    expect(adminPanel?.transitions.map((t) => t.to)).toEqual(['CONTACTED', 'CANCELLED'])
-    expect(adminPanel?.transitions.every((t) => t.requiresReason)).toBe(true)
+    expect(adminPanel?.transitions.map((t) => t.to)).toEqual(['PAID', 'CONTACTED', 'CANCELLED'])
+    expect(
+      adminPanel?.transitions.filter((t) => t.to !== 'PAID').every((t) => t.requiresReason),
+    ).toBe(true)
     const serialized = JSON.stringify(adminPanel)
     expect(serialized).not.toContain('0955000001')
     expect(serialized).not.toContain('secret.panel@example.test')
 
-    // Consultant A sees zero transition buttons on HELD (cannot release seat or cancel HELD)
+    // Consultant A sees only HELD -> PAID on HELD (cannot release seat or cancel HELD)
     const consultantAPanel = await getRegistrationTransitionPanelState(payload, {
       registrationId: regHeld.id,
       user: consultantA,
     })
-    expect(consultantAPanel?.transitions).toEqual([])
+    expect(consultantAPanel?.transitions.map((t) => t.to)).toEqual(['PAID'])
 
     // Consultant B and Editor cannot load Consultant A's ticket panel
     expect(
