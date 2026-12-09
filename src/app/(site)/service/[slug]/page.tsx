@@ -4,9 +4,13 @@ import { notFound } from 'next/navigation'
 import { connection } from 'next/server'
 import React from 'react'
 
+import { JsonLd } from '@/components/seo/JsonLd'
 import { Button, Container, DraftPreviewBanner, RichText } from '@/components/ui'
 import { loadServiceDetailData } from '@/lib/content-pages-data'
+import { buildBreadcrumbJsonLd } from '@/lib/jsonld'
 import { resolveAuthorizedDraftContext } from '@/lib/preview-server'
+import { buildPublicPageMetadata } from '@/lib/seo'
+import { loadSiteSeoSettings } from '@/lib/site-seo'
 
 export const revalidate = 300
 
@@ -19,37 +23,30 @@ export async function generateMetadata(props: {
   const data = await loadServiceDetailData(slug, { draft: isDraftPreview, user })
 
   if (!data) {
-    return {
-      title: 'Không tìm thấy dịch vụ | BAY Academy',
-      robots: { index: false, follow: false },
-    }
+    const siteSeo = await loadSiteSeoSettings()
+    return buildPublicPageMetadata({
+      pageTitle: 'Không tìm thấy dịch vụ',
+      pathname: `/service/${slug}/`,
+      siteSeo,
+      noindex: true,
+      nofollow: true,
+    })
   }
 
-  return {
-    title: data.seo.title,
-    description: data.seo.description || undefined,
-    alternates: {
-      canonical: data.seo.canonical,
-    },
-    ...(data.service.isDraft ? { robots: { index: false, follow: false } } : {}),
-    openGraph: {
-      title: data.seo.title,
-      description: data.seo.description || undefined,
-      url: data.seo.canonical,
-      type: 'website',
-      locale: 'vi_VN',
-      ...(data.seo.ogImageUrl
-        ? {
-            images: [
-              {
-                url: data.seo.ogImageUrl,
-                alt: data.seo.ogImageAlt || data.service.title,
-              },
-            ],
-          }
-        : {}),
-    },
-  }
+  const isPreviewOrDraft = data.service.isDraft || isDraftPreview
+
+  return buildPublicPageMetadata({
+    pageTitle: data.service.title,
+    metaTitle: data.seoMeta.metaTitle,
+    metaDescription: data.seoMeta.metaDescription,
+    summary: data.service.summary || data.seo.description,
+    pathname: `/service/${data.service.slug}/`,
+    siteSeo: data.siteSeo,
+    ogType: 'website',
+    metaImage: data.seoMeta.metaImage,
+    noindex: isPreviewOrDraft,
+    nofollow: isPreviewOrDraft,
+  })
 }
 
 export default async function ServiceDetailPage(props: { params: Promise<{ slug: string }> }) {
@@ -63,12 +60,18 @@ export default async function ServiceDetailPage(props: { params: Promise<{ slug:
   }
 
   const { service } = data
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd([
+    { name: 'Trang chủ', path: '/' },
+    { name: 'Dịch vụ' },
+    { name: service.title, path: `/service/${service.slug}/` },
+  ])
   const primaryHref = service.contact.zaloUrl || service.contact.hotlineHref || '/courses/'
   const isExternalPrimary = primaryHref.startsWith('http://') || primaryHref.startsWith('https://')
   const showSecondaryHotline = Boolean(service.contact.zaloUrl && service.contact.hotlineHref)
 
   return (
     <>
+      <JsonLd data={breadcrumbJsonLd} />
       {service.isDraft ? (
         <DraftPreviewBanner exitRedirectPath={`/service/${service.slug}/`} />
       ) : null}

@@ -11,7 +11,7 @@ interface SeoFallbackHookOptions {
 export function createSeoFallbackBeforeValidateHook(
   options: SeoFallbackHookOptions,
 ): CollectionBeforeValidateHook {
-  return ({ data, originalDoc }) => {
+  return async ({ data, originalDoc, req }) => {
     if (!data) {
       return data
     }
@@ -58,11 +58,26 @@ export function createSeoFallbackBeforeValidateHook(
       image: incomingMeta?.image !== undefined ? incomingMeta.image : existingMeta?.image,
     }
 
+    let siteName: string | null = null
+    if (!mergedMeta.title?.trim() && req?.payload) {
+      try {
+        const settings = await req.payload.findGlobal({
+          slug: 'site-settings',
+          depth: 0,
+          overrideAccess: true,
+        })
+        siteName = settings.siteName
+      } catch {
+        // Fall back to default siteName if global lookup fails
+      }
+    }
+
     data.meta = applySeoFallback({
       title,
       summary,
       image,
       meta: mergedMeta,
+      siteName,
     })
 
     return data

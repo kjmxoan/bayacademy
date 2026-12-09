@@ -27,7 +27,7 @@ import {
   type WhyBayBlockProps,
 } from '@/lib/home-props'
 import { resolveSlotFromDb } from '@/lib/placement'
-import { extractRelationId } from '@/lib/seo'
+import { DEFAULT_SITE_NAME, extractRelationId, resolveSiteName } from '@/lib/seo'
 import config from '@/payload.config'
 
 export type HomeRenderSection =
@@ -47,7 +47,7 @@ export interface HomePageData {
 }
 
 const EMPTY_HOME_DATA: HomePageData = {
-  siteName: 'BAY Academy',
+  siteName: DEFAULT_SITE_NAME,
   hero: null,
   sections: [],
 }
@@ -89,7 +89,7 @@ const getCachedHomePageData = unstable_cache(
       }
     })
 
-    const siteName = settings.siteName?.trim() || 'BAY Academy'
+    const siteName = resolveSiteName(settings.siteName)
     const almostFullSeats =
       typeof settings.thresholds?.almostFullSeats === 'number'
         ? settings.thresholds.almostFullSeats
@@ -240,6 +240,7 @@ const getCachedHomePageData = unstable_cache(
     revalidate: HOME_REVALIDATE_SECONDS,
     tags: [
       CACHE_TAGS.home,
+      CACHE_TAGS.layout,
       CACHE_TAGS.placement,
       CACHE_TAGS.courses,
       CACHE_TAGS.classes,

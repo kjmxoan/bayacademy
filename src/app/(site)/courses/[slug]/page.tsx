@@ -13,6 +13,7 @@ import {
   CourseTestimonialsSection,
   RegistrationCta,
 } from '@/components/course'
+import { JsonLd } from '@/components/seo/JsonLd'
 import {
   Button,
   Container,
@@ -22,7 +23,10 @@ import {
   SectionHeader,
 } from '@/components/ui'
 import { loadCourseDetailData } from '@/lib/course-data'
+import { buildBreadcrumbJsonLd } from '@/lib/jsonld'
 import { resolveAuthorizedDraftContext } from '@/lib/preview-server'
+import { buildPublicPageMetadata } from '@/lib/seo'
+import { loadSiteSeoSettings } from '@/lib/site-seo'
 
 export const revalidate = 300
 
@@ -35,37 +39,31 @@ export async function generateMetadata(props: {
   const data = await loadCourseDetailData(slug, { draft: isDraftPreview, user })
 
   if (!data) {
-    return {
-      title: 'Không tìm thấy khóa học | BAY Academy',
-      robots: { index: false, follow: false },
-    }
+    const siteSeo = await loadSiteSeoSettings()
+    return buildPublicPageMetadata({
+      pageTitle: 'Không tìm thấy khóa học',
+      pathname: `/courses/${slug}/`,
+      siteSeo,
+      noindex: true,
+      nofollow: true,
+    })
   }
 
-  return {
-    title: data.seo.title,
-    description: data.seo.description || undefined,
-    alternates: {
-      canonical: data.seo.canonical,
-    },
-    ...(data.course.isDraft ? { robots: { index: false, follow: false } } : {}),
-    openGraph: {
-      title: data.seo.title,
-      description: data.seo.description || undefined,
-      url: data.seo.canonical,
-      type: 'website',
-      locale: 'vi_VN',
-      ...(data.seo.ogImageUrl
-        ? {
-            images: [
-              {
-                url: data.seo.ogImageUrl,
-                alt: data.seo.ogImageAlt || data.course.title,
-              },
-            ],
-          }
-        : {}),
-    },
-  }
+  const isPreviewOrDraft = data.course.isDraft || isDraftPreview
+
+  return buildPublicPageMetadata({
+    pageTitle: data.course.title,
+    metaTitle: data.seoMeta.metaTitle,
+    metaDescription: data.seoMeta.metaDescription,
+    summary: data.course.summary,
+    pathname: `/courses/${data.course.slug}/`,
+    siteSeo: data.siteSeo,
+    ogType: 'website',
+    metaImage: data.seoMeta.metaImage,
+    coverImage: data.course.heroImage,
+    noindex: isPreviewOrDraft,
+    nofollow: isPreviewOrDraft,
+  })
 }
 
 export default async function CourseDetailPage(props: { params: Promise<{ slug: string }> }) {
@@ -79,6 +77,11 @@ export default async function CourseDetailPage(props: { params: Promise<{ slug: 
   }
 
   const { course } = data
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd([
+    { name: 'Trang chủ', path: '/' },
+    { name: 'Khóa học', path: '/courses/' },
+    { name: course.title, path: `/courses/${course.slug}/` },
+  ])
   const detailSections: Array<{ id: string; title: string; content: unknown }> = [
     { id: 'gioi-thieu', title: 'Giới thiệu khóa học', content: course.intro },
     { id: 'dau-ra', title: 'Đầu ra sau khóa học', content: course.outcomes },
@@ -99,6 +102,8 @@ export default async function CourseDetailPage(props: { params: Promise<{ slug: 
       nowIso={course.nowIso}
       contact={course.contact}
     >
+      <JsonLd data={data.courseJsonLd} />
+      <JsonLd data={breadcrumbJsonLd} />
       {course.isDraft ? (
         <DraftPreviewBanner
           exitRedirectPath={`/courses/${course.slug}/`}

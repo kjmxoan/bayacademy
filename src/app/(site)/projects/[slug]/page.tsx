@@ -5,8 +5,12 @@ import { notFound } from 'next/navigation'
 import { connection } from 'next/server'
 import React from 'react'
 
+import { JsonLd } from '@/components/seo/JsonLd'
 import { Button, Container, MediaPlaceholder, RichText, VideoFacade } from '@/components/ui'
+import { buildBreadcrumbJsonLd } from '@/lib/jsonld'
 import { loadProjectDetailData } from '@/lib/projects-data'
+import { buildPublicPageMetadata } from '@/lib/seo'
+import { loadSiteSeoSettings } from '@/lib/site-seo'
 
 export const revalidate = 300
 
@@ -18,36 +22,27 @@ export async function generateMetadata(props: {
   const data = await loadProjectDetailData(slug)
 
   if (!data) {
-    return {
-      title: 'Không tìm thấy dự án | BAY Academy',
-      robots: { index: false, follow: false },
-    }
+    const siteSeo = await loadSiteSeoSettings()
+    return buildPublicPageMetadata({
+      pageTitle: 'Không tìm thấy dự án',
+      pathname: `/projects/${slug}/`,
+      siteSeo,
+      noindex: true,
+      nofollow: true,
+    })
   }
 
-  return {
-    title: data.seo.title,
-    description: data.seo.description || undefined,
-    alternates: {
-      canonical: data.seo.canonical,
-    },
-    openGraph: {
-      title: data.seo.title,
-      description: data.seo.description || undefined,
-      url: data.seo.canonical,
-      type: 'article',
-      locale: 'vi_VN',
-      ...(data.seo.ogImageUrl
-        ? {
-            images: [
-              {
-                url: data.seo.ogImageUrl,
-                alt: data.seo.ogImageAlt || data.project.title,
-              },
-            ],
-          }
-        : {}),
-    },
-  }
+  return buildPublicPageMetadata({
+    pageTitle: data.project.title,
+    metaTitle: data.seoMeta.metaTitle,
+    metaDescription: data.seoMeta.metaDescription,
+    summary: data.project.summary,
+    pathname: `/projects/${data.project.slug}/`,
+    siteSeo: data.siteSeo,
+    ogType: 'article',
+    metaImage: data.seoMeta.metaImage,
+    coverImage: data.project.cover,
+  })
 }
 
 export default async function ProjectDetailPage(props: { params: Promise<{ slug: string }> }) {
@@ -60,9 +55,15 @@ export default async function ProjectDetailPage(props: { params: Promise<{ slug:
   }
 
   const { project } = data
+  const breadcrumbJsonLd = buildBreadcrumbJsonLd([
+    { name: 'Trang chủ', path: '/' },
+    { name: 'Dự án thực tế', path: '/projects/' },
+    { name: project.title, path: `/projects/${project.slug}/` },
+  ])
 
   return (
     <>
+      <JsonLd data={breadcrumbJsonLd} />
       <section data-theme="dark" className="border-b border-border bg-bg py-12 text-text sm:py-16">
         <Container>
           <nav aria-label="Breadcrumb" className="mb-5 text-xs text-muted">

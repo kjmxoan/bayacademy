@@ -163,9 +163,11 @@ export function getRevalidationTargets(
       paths.push({ path: '/service/[slug]', type: 'page' })
       break
     case 'media':
+      tags.add(CACHE_TAGS.layout)
       tags.add(CACHE_TAGS.projects)
       tags.add(CACHE_TAGS.posts)
       tags.add(CACHE_TAGS.courses)
+      paths.push({ path: '/', type: 'layout' })
       paths.push({ path: '/courses' })
       paths.push({ path: '/courses/[slug]', type: 'page' })
       paths.push({ path: '/projects' })
@@ -173,6 +175,15 @@ export function getRevalidationTargets(
       paths.push({ path: '/blog/[slug]', type: 'page' })
       break
     case 'site-settings':
+      tags.add(CACHE_TAGS.layout)
+      tags.add(CACHE_TAGS.placement)
+      tags.add(CACHE_TAGS.courses)
+      tags.add(CACHE_TAGS.projects)
+      tags.add(CACHE_TAGS.posts)
+      tags.add(CACHE_TAGS.services)
+      tags.add(CACHE_TAGS.pages)
+      paths.push({ path: '/', type: 'layout' })
+      break
     case 'navigation':
       tags.add(CACHE_TAGS.layout)
       tags.add(CACHE_TAGS.placement)

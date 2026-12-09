@@ -4,7 +4,11 @@ import { connection } from 'next/server'
 import React from 'react'
 
 import { FloatingContacts, SiteFooter, SiteHeader } from '@/components/layout'
+import { JsonLd } from '@/components/seo/JsonLd'
+import { buildOrganizationJsonLd } from '@/lib/jsonld'
+import { getPublicSiteUrl, resolveOgImage } from '@/lib/seo'
 import { loadSiteLayoutProps } from '@/lib/site-layout'
+import { loadSiteSeoSettings } from '@/lib/site-seo'
 
 import './styles.css'
 
@@ -15,28 +19,61 @@ const beVietnamPro = Be_Vietnam_Pro({
   variable: '--font-be-vietnam-pro',
 })
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim() || 'https://bayacademy.com.vn'
+export async function generateMetadata(): Promise<Metadata> {
+  await connection()
+  const siteSeo = await loadSiteSeoSettings()
+  const siteUrl = getPublicSiteUrl()
+  const defaultOgImage = resolveOgImage({
+    defaultOgImage: siteSeo.defaultOgImage,
+    fallbackAlt: siteSeo.siteName,
+    siteUrl,
+  })
 
-export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
-  title: 'BAY Academy',
-  description: 'Học viện đào tạo bay thực chiến tại Việt Nam.',
-  openGraph: {
-    title: 'BAY Academy',
-    description: 'Học viện đào tạo bay thực chiến tại Việt Nam.',
-    type: 'website',
-    locale: 'vi_VN',
-  },
+  return {
+    metadataBase: new URL(siteUrl),
+    title: {
+      default: siteSeo.siteName,
+      template: `%s | ${siteSeo.siteName}`,
+    },
+    description: siteSeo.defaultDescription,
+    openGraph: {
+      title: siteSeo.siteName,
+      description: siteSeo.defaultDescription,
+      siteName: siteSeo.siteName,
+      type: 'website',
+      locale: 'vi_VN',
+      ...(defaultOgImage
+        ? {
+            images: [
+              {
+                url: defaultOgImage.url,
+                width: defaultOgImage.width,
+                height: defaultOgImage.height,
+                alt: defaultOgImage.alt || siteSeo.siteName,
+              },
+            ],
+          }
+        : {}),
+    },
+    twitter: {
+      card: defaultOgImage ? 'summary_large_image' : 'summary',
+      title: siteSeo.siteName,
+      description: siteSeo.defaultDescription,
+      ...(defaultOgImage ? { images: [defaultOgImage.url] } : {}),
+    },
+  }
 }
 
 export default async function SiteLayout(props: { children: React.ReactNode }) {
   const { children } = props
   await connection()
-  const layoutProps = await loadSiteLayoutProps()
+  const [layoutProps, siteSeo] = await Promise.all([loadSiteLayoutProps(), loadSiteSeoSettings()])
+  const organizationJsonLd = buildOrganizationJsonLd({ siteSeo })
 
   return (
     <html lang="vi" className={beVietnamPro.variable}>
       <body className="flex min-h-screen flex-col bg-bg font-sans text-text antialiased">
+        <JsonLd data={organizationJsonLd} />
         <SiteHeader {...layoutProps.header} />
         <main className="flex-1">{children}</main>
         <SiteFooter {...layoutProps.footer} />

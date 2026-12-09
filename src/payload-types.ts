@@ -2647,6 +2647,23 @@ export interface SiteSetting {
    */
   siteName: string;
   /**
+   * Logo tổ chức, mô tả SEO mặc định và ảnh chia sẻ mạng xã hội mặc định (1200×630) khi trang không đặt riêng.
+   */
+  seo?: {
+    /**
+     * Logo chính thức hiển thị trong dữ liệu cấu trúc tổ chức (JSON-LD Organization).
+     */
+    logo?: (number | null) | Media;
+    /**
+     * Mô tả ngắn mặc định cho trang chủ và các trang chưa nhập mô tả SEO riêng (khuyến nghị 120–160 ký tự).
+     */
+    defaultDescription?: string | null;
+    /**
+     * Ảnh chia sẻ mạng xã hội mặc định (khuyến nghị 1200×630 px) dùng khi trang không có ảnh SEO hoặc ảnh bìa riêng.
+     */
+    defaultOgImage?: (number | null) | Media;
+  };
+  /**
    * Hiển thị ở chân trang, nút nổi Zalo/Fanpage và trang liên hệ.
    */
   contact?: {
@@ -3003,6 +3020,13 @@ export interface Navigation {
  */
 export interface SiteSettingsSelect<T extends boolean = true> {
   siteName?: T;
+  seo?:
+    | T
+    | {
+        logo?: T;
+        defaultDescription?: T;
+        defaultOgImage?: T;
+      };
   contact?:
     | T
     | {

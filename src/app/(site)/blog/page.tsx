@@ -6,6 +6,8 @@ import React from 'react'
 
 import { Button, Container, MediaPlaceholder } from '@/components/ui'
 import { loadBlogListData } from '@/lib/blog-data'
+import { buildPublicPageMetadata, hasNonEmptyQueryParams } from '@/lib/seo'
+import { loadSiteSeoSettings } from '@/lib/site-seo'
 
 export const revalidate = 300
 
@@ -14,35 +16,21 @@ export async function generateMetadata(props: {
 }): Promise<Metadata> {
   await connection()
   const searchParams = await props.searchParams
-  const data = await loadBlogListData(searchParams)
-  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? 'https://bayacademy.com.vn').replace(
-    /\/+$/,
-    '',
-  )
+  const [data, siteSeo] = await Promise.all([loadBlogListData(searchParams), loadSiteSeoSettings()])
+  const hasQuery = hasNonEmptyQueryParams(searchParams)
 
   const pageSuffix =
     data.pagination.currentPage > 1 ? ` — Trang ${data.pagination.currentPage}` : ''
-  const title = `Bài viết & Kiến thức bay${pageSuffix} | ${data.siteName}`
-  const description = `Chia sẻ kiến thức bay, pháp lý UAV, kinh nghiệm thực chiến và tin tức cộng đồng từ ${data.siteName}.`
-  const canonical =
-    data.pagination.currentPage > 1
-      ? `${siteUrl}/blog/?page=${data.pagination.currentPage}`
-      : `${siteUrl}/blog/`
 
-  return {
-    title,
-    description,
-    alternates: {
-      canonical,
-    },
-    openGraph: {
-      title,
-      description,
-      url: canonical,
-      type: 'website',
-      locale: 'vi_VN',
-    },
-  }
+  return buildPublicPageMetadata({
+    pageTitle: `Bài viết & Kiến thức bay${pageSuffix}`,
+    summary: `Chia sẻ kiến thức bay, pháp lý UAV, kinh nghiệm thực chiến và tin tức cộng đồng từ ${siteSeo.siteName}.`,
+    pathname: '/blog/',
+    siteSeo,
+    ogType: 'website',
+    noindex: hasQuery,
+    nofollow: false,
+  })
 }
 
 export default async function BlogListPage(props: {

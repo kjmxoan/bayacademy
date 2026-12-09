@@ -549,6 +549,14 @@ export async function createManualRegistrationCore(params: {
     await payload.db.commitTransaction(transactionID)
     committed = true
 
+    const siteSettings = await payload
+      .findGlobal({
+        slug: 'site-settings',
+        depth: 0,
+        overrideAccess: true,
+      })
+      .catch(() => null)
+
     // E5-11: Schedule non-blocking PII-free Telegram alert strictly AFTER DB commit
     scheduleRegistrationTelegramNotification({
       event: 'manual_created',
@@ -561,6 +569,7 @@ export async function createManualRegistrationCore(params: {
       preferredMonth: parsed.preferredMonth ?? null,
       source: parsed.source,
       createdByStaffName: resolveUserDisplayName(user),
+      siteName: siteSettings?.siteName ?? null,
     })
 
     return {

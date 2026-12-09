@@ -1,11 +1,12 @@
 import { after } from 'next/server'
 
 import type { RegistrationSource, RegistrationType } from '@/domain/registration'
+import { DEFAULT_PUBLIC_SITE_URL, getPublicSiteUrl, resolveSiteName } from '@/lib/seo'
 
 export const TELEGRAM_TIMEOUT_MS = 5_000
 export const TELEGRAM_MAX_RETRIES = 2
 export const TELEGRAM_DEFAULT_RETRY_DELAY_MS = 300
-export const DEFAULT_PUBLIC_SITE_URL = 'https://bayacademy.com.vn'
+export { DEFAULT_PUBLIC_SITE_URL }
 
 export type RegistrationNotifyEventKind = 'public_new' | 'public_resubmit' | 'manual_created'
 
@@ -24,6 +25,7 @@ export interface RegistrationTelegramEvent {
   preferredMonth?: string | null
   source: RegistrationSource
   createdByStaffName?: string | null
+  siteName?: string | null
 }
 
 export interface SendTelegramMessageOptions {
@@ -87,11 +89,7 @@ export function escapeTelegramHtmlAttr(input: string): string {
 }
 
 function normalizeSiteUrl(rawSiteUrl?: string): string {
-  const candidate = (rawSiteUrl ?? process.env.NEXT_PUBLIC_SITE_URL ?? '').trim()
-  if (candidate.startsWith('http://') || candidate.startsWith('https://')) {
-    return candidate.replace(/\/+$/, '')
-  }
-  return DEFAULT_PUBLIC_SITE_URL
+  return getPublicSiteUrl(rawSiteUrl)
 }
 
 export function buildRegistrationAdminUrl(
@@ -125,16 +123,17 @@ export function formatRegistrationTelegramMessage(
   const typeLabel = TYPE_LABELS[event.type] ?? 'Đăng ký học'
   const sourceLabel = SOURCE_LABELS[event.source] ?? 'Khác'
   const staffName = event.createdByStaffName?.trim()
+  const brand = escapeTelegramHtml(resolveSiteName(event.siteName))
 
   let header: string
   if (event.event === 'public_resubmit') {
-    header = '🔁 <b>Khách gửi lại phiếu đăng ký</b>'
+    header = `🔁 <b>[${brand}] Khách gửi lại phiếu đăng ký</b>`
   } else if (event.event === 'manual_created') {
     header = staffName
-      ? `📝 <b>Phiếu đăng ký nhập tay</b> (Nhân viên ${escapeTelegramHtml(staffName)} tạo)`
-      : '📝 <b>Phiếu đăng ký nhập tay</b>'
+      ? `📝 <b>[${brand}] Phiếu đăng ký nhập tay</b> (Nhân viên ${escapeTelegramHtml(staffName)} tạo)`
+      : `📝 <b>[${brand}] Phiếu đăng ký nhập tay</b>`
   } else {
-    header = '📩 <b>Phiếu đăng ký mới</b>'
+    header = `📩 <b>[${brand}] Phiếu đăng ký mới</b>`
   }
 
   const lines: string[] = [

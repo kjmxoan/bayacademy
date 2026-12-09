@@ -6,6 +6,8 @@ import React from 'react'
 
 import { Button, ClassStatusBadge, Container, MediaPlaceholder } from '@/components/ui'
 import { loadCoursesListData } from '@/lib/courses-list-data'
+import { buildPublicPageMetadata, hasNonEmptyQueryParams } from '@/lib/seo'
+import { loadSiteSeoSettings } from '@/lib/site-seo'
 
 export const revalidate = 300
 
@@ -14,33 +16,26 @@ export async function generateMetadata(props: {
 }): Promise<Metadata> {
   await connection()
   const searchParams = await props.searchParams
-  const data = await loadCoursesListData(searchParams)
-  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? 'https://bayacademy.com.vn').replace(
-    /\/+$/,
-    '',
-  )
+  const [data, siteSeo] = await Promise.all([
+    loadCoursesListData(searchParams),
+    loadSiteSeoSettings(),
+  ])
+  const hasQuery = hasNonEmptyQueryParams(searchParams)
 
-  const title = data.activeTermName
-    ? `Khóa học ${data.activeTermName} | ${data.siteName}`
-    : `Chương trình đào tạo | ${data.siteName}`
-  const description =
+  const pageTitle = data.activeTermName ? `Khóa học ${data.activeTermName}` : 'Chương trình đào tạo'
+  const summary =
     data.activeTermDescription ||
-    `Danh sách các khóa học đào tạo bài bản từ cơ bản đến chuyên sâu tại ${data.siteName}.`
+    `Danh sách các khóa học đào tạo bài bản từ cơ bản đến chuyên sâu tại ${siteSeo.siteName}.`
 
-  return {
-    title,
-    description,
-    alternates: {
-      canonical: `${siteUrl}/courses/`,
-    },
-    openGraph: {
-      title,
-      description,
-      url: `${siteUrl}/courses/`,
-      type: 'website',
-      locale: 'vi_VN',
-    },
-  }
+  return buildPublicPageMetadata({
+    pageTitle,
+    summary,
+    pathname: '/courses/',
+    siteSeo,
+    ogType: 'website',
+    noindex: hasQuery,
+    nofollow: false,
+  })
 }
 
 export default async function CoursesListPage(props: {

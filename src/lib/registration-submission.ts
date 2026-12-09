@@ -644,6 +644,14 @@ export async function submitPublicRegistrationCore(params: {
     await payload.db.commitTransaction(transactionID)
     committed = true
 
+    const siteSettings = await payload
+      .findGlobal({
+        slug: 'site-settings',
+        depth: 0,
+        overrideAccess: true,
+      })
+      .catch(() => null)
+
     // E5-11: Schedule non-blocking PII-free Telegram alert strictly AFTER DB commit
     scheduleRegistrationTelegramNotification({
       event: isResubmit ? 'public_resubmit' : 'public_new',
@@ -655,6 +663,7 @@ export async function submitPublicRegistrationCore(params: {
       preferredLocationName: validatedLocationName,
       preferredMonth: parsed.preferredMonth ?? null,
       source: 'web',
+      siteName: siteSettings?.siteName ?? null,
     })
 
     // Return identical non-PII confirmation payload whether newly created or deduped

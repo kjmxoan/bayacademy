@@ -13,19 +13,46 @@ import {
   type StaticPageDetailProps,
 } from '@/lib/content-pages-props'
 import { buildCourseContactConfig } from '@/lib/course-props'
+import type { ContentSeoMetaFields } from '@/lib/course-data'
+import { extractMediaAsset } from '@/lib/media-asset'
+import {
+  mapSiteSeoSettings,
+  type SiteSeoSettings,
+  type SiteSettingsSeoSource,
+} from '@/lib/site-seo'
 import config from '@/payload.config'
 import type { User } from '@/payload-types'
 
 export interface StaticPageData {
   siteName: string
+  siteSeo: SiteSeoSettings
   page: StaticPageDetailProps
   seo: ContentSeoMetadataResult
+  seoMeta: ContentSeoMetaFields
 }
 
 export interface ServiceDetailPageData {
   siteName: string
+  siteSeo: SiteSeoSettings
   service: ServiceDetailProps
   seo: ContentSeoMetadataResult
+  seoMeta: ContentSeoMetaFields
+}
+
+function extractSeoMetaFields(record: Record<string, unknown>): ContentSeoMetaFields {
+  const rawMeta =
+    record.meta && typeof record.meta === 'object' ? (record.meta as Record<string, unknown>) : null
+  return {
+    metaTitle:
+      typeof rawMeta?.title === 'string' && rawMeta.title.trim().length > 0
+        ? rawMeta.title.trim()
+        : null,
+    metaDescription:
+      typeof rawMeta?.description === 'string' && rawMeta.description.trim().length > 0
+        ? rawMeta.description.trim()
+        : null,
+    metaImage: extractMediaAsset(rawMeta?.image, 'hero'),
+  }
 }
 
 async function fetchStaticPageFromDb(params: {
@@ -38,7 +65,7 @@ async function fetchStaticPageFromDb(params: {
   const [settings, pageQuery] = await Promise.all([
     payload.findGlobal({
       slug: 'site-settings',
-      depth: 0,
+      depth: 1,
       overrideAccess: true,
     }),
     params.draft
@@ -68,10 +95,13 @@ async function fetchStaticPageFromDb(params: {
   }
 
   const record = pageDoc as unknown as Record<string, unknown>
+  const siteSeo = mapSiteSeoSettings(settings as unknown as SiteSettingsSeoSource)
   return {
-    siteName: settings.siteName?.trim() || 'BAY Academy',
+    siteName: siteSeo.siteName,
+    siteSeo,
     page: mapStaticPageDetailProps(record),
     seo: buildStaticPageSeoMetadata({ page: record }),
+    seoMeta: extractSeoMetaFields(record),
   }
 }
 
@@ -119,7 +149,7 @@ async function fetchServiceDetailFromDb(params: {
   const [settings, serviceQuery] = await Promise.all([
     payload.findGlobal({
       slug: 'site-settings',
-      depth: 0,
+      depth: 1,
       overrideAccess: true,
     }),
     params.draft
@@ -149,13 +179,16 @@ async function fetchServiceDetailFromDb(params: {
   }
 
   const record = serviceDoc as unknown as Record<string, unknown>
+  const siteSeo = mapSiteSeoSettings(settings as unknown as SiteSettingsSeoSource)
   return {
-    siteName: settings.siteName?.trim() || 'BAY Academy',
+    siteName: siteSeo.siteName,
+    siteSeo,
     service: mapServiceDetailProps({
       service: record,
       contact: buildCourseContactConfig(settings.contact),
     }),
     seo: buildServiceSeoMetadata({ service: record }),
+    seoMeta: extractSeoMetaFields(record),
   }
 }
 
