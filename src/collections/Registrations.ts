@@ -97,9 +97,28 @@ export const Registrations: CollectionConfig = {
     description:
       'Quản lý phiếu đăng ký học và danh sách chờ (BR-REG-01 → BR-REG-10). Chỉ Quản trị viên và Tư vấn viên được phép truy cập.',
     components: {
-      beforeListTable: [
-        './components/admin/RegistrationListQuickFilters#RegistrationListQuickFilters',
-      ],
+      views: {
+        list: {
+          Component: './components/admin/RegistrationListView#RegistrationListView',
+        },
+        edit: {
+          default: {
+            Component: './components/admin/RegistrationDetailView#RegistrationDetailView',
+            tab: {
+              label: 'Tổng quan phiếu',
+            },
+          },
+          form: {
+            Component: './components/admin/RegistrationFullFormView#RegistrationFullFormView',
+            path: '/form',
+            tab: {
+              label: 'Chỉnh sửa đầy đủ',
+              href: '/form',
+              order: 100,
+            },
+          },
+        },
+      },
     },
   },
   defaultSort: '-lastActivityAt',

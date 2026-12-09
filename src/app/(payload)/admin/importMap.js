@@ -31,7 +31,9 @@ import { ClassCancelField as ClassCancelField_903edb5618fa52b2e4a0f3fed731a31e }
 import { RegistrationAssignmentField as RegistrationAssignmentField_4b35ab6cac1f0114f6bbde4aad76c995 } from '../../../components/admin/RegistrationAssignmentField'
 import { RegistrationTransitionField as RegistrationTransitionField_6de6d71270a20ad2f628903b74a61d66 } from '../../../components/admin/RegistrationTransitionField'
 import { RegistrationPaymentField as RegistrationPaymentField_3bd4bb54cb29465712ef36f2868d6035 } from '../../../components/admin/RegistrationPaymentField'
-import { RegistrationListQuickFilters as RegistrationListQuickFilters_ebb8197bb200b58a895820e4bf0834ca } from '../../../components/admin/RegistrationListQuickFilters'
+import { RegistrationDetailView as RegistrationDetailView_9fd391fef6d894ac93b13fbbfe4459e7 } from '../../../components/admin/RegistrationDetailView'
+import { RegistrationFullFormView as RegistrationFullFormView_dba52b1362d1ff109c0dcf666caad7b6 } from '../../../components/admin/RegistrationFullFormView'
+import { RegistrationListView as RegistrationListView_c87a6d3bab573fd3a4709de4df46437d } from '../../../components/admin/RegistrationListView'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 
 /** @type import('payload').ImportMap */
@@ -69,6 +71,8 @@ export const importMap = {
   "./components/admin/RegistrationAssignmentField#RegistrationAssignmentField": RegistrationAssignmentField_4b35ab6cac1f0114f6bbde4aad76c995,
   "./components/admin/RegistrationTransitionField#RegistrationTransitionField": RegistrationTransitionField_6de6d71270a20ad2f628903b74a61d66,
   "./components/admin/RegistrationPaymentField#RegistrationPaymentField": RegistrationPaymentField_3bd4bb54cb29465712ef36f2868d6035,
-  "./components/admin/RegistrationListQuickFilters#RegistrationListQuickFilters": RegistrationListQuickFilters_ebb8197bb200b58a895820e4bf0834ca,
+  "./components/admin/RegistrationDetailView#RegistrationDetailView": RegistrationDetailView_9fd391fef6d894ac93b13fbbfe4459e7,
+  "./components/admin/RegistrationFullFormView#RegistrationFullFormView": RegistrationFullFormView_dba52b1362d1ff109c0dcf666caad7b6,
+  "./components/admin/RegistrationListView#RegistrationListView": RegistrationListView_c87a6d3bab573fd3a4709de4df46437d,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1
 }

@@ -29,8 +29,6 @@ export async function RegistrationTransitionField({ id, payload, req }: UIFieldS
         initialState.currentStatus,
         String(initialState.canAct),
         String(initialState.currentClassId ?? ''),
-        String(initialState.paymentSummary?.totalPaidVnd ?? ''),
-        String(initialState.paymentSummary?.remainingVnd ?? ''),
       ].join(':')
     : String(id)
 
