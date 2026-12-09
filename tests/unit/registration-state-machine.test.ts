@@ -29,7 +29,7 @@ const EXPECTED_EDGES: Record<
   'CONTACTED->CANCELLED': { allowedRoles: ['admin', 'consultant'] },
   'WAITING->CONTACTED': { allowedRoles: ['admin', 'consultant'] },
   'WAITING->CANCELLED': { allowedRoles: ['admin', 'consultant'] },
-  'HELD->PAID': { allowedRoles: ['admin', 'consultant'], notImplementedYet: true },
+  'HELD->PAID': { allowedRoles: ['admin', 'consultant'] },
   'HELD->CONTACTED': { allowedRoles: ['admin'] },
   'HELD->CANCELLED': { allowedRoles: ['admin'] },
   'PAID->CANCELLED': { allowedRoles: ['admin'] },
@@ -107,12 +107,12 @@ describe('E5-04 — Registration state machine (BR-REG-04, AC-REG-06, AC-REG-09)
     expect(targets('CONTACTED', 'consultant')).toEqual(['WAITING', 'HELD', 'CANCELLED'])
     expect(targets('WAITING', 'consultant')).toEqual(['CONTACTED', 'CANCELLED'])
 
-    // AC-REG-06: Consultant cannot release HELD seat or cancel HELD/PAID
-    expect(targets('HELD', 'consultant')).toEqual([])
+    // AC-REG-06 / E5-07: Consultant can confirm HELD -> PAID, but cannot release HELD seat or cancel HELD/PAID
+    expect(targets('HELD', 'consultant')).toEqual(['PAID'])
     expect(targets('PAID', 'consultant')).toEqual([])
 
-    // Admin can release HELD seat, cancel PAID, and complete PAID
-    expect(targets('HELD', 'admin')).toEqual(['CONTACTED', 'CANCELLED'])
+    // Admin can confirm PAID, release HELD seat, cancel PAID, and complete PAID
+    expect(targets('HELD', 'admin')).toEqual(['PAID', 'CONTACTED', 'CANCELLED'])
     expect(targets('PAID', 'admin')).toEqual(['COMPLETED', 'CANCELLED'])
 
     // Terminal statuses have zero outgoing transitions

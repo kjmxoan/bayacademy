@@ -37,6 +37,7 @@ export type RegistrationTransitionErrorCode =
   | 'REASON_REQUIRED'
   | 'PRECONDITION_FAILED'
   | 'SEAT_UNAVAILABLE'
+  | 'INSUFFICIENT_PAYMENT'
   | 'LOCK_UNAVAILABLE'
   | 'OPEN_REGISTRATION_CONFLICT'
 
@@ -126,6 +127,11 @@ export interface RegistrationTransitionPanelState {
   currentClassName: string | null
   hasPreferredLocation: boolean
   hasCallActivity: boolean
+  paymentSummary: {
+    amountDueVnd: number
+    totalPaidVnd: number
+    remainingVnd: number
+  } | null
   availableLocations: Array<{ id: number; name: string }>
   holdableClasses: RegistrationHoldableClassOption[]
   transitions: RegistrationTransitionPanelOption[]
@@ -238,6 +244,29 @@ export async function countClassSeatsTakenInTx(
     : ((rawResult as { rows?: Array<Record<string, unknown>> } | null)?.rows ?? [])
   const rawTaken = rows[0]?.taken
   const parsed = typeof rawTaken === 'number' ? rawTaken : Number(rawTaken ?? 0)
+  return Number.isFinite(parsed) && parsed > 0 ? Math.trunc(parsed) : 0
+}
+
+/**
+ * BR-REG-08 / AC-REG-08: Sums all non-cancelled (`status = 'recorded'`) payments for a registration
+ * inside the active transaction while holding the registration row lock (`FOR UPDATE`).
+ * Fails closed with `LOCK_UNAVAILABLE` if the transactional handle is unavailable.
+ */
+export async function sumRecordedPaymentsInTx(
+  payload: Payload,
+  transactionID: string | number,
+  registrationId: number,
+): Promise<number> {
+  const txDb = requireTransitionTxDb(payload, transactionID)
+
+  const rawResult = await txDb.execute(
+    sql`SELECT COALESCE(SUM(amount_vnd), 0)::bigint AS total FROM "payments" WHERE registration_id = ${registrationId} AND status = 'recorded'`,
+  )
+  const rows = Array.isArray(rawResult)
+    ? rawResult
+    : ((rawResult as { rows?: Array<Record<string, unknown>> } | null)?.rows ?? [])
+  const rawTotal = rows[0]?.total
+  const parsed = typeof rawTotal === 'number' ? rawTotal : Number(rawTotal ?? 0)
   return Number.isFinite(parsed) && parsed > 0 ? Math.trunc(parsed) : 0
 }
 
@@ -855,6 +884,60 @@ export async function transitionRegistration(
         }
       }
 
+      // Precondition: HELD -> PAID requires sum of recorded payments >= amountDueVnd (BR-REG-08, AC-REG-08)
+      let paidConfirmSummary: { amountDueVnd: number; totalPaidVnd: number } | null = null
+      if (from === 'HELD' && to === 'PAID') {
+        let resolvedAmountDue =
+          typeof registration.amountDueVnd === 'number' &&
+          Number.isSafeInteger(registration.amountDueVnd) &&
+          registration.amountDueVnd >= 0
+            ? registration.amountDueVnd
+            : undefined
+
+        if (resolvedAmountDue === undefined && actualCurrentClassId !== undefined) {
+          const linkedClass = await payload
+            .findByID({
+              collection: 'classes',
+              id: actualCurrentClassId,
+              depth: 0,
+              overrideAccess: true,
+              req: txReq,
+            })
+            .catch(() => null)
+          if (
+            linkedClass &&
+            typeof linkedClass.priceVnd === 'number' &&
+            Number.isSafeInteger(linkedClass.priceVnd) &&
+            linkedClass.priceVnd >= 0
+          ) {
+            resolvedAmountDue = linkedClass.priceVnd
+          }
+        }
+
+        if (resolvedAmountDue === undefined) {
+          throw new RegistrationTransitionError(
+            'PRECONDITION_FAILED',
+            'Phiếu chưa xác định số tiền học phí cần thu nên chưa thể xác nhận Đã thanh toán.',
+            400,
+          )
+        }
+
+        const totalPaidVnd = await sumRecordedPaymentsInTx(payload, transactionID, registration.id)
+        if (totalPaidVnd < resolvedAmountDue) {
+          const shortfall = resolvedAmountDue - totalPaidVnd
+          throw new RegistrationTransitionError(
+            'INSUFFICIENT_PAYMENT',
+            `Chưa đủ học phí để xác nhận Đã thanh toán. Còn thiếu ${formatVnd(shortfall)} (đã thu ${formatVnd(totalPaidVnd)} / cần thu ${formatVnd(resolvedAmountDue)}).`,
+            400,
+          )
+        }
+
+        paidConfirmSummary = {
+          amountDueVnd: resolvedAmountDue,
+          totalPaidVnd,
+        }
+      }
+
       // Precondition: PAID -> COMPLETED requires linked class progressStatus === 'finished'
       if (rule.requiresFinishedClass) {
         const classId = extractNumericId(registration.class)
@@ -963,6 +1046,16 @@ export async function transitionRegistration(
         updateData.amountDueVnd = heldClassDoc.priceVnd
       }
 
+      if (to === 'PAID' && paidConfirmSummary) {
+        updateData.paidAt = nowUtcIso
+        if (
+          typeof registration.amountDueVnd !== 'number' ||
+          !Number.isSafeInteger(registration.amountDueVnd)
+        ) {
+          updateData.amountDueVnd = paidConfirmSummary.amountDueVnd
+        }
+      }
+
       if (to === 'CANCELLED') {
         updateData.cancelledAt = nowUtcIso
         updateData.cancelReason = trimmedReason
@@ -1024,6 +1117,9 @@ export async function transitionRegistration(
           trimmedReason.length > 0
             ? `Giữ chỗ lớp ${heldClassDoc.name} — ${trimmedReason}`
             : `Giữ chỗ lớp ${heldClassDoc.name}.`
+      } else if (to === 'PAID' && paidConfirmSummary) {
+        const base = `Xác nhận Đã thanh toán (đã thu ${formatVnd(paidConfirmSummary.totalPaidVnd)} / ${formatVnd(paidConfirmSummary.amountDueVnd)})`
+        activityNote = trimmedReason.length > 0 ? `${base} — ${trimmedReason}` : `${base}.`
       } else if (from === 'HELD' && (to === 'CONTACTED' || to === 'CANCELLED')) {
         activityNote =
           releasedClassName && !trimmedReason.includes(releasedClassName)
@@ -1343,38 +1439,55 @@ export async function getRegistrationTransitionPanelState(
   const shouldLoadCourseClasses =
     canAct && regCourseId !== undefined && (currentStatus === 'CONTACTED' || canSwitchClass)
 
-  const [callCount, locationsRes, courseClassesRes, almostFullSeats] = await Promise.all([
-    payload.count({
-      collection: 'registration-activities',
-      where: {
-        and: [{ registration: { equals: registration.id } }, { kind: { equals: 'call' } }],
-      },
-      overrideAccess: true,
-    }),
-    payload.find({
-      collection: 'locations',
-      where: { active: { equals: true } },
-      sort: 'name',
-      limit: 50,
-      depth: 0,
-      overrideAccess: true,
-    }),
-    shouldLoadCourseClasses
-      ? payload.find({
-          collection: 'classes',
-          where: {
-            and: [{ course: { equals: regCourseId } }, { _status: { equals: 'published' } }],
-          },
-          sort: 'startDate',
-          limit: 50,
-          depth: 1,
-          overrideAccess: true,
-        })
-      : Promise.resolve({ docs: [] as ClassDoc[] }),
-    shouldLoadCourseClasses
-      ? loadAlmostFullSeatsThreshold(payload)
-      : Promise.resolve(DEFAULT_ALMOST_FULL_SEATS),
-  ])
+  const shouldLoadPayments = currentStatus === 'HELD' || currentStatus === 'PAID'
+
+  const [callCount, locationsRes, courseClassesRes, almostFullSeats, recordedPaymentsRes] =
+    await Promise.all([
+      payload.count({
+        collection: 'registration-activities',
+        where: {
+          and: [{ registration: { equals: registration.id } }, { kind: { equals: 'call' } }],
+        },
+        overrideAccess: true,
+      }),
+      payload.find({
+        collection: 'locations',
+        where: { active: { equals: true } },
+        sort: 'name',
+        limit: 50,
+        depth: 0,
+        overrideAccess: true,
+      }),
+      shouldLoadCourseClasses
+        ? payload.find({
+            collection: 'classes',
+            where: {
+              and: [{ course: { equals: regCourseId } }, { _status: { equals: 'published' } }],
+            },
+            sort: 'startDate',
+            limit: 50,
+            depth: 1,
+            overrideAccess: true,
+          })
+        : Promise.resolve({ docs: [] as ClassDoc[] }),
+      shouldLoadCourseClasses
+        ? loadAlmostFullSeatsThreshold(payload)
+        : Promise.resolve(DEFAULT_ALMOST_FULL_SEATS),
+      shouldLoadPayments
+        ? payload.find({
+            collection: 'payments',
+            where: {
+              and: [
+                { registration: { equals: registration.id } },
+                { status: { equals: 'recorded' } },
+              ],
+            },
+            limit: 100,
+            depth: 0,
+            overrideAccess: true,
+          })
+        : Promise.resolve({ docs: [] }),
+    ])
 
   const now = new Date()
   let currentClassName: string | null = null
@@ -1434,6 +1547,7 @@ export async function getRegistrationTransitionPanelState(
     }
   }
 
+  let currentClassPriceVnd: number | null = null
   if (currentClassId !== null && currentClassName === null) {
     const currentCls = await payload
       .findByID({
@@ -1444,23 +1558,61 @@ export async function getRegistrationTransitionPanelState(
       })
       .catch(() => null)
     currentClassName = currentCls?.name ?? null
+    currentClassPriceVnd =
+      typeof currentCls?.priceVnd === 'number' && Number.isSafeInteger(currentCls.priceVnd)
+        ? currentCls.priceVnd
+        : null
+  } else if (currentClassId !== null) {
+    const matched = courseClassesRes.docs.find((cls) => cls.id === currentClassId)
+    if (matched && typeof matched.priceVnd === 'number' && Number.isSafeInteger(matched.priceVnd)) {
+      currentClassPriceVnd = matched.priceVnd
+    }
+  }
+
+  let paymentSummary: RegistrationTransitionPanelState['paymentSummary'] = null
+  if (shouldLoadPayments) {
+    const resolvedDue =
+      typeof registration.amountDueVnd === 'number' &&
+      Number.isSafeInteger(registration.amountDueVnd) &&
+      registration.amountDueVnd >= 0
+        ? registration.amountDueVnd
+        : (currentClassPriceVnd ?? 0)
+    const totalPaidVnd = recordedPaymentsRes.docs.reduce(
+      (sum, item) => sum + (typeof item.amountVnd === 'number' ? Math.trunc(item.amountVnd) : 0),
+      0,
+    )
+    paymentSummary = {
+      amountDueVnd: resolvedDue,
+      totalPaidVnd,
+      remainingVnd: Math.max(0, resolvedDue - totalPaidVnd),
+    }
   }
 
   const hasCallActivity = callCount.totalDocs > 0
   const rules = canAct ? getAvailableTransitions(currentStatus, actorRole) : []
 
-  const transitions: RegistrationTransitionPanelOption[] = rules.map((rule) => ({
-    to: rule.to,
-    buttonLabel: rule.buttonLabel,
-    buttonTone: rule.buttonTone,
-    requiresReason:
-      rule.reasonMode === 'required' ||
-      (rule.reasonMode === 'required_without_call' && !hasCallActivity),
-    requiresPreferredLocation: Boolean(rule.requiresPreferredLocation && !hasPreferredLocation),
-    requiresClass: Boolean(rule.requiresClass),
-    reasonPlaceholder: rule.reasonPlaceholder,
-    conditionHint: rule.conditionHint,
-  }))
+  const transitions: RegistrationTransitionPanelOption[] = rules.map((rule) => {
+    let conditionHint = rule.conditionHint
+    if (rule.to === 'PAID' && paymentSummary) {
+      conditionHint =
+        paymentSummary.remainingVnd > 0
+          ? `Hiện đã thu ${formatVnd(paymentSummary.totalPaidVnd)} / ${formatVnd(paymentSummary.amountDueVnd)} (còn thiếu ${formatVnd(paymentSummary.remainingVnd)}).`
+          : `Đã thu đủ ${formatVnd(paymentSummary.totalPaidVnd)} / ${formatVnd(paymentSummary.amountDueVnd)}. Bấm xác nhận sau khi đối soát.`
+    }
+
+    return {
+      to: rule.to,
+      buttonLabel: rule.buttonLabel,
+      buttonTone: rule.buttonTone,
+      requiresReason:
+        rule.reasonMode === 'required' ||
+        (rule.reasonMode === 'required_without_call' && !hasCallActivity),
+      requiresPreferredLocation: Boolean(rule.requiresPreferredLocation && !hasPreferredLocation),
+      requiresClass: Boolean(rule.requiresClass),
+      reasonPlaceholder: rule.reasonPlaceholder,
+      conditionHint,
+    }
+  })
 
   return {
     registrationId: registration.id,
@@ -1474,6 +1626,7 @@ export async function getRegistrationTransitionPanelState(
     currentClassName,
     hasPreferredLocation,
     hasCallActivity,
+    paymentSummary,
     availableLocations: locationsRes.docs.map((loc) => ({ id: loc.id, name: loc.name })),
     holdableClasses,
     transitions,

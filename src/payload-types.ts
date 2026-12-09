@@ -2667,15 +2667,15 @@ export interface SiteSetting {
       }[]
     | null;
   /**
-   * Dùng sinh mã VietQR chuẩn NAPAS trên trang chi tiết phiếu đăng ký.
+   * Chỉ Quản trị viên được sửa. Dùng tự sinh mã VietQR chuẩn NAPAS ngay trên máy chủ tại trang chi tiết phiếu đăng ký.
    */
   bank?: {
     /**
-     * Mã BIN 6 chữ số theo chuẩn NAPAS, ví dụ 970436 (Vietcombank).
+     * Mã BIN 6 chữ số theo chuẩn NAPAS, ví dụ 970436 (Vietcombank), 970415 (VietinBank).
      */
     bankBin?: string | null;
     /**
-     * Số tài khoản ngân hàng nhận học phí.
+     * Số tài khoản ngân hàng nhận học phí (4–25 ký tự, không khoảng trắng).
      */
     accountNumber?: string | null;
     /**

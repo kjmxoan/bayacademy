@@ -422,6 +422,16 @@ export const Registrations: CollectionConfig = {
       },
     },
     {
+      name: 'paymentPanel',
+      type: 'ui',
+      label: 'Thanh toán & VietQR',
+      admin: {
+        components: {
+          Field: './components/admin/RegistrationPaymentField#RegistrationPaymentField',
+        },
+      },
+    },
+    {
       name: 'code',
       type: 'text',
       label: 'Mã phiếu đăng ký',

@@ -21,6 +21,16 @@ function validateBankBin(value: string | null | undefined): true | string {
   return true
 }
 
+function validateAccountNumber(value: string | null | undefined): true | string {
+  if (!value || value.trim() === '') {
+    return true
+  }
+  if (!/^[A-Za-z0-9]{4,25}$/.test(value.trim())) {
+    return 'Số tài khoản chỉ gồm 4–25 ký tự chữ hoặc số, không chứa khoảng trắng.'
+  }
+  return true
+}
+
 export const SiteSettings: GlobalConfig = {
   slug: 'site-settings',
   label: 'Cài đặt hệ thống',
@@ -143,9 +153,13 @@ export const SiteSettings: GlobalConfig = {
     {
       name: 'bank',
       type: 'group',
-      label: 'Thông tin chuyển khoản VietQR',
+      label: 'Tài khoản nhận chuyển khoản',
+      access: {
+        update: isAdminField,
+      },
       admin: {
-        description: 'Dùng sinh mã VietQR chuẩn NAPAS trên trang chi tiết phiếu đăng ký.',
+        description:
+          'Chỉ Quản trị viên được sửa. Dùng tự sinh mã VietQR chuẩn NAPAS ngay trên máy chủ tại trang chi tiết phiếu đăng ký.',
       },
       fields: [
         {
@@ -154,15 +168,17 @@ export const SiteSettings: GlobalConfig = {
           label: 'Mã ngân hàng (BIN NAPAS)',
           validate: validateBankBin,
           admin: {
-            description: 'Mã BIN 6 chữ số theo chuẩn NAPAS, ví dụ 970436 (Vietcombank).',
+            description:
+              'Mã BIN 6 chữ số theo chuẩn NAPAS, ví dụ 970436 (Vietcombank), 970415 (VietinBank).',
           },
         },
         {
           name: 'accountNumber',
           type: 'text',
           label: 'Số tài khoản',
+          validate: validateAccountNumber,
           admin: {
-            description: 'Số tài khoản ngân hàng nhận học phí.',
+            description: 'Số tài khoản ngân hàng nhận học phí (4–25 ký tự, không khoảng trắng).',
           },
         },
         {
