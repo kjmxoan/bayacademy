@@ -161,6 +161,7 @@ export interface CourseClassSummaryInput {
   manuallyClosed?: boolean | null
   postponed?: boolean | null
   seatsTaken?: number
+  locationId?: number | string | null
 }
 
 export interface CourseGridItemProps {

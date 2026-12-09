@@ -154,10 +154,11 @@ Khi bật tính năng này, mỗi lần có **phiếu mới trên website**, **k
 | Việc | Ai | Ở đâu |
 | --- | --- | --- |
 | Mở lớp mới | Biên tập viên hoặc admin | Lớp học → Tạo mới → chọn khóa, địa điểm, ngày, sức chứa, học phí → Xuất bản |
+| Cập nhật trình độ & thời lượng khóa học | Biên tập viên hoặc admin | Khóa học → chọn khóa → điền **Trình độ** (`Cơ bản` / `Trung cấp` / `Nâng cao`) và **Thời lượng** (ví dụ `"3 ngày"`) để hiện trên thẻ học phí và bộ lọc `/courses` |
 | Đổi nội dung trang chủ | Biên tập viên | Hiển thị → chọn khối → thêm, bỏ, sắp xếp nội dung, đặt ngày bắt đầu và kết thúc |
 | Đăng video dự án | Biên tập viên | Đăng video lên YouTube BAY trước → Dự án thực tế → Tạo mới → dán link YouTube, chọn ảnh bìa |
 | Đăng câu chuyện học viên | Biên tập viên | Phải có đồng ý của học viên (tin nhắn hoặc văn bản) trước → Câu chuyện học viên → tick "Đã có đồng ý" |
-| Đổi hotline, tài khoản ngân hàng, số liệu uy tín, cấu hình SEO mặc định | Admin | Cài đặt hệ thống |
+| Đổi hotline, Zalo, Fanpage, tài khoản ngân hàng, số liệu uy tín, cấu hình SEO mặc định | Admin | Cài đặt hệ thống (Zalo, Hotline và Fanpage tự hiện trên thanh liên hệ dưới đáy điện thoại; mục nào để trống tự ẩn) |
 
 **Cấu hình tên website, logo và ảnh chia sẻ SEO mặc định (chỉ Quản trị viên — E7-01):**
 
@@ -252,3 +253,4 @@ Khi bàn giao cho đối tác hoặc nhân sự mới, chuyển quyền sở h�
 | 09/12/2026 | Bổ sung hướng dẫn theo dõi khối **"Đủ ngưỡng mở lớp"** và dòng tóm tắt **"Sắp đủ ngưỡng"** trên Bảng điều khiển quản trị (E6-01, E6-02), thao tác bấm **"Xem danh sách"** lọc sẵn danh sách phiếu chờ và quyền chỉ Quản trị viên chỉnh ngưỡng gom lớp mặc định hoặc riêng từng khóa |
 | 09/12/2026 | Bổ sung hướng dẫn thao tác **"Tạo lớp"** từ nhóm đủ ngưỡng dành riêng cho Quản trị viên (lưu Bản nháp điền sẵn khóa/địa điểm/ngày mùng 1), sử dụng **Danh sách gọi** tự cập nhật trên trang sửa lớp và mục **"Lớp mới mở từ nhóm chờ"** trên Bảng điều khiển, và xử lý dòng nhắc phiếu chờ có tháng mong muốn đã qua theo giờ Việt Nam (E6-03) |
 | 09/12/2026 | Bổ sung hướng dẫn cấu hình **Tên website** và nhóm **Cấu hình SEO & Thương hiệu** (Logo thương hiệu, Mô tả SEO mặc định, Ảnh chia sẻ mặc định 1200×630) trong Cài đặt hệ thống dành cho Quản trị viên (E7-01) |
+| 09/12/2026 | Bổ sung hướng dẫn điền **Trình độ** và **Thời lượng khóa học** trên trang sửa Khóa học (phục vụ thẻ học phí và bộ lọc `/courses`) cùng ghi chú cấu hình Zalo, Hotline, Fanpage hiển thị trên thanh liên hệ dưới đáy điện thoại (UX-01) |

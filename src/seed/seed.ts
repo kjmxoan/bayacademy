@@ -631,6 +631,8 @@ export async function seedSampleData(
       summary:
         '[Dữ liệu mẫu] Khóa đào tạo và ôn luyện cấp chứng chỉ điều khiển UAV hạng A dành cho người vận hành thiết bị bay không người lái cơ bản.',
       learningMode: 'hybrid' as const,
+      level: 'beginner' as const,
+      durationLabel: '3 ngày (24 giờ)',
       referencePriceVnd: 6500000,
       instructors: [quanId],
       availableLocations: [hnId, hcmId, dnId],
@@ -652,6 +654,8 @@ export async function seedSampleData(
       summary:
         '[Dữ liệu mẫu] Khóa đào tạo nâng cao phục vụ vận hành UAV thương mại, khảo sát và nông nghiệp theo tiêu chuẩn hạng B.',
       learningMode: 'hybrid' as const,
+      level: 'intermediate' as const,
+      durationLabel: '4 ngày (32 giờ)',
       referencePriceVnd: 9500000,
       instructors: [quanId, namId],
       availableLocations: [hnId, hcmId, dnId],
@@ -673,6 +677,8 @@ export async function seedSampleData(
       summary:
         '[Dữ liệu mẫu] Khóa nhập môn giúp người mới làm chủ thao tác cất hạ cánh, kiểm soát an toàn và quay cơ bản với Flycam.',
       learningMode: 'offline' as const,
+      level: 'beginner' as const,
+      durationLabel: '2 ngày cuối tuần',
       referencePriceVnd: 4500000,
       instructors: [haId],
       availableLocations: [hnId, hcmId, dnId],
@@ -685,6 +691,8 @@ export async function seedSampleData(
       summary:
         '[Dữ liệu mẫu] Nâng cao tư duy góc máy, chuyển động mượt, ánh sáng và quy trình hậu kỳ cho dự án thương mại bằng Flycam.',
       learningMode: 'offline' as const,
+      level: 'intermediate' as const,
+      durationLabel: '3 ngày thực chiến',
       referencePriceVnd: 7500000,
       instructors: [haId, namId],
       availableLocations: [hnId, hcmId],
@@ -706,6 +714,8 @@ export async function seedSampleData(
       summary:
         '[Dữ liệu mẫu] Làm quen chế độ bay Acro/Manual từ mô phỏng đến sân bay thực tế, hiểu cấu tạo và thiết lập FPV cơ bản.',
       learningMode: 'offline' as const,
+      level: 'beginner' as const,
+      durationLabel: '3 ngày thực chiến',
       referencePriceVnd: 6900000,
       instructors: [namId],
       availableLocations: [hnId, hcmId, dnId],
@@ -727,6 +737,8 @@ export async function seedSampleData(
       summary:
         '[Dữ liệu mẫu] Đào tạo phi công FPV quay xuyên không gian, sự kiện, bất động sản và xử lý ổn định hình ảnh chuyên sâu.',
       learningMode: 'offline' as const,
+      level: 'advanced' as const,
+      durationLabel: '5 ngày chuyên sâu',
       referencePriceVnd: 11500000,
       instructors: [namId, haId],
       availableLocations: [hnId, hcmId],
@@ -748,6 +760,8 @@ export async function seedSampleData(
       summary:
         '[Dữ liệu mẫu] Khóa huấn luyện mặt đất, đọc gió, kiểm soát cánh dù và thực hành các chuyến bay đơn an toàn.',
       learningMode: 'offline' as const,
+      level: 'beginner' as const,
+      durationLabel: '4 ngày sân bay',
       referencePriceVnd: 14500000,
       instructors: [baoId],
       availableLocations: [hnId, dnId],
@@ -760,6 +774,8 @@ export async function seedSampleData(
       summary:
         '[Dữ liệu mẫu] Huấn luyện vận hành động cơ đeo lưng Paramotor, kiểm tra an toàn thiết bị và kỹ thuật cất hạ cánh bằng phẳng.',
       learningMode: 'offline' as const,
+      level: 'advanced' as const,
+      durationLabel: '6 ngày thực hành',
       referencePriceVnd: 24000000,
       instructors: [baoId, quanId],
       availableLocations: [hnId, dnId],
@@ -781,6 +797,17 @@ export async function seedSampleData(
     })
     const existingDoc = existing.docs[0]
     if (existingDoc) {
+      if (!existingDoc.level || !existingDoc.durationLabel) {
+        await payload.update({
+          collection: 'courses',
+          id: existingDoc.id,
+          data: {
+            level: existingDoc.level ?? spec.level,
+            durationLabel: existingDoc.durationLabel ?? spec.durationLabel,
+          },
+          overrideAccess: true,
+        })
+      }
       courseIdBySlug.set(spec.slug, existingDoc.id)
       courseStats.reused += 1
       courseStats.ids.push(existingDoc.id)
@@ -810,6 +837,8 @@ export async function seedSampleData(
           '[Dữ liệu mẫu] Phù hợp cho người mới bắt đầu hoặc kỹ thuật viên muốn nâng cao tay nghề bài bản.',
         ]),
         learningMode: spec.learningMode,
+        level: spec.level,
+        durationLabel: spec.durationLabel,
         instructors: spec.instructors,
         referencePriceVnd: spec.referencePriceVnd,
         faq: [

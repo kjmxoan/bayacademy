@@ -72,7 +72,7 @@ export default async function SiteLayout(props: { children: React.ReactNode }) {
 
   return (
     <html lang="vi" className={beVietnamPro.variable}>
-      <body className="flex min-h-screen flex-col bg-bg font-sans text-text antialiased">
+      <body className="flex min-h-screen flex-col bg-bg pb-[calc(4.5rem+env(safe-area-inset-bottom))] font-sans text-text antialiased md:pb-0">
         <JsonLd data={organizationJsonLd} />
         <SiteHeader {...layoutProps.header} />
         <main className="flex-1">{children}</main>

@@ -29,6 +29,8 @@ export interface RegistrationFormViewProps {
   courseTitle: string
   initialClassId?: string
   initialClassNameLabel?: string
+  initialPreferredLocationId?: string
+  initialPreferredMonth?: string
   classes?: readonly CourseClassRowProps[]
   availableLocations?: readonly CourseLocationOptionProps[]
   waitlistThreshold?: number
@@ -120,6 +122,8 @@ export function RegistrationFormView({
   courseTitle,
   initialClassId,
   initialClassNameLabel,
+  initialPreferredLocationId,
+  initialPreferredMonth,
   classes = [],
   availableLocations = [],
   waitlistThreshold = DEFAULT_WAITLIST_THRESHOLD,
@@ -181,6 +185,12 @@ export function RegistrationFormView({
       return ''
     }
     if (
+      initialPreferredLocationId &&
+      availableLocations.some((loc) => loc.id === initialPreferredLocationId)
+    ) {
+      return initialPreferredLocationId
+    }
+    if (
       referencedClass?.locationId &&
       availableLocations.some((loc) => loc.id === referencedClass.locationId)
     ) {
@@ -190,11 +200,20 @@ export function RegistrationFormView({
       return availableLocations[0]!.id
     }
     return ''
-  }, [availableLocations, isPreferenceMode, referencedClass])
+  }, [availableLocations, initialPreferredLocationId, isPreferenceMode, referencedClass])
+
+  const defaultPreferredMonth = useMemo(() => {
+    if (!isPreferenceMode || !initialPreferredMonth) {
+      return ''
+    }
+    return monthOptions.some((opt) => opt.value === initialPreferredMonth)
+      ? initialPreferredMonth
+      : ''
+  }, [initialPreferredMonth, isPreferenceMode, monthOptions])
 
   const [selectedClassId, setSelectedClassId] = useState(defaultSelectedClassId)
   const [preferredLocationId, setPreferredLocationId] = useState(defaultLocationId)
-  const [preferredMonth, setPreferredMonth] = useState('')
+  const [preferredMonth, setPreferredMonth] = useState(defaultPreferredMonth)
   const [preferredSlot, setPreferredSlot] = useState<PreferredSlot | ''>('weekend')
 
   const [fullName, setFullName] = useState('')

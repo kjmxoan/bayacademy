@@ -29,6 +29,12 @@ export const LEARNING_MODE_OPTIONS = [
   { label: 'Kết hợp (Hybrid)', value: 'hybrid' },
 ]
 
+export const COURSE_LEVEL_OPTIONS = [
+  { label: 'Cơ bản (Người mới)', value: 'beginner' },
+  { label: 'Trung cấp', value: 'intermediate' },
+  { label: 'Chuyên sâu', value: 'advanced' },
+]
+
 function validateOptionalVnd(value: number | null | undefined): true | string {
   if (value === null || value === undefined) {
     return true
@@ -177,6 +183,25 @@ export const Courses: CollectionConfig = {
       admin: {
         description:
           'Chọn hình thức giảng dạy chính của khóa học (Trực tiếp, Trực tuyến hoặc Kết hợp).',
+      },
+    },
+    {
+      name: 'level',
+      type: 'select',
+      label: 'Trình độ',
+      options: COURSE_LEVEL_OPTIONS,
+      admin: {
+        description:
+          'Trình độ mục tiêu của khóa học, dùng hiển thị trên thẻ học phí và bộ lọc trang danh sách khóa.',
+      },
+    },
+    {
+      name: 'durationLabel',
+      type: 'text',
+      label: 'Thời lượng khóa học',
+      admin: {
+        description:
+          'Ví dụ: 3 ngày thực chiến (24 giờ) hoặc 2 ngày cuối tuần. Để trống sẽ tự ước tính từ lịch lớp nếu có.',
       },
     },
     {

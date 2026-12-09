@@ -24,6 +24,8 @@ export interface RegistrationModalProps {
   courseTitle: string
   initialClassId?: string
   initialClassNameLabel?: string
+  initialPreferredLocationId?: string
+  initialPreferredMonth?: string
   classes?: readonly CourseClassRowProps[]
   availableLocations?: readonly CourseLocationOptionProps[]
   waitlistThreshold?: number
@@ -46,7 +48,7 @@ export function RegistrationModal(props: RegistrationModalProps) {
   }
   return (
     <RegistrationModalContent
-      key={`${props.mode}-${props.initialClassId ?? 'none'}-${props.openedAt}`}
+      key={`${props.mode}-${props.initialClassId ?? 'none'}-${props.initialPreferredLocationId ?? 'noloc'}-${props.initialPreferredMonth ?? 'nomonth'}-${props.openedAt}`}
       {...props}
     />
   )
@@ -58,6 +60,8 @@ function RegistrationModalContent({
   courseTitle,
   initialClassId,
   initialClassNameLabel,
+  initialPreferredLocationId,
+  initialPreferredMonth,
   classes = [],
   availableLocations = [],
   waitlistThreshold,
@@ -179,6 +183,8 @@ function RegistrationModalContent({
           courseTitle={courseTitle}
           initialClassId={initialClassId}
           initialClassNameLabel={initialClassNameLabel}
+          initialPreferredLocationId={initialPreferredLocationId}
+          initialPreferredMonth={initialPreferredMonth}
           classes={classes}
           availableLocations={availableLocations}
           waitlistThreshold={waitlistThreshold}

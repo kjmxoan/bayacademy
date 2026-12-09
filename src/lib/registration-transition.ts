@@ -313,6 +313,29 @@ async function revalidateCourseSeatCaches(
   revalidatePublicCache('classes', courseSlug ? { slug: courseSlug } : null)
 }
 
+async function revalidateCourseWaitlistCaches(
+  payload: Payload,
+  courseId: number | undefined,
+): Promise<void> {
+  let courseSlug: string | null = null
+  if (courseId !== undefined) {
+    try {
+      const courseDoc = await payload.findByID({
+        collection: 'courses',
+        id: courseId,
+        depth: 0,
+        overrideAccess: true,
+      })
+      if (typeof courseDoc?.slug === 'string' && courseDoc.slug.trim().length > 0) {
+        courseSlug = courseDoc.slug.trim()
+      }
+    } catch {
+      // Fall back to generic waitlist revalidation below
+    }
+  }
+  revalidatePublicCache('waitlist', courseSlug ? { slug: courseSlug } : null)
+}
+
 /**
  * BR-REG-05 / BR-CLS-03: Validates a locked target class inside the transaction and recounts seatsTaken.
  */
@@ -1153,6 +1176,9 @@ export async function transitionRegistration(
 
       if (shouldRevalidateSeats) {
         await revalidateCourseSeatCaches(payload, revalidationCourseId)
+      }
+      if (from === 'WAITING' || to === 'WAITING') {
+        await revalidateCourseWaitlistCaches(payload, extractNumericId(registration.course))
       }
 
       return {

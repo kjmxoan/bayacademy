@@ -20,6 +20,7 @@ export const CACHE_TAGS = {
   services: 'services',
   pages: 'pages',
   taxonomy: 'taxonomy',
+  waitlist: 'waitlist',
 } as const
 
 export type RevalidationEntity =
@@ -40,6 +41,7 @@ export type RevalidationEntity =
   | 'media'
   | 'site-settings'
   | 'navigation'
+  | 'waitlist'
 
 export interface RevalidationPathTarget {
   path: string
@@ -188,6 +190,14 @@ export function getRevalidationTargets(
       tags.add(CACHE_TAGS.layout)
       tags.add(CACHE_TAGS.placement)
       paths.push({ path: '/', type: 'layout' })
+      break
+    case 'waitlist':
+      tags.add(CACHE_TAGS.waitlist)
+      tags.add(CACHE_TAGS.courses)
+      paths.push({ path: '/courses/[slug]', type: 'page' })
+      if (slug) {
+        paths.push({ path: `/courses/${slug}` })
+      }
       break
   }
 

@@ -17,6 +17,8 @@ export interface RegistrationCtaProps {
   courseTitle: string
   classId?: string
   classNameLabel?: string
+  preferredLocationId?: string
+  preferredMonth?: string
   label?: string
   variant?: ButtonVariant
   size?: ButtonSize
@@ -53,6 +55,8 @@ export function RegistrationCta({
   courseTitle,
   classId,
   classNameLabel,
+  preferredLocationId,
+  preferredMonth,
   label,
   variant,
   size = 'sm',
@@ -78,6 +82,8 @@ export function RegistrationCta({
         courseTitle,
         classId,
         classNameLabel,
+        preferredLocationId,
+        preferredMonth,
         contact,
       })
       return
@@ -114,6 +120,8 @@ export function RegistrationCta({
           courseTitle={courseTitle}
           initialClassId={classId}
           initialClassNameLabel={classNameLabel}
+          initialPreferredLocationId={preferredLocationId}
+          initialPreferredMonth={preferredMonth}
           contact={contact}
           openedAt={standaloneOpenedAt}
           onClose={() => setStandaloneOpen(false)}

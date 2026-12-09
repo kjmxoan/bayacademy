@@ -3,12 +3,18 @@ import { getPayload, type Payload } from 'payload'
 
 import { isStaffUser } from '@/access'
 import { DEFAULT_ALMOST_FULL_SEATS } from '@/domain/class'
+import {
+  DEFAULT_WAITLIST_THRESHOLD,
+  groupWaitlistRegistrations,
+  type WaitlistRegistrationInput,
+} from '@/domain/waitlist'
 import { CACHE_TAGS, HOME_REVALIDATE_SECONDS } from '@/lib/cache'
 import {
   buildCourseContactConfig,
   buildCourseSeoMetadata,
   type CourseClassInput,
   type CourseDetailProps,
+  type CoursePublicWaitlistGroup,
   type CourseSeoMetadataResult,
   mapCourseDetailProps,
 } from '@/lib/course-props'
@@ -90,6 +96,123 @@ export async function loadSeatsTakenByClassIds(
 
   return counts
 }
+
+const WAITLIST_PUBLIC_REVALIDATE_SECONDS = 60
+
+/**
+ * UX-01 #4: Loads active (non-past VN month) waitlist groups for a single course using the
+ * shared `src/domain/waitlist` grouping engine.
+ * - Strictly selects only minimal columns needed for distinct-phone aggregation; NEVER exposes
+ *   customer PII (phones, names, emails, registration IDs) to public pages.
+ * - Cached with a short 60s TTL AND tagged with `CACHE_TAGS.waitlist` for immediate invalidation
+ *   whenever a registration enters or leaves `WAITING` in `transitionRegistration`.
+ */
+async function fetchCourseWaitlistGroupsFromDb(params: {
+  payload: Payload
+  courseId: number
+  courseTitle: string
+  courseWaitlistThreshold?: number | null
+  defaultThreshold: number
+  now: Date
+}): Promise<CoursePublicWaitlistGroup[]> {
+  const dbAdapter = params.payload.db as unknown as { pool?: PostgresPoolLike }
+  const pool = dbAdapter?.pool
+  if (!pool || typeof pool.query !== 'function') {
+    return []
+  }
+
+  try {
+    const tableCheck = await pool.query<{ exists: string | null }>(
+      `SELECT to_regclass('public.registrations') AS exists`,
+    )
+    if (!tableCheck.rows[0]?.exists) {
+      return []
+    }
+
+    const result = await pool.query<{
+      location_id: number | null
+      location_name: string | null
+      location_city: string | null
+      preferred_month: string | null
+      phone: string | null
+    }>(
+      `SELECT DISTINCT
+         r.preferred_location_id AS location_id,
+         NULLIF(BTRIM(l.name), '') AS location_name,
+         NULLIF(BTRIM(l.city), '') AS location_city,
+         NULLIF(BTRIM(r.preferred_month), '') AS preferred_month,
+         r.phone AS phone
+       FROM "registrations" r
+       LEFT JOIN "locations" l ON l.id = r.preferred_location_id
+       WHERE r.status = 'WAITING' AND r.course_id = $1`,
+      [params.courseId],
+    )
+
+    const records: WaitlistRegistrationInput[] = []
+    for (const row of result.rows) {
+      if (typeof row.phone !== 'string' || row.phone.trim().length === 0) {
+        continue
+      }
+      records.push({
+        status: 'WAITING',
+        phone: row.phone,
+        courseId: params.courseId,
+        courseTitle: params.courseTitle,
+        courseWaitlistThreshold: params.courseWaitlistThreshold ?? null,
+        locationId:
+          typeof row.location_id === 'number' && Number.isInteger(row.location_id)
+            ? row.location_id
+            : null,
+        locationName: row.location_city || row.location_name || null,
+        preferredMonth: row.preferred_month ?? null,
+      })
+    }
+
+    const grouped = groupWaitlistRegistrations(records, {
+      defaultThreshold: params.defaultThreshold,
+      now: params.now,
+    })
+
+    return grouped.allGroups.map((group) => ({
+      groupKey: group.groupKey,
+      locationId: group.locationId !== null ? String(group.locationId) : null,
+      locationName: group.locationName,
+      preferredMonth: group.preferredMonth,
+      monthLabel: group.monthLabel,
+      memberCount: group.memberCount,
+      threshold: group.threshold,
+      progressPercent: group.progressPercent,
+      isReady: group.isReady,
+      isAlmostReady: group.isAlmostReady,
+    }))
+  } catch {
+    return []
+  }
+}
+
+const getCachedCoursePublicWaitlistGroups = unstable_cache(
+  async (
+    courseId: number,
+    courseTitle: string,
+    courseWaitlistThreshold: number | null,
+    defaultThreshold: number,
+  ): Promise<CoursePublicWaitlistGroup[]> => {
+    const payload = await getPayload({ config })
+    return fetchCourseWaitlistGroupsFromDb({
+      payload,
+      courseId,
+      courseTitle,
+      courseWaitlistThreshold,
+      defaultThreshold,
+      now: new Date(),
+    })
+  },
+  ['course-public-waitlist-groups'],
+  {
+    revalidate: WAITLIST_PUBLIC_REVALIDATE_SECONDS,
+    tags: [CACHE_TAGS.waitlist, CACHE_TAGS.courses, CACHE_TAGS.classes],
+  },
+)
 
 async function fetchCourseDetailFromDb(params: {
   slug: string
@@ -205,7 +328,27 @@ async function fetchCourseDetailFromDb(params: {
   const waitlistThresholdDefault =
     typeof settings.thresholds?.waitlistThresholdDefault === 'number'
       ? settings.thresholds.waitlistThresholdDefault
-      : undefined
+      : DEFAULT_WAITLIST_THRESHOLD
+
+  const waitlistGroups =
+    courseDoc.acceptsWaitlist !== false
+      ? params.draft
+        ? await fetchCourseWaitlistGroupsFromDb({
+            payload,
+            courseId: courseDoc.id,
+            courseTitle: courseDoc.title,
+            courseWaitlistThreshold: courseDoc.waitlistThreshold ?? null,
+            defaultThreshold: waitlistThresholdDefault,
+            now,
+          })
+        : await getCachedCoursePublicWaitlistGroups(
+            courseDoc.id,
+            courseDoc.title,
+            courseDoc.waitlistThreshold ?? null,
+            waitlistThresholdDefault,
+          )
+      : []
+
   const consentText =
     typeof settings.legal?.consentText === 'string' ? settings.legal.consentText : null
 
@@ -213,6 +356,7 @@ async function fetchCourseDetailFromDb(params: {
   const detail = mapCourseDetailProps({
     course: courseRecord,
     classes: classInputs,
+    waitlistGroups,
     storiesSlot: storiesSlotResult.slot,
     storiesItems: storiesSlotResult.items,
     testimonialsSlot: testimonialsSlotResult.slot,
@@ -278,7 +422,7 @@ const getCachedCourseDetail = unstable_cache(
   async (slug: string): Promise<CourseDetailPageData | null> => {
     return fetchCourseDetailFromDb({ slug, draft: false })
   },
-  ['course-detail-data'],
+  ['course-detail-data-v2'],
   {
     revalidate: HOME_REVALIDATE_SECONDS,
     tags: [
@@ -290,6 +434,7 @@ const getCachedCourseDetail = unstable_cache(
       CACHE_TAGS.placement,
       CACHE_TAGS.taxonomy,
       CACHE_TAGS.layout,
+      CACHE_TAGS.waitlist,
     ],
   },
 )
