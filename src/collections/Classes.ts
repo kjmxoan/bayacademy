@@ -50,6 +50,13 @@ export const Classes: CollectionConfig = {
     ],
     group: ADMIN_GROUPS.CONTENT,
     description: 'Quản lý từng đợt khai giảng, lịch học, sức chứa và học phí thực tế của khóa học.',
+    components: {
+      views: {
+        list: {
+          Component: './components/admin/ClassListView#ClassListView',
+        },
+      },
+    },
   },
   versions: {
     drafts: true,

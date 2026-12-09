@@ -1,23 +1,32 @@
 import { sql } from '@payloadcms/db-postgres'
 import type { Payload } from 'payload'
 
-import { isAdminUser } from '@/access'
+import { isAdminUser, isConsultantUser } from '@/access'
 import { DomainError } from '@/domain/errors'
 import {
   type AdminStatsData,
   computePercentage,
+  computePeriodDelta,
   densifyMonthlyRevenue,
   densifyTimeSeries,
   getRegistrationSourceLabel,
   parseStatsQueryParams,
+  type PeriodDelta,
+  type PreviousStatsDateRange,
+  type ResolvedStatsDateRange,
+  resolvePreviousStatsDateRange,
+  resolveStatsDateRange,
   type StatsConsultantRow,
   type StatsCourseRow,
   type StatsFunnelStage,
   type StatsSourceRow,
+  type StatsSummaryDeltas,
+  type StatsSummaryMetrics,
   type StatsTimeGranularity,
 } from '@/domain/stats'
 import type { TransitionActorUser } from '@/lib/registration-transition'
 import { getVnDateParts, VN_UTC_OFFSET_HOURS } from '@/lib/time'
+import { countWaitlistReadyGroups } from '@/lib/waitlist-dashboard'
 
 export type StatsAccessErrorCode = 'UNAUTHORIZED' | 'FORBIDDEN'
 
@@ -85,6 +94,203 @@ function computeFollowUpCutoffUtcIso(now: Date): string {
   const { year, month, day } = getVnDateParts(now)
   const startOfTodayVnUtcMs = Date.UTC(year, month - 1, day, -VN_UTC_OFFSET_HOURS, 0, 0, 0)
   return new Date(startOfTodayVnUtcMs + 24 * 60 * 60 * 1000).toISOString()
+}
+
+export interface PeriodKpiQueryParams {
+  startUtcIso: string
+  endExclusiveUtcIso: string
+  /**
+   * When set, restricts counts and revenue strictly to registrations assigned to this user
+   * OR unassigned (`assigned_to_id IS NULL`), matching consultant CRM scope.
+   */
+  consultantScopeUserId?: number | null
+}
+
+async function queryPeriodRevenueTotalsSql(
+  payload: Payload,
+  params: PeriodKpiQueryParams,
+): Promise<{ revenueVnd: number; paymentCount: number }> {
+  const { startUtcIso, endExclusiveUtcIso, consultantScopeUserId } = params
+  const raw =
+    typeof consultantScopeUserId === 'number' &&
+    Number.isInteger(consultantScopeUserId) &&
+    consultantScopeUserId > 0
+      ? await payload.db.drizzle.execute(sql`
+          SELECT
+            COALESCE(SUM(p.amount_vnd), 0)::bigint AS revenue_vnd,
+            COUNT(*)::int AS payment_count
+          FROM "payments" p
+          INNER JOIN "registrations" r ON r.id = p.registration_id
+          WHERE p.status = 'recorded'
+            AND p.paid_at >= ${startUtcIso}::timestamptz
+            AND p.paid_at < ${endExclusiveUtcIso}::timestamptz
+            AND (r.assigned_to_id = ${consultantScopeUserId} OR r.assigned_to_id IS NULL)
+        `)
+      : await payload.db.drizzle.execute(sql`
+          SELECT
+            COALESCE(SUM(p.amount_vnd), 0)::bigint AS revenue_vnd,
+            COUNT(*)::int AS payment_count
+          FROM "payments" p
+          WHERE p.status = 'recorded'
+            AND p.paid_at >= ${startUtcIso}::timestamptz
+            AND p.paid_at < ${endExclusiveUtcIso}::timestamptz
+        `)
+
+  const row = extractRows(raw)[0] ?? {}
+  return {
+    revenueVnd: toSafeNonNegInt(row.revenue_vnd),
+    paymentCount: toSafeNonNegInt(row.payment_count),
+  }
+}
+
+/**
+ * UX-02 — Reusable aggregate SQL summary query for a half-open UTC interval `[startUtcIso, endExclusiveUtcIso)`.
+ * Shared by both `/admin/thong-ke` (previous-period delta comparisons) and the Admin Dashboard KPI row
+ * (with optional consultant scope restricting counts/revenue to own + unassigned registrations).
+ */
+export async function queryPeriodKpiTotals(
+  payload: Payload,
+  params: PeriodKpiQueryParams,
+): Promise<StatsSummaryMetrics> {
+  const { startUtcIso, endExclusiveUtcIso, consultantScopeUserId } = params
+  const isScoped =
+    typeof consultantScopeUserId === 'number' &&
+    Number.isInteger(consultantScopeUserId) &&
+    consultantScopeUserId > 0
+
+  const [regsRaw, revenue] = await Promise.all([
+    isScoped
+      ? payload.db.drizzle.execute(sql`
+          SELECT
+            COUNT(*)::int AS total_new,
+            COUNT(*) FILTER (WHERE r.status IN ('PAID', 'COMPLETED'))::int AS paid_count
+          FROM "registrations" r
+          WHERE r.created_at >= ${startUtcIso}::timestamptz
+            AND r.created_at < ${endExclusiveUtcIso}::timestamptz
+            AND (r.assigned_to_id = ${consultantScopeUserId} OR r.assigned_to_id IS NULL)
+        `)
+      : payload.db.drizzle.execute(sql`
+          SELECT
+            COUNT(*)::int AS total_new,
+            COUNT(*) FILTER (WHERE r.status IN ('PAID', 'COMPLETED'))::int AS paid_count
+          FROM "registrations" r
+          WHERE r.created_at >= ${startUtcIso}::timestamptz
+            AND r.created_at < ${endExclusiveUtcIso}::timestamptz
+        `),
+    queryPeriodRevenueTotalsSql(payload, params),
+  ])
+
+  const regRow = extractRows(regsRaw)[0] ?? {}
+  const totalNew = toSafeNonNegInt(regRow.total_new)
+  const paidCount = toSafeNonNegInt(regRow.paid_count)
+
+  return {
+    totalNew,
+    paidCount,
+    conversionRate: computePercentage(paidCount, totalNew),
+    revenueVnd: revenue.revenueVnd,
+    paymentCount: revenue.paymentCount,
+  }
+}
+
+export interface DashboardKpiMetric {
+  value: number
+  previousValue: number
+  delta: PeriodDelta
+  href: string
+}
+
+export interface DashboardKpiData {
+  scope: 'admin' | 'consultant'
+  currentRange: ResolvedStatsDateRange
+  previousRange: PreviousStatsDateRange
+  newTickets: DashboardKpiMetric
+  paidTickets: DashboardKpiMetric
+  revenueVnd: DashboardKpiMetric
+  readyWaitlistGroups: DashboardKpiMetric
+}
+
+/**
+ * UX-02 — Admin Dashboard KPI row loader (30-day rolling VN window vs previous 30 days).
+ * - Admin sees organization-wide totals; Consultant sees strictly own + unassigned tickets & revenue.
+ * - Editor, inactive accounts, and guests return `null` at the server boundary.
+ * - Reuses `queryPeriodKpiTotals` (from this module) and `countWaitlistReadyGroups` — zero duplicate SQL, zero customer PII.
+ */
+export async function getDashboardKpiData(
+  payload: Payload,
+  params: {
+    user: TransitionActorUser | null | undefined
+    now?: Date
+  },
+): Promise<DashboardKpiData | null> {
+  const { user } = params
+  if (!user || user.active === false) {
+    return null
+  }
+  const isAdmin = isAdminUser(user)
+  const isConsultant = isConsultantUser(user)
+  if (!isAdmin && !isConsultant) {
+    return null
+  }
+
+  const consultantScopeUserId = isAdmin ? null : toNullableId(user.id)
+  if (!isAdmin && consultantScopeUserId === null) {
+    return null
+  }
+
+  const now = params.now ?? new Date()
+  const currentRange = resolveStatsDateRange({ preset: '30d' }, now)
+  const previousRange = resolvePreviousStatsDateRange(currentRange)
+  const baselineAsOf = new Date(currentRange.startUtcIso)
+
+  const [currentSummary, previousSummary, currentReadyGroups, previousReadyGroups] =
+    await Promise.all([
+      queryPeriodKpiTotals(payload, {
+        startUtcIso: currentRange.startUtcIso,
+        endExclusiveUtcIso: currentRange.endExclusiveUtcIso,
+        consultantScopeUserId,
+      }),
+      queryPeriodKpiTotals(payload, {
+        startUtcIso: previousRange.startUtcIso,
+        endExclusiveUtcIso: previousRange.endExclusiveUtcIso,
+        consultantScopeUserId,
+      }),
+      countWaitlistReadyGroups(payload, { now }),
+      countWaitlistReadyGroups(payload, {
+        now: baselineAsOf,
+        createdBeforeUtcIso: currentRange.startUtcIso,
+      }),
+    ])
+
+  return {
+    scope: isAdmin ? 'admin' : 'consultant',
+    currentRange,
+    previousRange,
+    newTickets: {
+      value: currentSummary.totalNew,
+      previousValue: previousSummary.totalNew,
+      delta: computePeriodDelta(currentSummary.totalNew, previousSummary.totalNew),
+      href: '/admin/collections/registrations',
+    },
+    paidTickets: {
+      value: currentSummary.paidCount,
+      previousValue: previousSummary.paidCount,
+      delta: computePeriodDelta(currentSummary.paidCount, previousSummary.paidCount),
+      href: '/admin/collections/registrations?status=PAID',
+    },
+    revenueVnd: {
+      value: currentSummary.revenueVnd,
+      previousValue: previousSummary.revenueVnd,
+      delta: computePeriodDelta(currentSummary.revenueVnd, previousSummary.revenueVnd),
+      href: isAdmin ? '/admin/thong-ke' : '/admin/collections/registrations?status=PAID',
+    },
+    readyWaitlistGroups: {
+      value: currentReadyGroups,
+      previousValue: previousReadyGroups,
+      delta: computePeriodDelta(currentReadyGroups, previousReadyGroups),
+      href: '#dashboard-waitlist-groups',
+    },
+  }
 }
 
 async function queryTimeSeriesSql(
@@ -161,11 +367,13 @@ export async function getAdminStatsData(
     now,
   )
   const { startUtcIso, endExclusiveUtcIso } = range
+  const previousRange = resolvePreviousStatsDateRange(range)
   const followUpCutoffUtcIso = computeFollowUpCutoffUtcIso(now)
 
   const [
     summaryFunnelRaw,
-    periodRevenueRaw,
+    periodRevenue,
+    previousSummary,
     timeSeriesRows,
     byCourseRaw,
     bySourceRaw,
@@ -226,15 +434,12 @@ export async function getAdminStatsData(
       FROM period_regs
     `),
     // 2. Collected revenue in period (recorded payments only; excludes cancelled payments)
-    payload.db.drizzle.execute(sql`
-      SELECT
-        COALESCE(SUM(p.amount_vnd), 0)::bigint AS revenue_vnd,
-        COUNT(*)::int AS payment_count
-      FROM "payments" p
-      WHERE p.status = 'recorded'
-        AND p.paid_at >= ${startUtcIso}::timestamptz
-        AND p.paid_at < ${endExclusiveUtcIso}::timestamptz
-    `),
+    queryPeriodRevenueTotalsSql(payload, { startUtcIso, endExclusiveUtcIso }),
+    // 2b. Previous period KPI totals for UX-02 % delta comparisons
+    queryPeriodKpiTotals(payload, {
+      startUtcIso: previousRange.startUtcIso,
+      endExclusiveUtcIso: previousRange.endExclusiveUtcIso,
+    }),
     // 3. Time-series registrations grouped by VN day/week/month
     queryTimeSeriesSql(payload, effectiveGranularity, startUtcIso, endExclusiveUtcIso),
     // 4. Breakdown by course
@@ -333,15 +538,14 @@ export async function getAdminStatsData(
   ])
 
   const summaryRow = extractRows(summaryFunnelRaw)[0] ?? {}
-  const revenueRow = extractRows(periodRevenueRaw)[0] ?? {}
 
   const totalNew = toSafeNonNegInt(summaryRow.total_new)
   const paidCount = toSafeNonNegInt(summaryRow.paid_count)
   const funnelContacted = toSafeNonNegInt(summaryRow.funnel_contacted)
   const funnelHeld = toSafeNonNegInt(summaryRow.funnel_held)
   const funnelPaid = toSafeNonNegInt(summaryRow.funnel_paid)
-  const revenueVnd = toSafeNonNegInt(revenueRow.revenue_vnd)
-  const paymentCount = toSafeNonNegInt(revenueRow.payment_count)
+  const revenueVnd = periodRevenue.revenueVnd
+  const paymentCount = periodRevenue.paymentCount
 
   const funnel: StatsFunnelStage[] = [
     {
@@ -533,18 +737,30 @@ export async function getAdminStatsData(
     })
   }
 
+  const summary: StatsSummaryMetrics = {
+    totalNew,
+    paidCount,
+    conversionRate: computePercentage(paidCount, totalNew),
+    revenueVnd,
+    paymentCount,
+  }
+
+  const deltas: StatsSummaryDeltas = {
+    totalNew: computePeriodDelta(summary.totalNew, previousSummary.totalNew),
+    paidCount: computePeriodDelta(summary.paidCount, previousSummary.paidCount),
+    conversionRate: computePeriodDelta(summary.conversionRate, previousSummary.conversionRate),
+    revenueVnd: computePeriodDelta(summary.revenueVnd, previousSummary.revenueVnd),
+  }
+
   return {
     range,
+    previousRange,
     requestedGroup,
     effectiveGranularity,
     generatedAtIso: now.toISOString(),
-    summary: {
-      totalNew,
-      paidCount,
-      conversionRate: computePercentage(paidCount, totalNew),
-      revenueVnd,
-      paymentCount,
-    },
+    summary,
+    previousSummary,
+    deltas,
     timeSeries,
     byCourse,
     bySource,

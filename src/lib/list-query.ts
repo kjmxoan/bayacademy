@@ -6,6 +6,22 @@ import {
 import { isValidSlug } from '@/lib/slug'
 
 export const MAX_LIST_PAGE = 100
+export const CLASS_LIST_PAGE_SIZE = 25
+export const MAX_CLASS_SEARCH_LENGTH = 100
+
+export const CLASS_LIST_PHASES = ['all', 'upcoming', 'ongoing', 'finished', 'cancelled'] as const
+export type ClassListPhase = (typeof CLASS_LIST_PHASES)[number]
+
+const CLASS_LIST_PHASE_SET = new Set<string>(CLASS_LIST_PHASES)
+
+export interface ClassListUrlFilters {
+  phase: ClassListPhase
+  courseId?: number
+  locationId?: number
+  q?: string
+  page: number
+  view: 'progress' | 'full'
+}
 
 const DIGITS_ONLY_REGEX = /^[0-9]+$/
 const POSITIVE_INT_ID_REGEX = /^[1-9][0-9]{0,9}$/
@@ -145,6 +161,86 @@ export function buildCreateClassFromWaitlistHref(params: {
  */
 export function buildPastMonthWaitlistHref(): string {
   return '/admin/collections/registrations?status=WAITING&month=past'
+}
+
+/**
+ * Whitelist-only sanitizer for Admin Classes List URL searchParams (UX-02).
+ * - Accepts ONLY `phase`, `course`, `location`, `q`, `page`, and `view` (`"full"`).
+ * - Discards every unknown/invalid param safely and falls back to defaults.
+ */
+export function parseClassListSearchParams(
+  searchParams?: Record<string, string | string[] | undefined>,
+): ClassListUrlFilters {
+  if (!searchParams) {
+    return { phase: 'all', page: 1, view: 'progress' }
+  }
+
+  const rawPhase = firstParam(searchParams.phase)
+  const phase: ClassListPhase =
+    rawPhase && CLASS_LIST_PHASE_SET.has(rawPhase) ? (rawPhase as ClassListPhase) : 'all'
+
+  const courseId = parsePositiveIntId(searchParams.course)
+  const locationId = parsePositiveIntId(searchParams.location)
+
+  const rawQ = firstParam(searchParams.q)
+  const normalizedQ = rawQ
+    ? rawQ.replace(/\s+/g, ' ').trim().slice(0, MAX_CLASS_SEARCH_LENGTH)
+    : null
+
+  const validPage = parseValidPageParam(searchParams.page)
+  const page = validPage ?? 1
+
+  const rawView = firstParam(searchParams.view)
+  const view: 'progress' | 'full' = rawView === 'full' ? 'full' : 'progress'
+
+  const out: ClassListUrlFilters = { phase, page, view }
+  if (courseId !== null) {
+    out.courseId = courseId
+  }
+  if (locationId !== null) {
+    out.locationId = locationId
+  }
+  if (normalizedQ && normalizedQ.length > 0) {
+    out.q = normalizedQ
+  }
+  return out
+}
+
+/**
+ * Builds a clean URL for `/admin/collections/classes`, omitting default filter values.
+ */
+export function buildClassListHref(filters: Partial<ClassListUrlFilters>): string {
+  if (filters.view === 'full') {
+    return '/admin/collections/classes?view=full'
+  }
+
+  const query = new URLSearchParams()
+  if (filters.phase && filters.phase !== 'all') {
+    query.set('phase', filters.phase)
+  }
+  if (
+    typeof filters.courseId === 'number' &&
+    Number.isInteger(filters.courseId) &&
+    filters.courseId > 0
+  ) {
+    query.set('course', String(filters.courseId))
+  }
+  if (
+    typeof filters.locationId === 'number' &&
+    Number.isInteger(filters.locationId) &&
+    filters.locationId > 0
+  ) {
+    query.set('location', String(filters.locationId))
+  }
+  if (typeof filters.q === 'string' && filters.q.trim().length > 0) {
+    query.set('q', filters.q.trim().slice(0, MAX_CLASS_SEARCH_LENGTH))
+  }
+  if (typeof filters.page === 'number' && Number.isInteger(filters.page) && filters.page > 1) {
+    query.set('page', String(filters.page))
+  }
+
+  const qs = query.toString()
+  return qs ? `/admin/collections/classes?${qs}` : '/admin/collections/classes'
 }
 
 /**

@@ -30,7 +30,6 @@ export interface DashboardAlertThresholds {
 export interface DashboardAlertItem {
   id: number
   code: string
-  fullName: string
   courseTitle: string
   className: string | null
   assigneeName: string | null
@@ -236,7 +235,6 @@ function mapAlertDoc(
   reg: {
     id: number
     code: string
-    fullName: string
     course?: unknown
     class?: unknown
     assignedTo?: unknown
@@ -274,7 +272,6 @@ function mapAlertDoc(
   return {
     id: reg.id,
     code: reg.code,
-    fullName: reg.fullName,
     courseTitle: courseObj?.title?.trim() || '—',
     className: classObj?.name?.trim() || null,
     assigneeName: assigneeObj?.name?.trim() || assigneeObj?.email?.trim() || null,
@@ -284,12 +281,12 @@ function mapAlertDoc(
 }
 
 /**
- * BR-REG-09 / AC-REG-07 / AC-REG-14:
+ * BR-REG-09 / AC-REG-07 / AC-REG-14 / UX-02:
  * Strictly read-only CRM Dashboard alert loader.
  * - Never modifies any registration status or releases any seat.
  * - Uses indexed `payload.count` for exact totals and `payload.find(..., { limit })` for short preview lists.
  * - Always runs with `overrideAccess: false, user` so consultants only see their own and unassigned tickets.
- * - Never includes customer phone numbers or emails in the returned payload.
+ * - Never includes customer fullName, phone numbers, or emails in the returned payload.
  */
 export async function getCrmDashboardAlerts(
   payload: Payload,
