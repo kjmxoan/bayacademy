@@ -385,8 +385,17 @@ export function RegistrationTransitionClient({
       ) : null}
 
       {!state.canAct ? (
-        <p style={{ margin: 0, fontSize: '12px', color: 'var(--theme-elevation-600)' }}>
-          Bạn chỉ có quyền xem phiếu này.
+        <p
+          data-testid={
+            state.needsClaim
+              ? 'registration-transition-must-claim'
+              : 'registration-transition-readonly'
+          }
+          style={{ margin: 0, fontSize: '12px', color: 'var(--theme-elevation-600)' }}
+        >
+          {state.needsClaim
+            ? 'Hãy bấm Nhận phiếu trước khi xử lý.'
+            : 'Bạn chỉ có quyền xem phiếu này.'}
         </p>
       ) : !hasAnyAction ? (
         <p

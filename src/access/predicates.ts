@@ -90,7 +90,11 @@ export const canDeleteDraftOrAdmin: Access = ({ req }) => {
   return false
 }
 
-export const canEditRegistration: Access = ({ req }) => {
+/**
+ * BR-REG-07 / AC-REG-11: Consultants may READ their own registrations and unassigned registrations
+ * (so they can review unassigned tickets and click "Nhận phiếu").
+ */
+export const canAccessRegistration: Access = ({ req }) => {
   if (isAdminUser(req.user)) {
     return true
   }
@@ -113,7 +117,23 @@ export const canEditRegistration: Access = ({ req }) => {
   return false
 }
 
-export const canAccessRegistration: Access = canEditRegistration
+/**
+ * BR-REG-07 / AC-REG-11 / E5-06: Consultants may ONLY EDIT registrations assigned to themselves.
+ * Unassigned registrations remain read-only until claimed via "Nhận phiếu".
+ */
+export const canEditRegistration: Access = ({ req }) => {
+  if (isAdminUser(req.user)) {
+    return true
+  }
+  if (isConsultantUser(req.user) && req.user?.id !== undefined) {
+    return {
+      assignedTo: {
+        equals: req.user.id,
+      },
+    }
+  }
+  return false
+}
 
 export const canAccessRelatedRegistrationRecord: Access = ({ req }) => {
   if (isAdminUser(req.user)) {

@@ -23,7 +23,13 @@ export async function RegistrationTransitionField({ id, payload, req }: UIFieldS
     initialState = null
   }
 
-  return <RegistrationTransitionClient initialDocId={id} initialState={initialState} />
+  const stateKey = initialState
+    ? `${String(initialState.registrationId)}:${initialState.currentStatus}:${String(initialState.canAct)}:${String(initialState.currentClassId ?? '')}`
+    : String(id)
+
+  return (
+    <RegistrationTransitionClient key={stateKey} initialDocId={id} initialState={initialState} />
+  )
 }
 
 export default RegistrationTransitionField

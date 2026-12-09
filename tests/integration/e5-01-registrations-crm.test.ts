@@ -2,6 +2,7 @@ import type { Payload } from 'payload'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
 import { isValidRegistrationCode } from '@/domain/registration'
+import { claimRegistration } from '@/lib/registration-assignment'
 import { seedSampleData } from '@/seed/seed'
 
 import { createUser } from '../factories/user.factory'
@@ -226,7 +227,8 @@ describe('E5-01 — CRM collections (registrations, registration-activities, pay
     expect(updatedOwn.internalNote).toBe('Đã gọi lần 1, khách hẹn tối nghe máy')
     expect(updatedOwn.status).toBe('NEW')
 
-    // Consultant A can claim unassigned registration for self, but cannot assign to Consultant B
+    // E5-06: Consultant A CANNOT directly edit unassigned registrations or assign to Consultant B via raw API update (403).
+    // Must claim via transactional `claimRegistration` ("Nhận phiếu") first.
     await expect(
       payload.update({
         collection: 'registrations',
@@ -235,15 +237,23 @@ describe('E5-01 — CRM collections (registrations, registration-activities, pay
         user: consultantA,
         overrideAccess: false,
       }),
-    ).rejects.toThrow()
+    ).rejects.toMatchObject({ status: 403 })
 
-    const claimedByA = await payload.update({
-      collection: 'registrations',
-      id: regUnassigned.id,
-      data: { assignedTo: consultantA.id },
+    await expect(
+      payload.update({
+        collection: 'registrations',
+        id: regUnassigned.id,
+        data: { assignedTo: consultantA.id },
+        user: consultantA,
+        overrideAccess: false,
+      }),
+    ).rejects.toMatchObject({ status: 403 })
+
+    const claimedRes = await claimRegistration(payload, {
+      registrationId: regUnassigned.id,
       user: consultantA,
-      overrideAccess: false,
     })
+    const claimedByA = claimedRes.registration
     expect(
       typeof claimedByA.assignedTo === 'object' ? claimedByA.assignedTo?.id : claimedByA.assignedTo,
     ).toBe(consultantA.id)

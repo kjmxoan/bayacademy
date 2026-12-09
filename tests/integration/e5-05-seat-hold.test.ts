@@ -4,6 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
 import { loadSeatsTakenByClassIds } from '@/lib/course-data'
 import { getTxDb, requireTxDb } from '@/lib/db-tx'
+import { claimRegistration } from '@/lib/registration-assignment'
 import {
   getRegistrationTransitionPanelState,
   RegistrationTransitionError,
@@ -175,7 +176,7 @@ describe('E5-05 — Safe seat hold, release, and class switch (BR-REG-05, BR-REG
     }
   })
 
-  it('rejects holding seats on full, postponed, closed, draft, and wrong-course classes, and auto-assigns unassigned tickets to holding consultant', async () => {
+  it('rejects holding seats on full, postponed, closed, draft, wrong-course, and unclaimed tickets, and allows holding once consultant claims the ticket', async () => {
     const { admin, consultantA, consultantB, location, courseA, courseB } = await seedBaseFixture()
 
     const [openClassA, fullClassA, postponedClassA, draftClassA, otherCourseClassB] =
@@ -271,7 +272,7 @@ describe('E5-05 — Safe seat hold, release, and class switch (BR-REG-05, BR-REG
       overrideAccess: true,
     })
 
-    // Unassigned CONTACTED ticket for courseA
+    // Unassigned CONTACTED ticket for courseA: consultant MUST claim via "Nhận phiếu" first (E5-06)
     const unassignedReg = await payload.create({
       collection: 'registrations',
       context: { allowInitialStatus: true },
@@ -285,6 +286,28 @@ describe('E5-05 — Safe seat hold, release, and class switch (BR-REG-05, BR-REG
         consentConfirmed: true,
       } as never,
       overrideAccess: true,
+    })
+
+    // 0. Unclaimed ticket -> NOT_ASSIGNED (403)
+    await expect(
+      transitionRegistration(payload, {
+        registrationId: unassignedReg.id,
+        to: 'HELD',
+        classId: openClassA.id,
+        user: consultantA,
+        now: FIXED_NOW,
+      }),
+    ).rejects.toMatchObject({
+      code: 'NOT_ASSIGNED',
+      statusCode: 403,
+      message: 'Hãy bấm Nhận phiếu trước khi xử lý.',
+    })
+
+    // Consultant A claims the ticket first via "Nhận phiếu"
+    await claimRegistration(payload, {
+      registrationId: unassignedReg.id,
+      user: consultantA,
+      now: FIXED_NOW,
     })
 
     // 1. Full class -> SEAT_UNAVAILABLE (409)
@@ -331,7 +354,7 @@ describe('E5-05 — Safe seat hold, release, and class switch (BR-REG-05, BR-REG
       }),
     ).rejects.toMatchObject({ code: 'PRECONDITION_FAILED', statusCode: 400 })
 
-    // 5. Valid open class -> succeeds AND auto-assigns unassigned ticket to consultantA
+    // 5. Valid open class -> succeeds for claiming consultantA
     const heldResult = await transitionRegistration(payload, {
       registrationId: unassignedReg.id,
       to: 'HELD',

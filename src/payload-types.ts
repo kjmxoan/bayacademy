@@ -1614,7 +1614,7 @@ export interface Registration {
    */
   preferredSlot?: ('weekend' | 'weekday' | 'flexible') | null;
   /**
-   * Nhân sự phụ trách chăm sóc phiếu. Để trống khi phiếu mới chưa có người nhận (BR-REG-07).
+   * Nhân sự phụ trách chăm sóc phiếu. Dùng khu "Phân công phụ trách" để Nhận phiếu, Trả phiếu hoặc Chuyển phiếu kèm nhật ký (BR-REG-07).
    */
   assignedTo?: (number | null) | User;
   /**
