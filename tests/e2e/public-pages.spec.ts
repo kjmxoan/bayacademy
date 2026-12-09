@@ -448,14 +448,25 @@ test.describe('E4-05 & E4-06 — Course student stories, public pages, filters, 
       // 1) /blog/ pagination works and invalid/tracking params fall back safely (200 OK, page 1)
       const noisyBlogRes = await page.goto('/blog/?utm_source=a&fbclid=b&page=999&trash=1')
       expect(noisyBlogRes?.status()).toBe(200)
-      await expect(page.locator('[data-testid="blog-list-card"]')).toHaveCount(6)
+      await expect(page.locator('[data-testid="blog-list-card"]')).toHaveCount(6, {
+        timeout: 10_000,
+      })
       await page.goto('/blog/')
-      await expect(page.locator('[data-testid="blog-list-card"]')).toHaveCount(6)
+      await expect(page.locator('[data-testid="blog-list-card"]')).toHaveCount(6, {
+        timeout: 10_000,
+      })
       const pagination = page.locator('[data-testid="blog-pagination"]')
       await expect(pagination).toBeVisible()
-      await pagination.getByRole('link', { name: '2', exact: true }).click()
+      const page2Link = pagination.getByRole('link', { name: '2', exact: true })
+      await page2Link.click()
       await expect(page).toHaveURL(/\/blog\/?\?page=2/)
-      expect(await page.locator('[data-testid="blog-list-card"]').count()).toBeGreaterThanOrEqual(1)
+      await expect(pagination.getByRole('link', { name: '2', exact: true })).toHaveAttribute(
+        'aria-current',
+        'page',
+      )
+      await expect
+        .poll(() => page.locator('[data-testid="blog-list-card"]').count(), { timeout: 10_000 })
+        .toBeGreaterThanOrEqual(1)
 
       // 2) /blog/{slug}/ renders rich text, MediaPlaceholder (no cover), VideoFacade click-to-play, and SEO metadata
       await page.goto(`/blog/${videoPostSlug}/`)
@@ -477,17 +488,23 @@ test.describe('E4-05 & E4-06 — Course student stories, public pages, filters, 
         'src',
         /youtube-nocookie\.com\/embed\/dQw4w9WgXcQ/,
       )
-      const postCanonical = await page.locator('link[rel="canonical"]').getAttribute('href')
-      expect(postCanonical).toMatch(new RegExp(`/blog/${videoPostSlug}/$`))
-      const postOgTitle = await page.locator('meta[property="og:title"]').getAttribute('content')
-      expect(postOgTitle).toContain(videoPostTitle)
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+        'href',
+        new RegExp(`/blog/${videoPostSlug}/$`),
+      )
+      await expect(page.locator('meta[property="og:title"]')).toHaveAttribute(
+        'content',
+        new RegExp(videoPostTitle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')),
+      )
 
       // 3) /p/{slug}/ seeded published page renders with SEO metadata
       await page.goto('/p/vi-sao-chon-bay-thuc-hanh-moi-buoi/', { waitUntil: 'domcontentloaded' })
       await expect(page.getByRole('heading', { level: 1 })).toContainText('Bay thật mỗi buổi')
       await expect(page.locator('[data-testid="static-page-body"]')).toBeVisible()
-      const pageCanonical = await page.locator('link[rel="canonical"]').getAttribute('href')
-      expect(pageCanonical).toMatch(/\/p\/vi-sao-chon-bay-thuc-hanh-moi-buoi\/$/)
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+        'href',
+        /\/p\/vi-sao-chon-bay-thuc-hanh-moi-buoi\/$/,
+      )
 
       // 4) /service/{slug}/ published service renders priceNote, rich text, orange CTA, and SEO metadata
       await page.goto(`/service/${pubServiceSlug}/`)
@@ -501,8 +518,10 @@ test.describe('E4-05 & E4-06 — Course student stories, public pages, filters, 
       await expect(page.locator('[data-testid="service-detail-body"]')).toContainText(
         'Quy trình chuẩn bị hồ sơ',
       )
-      const serviceCanonical = await page.locator('link[rel="canonical"]').getAttribute('href')
-      expect(serviceCanonical).toMatch(new RegExp(`/service/${pubServiceSlug}/$`))
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+        'href',
+        new RegExp(`/service/${pubServiceSlug}/$`),
+      )
 
       // 5) Drafts return real 404 for guests & /api/preview returns 403 for guests
       expect((await anonRequest.get(`/blog/${draftPostSlug}/`)).status()).toBe(404)
@@ -526,27 +545,63 @@ test.describe('E4-05 & E4-06 — Course student stories, public pages, filters, 
       })
       expect(browserLogin.ok()).toBe(true)
 
-      await page.goto(`/api/preview?collection=posts&slug=${draftPostSlug}`)
-      await expect(page).toHaveURL(new RegExp(`/blog/${draftPostSlug}/?$`))
-      await expect(page.locator('[data-testid="draft-preview-banner"]')).toBeVisible()
-      await expect(page.getByRole('heading', { level: 1 })).toContainText(draftPostTitle)
+      // Wait for networkidle on each preview navigation so any background Next.js <Link> prefetch
+      // (including DraftPreviewBanner's /api/preview/exit link in production mode) settles before
+      // the next /api/preview redirect sets __prerender_bypass.
+      const openDraftPreview = async (
+        collection: 'posts' | 'pages' | 'services',
+        slug: string,
+        expectedUrl: RegExp,
+        expectedTitle: string,
+      ) => {
+        await expect
+          .poll(
+            async () => {
+              const res = await page.goto(`/api/preview?collection=${collection}&slug=${slug}`, {
+                waitUntil: 'networkidle',
+              })
+              return res?.status() ?? 0
+            },
+            { timeout: 15_000, intervals: [200, 500, 1000] },
+          )
+          .toBe(200)
+        await expect(page).toHaveURL(expectedUrl)
+        await expect(page.locator('[data-testid="draft-preview-banner"]')).toBeVisible({
+          timeout: 10_000,
+        })
+        await expect(page.getByRole('heading', { level: 1 })).toContainText(expectedTitle)
+      }
 
-      await page.goto(`/api/preview?collection=pages&slug=${draftPageSlug}`)
-      await expect(page).toHaveURL(new RegExp(`/p/${draftPageSlug}/?$`))
-      await expect(page.locator('[data-testid="draft-preview-banner"]')).toBeVisible()
-      await expect(page.getByRole('heading', { level: 1 })).toContainText(draftPageTitle)
-
-      await page.goto(`/api/preview?collection=services&slug=${draftServiceSlug}`)
-      await expect(page).toHaveURL(new RegExp(`/service/${draftServiceSlug}/?$`))
-      await expect(page.locator('[data-testid="draft-preview-banner"]')).toBeVisible()
-      await expect(page.getByRole('heading', { level: 1 })).toContainText(draftServiceTitle)
+      await openDraftPreview(
+        'posts',
+        draftPostSlug,
+        new RegExp(`/blog/${draftPostSlug}/?$`),
+        draftPostTitle,
+      )
+      await openDraftPreview(
+        'pages',
+        draftPageSlug,
+        new RegExp(`/p/${draftPageSlug}/?$`),
+        draftPageTitle,
+      )
+      await openDraftPreview(
+        'services',
+        draftServiceSlug,
+        new RegExp(`/service/${draftServiceSlug}/?$`),
+        draftServiceTitle,
+      )
 
       // Exit preview -> draft pages return 404 again
-      await page.request.get(
+      const exitRes = await page.request.get(
         `/api/preview/exit?redirect=${encodeURIComponent(`/blog/${draftPostSlug}/`)}`,
         { maxRedirects: 0 },
       )
-      expect((await page.request.get(`/blog/${draftPostSlug}/`)).status()).toBe(404)
+      expect(exitRes.status()).toBe(307)
+      await expect
+        .poll(async () => (await page.request.get(`/blog/${draftPostSlug}/`)).status(), {
+          timeout: 10_000,
+        })
+        .toBe(404)
     } finally {
       await anonRequest.dispose()
       if (token) {
