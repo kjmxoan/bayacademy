@@ -177,15 +177,14 @@ test.describe('E5-07 — Ghi khoản thu, VietQR nội bộ & xác nhận Đã t
       await expect(page.getByTestId('vietqr-amount')).toHaveText('2.500.000 ₫')
       await expect(page.getByTestId('registration-current-status')).toHaveText('Đã giữ chỗ')
 
-      // 5. AC-REG-08: Trying HELD -> PAID while 2.500.000 ₫ short MUST fail with clear Vietnamese error
-      await page.getByTestId('transition-btn-PAID').click()
-      await page.getByTestId('transition-confirm-submit').click()
-      await expect(page.getByTestId('registration-transition-error')).toContainText(
+      // 5. AC-REG-08 & E5-09 #6: While 2.500.000 ₫ short, "Xác nhận Đã thanh toán" button is disabled with clear shortfall hint
+      await expect(page.getByTestId('transition-btn-PAID')).toBeDisabled()
+      await expect(page.getByTestId('transition-paid-shortfall-hint')).toContainText(
         'Còn thiếu 2.500.000 ₫',
       )
       await expect(page.getByTestId('registration-current-status')).toHaveText('Đã giữ chỗ')
 
-      // 6. Record remaining 2,500,000 VND (cash) -> MUST stay HELD (no auto-PAID)
+      // 6. Record remaining 2,500,000 VND (cash) -> MUST stay HELD (no auto-PAID) and unlock "Xác nhận Đã thanh toán"
       await page.getByTestId('payment-record-open-btn').click()
       await expect(page.getByTestId('payment-input-amount')).toHaveValue('2500000')
       await page.getByTestId('payment-input-method').selectOption('cash')
@@ -198,7 +197,8 @@ test.describe('E5-07 — Ghi khoản thu, VietQR nội bộ & xác nhận Đã t
       await expect(page.getByTestId('vietqr-image')).toHaveCount(0)
       await expect(page.getByTestId('registration-current-status')).toHaveText('Đã giữ chỗ')
 
-      // 7. Consultant manually clicks "Xác nhận Đã thanh toán" -> PAID!
+      // 7. Consultant manually clicks now-enabled "Xác nhận Đã thanh toán" -> PAID!
+      await expect(page.getByTestId('transition-btn-PAID')).toBeEnabled({ timeout: 15_000 })
       await page.getByTestId('transition-btn-PAID').click()
       await page.locator('#transition-reason-input').fill('Đã đối soát sao kê đủ học phí')
       await page.getByTestId('transition-confirm-submit').click()

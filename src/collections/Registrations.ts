@@ -727,6 +727,7 @@ export const Registrations: CollectionConfig = {
       name: 'nextFollowUpAt',
       type: 'date',
       label: 'Lịch hẹn gọi lại',
+      index: true,
       admin: {
         date: {
           pickerAppearance: 'dayAndTime',
@@ -753,6 +754,7 @@ export const Registrations: CollectionConfig = {
       name: 'heldAt',
       type: 'date',
       label: 'Thời điểm giữ chỗ',
+      index: true,
       access: {
         update: nobodyField,
       },

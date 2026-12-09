@@ -16,6 +16,7 @@ import * as migration_20261208_103318_add_posts_videos from './20261208_103318_a
 import * as migration_20261208_114046_add_crm_registrations_activities_payments from './20261208_114046_add_crm_registrations_activities_payments';
 import * as migration_20261208_132807_add_registrations_last_activity_at_and_dedupe_index from './20261208_132807_add_registrations_last_activity_at_and_dedupe_index';
 import * as migration_20261208_162538_add_class_cancellation_and_refund_flag from './20261208_162538_add_class_cancellation_and_refund_flag';
+import * as migration_20261209_044612_add_registration_dashboard_alert_indexes from './20261209_044612_add_registration_dashboard_alert_indexes';
 
 export const migrations = [
   {
@@ -106,6 +107,11 @@ export const migrations = [
   {
     up: migration_20261208_162538_add_class_cancellation_and_refund_flag.up,
     down: migration_20261208_162538_add_class_cancellation_and_refund_flag.down,
-    name: '20261208_162538_add_class_cancellation_and_refund_flag'
+    name: '20261208_162538_add_class_cancellation_and_refund_flag',
+  },
+  {
+    up: migration_20261209_044612_add_registration_dashboard_alert_indexes.up,
+    down: migration_20261209_044612_add_registration_dashboard_alert_indexes.down,
+    name: '20261209_044612_add_registration_dashboard_alert_indexes'
   },
 ];

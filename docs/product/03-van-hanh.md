@@ -54,29 +54,38 @@ stateDiagram-v2
 
 **Tư vấn viên, mỗi ngày:**
 
-1. **Tra cứu và lọc phiếu trên màn Danh sách phiếu (đã hoạt động — E5-08):**
+1. **Mở Bảng điều khiển cảnh báo đầu ngày tại `/admin` (đã hoạt động — E5-09, BR-REG-09):**
+   - Ngay khi đăng nhập trang quản trị, 4 khối cảnh báo xuất hiện ở đầu màn hình kèm số đếm và danh sách rút gọn (mã phiếu, tên khách, khóa/lớp, người phụ trách, thời gian trễ) — bấm trực tiếp vào từng phiếu để mở màn chi tiết xử lý:
+     - **Chưa gọi:** phiếu `Mới tiếp nhận` đã quá `alertNewHours` giờ (mặc định 24 giờ) chưa chuyển trạng thái.
+     - **Giữ chỗ lâu chưa chuyển khoản:** phiếu `Đã giữ chỗ` đã quá `alertHeldDays` ngày (mặc định 3 ngày) chưa thanh toán. Hệ thống **chỉ nhắc, không bao giờ tự trả chỗ**.
+     - **Đến hẹn gọi lại:** phiếu còn mở có lịch hẹn gọi lại đến hết hôm nay theo giờ Việt Nam (`Asia/Ho_Chi_Minh`).
+     - **Cần xử lý hoàn tiền / chuyển lớp:** phiếu `Đã thanh toán` thuộc lớp bị hủy hoặc có đánh dấu cần xử lý.
+   - Tư vấn viên chỉ thấy cảnh báo thuộc phiếu mình phụ trách và phiếu chưa ai nhận; Quản trị viên thấy toàn bộ và có thể chọn **Lọc theo người phụ trách** ngay trên Bảng điều khiển.
+   - *Đặt lịch hẹn gọi lại:* Ngay trên màn chi tiết phiếu (cột trái, phần Thông tin khách hàng), chọn ngày giờ theo giờ Việt Nam rồi bấm **"Lưu lịch hẹn"** (hoặc **"Xóa hẹn"** khi đã gọi xong).
+2. **Tra cứu và lọc phiếu trên màn Danh sách phiếu (đã hoạt động — E5-08):**
    - Dùng thanh lọc nhanh **"Phiếu của tôi"** / **"Chưa ai nhận"** (Quản trị viên có thêm **"Người phụ trách đã nghỉ"**) và các bộ lọc **Trạng thái**, **Khóa học**, **Lớp học**, **Người phụ trách**.
    - Tìm nhanh theo **số điện thoại** (nhập có dấu cách `0912 345 678` hay `+84912345678` hệ thống đều tự chuẩn hóa; SĐT không bao giờ xuất hiện trên thanh địa chỉ URL) hoặc theo **mã phiếu** (`BAY-YYMM-XXXX`).
    - Danh sách luôn sắp xếp phiếu có hoạt động gần nhất lên đầu (giờ Việt Nam), hiển thị sẵn nhãn màu trạng thái và số tiền còn thiếu. Tư vấn viên chỉ thấy phiếu của mình và phiếu chưa ai nhận.
-2. **Xử lý phiếu trên màn chi tiết 1 màn hình (đã hoạt động — E5-08):**
+3. **Xử lý phiếu trên màn chi tiết 1 màn hình (đã hoạt động — E5-08):**
    - Bấm vào mã phiếu để mở màn chi tiết gọn (máy tính 2 cột, điện thoại 1 cột):
      - *Cột trái:* Xem nhanh thông tin khách, bấm **Gọi điện** (`tel:`) hoặc **Mở Zalo**, bấm **Copy mã** phiếu, xem khóa/lớp, ghi chú và thao tác **Nhận phiếu / Trả phiếu / Chuyển phiếu**. Nếu cần sửa trực tiếp các trường biểu mẫu, bấm nút **"Chỉnh sửa đầy đủ"** ở góc trên.
      - *Cột phải:* Bấm nút chuyển trạng thái hợp lệ theo vai trò, dùng khu **Thanh toán học phí & VietQR**, và bấm **"Copy nội dung gửi Zalo"** để sao chép sẵn tin nhắn tiếng Việt (gồm khóa học, lớp, ngày khai giảng, số tiền cần chuyển, thông tin tài khoản ngân hàng và nội dung chuyển khoản là mã phiếu — hiện ngay thông báo `"Đã copy"`).
      - *Ghi chú nhanh trên dòng thời gian:* Ngay trên mục **Lịch sử hoạt động** (mới nhất trên cùng theo giờ Việt Nam), chọn loại (`Ghi chú chăm sóc` hoặc `Cuộc gọi tư vấn`), nhập nội dung rồi bấm **"Thêm ghi chú"** để lưu ngay vào lịch sử (tư vấn viên cần bấm **Nhận phiếu** trước khi thêm ghi chú).
-3. Với phiếu mới: bấm "Nhận phiếu", gọi khách trong 24 giờ, ghi nội dung cuộc gọi, chuyển sang "Đã liên hệ".
-4. Khách chọn lớp: chuyển sang "Giữ chỗ". Gửi khách mã VietQR và nội dung chuyển khoản qua Zalo bằng nút **"Copy nội dung gửi Zalo"**.
-5. Khách chưa có lớp phù hợp: chuyển sang "Chờ lớp", ghi địa điểm và tháng mong muốn.
-6. **Nhận tiền & đối soát học phí (đã hoạt động — E5-07, BR-REG-08):**
+4. Với phiếu mới: bấm "Nhận phiếu", gọi khách trong 24 giờ, ghi nội dung cuộc gọi, chuyển sang "Đã liên hệ".
+5. Khách chọn lớp: chuyển sang "Giữ chỗ". Gửi khách mã VietQR và nội dung chuyển khoản qua Zalo bằng nút **"Copy nội dung gửi Zalo"**.
+6. Khách chưa có lớp phù hợp: chuyển sang "Chờ lớp", ghi địa điểm và tháng mong muốn.
+7. **Nhận tiền & đối soát học phí (đã hoạt động — E5-07, BR-REG-08):**
    - *Mã VietQR tự động:* Khi phiếu ở trạng thái `Đã giữ chỗ` và còn thiếu học phí, khu **Thanh toán học phí & VietQR** trên trang chi tiết phiếu tự sinh mã QR chuẩn NAPAS ngay trên máy chủ (không qua dịch vụ ngoài) với số tiền đúng bằng phần còn thiếu và nội dung chuyển khoản là mã phiếu `BAY-YYMM-XXXX` (không chứa tên hay số điện thoại khách). Tư vấn viên có thể bấm **"Sao chép thông tin chuyển khoản"** để gửi khách qua Zalo.
    - *Ghi nhận khoản thu:* Tư vấn viên phụ trách phiếu (đã bấm Nhận phiếu) hoặc Quản trị viên bấm **"+ Ghi khoản thu"** để nhập số tiền VNĐ nguyên dương, phương thức (chuyển khoản ngân hàng hoặc tiền mặt), ngày giờ nhận tiền (giờ Việt Nam), mã giao dịch sao kê, ảnh chứng từ (tùy chọn) và ghi chú. Có thể ghi nhiều đợt (đặt cọc + phần còn lại); tổng đã thu và số còn thiếu tự cập nhật ngay.
-   - *Xác nhận Đã thanh toán thủ công:* Hệ thống **không bao giờ tự chuyển** phiếu sang `Đã thanh toán` dù tổng tiền đã ghi đủ. Sau khi đối soát sao kê ngân hàng thực tế, nhân sự tự bấm **"Xác nhận Đã thanh toán"** ở hộp **Chuyển trạng thái phiếu** bên phải. Nếu tổng khoản thu hợp lệ chưa đủ học phí phải thu, hệ thống sẽ từ chối và báo rõ `"Còn thiếu X ₫"`.
+   - *Xác nhận Đã thanh toán thủ công:* Hệ thống **không bao giờ tự chuyển** phiếu sang `Đã thanh toán` dù tổng tiền đã ghi đủ. Khi tổng đã thu nhỏ hơn học phí phải thu, nút **"Xác nhận Đã thanh toán"** ở hộp **Chuyển trạng thái phiếu** được vô hiệu hóa kèm dòng gợi ý `"Còn thiếu X ₫"`. Sau khi ghi đủ tiền và đối soát sao kê ngân hàng thực tế, nhân sự tự bấm **"Xác nhận Đã thanh toán"** để hoàn tất.
    - *Hủy khoản thu (chỉ Quản trị viên):* Khoản thu không được xóa để bảo toàn sổ sách; chỉ Quản trị viên được bấm **"Hủy khoản thu"** kèm lý do bắt buộc. Khoản thu đã hủy không còn tính vào tổng đã thu. Nếu hủy khoản thu trên phiếu đã ở trạng thái `Đã thanh toán` làm tổng hợp lệ thấp hơn học phí phải thu, hệ thống **giữ nguyên trạng thái Đã thanh toán** và hiển thị cảnh báo chênh lệch học phí nổi bật để Quản trị viên kiểm tra hoặc ghi bù.
-7. Khách hẹn gọi lại: đặt ngày gọi lại để hệ thống nhắc.
+8. Khách hẹn gọi lại: đặt ngày giờ hẹn gọi lại ngay trên màn chi tiết phiếu để hiển thị trong khối **"Đến hẹn gọi lại"** trên Bảng điều khiển.
 
 **Quản trị viên:**
 
 - Mỗi ngày: xem cảnh báo giữ chỗ quá 3 ngày chưa trả tiền, quyết định gia hạn hay trả chỗ. Hệ thống không tự trả chỗ.
 - Mỗi tuần: xem khối "Đủ ngưỡng mở lớp". Bấm "Tạo lớp" để mở lớp mới, tư vấn viên gọi danh sách chờ.
+- **Ngưỡng cảnh báo trên Bảng điều khiển (chỉ Quản trị viên — E5-09):** Chỉnh số giờ nhắc **Chưa gọi** (`alertNewHours`, mặc định 24) và số ngày nhắc **Giữ chỗ lâu chưa chuyển khoản** (`alertHeldDays`, mặc định 3) tại **Cài đặt hệ thống → Ngưỡng vận hành**.
 - **Cấu hình tài khoản nhận chuyển khoản (chỉ Quản trị viên — E5-07):** Vào **Cài đặt hệ thống → Tài khoản nhận chuyển khoản**, nhập đầy đủ **Mã ngân hàng (BIN NAPAS 6 chữ số)**, **Số tài khoản** và **Tên chủ tài khoản** (viết in hoa không dấu). Nếu chưa cấu hình đủ, mã VietQR sẽ tự động ẩn trên phiếu đăng ký và hiển thị cảnh báo nhắc Quản trị viên cấu hình.
 - **Hủy lớp có xác nhận (đã hoạt động — E4-04, BR-CLS-06):**
   - *Quyền thực hiện:* Chỉ **Quản trị viên** được hủy lớp; hệ thống chặn ở máy chủ mọi thao tác đổi trực tiếp trường trạng thái lớp sang `Đã hủy` khi lớp còn học viên giữ chỗ (`HELD`) hoặc đã thanh toán (`PAID`), đồng thời chặn Tư vấn viên và Biên tập viên hủy lớp.
@@ -173,3 +182,4 @@ Khi bàn giao cho đối tác hoặc nhân sự mới, chuyển quyền sở h�
 | 09/12/2026 | Bổ sung quy trình nhận phiếu chống nhận trùng đồng thời, nguyên tắc bắt buộc **Phải Nhận phiếu trước khi xử lý** đồng bộ trên sửa phiếu/chuyển trạng thái/nhật ký/khoản thu, tự trả phiếu kèm lý do (NEW/CONTACTED/WAITING), Quản trị viên chuyển phiếu sang nhân sự đang hoạt động kèm nhật ký tên người cũ – người mới và thanh lọc nhanh danh sách phiếu quản trị (E5-06) |
 | 09/12/2026 | Bổ sung quy trình cấu hình Tài khoản nhận chuyển khoản (chỉ Quản trị viên), sinh mã VietQR chuẩn NAPAS nội bộ trên phiếu giữ chỗ, ghi nhận khoản thu từng đợt kèm chứng từ, đối soát thủ công bấm **Xác nhận Đã thanh toán** (chặn nếu còn thiếu, không tự chuyển) và cảnh báo chênh lệch khi Quản trị viên hủy khoản thu trên phiếu Đã thanh toán (E5-07) |
 | 09/12/2026 | Bổ sung hướng dẫn sử dụng màn Danh sách phiếu (tìm theo SĐT nhiều định dạng không đưa lên URL, lọc trạng thái/khóa/lớp/người phụ trách, cột số tiền còn thiếu) và màn Chi tiết phiếu 1 màn hình (bố cục 2 cột máy tính / 1 cột điện thoại, nút gọi điện/mở Zalo, nút **Copy nội dung gửi Zalo** và thêm ghi chú nhanh trên dòng thời gian — E5-08) |
+| 09/12/2026 | Bổ sung hướng dẫn sử dụng Bảng điều khiển 4 khối cảnh báo hằng ngày tại `/admin` (Chưa gọi, Giữ chỗ lâu chưa chuyển khoản, Đến hẹn gọi lại theo giờ Việt Nam, Cần xử lý hoàn tiền/chuyển lớp — chỉ nhắc, không tự trả chỗ), lọc theo người phụ trách cho Quản trị viên, chỉnh ngưỡng trong Cài đặt hệ thống và đặt lịch hẹn gọi lại trực tiếp trên màn chi tiết phiếu (E5-09) |
