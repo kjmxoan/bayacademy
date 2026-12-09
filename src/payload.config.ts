@@ -64,6 +64,7 @@ export default buildConfig({
     components: {
       beforeDashboard: [
         './components/admin/CrmDashboardAlerts#CrmDashboardAlerts',
+        './components/admin/DashboardKpiCards#DashboardKpiCards',
         './components/admin/DashboardWaitlistGroups#DashboardWaitlistGroups',
       ],
       beforeNavLinks: ['./components/admin/StatsNavLink#StatsNavLink'],

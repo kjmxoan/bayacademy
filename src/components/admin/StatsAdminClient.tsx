@@ -24,6 +24,8 @@ import {
 } from '@/domain/stats'
 import { formatVnd } from '@/lib/money'
 
+import { PeriodDeltaBadge } from './PeriodDeltaBadge'
+
 interface StatsAdminClientProps {
   data: AdminStatsData
 }
@@ -474,18 +476,36 @@ export function StatsAdminClient({ data }: StatsAdminClientProps) {
         <div className="bay-stats-kpi-card" data-testid="stats-kpi-new">
           <div className="bay-stats-kpi-label">Phiếu mới trong kỳ</div>
           <div className="bay-stats-kpi-value">{data.summary.totalNew}</div>
+          <PeriodDeltaBadge
+            delta={data.deltas.totalNew}
+            comparisonLabel="so với kỳ trước"
+            testId="stats-kpi-delta-new"
+            title={`Kỳ trước (${formatVnDateKeyDisplay(data.previousRange.fromDateKey)} – ${formatVnDateKeyDisplay(data.previousRange.toDateKey)}): ${data.previousSummary.totalNew} phiếu`}
+          />
           <div className="bay-stats-kpi-meta">Tổng số phiếu đăng ký tạo trong kỳ</div>
         </div>
 
         <div className="bay-stats-kpi-card" data-testid="stats-kpi-paid">
           <div className="bay-stats-kpi-label">Phiếu Đã thanh toán</div>
           <div className="bay-stats-kpi-value">{data.summary.paidCount}</div>
+          <PeriodDeltaBadge
+            delta={data.deltas.paidCount}
+            comparisonLabel="so với kỳ trước"
+            testId="stats-kpi-delta-paid"
+            title={`Kỳ trước (${formatVnDateKeyDisplay(data.previousRange.fromDateKey)} – ${formatVnDateKeyDisplay(data.previousRange.toDateKey)}): ${data.previousSummary.paidCount} phiếu`}
+          />
           <div className="bay-stats-kpi-meta">Gồm phiếu PAID và Hoàn thành tạo trong kỳ</div>
         </div>
 
         <div className="bay-stats-kpi-card" data-testid="stats-kpi-rate">
           <div className="bay-stats-kpi-label">Tỷ lệ chuyển đổi</div>
           <div className="bay-stats-kpi-value">{formatPercentVi(data.summary.conversionRate)}</div>
+          <PeriodDeltaBadge
+            delta={data.deltas.conversionRate}
+            comparisonLabel="so với kỳ trước"
+            testId="stats-kpi-delta-rate"
+            title={`Kỳ trước (${formatVnDateKeyDisplay(data.previousRange.fromDateKey)} – ${formatVnDateKeyDisplay(data.previousRange.toDateKey)}): ${formatPercentVi(data.previousSummary.conversionRate)}`}
+          />
           <div className="bay-stats-kpi-meta">Đã thanh toán / Tổng phiếu tạo trong kỳ</div>
         </div>
 
@@ -495,6 +515,12 @@ export function StatsAdminClient({ data }: StatsAdminClientProps) {
         >
           <div className="bay-stats-kpi-label">Doanh thu đã thu</div>
           <div className="bay-stats-kpi-value">{formatVnd(data.summary.revenueVnd)}</div>
+          <PeriodDeltaBadge
+            delta={data.deltas.revenueVnd}
+            comparisonLabel="so với kỳ trước"
+            testId="stats-kpi-delta-revenue"
+            title={`Kỳ trước (${formatVnDateKeyDisplay(data.previousRange.fromDateKey)} – ${formatVnDateKeyDisplay(data.previousRange.toDateKey)}): ${formatVnd(data.previousSummary.revenueVnd)}`}
+          />
           <div className="bay-stats-kpi-meta">
             {data.summary.paymentCount} khoản thu hợp lệ (không tính khoản đã hủy)
           </div>

@@ -109,6 +109,99 @@ function attachGroupLinks(group: WaitlistGroup, isAdmin: boolean): DashboardWait
   }
 }
 
+function parseWaitlistSqlRows(rows: SqlRow[]): WaitlistRegistrationInput[] {
+  const records: WaitlistRegistrationInput[] = []
+
+  for (const row of rows) {
+    const courseId = toNullablePositiveInt(row.course_id)
+    const phone = typeof row.phone === 'string' ? row.phone : ''
+    if (courseId === null || phone.trim().length === 0) {
+      continue
+    }
+
+    records.push({
+      status: 'WAITING',
+      phone,
+      courseId,
+      courseTitle:
+        typeof row.course_title === 'string' && row.course_title.trim().length > 0
+          ? row.course_title.trim()
+          : `Khóa học #${courseId}`,
+      courseWaitlistThreshold: toNullablePositiveInt(row.course_waitlist_threshold),
+      locationId: toNullablePositiveInt(row.location_id),
+      locationName: typeof row.location_name === 'string' ? row.location_name : null,
+      preferredMonth: typeof row.preferred_month === 'string' ? row.preferred_month : null,
+    })
+  }
+
+  return records
+}
+
+async function queryWaitingRegistrationRows(
+  payload: Payload,
+  options?: { createdBeforeUtcIso?: string },
+): Promise<WaitlistRegistrationInput[]> {
+  const createdBeforeUtcIso = options?.createdBeforeUtcIso
+  const rawResult = createdBeforeUtcIso
+    ? await payload.db.drizzle.execute(sql`
+        SELECT DISTINCT
+          r.course_id AS course_id,
+          COALESCE(NULLIF(BTRIM(c.title), ''), 'Khóa học #' || r.course_id::text) AS course_title,
+          c.waitlist_threshold AS course_waitlist_threshold,
+          r.preferred_location_id AS location_id,
+          NULLIF(BTRIM(l.name), '') AS location_name,
+          NULLIF(BTRIM(r.preferred_month), '') AS preferred_month,
+          r.phone AS phone
+        FROM "registrations" r
+        LEFT JOIN "courses" c ON c.id = r.course_id
+        LEFT JOIN "locations" l ON l.id = r.preferred_location_id
+        WHERE r.status = 'WAITING'
+          AND r.created_at < ${createdBeforeUtcIso}::timestamptz
+      `)
+    : await payload.db.drizzle.execute(sql`
+        SELECT DISTINCT
+          r.course_id AS course_id,
+          COALESCE(NULLIF(BTRIM(c.title), ''), 'Khóa học #' || r.course_id::text) AS course_title,
+          c.waitlist_threshold AS course_waitlist_threshold,
+          r.preferred_location_id AS location_id,
+          NULLIF(BTRIM(l.name), '') AS location_name,
+          NULLIF(BTRIM(r.preferred_month), '') AS preferred_month,
+          r.phone AS phone
+        FROM "registrations" r
+        LEFT JOIN "courses" c ON c.id = r.course_id
+        LEFT JOIN "locations" l ON l.id = r.preferred_location_id
+        WHERE r.status = 'WAITING'
+      `)
+
+  return parseWaitlistSqlRows(extractRows(rawResult))
+}
+
+/**
+ * UX-02: Counts active waitlist groups currently meeting their opening threshold.
+ * Reuses the exact SQL projection & pure domain grouping logic of `getDashboardWaitlistGroups`.
+ * Optionally snapshots registrations created before `createdBeforeUtcIso` for 30-day delta baselines.
+ */
+export async function countWaitlistReadyGroups(
+  payload: Payload,
+  params?: {
+    now?: Date
+    createdBeforeUtcIso?: string
+  },
+): Promise<number> {
+  const now = params?.now ?? new Date()
+  const [defaultThreshold, records] = await Promise.all([
+    loadDefaultWaitlistThreshold(payload),
+    queryWaitingRegistrationRows(payload, { createdBeforeUtcIso: params?.createdBeforeUtcIso }),
+  ])
+
+  const grouped = groupWaitlistRegistrations(records, {
+    defaultThreshold,
+    almostReadyLimit: 0,
+    now,
+  })
+  return grouped.readyGroups.length
+}
+
 /**
  * E6-01 + E6-02 + E6-03 — Strictly read-only waitlist dashboard loader.
  * - Enforces server-side RBAC (`admin` & `consultant` only; returns `null` for `editor`/guest/inactive).
@@ -136,22 +229,9 @@ export async function getDashboardWaitlistGroups(
   const now = params.now ?? new Date()
   const currentVnMonth = toVnYearMonth(now)
 
-  const [defaultThreshold, rawRowsResult, pastCountResult, openedClasses] = await Promise.all([
+  const [defaultThreshold, records, pastCountResult, openedClasses] = await Promise.all([
     loadDefaultWaitlistThreshold(payload),
-    payload.db.drizzle.execute(sql`
-      SELECT DISTINCT
-        r.course_id AS course_id,
-        COALESCE(NULLIF(BTRIM(c.title), ''), 'Khóa học #' || r.course_id::text) AS course_title,
-        c.waitlist_threshold AS course_waitlist_threshold,
-        r.preferred_location_id AS location_id,
-        NULLIF(BTRIM(l.name), '') AS location_name,
-        NULLIF(BTRIM(r.preferred_month), '') AS preferred_month,
-        r.phone AS phone
-      FROM "registrations" r
-      LEFT JOIN "courses" c ON c.id = r.course_id
-      LEFT JOIN "locations" l ON l.id = r.preferred_location_id
-      WHERE r.status = 'WAITING'
-    `),
+    queryWaitingRegistrationRows(payload),
     payload.db.drizzle.execute(sql`
       SELECT COUNT(*)::int AS total_count
       FROM "registrations" r
@@ -161,31 +241,6 @@ export async function getDashboardWaitlistGroups(
     `),
     getRecentWaitlistOpenedClasses(payload, { user: params.user, limit: 5 }),
   ])
-
-  const rows = extractRows(rawRowsResult)
-  const records: WaitlistRegistrationInput[] = []
-
-  for (const row of rows) {
-    const courseId = toNullablePositiveInt(row.course_id)
-    const phone = typeof row.phone === 'string' ? row.phone : ''
-    if (courseId === null || phone.trim().length === 0) {
-      continue
-    }
-
-    records.push({
-      status: 'WAITING',
-      phone,
-      courseId,
-      courseTitle:
-        typeof row.course_title === 'string' && row.course_title.trim().length > 0
-          ? row.course_title.trim()
-          : `Khóa học #${courseId}`,
-      courseWaitlistThreshold: toNullablePositiveInt(row.course_waitlist_threshold),
-      locationId: toNullablePositiveInt(row.location_id),
-      locationName: typeof row.location_name === 'string' ? row.location_name : null,
-      preferredMonth: typeof row.preferred_month === 'string' ? row.preferred_month : null,
-    })
-  }
 
   const grouped = groupWaitlistRegistrations(records, {
     defaultThreshold,

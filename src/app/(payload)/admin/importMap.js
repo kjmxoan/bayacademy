@@ -29,6 +29,7 @@ import { PreviewComponent as PreviewComponent_a8a977ebc872c5d5ea7ee689724c0860 }
 import { PlacementDrawerField as PlacementDrawerField_a7046ec147e060fdda95894997384579 } from '../../../components/admin/PlacementDrawerField'
 import { ClassWaitlistField as ClassWaitlistField_41ab6caab043ca3a09a499f266a1b6d8 } from '../../../components/admin/ClassWaitlistField'
 import { ClassCancelField as ClassCancelField_903edb5618fa52b2e4a0f3fed731a31e } from '../../../components/admin/ClassCancelField'
+import { ClassListView as ClassListView_5c1d00be829d902e677f3a7b0c7481fe } from '../../../components/admin/ClassListView'
 import { RegistrationAssignmentField as RegistrationAssignmentField_4b35ab6cac1f0114f6bbde4aad76c995 } from '../../../components/admin/RegistrationAssignmentField'
 import { RegistrationTransitionField as RegistrationTransitionField_6de6d71270a20ad2f628903b74a61d66 } from '../../../components/admin/RegistrationTransitionField'
 import { RegistrationPaymentField as RegistrationPaymentField_3bd4bb54cb29465712ef36f2868d6035 } from '../../../components/admin/RegistrationPaymentField'
@@ -36,6 +37,7 @@ import { RegistrationDetailView as RegistrationDetailView_9fd391fef6d894ac93b13f
 import { RegistrationFullFormView as RegistrationFullFormView_dba52b1362d1ff109c0dcf666caad7b6 } from '../../../components/admin/RegistrationFullFormView'
 import { RegistrationListView as RegistrationListView_c87a6d3bab573fd3a4709de4df46437d } from '../../../components/admin/RegistrationListView'
 import { CrmDashboardAlerts as CrmDashboardAlerts_14ca3c3457ff29d602345580c652891d } from '../../../components/admin/CrmDashboardAlerts'
+import { DashboardKpiCards as DashboardKpiCards_4d0865bdf91f2cff7acae3a4f7db1b13 } from '../../../components/admin/DashboardKpiCards'
 import { DashboardWaitlistGroups as DashboardWaitlistGroups_c83ee559c2006a4e9192efa7c6ac7874 } from '../../../components/admin/DashboardWaitlistGroups'
 import { StatsNavLink as StatsNavLink_eccba08ccde8e814762b4504db821205 } from '../../../components/admin/StatsNavLink'
 import { StatsAdminView as StatsAdminView_a1a1bec45be0b291ee4873fbbc12af28 } from '../../../components/admin/StatsAdminView'
@@ -74,6 +76,7 @@ export const importMap = {
   "./components/admin/PlacementDrawerField#PlacementDrawerField": PlacementDrawerField_a7046ec147e060fdda95894997384579,
   "./components/admin/ClassWaitlistField#ClassWaitlistField": ClassWaitlistField_41ab6caab043ca3a09a499f266a1b6d8,
   "./components/admin/ClassCancelField#ClassCancelField": ClassCancelField_903edb5618fa52b2e4a0f3fed731a31e,
+  "./components/admin/ClassListView#ClassListView": ClassListView_5c1d00be829d902e677f3a7b0c7481fe,
   "./components/admin/RegistrationAssignmentField#RegistrationAssignmentField": RegistrationAssignmentField_4b35ab6cac1f0114f6bbde4aad76c995,
   "./components/admin/RegistrationTransitionField#RegistrationTransitionField": RegistrationTransitionField_6de6d71270a20ad2f628903b74a61d66,
   "./components/admin/RegistrationPaymentField#RegistrationPaymentField": RegistrationPaymentField_3bd4bb54cb29465712ef36f2868d6035,
@@ -81,6 +84,7 @@ export const importMap = {
   "./components/admin/RegistrationFullFormView#RegistrationFullFormView": RegistrationFullFormView_dba52b1362d1ff109c0dcf666caad7b6,
   "./components/admin/RegistrationListView#RegistrationListView": RegistrationListView_c87a6d3bab573fd3a4709de4df46437d,
   "./components/admin/CrmDashboardAlerts#CrmDashboardAlerts": CrmDashboardAlerts_14ca3c3457ff29d602345580c652891d,
+  "./components/admin/DashboardKpiCards#DashboardKpiCards": DashboardKpiCards_4d0865bdf91f2cff7acae3a4f7db1b13,
   "./components/admin/DashboardWaitlistGroups#DashboardWaitlistGroups": DashboardWaitlistGroups_c83ee559c2006a4e9192efa7c6ac7874,
   "./components/admin/StatsNavLink#StatsNavLink": StatsNavLink_eccba08ccde8e814762b4504db821205,
   "./components/admin/StatsAdminView#StatsAdminView": StatsAdminView_a1a1bec45be0b291ee4873fbbc12af28,

@@ -90,6 +90,30 @@ export interface StatsSummaryMetrics {
   paymentCount: number
 }
 
+export type PeriodDeltaDirection = 'up' | 'down' | 'flat' | 'na'
+
+export interface PeriodDelta {
+  direction: PeriodDeltaDirection
+  percent: number | null
+  arrow: '↑' | '↓' | '→' | ''
+  displayLabel: string
+}
+
+export interface StatsSummaryDeltas {
+  totalNew: PeriodDelta
+  paidCount: PeriodDelta
+  conversionRate: PeriodDelta
+  revenueVnd: PeriodDelta
+}
+
+export interface PreviousStatsDateRange {
+  fromDateKey: string
+  toDateKey: string
+  dayCount: number
+  startUtcIso: string
+  endExclusiveUtcIso: string
+}
+
 export interface StatsTimeSeriesPoint {
   bucketKey: string
   label: string
@@ -146,10 +170,13 @@ export interface StatsConsultantRow {
 
 export interface AdminStatsData {
   range: ResolvedStatsDateRange
+  previousRange: PreviousStatsDateRange
   requestedGroup: StatsGroupParam
   effectiveGranularity: StatsTimeGranularity
   generatedAtIso: string
   summary: StatsSummaryMetrics
+  previousSummary: StatsSummaryMetrics
+  deltas: StatsSummaryDeltas
   timeSeries: StatsTimeSeriesPoint[]
   byCourse: StatsCourseRow[]
   bySource: StatsSourceRow[]
@@ -397,6 +424,96 @@ export function formatPercentVi(percent: number): string {
     return `${rounded}%`
   }
   return `${rounded.toFixed(1).replace('.', ',')}%`
+}
+
+/**
+ * UX-02: Computes percentage change from `previous` period to `current` period.
+ * Guards against divide-by-zero, negative baselines, and non-finite inputs by returning "—".
+ */
+export function computePeriodDelta(current: number, previous: number): PeriodDelta {
+  if (!Number.isFinite(current) || !Number.isFinite(previous) || previous <= 0) {
+    return {
+      direction: 'na',
+      percent: null,
+      arrow: '',
+      displayLabel: '—',
+    }
+  }
+
+  const rawPercent = ((current - previous) / previous) * 100
+  const roundedRaw = Math.round(rawPercent * 10) / 10
+  const rounded = Object.is(roundedRaw, -0) ? 0 : roundedRaw
+
+  if (rounded === 0) {
+    return {
+      direction: 'flat',
+      percent: 0,
+      arrow: '→',
+      displayLabel: '0%',
+    }
+  }
+
+  const abs = Math.abs(rounded)
+  const absStr = Number.isInteger(abs) ? String(abs) : abs.toFixed(1).replace('.', ',')
+
+  if (rounded > 0) {
+    return {
+      direction: 'up',
+      percent: rounded,
+      arrow: '↑',
+      displayLabel: `↑ +${absStr}%`,
+    }
+  }
+
+  return {
+    direction: 'down',
+    percent: rounded,
+    arrow: '↓',
+    displayLabel: `↓ -${absStr}%`,
+  }
+}
+
+/**
+ * UX-02: Resolves the immediate preceding period in Asia/Ho_Chi_Minh timezone.
+ * - `this_month` / `last_month` -> exact previous calendar month (handling Jan->Dec and leap Feb).
+ * - `today` / `7d` / `30d` / `custom` -> equal-length span directly before `[startUtcIso, endExclusiveUtcIso)`.
+ */
+export function resolvePreviousStatsDateRange(
+  range: ResolvedStatsDateRange,
+): PreviousStatsDateRange {
+  const endExclusiveUtc = new Date(range.startUtcIso)
+
+  if (range.preset === 'this_month' || range.preset === 'last_month') {
+    const match = /^(\d{4})-(\d{2})-\d{2}$/.exec(range.fromDateKey)
+    if (match) {
+      const year = Number(match[1])
+      const month = Number(match[2])
+      const prevYear = month === 1 ? year - 1 : year
+      const prevMonth = month === 1 ? 12 : month - 1
+      const lastDay = getDaysInMonth(prevYear, prevMonth)
+      const fromDateKey = formatDateKey(prevYear, prevMonth, 1)
+      const toDateKey = formatDateKey(prevYear, prevMonth, lastDay)
+      const startUtc = parseVnDateTime(fromDateKey, '00:00:00')
+      return {
+        fromDateKey,
+        toDateKey,
+        dayCount: lastDay,
+        startUtcIso: startUtc.toISOString(),
+        endExclusiveUtcIso: endExclusiveUtc.toISOString(),
+      }
+    }
+  }
+
+  const startUtc = addDaysToUtcDate(endExclusiveUtc, -range.dayCount)
+  const fromDateKey = toVnDateKey(startUtc)
+  const toDateKey = toVnDateKey(addDaysToUtcDate(endExclusiveUtc, -1))
+  return {
+    fromDateKey,
+    toDateKey,
+    dayCount: range.dayCount,
+    startUtcIso: startUtc.toISOString(),
+    endExclusiveUtcIso: endExclusiveUtc.toISOString(),
+  }
 }
 
 export function formatVnDateKeyDisplay(dateKey: string): string {

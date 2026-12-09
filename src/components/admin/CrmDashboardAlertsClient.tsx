@@ -38,140 +38,209 @@ export function CrmDashboardAlertsClient({ initialData }: CrmDashboardAlertsClie
     })
   }
 
+  const isAllClear = data.totalAlerts === 0 && !errorMessage
+
   return (
     <section
-      className="bay-dash-section"
+      className={`bay-dash-section${isAllClear ? ' bay-dash-section--compact' : ''}`}
       data-testid="crm-dashboard-alerts"
       aria-label="Cảnh báo tuyển sinh và nhắc việc hằng ngày"
     >
-      <div className="bay-dash-header">
-        <div className="bay-dash-header-left">
-          <h2>Cảnh báo tuyển sinh &amp; Nhắc việc</h2>
-          <span
-            className={`bay-dash-total-badge${data.totalAlerts > 0 ? ' bay-dash-total-badge--active' : ''}`}
-            data-testid="dashboard-total-alerts"
-          >
-            {data.totalAlerts} mục cần xử lý
-          </span>
-        </div>
+      {isAllClear ? (
+        <div className="bay-dash-compact-bar" data-testid="dashboard-alerts-compact">
+          <div className="bay-dash-header-left">
+            <h2 className="bay-dash-compact-title">Cảnh báo tuyển sinh &amp; Nhắc việc</h2>
+            <span className="bay-dash-total-badge" data-testid="dashboard-total-alerts">
+              0 mục cần xử lý
+            </span>
+            <span className="bay-dash-compact-note">
+              Hiện không có phiếu quá hạn ({data.thresholds.alertNewHours}g chưa gọi ·{' '}
+              {data.thresholds.alertHeldDays} ngày giữ chỗ).
+            </span>
+          </div>
 
-        <div className="bay-dash-header-right">
-          {data.isAdmin ? (
-            <div className="bay-dash-filter-wrap">
-              <label htmlFor="dashboard-assignee-filter" className="bay-reg-field-label">
-                Người phụ trách:
-              </label>
-              <select
-                id="dashboard-assignee-filter"
-                className="bay-reg-select bay-dash-filter-select"
-                value={assigneeFilter}
-                onChange={(e) => handleAssigneeChange(e.target.value)}
-                disabled={isPending}
-                data-testid="dashboard-assignee-filter"
+          <div className="bay-dash-header-right">
+            {data.isAdmin ? (
+              <div className="bay-dash-filter-wrap">
+                <label htmlFor="dashboard-assignee-filter" className="bay-reg-field-label">
+                  Người phụ trách:
+                </label>
+                <select
+                  id="dashboard-assignee-filter"
+                  className="bay-reg-select bay-dash-filter-select"
+                  value={assigneeFilter}
+                  onChange={(e) => handleAssigneeChange(e.target.value)}
+                  disabled={isPending}
+                  data-testid="dashboard-assignee-filter"
+                >
+                  <option value="all">Tất cả nhân sự</option>
+                  <option value="unassigned">Chưa ai nhận</option>
+                  {data.assignees.map((u) => (
+                    <option key={u.id} value={String(u.id)}>
+                      {u.name}
+                      {u.active ? '' : ' (Đã nghỉ)'}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            ) : null}
+
+            <Link
+              href="/admin/collections/registrations"
+              className="bay-reg-btn bay-reg-btn--sm"
+              data-testid="dashboard-open-list-link"
+            >
+              Danh sách phiếu →
+            </Link>
+          </div>
+        </div>
+      ) : (
+        <>
+          <div className="bay-dash-header">
+            <div className="bay-dash-header-left">
+              <h2>Cảnh báo tuyển sinh &amp; Nhắc việc</h2>
+              <span
+                className={`bay-dash-total-badge${data.totalAlerts > 0 ? ' bay-dash-total-badge--active' : ''}`}
+                data-testid="dashboard-total-alerts"
               >
-                <option value="all">Tất cả nhân sự</option>
-                <option value="unassigned">Chưa ai nhận</option>
-                {data.assignees.map((u) => (
-                  <option key={u.id} value={String(u.id)}>
-                    {u.name}
-                    {u.active ? '' : ' (Đã nghỉ)'}
-                  </option>
-                ))}
-              </select>
+                {data.totalAlerts} mục cần xử lý
+              </span>
+            </div>
+
+            <div className="bay-dash-header-right">
+              {data.isAdmin ? (
+                <div className="bay-dash-filter-wrap">
+                  <label htmlFor="dashboard-assignee-filter" className="bay-reg-field-label">
+                    Người phụ trách:
+                  </label>
+                  <select
+                    id="dashboard-assignee-filter"
+                    className="bay-reg-select bay-dash-filter-select"
+                    value={assigneeFilter}
+                    onChange={(e) => handleAssigneeChange(e.target.value)}
+                    disabled={isPending}
+                    data-testid="dashboard-assignee-filter"
+                  >
+                    <option value="all">Tất cả nhân sự</option>
+                    <option value="unassigned">Chưa ai nhận</option>
+                    {data.assignees.map((u) => (
+                      <option key={u.id} value={String(u.id)}>
+                        {u.name}
+                        {u.active ? '' : ' (Đã nghỉ)'}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ) : null}
+
+              <Link
+                href="/admin/collections/registrations"
+                className="bay-reg-btn bay-reg-btn--sm"
+                data-testid="dashboard-open-list-link"
+              >
+                Danh sách phiếu →
+              </Link>
+            </div>
+          </div>
+
+          <p className="bay-dash-disclaimer">
+            Hệ thống chỉ nhắc việc theo ngưỡng cấu hình ({data.thresholds.alertNewHours} giờ chưa
+            gọi · {data.thresholds.alertHeldDays} ngày giữ chỗ) — không tự đổi trạng thái hay tự trả
+            chỗ, và chỉ hiển thị mã phiếu (không lộ thông tin cá nhân khách).
+          </p>
+
+          {errorMessage ? (
+            <div role="alert" className="bay-reg-alert" style={{ marginBottom: '12px' }}>
+              {errorMessage}
             </div>
           ) : null}
 
-          <Link
-            href="/admin/collections/registrations"
-            className="bay-reg-btn bay-reg-btn--sm"
-            data-testid="dashboard-open-list-link"
-          >
-            Danh sách phiếu →
-          </Link>
-        </div>
-      </div>
+          <div className="bay-dash-grid">
+            {BLOCK_ORDER.filter((key) => data.blocks[key].totalCount > 0).map((blockKey) => {
+              const block = data.blocks[blockKey]
 
-      <p className="bay-dash-disclaimer">
-        Hệ thống chỉ nhắc việc theo ngưỡng cấu hình ({data.thresholds.alertNewHours} giờ chưa gọi ·{' '}
-        {data.thresholds.alertHeldDays} ngày giữ chỗ) — không bao giờ tự đổi trạng thái hay tự trả
-        chỗ.
-      </p>
-
-      {errorMessage ? (
-        <div role="alert" className="bay-reg-alert" style={{ marginBottom: '12px' }}>
-          {errorMessage}
-        </div>
-      ) : null}
-
-      <div className="bay-dash-grid">
-        {BLOCK_ORDER.map((blockKey) => {
-          const block = data.blocks[blockKey]
-          const hasAlerts = block.totalCount > 0
-
-          return (
-            <div
-              key={block.key}
-              className={`bay-dash-card bay-dash-card--${hasAlerts ? block.tone : 'clear'}`}
-              data-testid={`dashboard-block-${block.key}`}
-            >
-              <div className="bay-dash-card-header">
-                <div>
-                  <h3 className="bay-dash-card-title">{block.title}</h3>
-                  <p className="bay-dash-card-desc">{block.description}</p>
-                </div>
-                <span
-                  className={`bay-dash-count bay-dash-count--${hasAlerts ? block.tone : 'clear'}`}
-                  data-testid={`dashboard-count-${block.key}`}
+              return (
+                <div
+                  key={block.key}
+                  className={`bay-dash-card bay-dash-card--${block.tone}`}
+                  data-testid={`dashboard-block-${block.key}`}
                 >
-                  {block.totalCount}
-                </span>
-              </div>
-
-              {block.items.length === 0 ? (
-                <div className="bay-dash-empty" data-testid={`dashboard-empty-${block.key}`}>
-                  Không có phiếu nào cần xử lý trong nhóm này.
-                </div>
-              ) : (
-                <div className="bay-dash-item-list">
-                  {block.items.map((item) => (
-                    <Link
-                      key={item.id}
-                      href={`/admin/collections/registrations/${item.id}`}
-                      className="bay-dash-item"
-                      data-testid={`dashboard-item-${block.key}-${item.code}`}
+                  <div className="bay-dash-card-header">
+                    <div>
+                      <h3 className="bay-dash-card-title">{block.title}</h3>
+                      <p className="bay-dash-card-desc">{block.description}</p>
+                    </div>
+                    <span
+                      className={`bay-dash-count bay-dash-count--${block.tone}`}
+                      data-testid={`dashboard-count-${block.key}`}
                     >
-                      <div className="bay-dash-item-top">
-                        <div className="bay-dash-item-identity">
-                          <strong className="bay-dash-item-code">{item.code}</strong>
-                          <span className="bay-dash-item-name">{item.fullName}</span>
+                      {block.totalCount}
+                    </span>
+                  </div>
+
+                  <div className="bay-dash-item-list">
+                    {block.items.map((item) => (
+                      <Link
+                        key={item.id}
+                        href={`/admin/collections/registrations/${item.id}`}
+                        className="bay-dash-item"
+                        data-testid={`dashboard-item-${block.key}-${item.code}`}
+                      >
+                        <div className="bay-dash-item-top">
+                          <div className="bay-dash-item-identity">
+                            <strong className="bay-dash-item-code">{item.code}</strong>
+                          </div>
+                          <span className={`bay-dash-age bay-dash-age--${block.tone}`}>
+                            {item.ageLabel}
+                          </span>
                         </div>
-                        <span className={`bay-dash-age bay-dash-age--${block.tone}`}>
-                          {item.ageLabel}
-                        </span>
-                      </div>
 
-                      <div className="bay-dash-item-meta">
-                        <span>
-                          {item.courseTitle}
-                          {item.className ? ` · ${item.className}` : ''}
-                        </span>
-                        <span>Phụ trách: {item.assigneeName ?? 'Chưa phân công'}</span>
-                      </div>
-                    </Link>
-                  ))}
-                </div>
-              )}
+                        <div className="bay-dash-item-meta">
+                          <span>
+                            {item.courseTitle}
+                            {item.className ? ` · ${item.className}` : ''}
+                          </span>
+                          <span>Phụ trách: {item.assigneeName ?? 'Chưa phân công'}</span>
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
 
-              {block.totalCount > block.items.length ? (
-                <div className="bay-dash-card-footer">
-                  Hiển thị {block.items.length}/{block.totalCount} phiếu ưu tiên nhất ·{' '}
-                  <Link href="/admin/collections/registrations">Xem tất cả</Link>
+                  {block.totalCount > block.items.length ? (
+                    <div className="bay-dash-card-footer">
+                      Hiển thị {block.items.length}/{block.totalCount} phiếu ưu tiên nhất ·{' '}
+                      <Link href="/admin/collections/registrations">Xem tất cả</Link>
+                    </div>
+                  ) : null}
                 </div>
-              ) : null}
+              )
+            })}
+          </div>
+
+          {BLOCK_ORDER.some((key) => data.blocks[key].totalCount === 0) ? (
+            <div className="bay-dash-empty-blocks-bar" aria-label="Nhóm cảnh báo không có mục tồn">
+              {BLOCK_ORDER.filter((key) => data.blocks[key].totalCount === 0).map((blockKey) => {
+                const block = data.blocks[blockKey]
+                return (
+                  <div
+                    key={block.key}
+                    className="bay-dash-empty-block-chip"
+                    data-testid={`dashboard-block-${block.key}`}
+                  >
+                    <span>{block.title}</span>
+                    <span
+                      className="bay-dash-empty-block-count"
+                      data-testid={`dashboard-count-${block.key}`}
+                    >
+                      0
+                    </span>
+                  </div>
+                )
+              })}
             </div>
-          )
-        })}
-      </div>
+          ) : null}
+        </>
+      )}
     </section>
   )
 }

@@ -230,3 +230,74 @@ export function hasCourseDisplayedClasses(
   }
   return false
 }
+
+export interface AdminClassSortInput extends ClassPublishInput {
+  startDate?: DateInput | null
+  endDate?: DateInput | null
+}
+
+function toTimestampMs(value: DateInput | null | undefined): number | null {
+  if (value == null) {
+    return null
+  }
+  const d = value instanceof Date ? value : new Date(value)
+  const ms = d.getTime()
+  return Number.isFinite(ms) ? ms : null
+}
+
+/**
+ * UX-02: Default ordering for the Admin Classes list:
+ * 0. Upcoming (non-cancelled) -> nearest `startDate` ASC (undated drafts after dated upcoming)
+ * 1. Ongoing (non-cancelled)  -> `startDate` ASC
+ * 2. Finished (non-cancelled) -> `startDate` DESC (most recent finished first, oldest last)
+ * 3. Cancelled                -> `startDate` DESC (always below non-cancelled classes)
+ */
+export function sortAdminClassesForList<T extends AdminClassSortInput>(
+  items: readonly T[],
+  now: DateInput = new Date(),
+): T[] {
+  const keyed = items.map((item, originalIndex) => {
+    const publishStatus = resolvePublishStatus(item)
+    const startMs = toTimestampMs(item.startDate)
+
+    let bucket: number
+    if (publishStatus === 'cancelled') {
+      bucket = 3
+    } else if (startMs === null) {
+      bucket = 0
+    } else {
+      const progress = computeProgressStatus({
+        startDate: startMs,
+        endDate: item.endDate,
+        now,
+      })
+      bucket = progress === 'upcoming' ? 0 : progress === 'ongoing' ? 1 : 2
+    }
+
+    return { item, originalIndex, bucket, startMs }
+  })
+
+  keyed.sort((a, b) => {
+    if (a.bucket !== b.bucket) {
+      return a.bucket - b.bucket
+    }
+
+    if (a.bucket === 0 || a.bucket === 1) {
+      const aTime = a.startMs ?? Number.POSITIVE_INFINITY
+      const bTime = b.startMs ?? Number.POSITIVE_INFINITY
+      if (aTime !== bTime) {
+        return aTime - bTime
+      }
+    } else {
+      const aTime = a.startMs ?? Number.NEGATIVE_INFINITY
+      const bTime = b.startMs ?? Number.NEGATIVE_INFINITY
+      if (aTime !== bTime) {
+        return bTime - aTime
+      }
+    }
+
+    return a.originalIndex - b.originalIndex
+  })
+
+  return keyed.map((entry) => entry.item)
+}
