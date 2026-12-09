@@ -9,17 +9,31 @@ import {
   type WaitlistGroup,
   type WaitlistRegistrationInput,
 } from '@/domain/waitlist'
-import { buildWaitlistRegistrationsHref } from '@/lib/list-query'
+import {
+  buildCreateClassFromWaitlistHref,
+  buildPastMonthWaitlistHref,
+  buildWaitlistRegistrationsHref,
+} from '@/lib/list-query'
 import type { TransitionActorUser } from '@/lib/registration-transition'
+import { toVnYearMonth } from '@/lib/time'
+import {
+  type ClassWaitlistCallListData,
+  getRecentWaitlistOpenedClasses,
+} from '@/lib/waitlist-class'
 
 export interface DashboardWaitlistGroupItem extends WaitlistGroup {
   listHref: string
+  createClassHref: string | null
 }
 
 export interface DashboardWaitlistData {
+  isAdmin: boolean
   defaultThreshold: number
   readyGroups: DashboardWaitlistGroupItem[]
   almostReadyGroups: DashboardWaitlistGroupItem[]
+  pastMonthCount: number
+  pastMonthListHref: string
+  openedClasses: ClassWaitlistCallListData[]
 }
 
 type SqlRow = Record<string, unknown>
@@ -43,6 +57,11 @@ function toNullablePositiveInt(raw: unknown): number | null {
   }
   const num = typeof raw === 'number' ? raw : Number(raw)
   return Number.isInteger(num) && num >= 1 ? num : null
+}
+
+function toSafeNonNegInt(raw: unknown): number {
+  const num = typeof raw === 'number' ? raw : Number(raw ?? 0)
+  return Number.isFinite(num) && num > 0 ? Math.trunc(num) : 0
 }
 
 /**
@@ -72,7 +91,7 @@ async function loadDefaultWaitlistThreshold(payload: Payload): Promise<number> {
   }
 }
 
-function attachListHref(group: WaitlistGroup): DashboardWaitlistGroupItem {
+function attachGroupLinks(group: WaitlistGroup, isAdmin: boolean): DashboardWaitlistGroupItem {
   return {
     ...group,
     listHref: buildWaitlistRegistrationsHref({
@@ -80,16 +99,25 @@ function attachListHref(group: WaitlistGroup): DashboardWaitlistGroupItem {
       locationId: group.locationId,
       preferredMonth: group.preferredMonth,
     }),
+    createClassHref: isAdmin
+      ? buildCreateClassFromWaitlistHref({
+          courseId: group.courseId,
+          locationId: group.locationId,
+          preferredMonth: group.preferredMonth,
+        })
+      : null,
   }
 }
 
 /**
- * E6-01 + E6-02 — Strictly read-only waitlist group loader for the Admin Dashboard.
+ * E6-01 + E6-02 + E6-03 — Strictly read-only waitlist dashboard loader.
  * - Enforces server-side RBAC (`admin` & `consultant` only; returns `null` for `editor`/guest/inactive).
- * - Queries ONLY minimal scalar columns via PostgreSQL `SELECT DISTINCT` (never loads full documents).
- * - Delegates all BR-WL-01/BR-WL-02 grouping, "Bất kỳ tháng" union, phone dedupe, and threshold logic
- *   to the pure domain engine `groupWaitlistRegistrations()`.
- * - Never returns customer names, phone numbers, emails, or registration IDs.
+ * - Excludes past-month groups (Vietnam timezone) from ready/almost-ready blocks and counts them
+ *   in `pastMonthCount` with a filtered list link.
+ * - Queries ONLY minimal scalar columns via PostgreSQL `SELECT DISTINCT` for group counts.
+ * - Never includes customer PII in `readyGroups` or `almostReadyGroups`.
+ * - Loads live calling lists for recently opened waitlist classes (`openedClasses`) respecting
+ *   per-user access control (`overrideAccess: false`).
  * - Never mutates any registration or creates any class.
  */
 export async function getDashboardWaitlistGroups(
@@ -97,13 +125,18 @@ export async function getDashboardWaitlistGroups(
   params: {
     user: TransitionActorUser | null | undefined
     almostReadyLimit?: number
+    now?: Date
   },
 ): Promise<DashboardWaitlistData | null> {
-  if (!canViewWaitlistGroups(params.user)) {
+  if (!canViewWaitlistGroups(params.user) || !params.user) {
     return null
   }
 
-  const [defaultThreshold, rawRowsResult] = await Promise.all([
+  const isAdmin = isAdminUser(params.user)
+  const now = params.now ?? new Date()
+  const currentVnMonth = toVnYearMonth(now)
+
+  const [defaultThreshold, rawRowsResult, pastCountResult, openedClasses] = await Promise.all([
     loadDefaultWaitlistThreshold(payload),
     payload.db.drizzle.execute(sql`
       SELECT DISTINCT
@@ -119,6 +152,14 @@ export async function getDashboardWaitlistGroups(
       LEFT JOIN "locations" l ON l.id = r.preferred_location_id
       WHERE r.status = 'WAITING'
     `),
+    payload.db.drizzle.execute(sql`
+      SELECT COUNT(*)::int AS total_count
+      FROM "registrations" r
+      WHERE r.status = 'WAITING'
+        AND NULLIF(BTRIM(r.preferred_month), '') IS NOT NULL
+        AND BTRIM(r.preferred_month) < ${currentVnMonth}
+    `),
+    getRecentWaitlistOpenedClasses(payload, { user: params.user, limit: 5 }),
   ])
 
   const rows = extractRows(rawRowsResult)
@@ -149,11 +190,19 @@ export async function getDashboardWaitlistGroups(
   const grouped = groupWaitlistRegistrations(records, {
     defaultThreshold,
     almostReadyLimit: params.almostReadyLimit ?? DEFAULT_ALMOST_READY_LIMIT,
+    now,
   })
 
+  const pastCountRow = extractRows(pastCountResult)[0] ?? {}
+  const pastMonthCount = toSafeNonNegInt(pastCountRow.total_count)
+
   return {
+    isAdmin,
     defaultThreshold: grouped.defaultThreshold,
-    readyGroups: grouped.readyGroups.map(attachListHref),
-    almostReadyGroups: grouped.almostReadyGroups.map(attachListHref),
+    readyGroups: grouped.readyGroups.map((g) => attachGroupLinks(g, isAdmin)),
+    almostReadyGroups: grouped.almostReadyGroups.map((g) => attachGroupLinks(g, isAdmin)),
+    pastMonthCount,
+    pastMonthListHref: buildPastMonthWaitlistHref(),
+    openedClasses,
   }
 }

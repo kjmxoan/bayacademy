@@ -1,5 +1,6 @@
 import { isValidPreferredMonth } from '@/domain/registration'
 import { tryNormalizePhone } from '@/lib/phone'
+import { type DateInput, toVnYearMonth } from '@/lib/time'
 
 export const DEFAULT_WAITLIST_THRESHOLD = 5
 export const DEFAULT_ALMOST_READY_LIMIT = 5
@@ -36,6 +37,11 @@ export interface WaitlistGroup {
 export interface WaitlistGroupingOptions {
   defaultThreshold?: number | null
   almostReadyLimit?: number
+  /**
+   * When provided, any specific `preferredMonth` strictly before `toVnYearMonth(now)`
+   * is excluded from active ready/almost-ready groups and counted in `pastMonthCount`.
+   */
+  now?: DateInput
 }
 
 export interface WaitlistGroupingResult {
@@ -43,6 +49,7 @@ export interface WaitlistGroupingResult {
   allGroups: WaitlistGroup[]
   readyGroups: WaitlistGroup[]
   almostReadyGroups: WaitlistGroup[]
+  pastMonthCount: number
 }
 
 function isPositiveInt(value: number | null | undefined): value is number {
@@ -93,6 +100,18 @@ export function formatWaitlistMonthLabel(preferredMonth: string | null): string 
     return `Tháng ${match[2]}/${match[1]}`
   }
   return preferredMonth
+}
+
+/**
+ * E6-02 / E6-03 #6: Returns true iff a specific `YYYY-MM` month is strictly earlier than
+ * the current calendar month in `Asia/Ho_Chi_Minh`. Flexible `"Bất kỳ tháng"` (`null`) is never past.
+ */
+export function isPastWaitlistMonth(preferredMonth: string | null, now: DateInput): boolean {
+  const normalized = normalizeWaitlistMonth(preferredMonth)
+  if (!normalized) {
+    return false
+  }
+  return normalized < toVnYearMonth(now)
 }
 
 export function buildWaitlistGroupKey(
@@ -186,7 +205,9 @@ export function groupWaitlistRegistrations(
       ? options.almostReadyLimit
       : DEFAULT_ALMOST_READY_LIMIT
 
+  const currentVnMonth = options.now !== undefined ? toVnYearMonth(options.now) : null
   const buckets = new Map<string, CourseLocationBucket>()
+  let pastMonthCount = 0
 
   for (const record of records) {
     if (record.status !== 'WAITING') {
@@ -198,6 +219,12 @@ export function groupWaitlistRegistrations(
 
     const phone = normalizeMemberPhone(record.phone)
     if (!phone) {
+      continue
+    }
+
+    const month = normalizeWaitlistMonth(record.preferredMonth)
+    if (currentVnMonth !== null && month !== null && month < currentVnMonth) {
+      pastMonthCount += 1
       continue
     }
 
@@ -231,7 +258,6 @@ export function groupWaitlistRegistrations(
       bucket.courseWaitlistThreshold = record.courseWaitlistThreshold
     }
 
-    const month = normalizeWaitlistMonth(record.preferredMonth)
     if (month === null) {
       bucket.anyMonthPhones.add(phone)
     } else {
@@ -301,5 +327,6 @@ export function groupWaitlistRegistrations(
     allGroups,
     readyGroups,
     almostReadyGroups,
+    pastMonthCount,
   }
 }

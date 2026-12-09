@@ -24,7 +24,7 @@ const searchRegistrationsSchema = z.object({
     .nullable()
     .optional(),
   preferredMonth: z
-    .union([z.literal('any'), z.string().trim().regex(PREFERRED_MONTH_REGEX)])
+    .union([z.literal('any'), z.literal('past'), z.string().trim().regex(PREFERRED_MONTH_REGEX)])
     .nullable()
     .optional(),
   includeAnyMonth: z.boolean().optional(),

@@ -25,7 +25,7 @@ import {
   type TransitionActorUser,
 } from '@/lib/registration-transition'
 import { extractRelationId } from '@/lib/seo'
-import { formatVnDate, formatVnDateTime, getVnDateParts, toUtcIso } from '@/lib/time'
+import { formatVnDate, formatVnDateTime, getVnDateParts, toUtcIso, toVnYearMonth } from '@/lib/time'
 import { parseBankTransferConfig, resolveNapasBankName } from '@/lib/vietqr'
 
 export type RegistrationSearchQuery =
@@ -58,7 +58,7 @@ export interface RegistrationListFilterInput {
   courseId?: number | null
   classId?: number | null
   preferredLocationId?: number | 'none' | null
-  preferredMonth?: string | 'any' | null
+  preferredMonth?: string | 'any' | 'past' | null
   includeAnyMonth?: boolean
   assigneeId?: number | null
   search?: string
@@ -488,6 +488,7 @@ export async function queryRegistrationListWorkspace(
   params: {
     user: TransitionActorUser | null | undefined
     filters?: RegistrationListFilterInput
+    now?: Date
   },
 ): Promise<RegistrationListWorkspaceResult | null> {
   if (!isAuthorizedCrmUser(params.user) || !params.user) {
@@ -539,6 +540,15 @@ export async function queryRegistrationListWorkspace(
   if (filters.preferredMonth === 'any') {
     conditions.push({
       or: [{ preferredMonth: { exists: false } }, { preferredMonth: { equals: '' } }],
+    })
+  } else if (filters.preferredMonth === 'past') {
+    const currentVnMonth = toVnYearMonth(params.now ?? new Date())
+    conditions.push({
+      and: [
+        { preferredMonth: { exists: true } },
+        { preferredMonth: { not_equals: '' } },
+        { preferredMonth: { less_than: currentVnMonth } },
+      ],
     })
   } else if (
     typeof filters.preferredMonth === 'string' &&

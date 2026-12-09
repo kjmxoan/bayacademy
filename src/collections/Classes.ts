@@ -1,6 +1,6 @@
 import type { CollectionConfig } from 'payload'
 
-import { classAccess, nobodyField } from '@/access'
+import { classAccess, isAdminField, isStaffField, nobodyField } from '@/access'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
 import {
   CLASS_PUBLISH_STATUS_LABELS,
@@ -61,6 +61,16 @@ export const Classes: CollectionConfig = {
     afterDelete: [createRevalidateAfterDeleteHook('classes')],
   },
   fields: [
+    {
+      name: 'waitlistPanel',
+      type: 'ui',
+      label: 'Gom lớp chờ & Danh sách gọi',
+      admin: {
+        components: {
+          Field: './components/admin/ClassWaitlistField#ClassWaitlistField',
+        },
+      },
+    },
     {
       name: 'cancelClassPanel',
       type: 'ui',
@@ -247,6 +257,90 @@ export const Classes: CollectionConfig = {
         readOnly: true,
         condition: (data) => data?.publishStatus === 'cancelled',
         description: 'Lý do hủy lớp do Quản trị viên ghi nhận khi xác nhận hủy lớp (BR-CLS-06).',
+      },
+    },
+    {
+      name: 'waitlistOrigin',
+      type: 'group',
+      label: 'Nguồn gom lớp chờ',
+      access: {
+        read: isStaffField,
+        create: nobodyField,
+        update: nobodyField,
+      },
+      admin: {
+        readOnly: true,
+        condition: (data) => Boolean(data?.waitlistOrigin?.createdFromGroupAt),
+        description:
+          'Chỉ hệ thống ghi nhận khi Quản trị viên tạo lớp từ khối "Đủ ngưỡng mở lớp" trên Dashboard (BR-WL-03).',
+      },
+      fields: [
+        {
+          name: 'month',
+          type: 'text',
+          label: 'Tháng nhóm chờ (YYYY-MM)',
+          access: {
+            read: isStaffField,
+            create: nobodyField,
+            update: nobodyField,
+          },
+          admin: {
+            readOnly: true,
+            description: 'Tháng mong muốn của nhóm chờ (để trống nếu tạo từ nhóm "Bất kỳ tháng").',
+          },
+        },
+        {
+          name: 'fromUnspecifiedLocation',
+          type: 'checkbox',
+          label: 'Tạo từ nhóm chưa chọn địa điểm',
+          defaultValue: false,
+          access: {
+            read: isStaffField,
+            create: nobodyField,
+            update: nobodyField,
+          },
+          admin: {
+            hidden: true,
+            readOnly: true,
+            description:
+              'Đánh dấu lớp được tạo từ nhóm chờ "Chưa chọn địa điểm" để giữ đúng danh sách gọi.',
+          },
+        },
+        {
+          name: 'createdFromGroupAt',
+          type: 'date',
+          label: 'Thời điểm tạo từ nhóm chờ',
+          index: true,
+          access: {
+            read: isStaffField,
+            create: nobodyField,
+            update: nobodyField,
+          },
+          admin: {
+            readOnly: true,
+            date: {
+              pickerAppearance: 'dayAndTime',
+              displayFormat: 'HH:mm dd/MM/yyyy',
+            },
+            description: 'Lưu UTC; tự ghi khi lớp được tạo từ khối Đủ ngưỡng mở lớp.',
+          },
+        },
+      ],
+    },
+    {
+      name: 'waitlistOriginToken',
+      type: 'text',
+      label: 'Mã xác thực nguồn nhóm chờ',
+      virtual: true,
+      access: {
+        read: nobodyField,
+        create: isAdminField,
+        update: nobodyField,
+      },
+      admin: {
+        hidden: true,
+        description:
+          'Mã ký số ngắn hạn phía máy chủ để xác thực thao tác tạo lớp từ khối Đủ ngưỡng mở lớp.',
       },
     },
   ],

@@ -27,6 +27,7 @@ import { MetaDescriptionComponent as MetaDescriptionComponent_a8a977ebc872c5d5ea
 import { MetaImageComponent as MetaImageComponent_a8a977ebc872c5d5ea7ee689724c0860 } from '@payloadcms/plugin-seo/client'
 import { PreviewComponent as PreviewComponent_a8a977ebc872c5d5ea7ee689724c0860 } from '@payloadcms/plugin-seo/client'
 import { PlacementDrawerField as PlacementDrawerField_a7046ec147e060fdda95894997384579 } from '../../../components/admin/PlacementDrawerField'
+import { ClassWaitlistField as ClassWaitlistField_41ab6caab043ca3a09a499f266a1b6d8 } from '../../../components/admin/ClassWaitlistField'
 import { ClassCancelField as ClassCancelField_903edb5618fa52b2e4a0f3fed731a31e } from '../../../components/admin/ClassCancelField'
 import { RegistrationAssignmentField as RegistrationAssignmentField_4b35ab6cac1f0114f6bbde4aad76c995 } from '../../../components/admin/RegistrationAssignmentField'
 import { RegistrationTransitionField as RegistrationTransitionField_6de6d71270a20ad2f628903b74a61d66 } from '../../../components/admin/RegistrationTransitionField'
@@ -71,6 +72,7 @@ export const importMap = {
   "@payloadcms/plugin-seo/client#MetaImageComponent": MetaImageComponent_a8a977ebc872c5d5ea7ee689724c0860,
   "@payloadcms/plugin-seo/client#PreviewComponent": PreviewComponent_a8a977ebc872c5d5ea7ee689724c0860,
   "./components/admin/PlacementDrawerField#PlacementDrawerField": PlacementDrawerField_a7046ec147e060fdda95894997384579,
+  "./components/admin/ClassWaitlistField#ClassWaitlistField": ClassWaitlistField_41ab6caab043ca3a09a499f266a1b6d8,
   "./components/admin/ClassCancelField#ClassCancelField": ClassCancelField_903edb5618fa52b2e4a0f3fed731a31e,
   "./components/admin/RegistrationAssignmentField#RegistrationAssignmentField": RegistrationAssignmentField_4b35ab6cac1f0114f6bbde4aad76c995,
   "./components/admin/RegistrationTransitionField#RegistrationTransitionField": RegistrationTransitionField_6de6d71270a20ad2f628903b74a61d66,

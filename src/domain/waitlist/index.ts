@@ -5,6 +5,7 @@ export {
   DEFAULT_WAITLIST_THRESHOLD,
   formatWaitlistMonthLabel,
   groupWaitlistRegistrations,
+  isPastWaitlistMonth,
   normalizeWaitlistMonth,
   resolveWaitlistThreshold,
   UNSPECIFIED_LOCATION_LABEL,
@@ -13,3 +14,13 @@ export {
   type WaitlistGroupingResult,
   type WaitlistRegistrationInput,
 } from './grouping'
+export {
+  buildClassPrefillFromWaitlistGroup,
+  type ClassWaitlistPrefill,
+  type CreateClassWaitlistParams,
+  parseCreateClassFromWaitlistParams,
+  signWaitlistOriginToken,
+  verifyWaitlistOriginToken,
+  WAITLIST_ORIGIN_TOKEN_TTL_MS,
+  type WaitlistOriginTokenPayload,
+} from './prefill'

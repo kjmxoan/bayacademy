@@ -727,6 +727,27 @@ export interface Class {
    * Lý do hủy lớp do Quản trị viên ghi nhận khi xác nhận hủy lớp (BR-CLS-06).
    */
   cancelReason?: string | null;
+  /**
+   * Chỉ hệ thống ghi nhận khi Quản trị viên tạo lớp từ khối "Đủ ngưỡng mở lớp" trên Dashboard (BR-WL-03).
+   */
+  waitlistOrigin?: {
+    /**
+     * Tháng mong muốn của nhóm chờ (để trống nếu tạo từ nhóm "Bất kỳ tháng").
+     */
+    month?: string | null;
+    /**
+     * Đánh dấu lớp được tạo từ nhóm chờ "Chưa chọn địa điểm" để giữ đúng danh sách gọi.
+     */
+    fromUnspecifiedLocation?: boolean | null;
+    /**
+     * Lưu UTC; tự ghi khi lớp được tạo từ khối Đủ ngưỡng mở lớp.
+     */
+    createdFromGroupAt?: string | null;
+  };
+  /**
+   * Mã ký số ngắn hạn phía máy chủ để xác thực thao tác tạo lớp từ khối Đủ ngưỡng mở lớp.
+   */
+  waitlistOriginToken?: string | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -2182,6 +2203,14 @@ export interface ClassesSelect<T extends boolean = true> {
   publishStatus?: T;
   cancelledAt?: T;
   cancelReason?: T;
+  waitlistOrigin?:
+    | T
+    | {
+        month?: T;
+        fromUnspecifiedLocation?: T;
+        createdFromGroupAt?: T;
+      };
+  waitlistOriginToken?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
