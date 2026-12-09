@@ -11,6 +11,17 @@ function readWorkflow(): string {
   return fs.readFileSync(workflowPath, 'utf8')
 }
 
+function readInstalledPlaywrightVersion(): string {
+  const pkgPath = path.join(ROOT_DIR, 'package.json')
+  const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8')) as {
+    devDependencies?: Record<string, string>
+  }
+  const rawRange = pkg.devDependencies?.['@playwright/test'] ?? ''
+  const version = rawRange.replace(/^[\^~]/, '').trim()
+  expect(version, 'Expected @playwright/test version in package.json').toMatch(/^\d+\.\d+\.\d+$/)
+  return version
+}
+
 function getJobBlock(ci: string, jobId: string): string {
   const startRegex = new RegExp(`^  ${jobId}:\\r?\\n`, 'm')
   const startMatch = startRegex.exec(ci)
@@ -24,7 +35,7 @@ function getJobBlock(ci: string, jobId: string): string {
     : ci.slice(startIndex)
 }
 
-describe('E0-04 & infra/faster-ci — GitHub Actions CI workflow', () => {
+describe('E0-04, infra/faster-ci & chore/ci-e2e-speedup — GitHub Actions CI workflow', () => {
   it('triggers on pull_request and push to main with read-only permissions', () => {
     const ci = readWorkflow()
 
@@ -50,12 +61,12 @@ describe('E0-04 & infra/faster-ci — GitHub Actions CI workflow', () => {
     expect(changesJob).toContain("github.event_name == 'push'")
   })
 
-  it('runs quality, integration, and build-e2e as parallel jobs with Node 24, pnpm cache, and Postgres 16', () => {
+  it('runs quality, integration, and a dedicated Next.js build job with Node 24, pnpm cache, and .next/cache', () => {
     const ci = readWorkflow()
 
     const qualityJob = getJobBlock(ci, 'quality')
     const integrationJob = getJobBlock(ci, 'integration')
-    const buildE2eJob = getJobBlock(ci, 'build-e2e')
+    const buildJob = getJobBlock(ci, 'build')
 
     expect(ci).toContain('pnpm/action-setup@')
     expect(ci).toContain('actions/setup-node@')
@@ -80,24 +91,59 @@ describe('E0-04 & infra/faster-ci — GitHub Actions CI workflow', () => {
     expect(integrationJob).toContain('pg_isready')
     expect(integrationJob).toContain('pnpm test:integration')
 
-    // build-e2e uses postgres:16, skips on docs-only PRs, and runs build -> e2e
-    expect(buildE2eJob).toContain('needs: changes')
-    expect(buildE2eJob).toContain("needs.changes.outputs.code == 'true'")
-    expect(buildE2eJob).toContain('image: postgres:16')
-    expect(buildE2eJob.indexOf('pnpm build')).toBeGreaterThan(-1)
-    expect(buildE2eJob.indexOf('pnpm test:e2e')).toBeGreaterThan(buildE2eJob.indexOf('pnpm build'))
+    // build runs Next.js build once, caches .next/cache, and uploads artifact for E2E shards
+    expect(buildJob).toContain('needs: changes')
+    expect(buildJob).toContain("needs.changes.outputs.code == 'true'")
+    expect(buildJob).toContain('actions/cache@')
+    expect(buildJob).toContain('path: .next/cache')
+    expect(buildJob).toContain("hashFiles('pnpm-lock.yaml')")
+    expect(buildJob).toContain("hashFiles('src/**')")
+    expect(buildJob).toContain('pnpm build')
+    expect(buildJob).toContain('actions/upload-artifact@')
+    expect(buildJob).toContain('name: next-build')
   })
 
-  it('caches .next/cache by lockfile + src hash and Playwright browsers by version', () => {
+  it('runs E2E in 3 parallel shards inside the matching Playwright container without install-deps/apt', () => {
     const ci = readWorkflow()
-    const buildE2eJob = getJobBlock(ci, 'build-e2e')
+    const e2eJob = getJobBlock(ci, 'e2e')
+    const pwVersion = readInstalledPlaywrightVersion()
 
-    expect(buildE2eJob).toContain('actions/cache@')
-    expect(buildE2eJob).toContain('path: .next/cache')
-    expect(buildE2eJob).toContain("hashFiles('pnpm-lock.yaml')")
-    expect(buildE2eJob).toContain("hashFiles('src/**')")
-    expect(buildE2eJob).toContain('path: ~/.cache/ms-playwright')
-    expect(buildE2eJob).toContain('playwright-version.outputs.version')
+    expect(e2eJob).toContain('needs: [changes, build]')
+    expect(e2eJob).toContain("needs.changes.outputs.code == 'true'")
+    expect(e2eJob).toContain('fail-fast: false')
+    expect(e2eJob).toContain("shard: ['1/3', '2/3', '3/3']")
+    expect(e2eJob).toContain(`image: mcr.microsoft.com/playwright:v${pwVersion}-noble`)
+    expect(e2eJob).toContain('options: --ipc=host')
+    expect(e2eJob).toContain('image: postgres:16')
+    expect(e2eJob).toContain('@postgres:5432/bay_ci')
+    expect(e2eJob).toContain('actions/download-artifact@')
+    expect(e2eJob).toContain('name: next-build')
+    expect(e2eJob).toContain('pnpm payload migrate')
+    expect(e2eJob).toContain('pnpm seed -- --force')
+    expect(e2eJob).toContain('pnpm test:e2e --shard=${{ matrix.shard }}')
+    expect(e2eJob).toContain('blob-report-')
+    expect(e2eJob).toContain('path: blob-report/')
+
+    // Container image already includes browsers & OS deps — no apt or playwright install-deps
+    expect(e2eJob).not.toContain('install-deps')
+    expect(e2eJob).not.toContain('playwright install')
+    expect(e2eJob).not.toContain('apt-get')
+  })
+
+  it('merges blob reports for flaky test summary and uploads a merged HTML report on failure', () => {
+    const ci = readWorkflow()
+    const mergeJob = getJobBlock(ci, 'merge-e2e-reports')
+
+    expect(mergeJob).toContain('needs: [changes, e2e]')
+    expect(mergeJob).toContain('actions/download-artifact@')
+    expect(mergeJob).toContain('pattern: blob-report-*')
+    expect(mergeJob).toContain('merge-multiple: true')
+    expect(mergeJob).toContain('playwright merge-reports --reporter=json')
+    expect(mergeJob).toContain('tests/e2e/helpers/flaky-summary.ts')
+    expect(mergeJob).toContain("needs.e2e.result != 'success'")
+    expect(mergeJob).toContain('playwright merge-reports --reporter=html')
+    expect(mergeJob).toContain('name: playwright-report')
+    expect(mergeJob).toContain('path: playwright-report/')
   })
 
   it('uses dummy CI values for PAYLOAD_SECRET and DATABASE_URI without real secrets', () => {
@@ -120,15 +166,22 @@ describe('E0-04 & infra/faster-ci — GitHub Actions CI workflow', () => {
     expect(dockerJob).toContain('push: false')
   })
 
-  it('defines a ci-ok aggregator job needing quality, integration, build-e2e, and docker for branch protection', () => {
+  it('defines a ci-ok aggregator job waiting for quality, integration, build, all e2e shards, and docker', () => {
     const ci = readWorkflow()
     const ciOkJob = getJobBlock(ci, 'ci-ok')
 
-    expect(ciOkJob).toContain('quality')
-    expect(ciOkJob).toContain('integration')
-    expect(ciOkJob).toContain('build-e2e')
-    expect(ciOkJob).toContain('docker')
+    expect(ciOkJob).toContain('needs: [changes, quality, integration, build, e2e, docker]')
+    expect(ciOkJob).toContain('BUILD_RESULT')
+    expect(ciOkJob).toContain('E2E_RESULT')
     expect(ciOkJob).toContain('always()')
     expect(ciOkJob).toContain('skipped')
+  })
+
+  it('keeps retries: 2 and emits blob reports on CI in playwright.config.ts', () => {
+    const pwConfigRaw = fs.readFileSync(path.join(ROOT_DIR, 'playwright.config.ts'), 'utf8')
+
+    expect(pwConfigRaw).toContain('retries: process.env.CI ? 2 : 0')
+    expect(pwConfigRaw).toContain("['blob']")
+    expect(pwConfigRaw).toContain("['github']")
   })
 })

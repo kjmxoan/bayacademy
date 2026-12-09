@@ -5,7 +5,7 @@ import { execSync } from 'node:child_process'
  * before Playwright projects (`desktop` and `mobile`) execute.
  */
 export default function globalSetup(): void {
-  if (!process.env.DATABASE_URI?.trim()) {
+  if (process.env.E2E_SKIP_DB_SETUP === '1' || !process.env.DATABASE_URI?.trim()) {
     return
   }
 
