@@ -59,6 +59,16 @@ export default buildConfig({
     },
     components: {
       beforeDashboard: ['./components/admin/CrmDashboardAlerts#CrmDashboardAlerts'],
+      beforeNavLinks: ['./components/admin/StatsNavLink#StatsNavLink'],
+      views: {
+        stats: {
+          Component: './components/admin/StatsAdminView#StatsAdminView',
+          path: '/thong-ke',
+          meta: {
+            title: 'Thống kê tuyển sinh & doanh thu',
+          },
+        },
+      },
     },
     importMap: {
       baseDir: path.resolve(dirname),

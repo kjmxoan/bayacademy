@@ -40,6 +40,7 @@ R = xem, C = tạo, U = sửa, D = xóa, — = không có quyền.
 | Màn hình | admin | consultant | editor |
 | --- | --- | --- | --- |
 | Dashboard: KPI, cảnh báo phiếu, nhóm chờ đủ ngưỡng | ✓ | ✓ (không KPI doanh thu) | Chỉ khối nội dung |
+| Thống kê tuyển sinh & doanh thu (`/admin/thong-ke`) | ✓ | — | — |
 | Phiếu đăng ký (danh sách + chi tiết) | ✓ | ✓ | — |
 | Lớp học | ✓ | Xem | ✓ |
 | Nội dung, Taxonomy, Placement, Menu | ✓ | — | ✓ |

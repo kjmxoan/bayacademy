@@ -623,6 +623,7 @@ export const Registrations: CollectionConfig = {
       label: 'Nguồn tiếp nhận',
       required: true,
       defaultValue: 'web',
+      index: true,
       options: REGISTRATION_SOURCE_OPTIONS,
       admin: {
         description:
@@ -678,6 +679,7 @@ export const Registrations: CollectionConfig = {
       type: 'date',
       label: 'Thời điểm xác nhận đồng ý',
       required: true,
+      index: true,
       admin: {
         date: {
           pickerAppearance: 'dayAndTime',
