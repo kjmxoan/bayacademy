@@ -20,6 +20,7 @@ import {
 import { loadSeatsTakenByClassIds } from '@/lib/course-data'
 import { DbTransactionUnavailableError } from '@/lib/db-tx'
 import { formatVnd } from '@/lib/money'
+import { scheduleRegistrationTelegramNotification } from '@/lib/notify/telegram'
 import {
   acquireDedupeAdvisoryLock,
   validateRegistrationTargets,
@@ -435,7 +436,14 @@ export async function createManualRegistrationCore(params: {
     }
   }
 
-  const { courseId, courseTitle, validatedClassId, validatedLocationId, displayClassName } = targets
+  const {
+    courseId,
+    courseTitle,
+    validatedClassId,
+    validatedLocationId,
+    validatedLocationName,
+    displayClassName,
+  } = targets
 
   // 5. Transactional BR-REG-02 deduplication (pg_advisory_xact_lock) + creation + activity log
   const consentAt = toUtcIso(now)
@@ -540,6 +548,20 @@ export async function createManualRegistrationCore(params: {
 
     await payload.db.commitTransaction(transactionID)
     committed = true
+
+    // E5-11: Schedule non-blocking PII-free Telegram alert strictly AFTER DB commit
+    scheduleRegistrationTelegramNotification({
+      event: 'manual_created',
+      registrationId: createdReg.id,
+      code: createdReg.code,
+      type: parsed.type,
+      courseTitle,
+      className: displayClassName,
+      preferredLocationName: validatedLocationName,
+      preferredMonth: parsed.preferredMonth ?? null,
+      source: parsed.source,
+      createdByStaffName: resolveUserDisplayName(user),
+    })
 
     return {
       ok: true,

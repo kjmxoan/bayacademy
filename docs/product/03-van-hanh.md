@@ -99,6 +99,43 @@ stateDiagram-v2
   - *Quy trình thao tác:* Trên trang sửa lớp trong quản trị, Quản trị viên bấm nút **"Hủy lớp"** ở cột phải để mở hộp thoại xác nhận hiển thị đầy đủ danh sách các phiếu `Đã giữ chỗ` và `Đã thanh toán` bị ảnh hưởng (mã phiếu, họ tên học viên, trạng thái, người phụ trách — không hiển thị số điện thoại), nhập **lý do hủy lớp bắt buộc** rồi bấm **"Xác nhận hủy lớp"**.
   - *Xử lý tự động trong 1 giao dịch an toàn:* Lớp chuyển sang `Đã hủy`, ẩn khỏi lịch khai giảng công khai (trang chủ, `/courses/`, trang khóa học) và ngừng nhận đăng ký mới hoặc giữ chỗ mới; mỗi phiếu `Đã giữ chỗ` tự động chuyển về `Đã liên hệ`, xóa liên kết lớp/thời điểm giữ chỗ và ghi 1 nhật ký `"Lớp bị hủy: <lý do>"` để tư vấn viên gọi chuyển lịch; mỗi phiếu `Đã thanh toán` được giữ nguyên trạng thái `Đã thanh toán` và tự động bật cờ **"Cần xử lý hoàn tiền / chuyển lớp"** (có thể lọc ngay trong danh sách phiếu đăng ký và sẽ hiện trong khối cảnh báo Dashboard ở E5-09). Nếu có sự cố giữa chừng, toàn bộ giao dịch được hoàn tác để không lệch dữ liệu.
 
+### Cài đặt thông báo phiếu mới qua Telegram (E5-11)
+
+Khi bật tính năng này, mỗi lần có **phiếu mới trên website**, **khách gửi lại biểu mẫu**, hoặc **nhân viên tạo phiếu thủ công**, hệ thống sẽ tự động nhắn một tin ngắn gọn vào nhóm Telegram của đội tư vấn (kèm mã phiếu, khóa học, lớp/nguyện vọng, nguồn và nút bấm mở thẳng phiếu trong trang quản trị).
+
+> **Lưu ý bảo mật:** Tin nhắn Telegram **tuyệt đối không chứa** tên, số điện thoại, email, Zalo hay ghi chú của khách hàng. Tư vấn viên bấm vào đường dẫn trong tin nhắn và đăng nhập trang quản trị để xem chi tiết. Nếu chưa cài đặt (để trống), website vẫn hoạt động hoàn toàn bình thường.
+
+**Hướng dẫn thiết lập từng bước (dành cho quản trị viên, không cần biết lập trình):**
+
+1. **Bước 1 — Tạo bot trên Telegram bằng `@BotFather`:**
+   - Mở ứng dụng Telegram (trên điện thoại hoặc máy tính), gõ **`@BotFather`** vào ô tìm kiếm và chọn tài khoản có **dấu tích xanh chính chủ** của Telegram.
+   - Bấm **Start**, sau đó gửi lệnh `/newbot`.
+   - Nhập **tên hiển thị** cho bot (ví dụ: `BAY Academy Tuyển sinh`).
+   - Nhập **tên người dùng (username)** cho bot — bắt buộc kết thúc bằng chữ `bot` và không có dấu cách (ví dụ: `bayacademy_tuyensinh_bot`).
+2. **Bước 2 — Lấy mã bí mật (Token) của bot:**
+   - Ngay khi tạo xong, `@BotFather` sẽ trả về một đoạn mã dạng `123456789:AAHxxxxxxxxxxxxxxxxxxxxxxxxxxxx`.
+   - Sao chép và lưu cẩn thận đoạn mã này (đây là mã **Token**). **Không chia sẻ công khai mã này**; nếu lỡ lộ, nhắn `/revoke` cho `@BotFather` để cấp mã mới.
+3. **Bước 3 — Tạo nhóm Telegram nhận thông báo và thêm bot vào nhóm:**
+   - Tạo một nhóm Telegram nội bộ mới (ví dụ: `BAY Academy — Thông báo phiếu mới`) và thêm Quản trị viên cùng các Tư vấn viên vào nhóm.
+   - Mở thông tin nhóm → chọn **Thêm thành viên (Add Members)** → tìm đúng username bot vừa tạo ở Bước 1 (ví dụ `@bayacademy_tuyensinh_bot`) và thêm bot vào nhóm.
+   - Nhắn thử 1 tin bất kỳ vào nhóm (ví dụ: `Xin chào bot`) để Telegram ghi nhận nhóm vừa tạo.
+4. **Bước 4 — Lấy mã nhóm nhận tin (Chat ID):**
+   - Mở trình duyệt web bất kỳ (Chrome, Safari, Edge) và dán đường dẫn sau (nhớ thay `<TOKEN>` bằng mã ở Bước 2):
+     `https://api.telegram.org/bot<TOKEN>/getUpdates`
+   - Trong trang kết quả hiện ra, tìm mục `"chat":{"id":...,"title":"BAY Academy — Thông báo phiếu mới"}` và sao chép dãy số ở phần `"id"` — với nhóm Telegram, mã này luôn có **dấu trừ phía trước** (ví dụ: `-1001234567890` hoặc `-4567890123`).
+   - *Mẹo:* Nếu trang kết quả hiện `"result":[]` trống, hãy nhắn thêm 1 tin `/start` trong nhóm Telegram rồi tải lại trang trình duyệt đó.
+5. **Bước 5 — Điền vào file cấu hình `.env` trên máy chủ:**
+   - Mở file `.env` trong thư mục chạy website (hoặc gửi 2 giá trị này qua kênh bảo mật cho người phụ trách kỹ thuật), điền đúng 2 dòng sau:
+     - `TELEGRAM_BOT_TOKEN=` *(dán mã Token ở Bước 2)*
+     - `TELEGRAM_CHAT_ID=` *(dán mã nhóm ở Bước 4, giữ nguyên dấu `-`)*
+   - Kiểm tra dòng địa chỉ website công khai (`NEXT_PUBLIC_SITE_URL=https://bayacademy.com.vn`) đã đúng tên miền thật để đường dẫn mở phiếu trong tin nhắn bấm vào được ngay.
+   - Khởi động lại ứng dụng website để áp dụng cấu hình mới. *(Khi muốn tạm tắt thông báo, chỉ cần xóa trống 2 dòng trên và khởi động lại.)*
+6. **Bước 6 — Cách kiểm tra hoạt động:**
+   - Vào trang quản trị **Phiếu đăng ký → + Tạo phiếu thủ công** và tạo thử 1 phiếu nháp (hoặc gửi thử 1 biểu mẫu trên website thử nghiệm).
+   - Trong vòng vài giây, nhóm Telegram sẽ nhận được tin nhắn thông báo có mã phiếu, tên khóa, nguồn và liên kết **"Mở phiếu trong quản trị"**.
+   - Bấm vào liên kết đó để chắc chắn mở đúng trang chi tiết phiếu vừa tạo; kiểm tra lại trong tin nhắn không hề có tên hay số điện thoại khách hàng.
+   - Nếu không thấy tin sau 10 giây: kiểm tra lại đã thêm bot vào đúng nhóm chưa, mã `Chat ID` có giữ nguyên dấu `-` chưa, và mã `Token` có bị thừa khoảng trắng ở đầu/cuối không. Lưu ý rằng kể cả khi Telegram gặp sự cố mạng, phiếu đăng ký của khách vẫn luôn được lưu bình thường.
+
 ## 3. Cập nhật nội dung
 
 | Việc | Ai | Ở đâu |
@@ -191,3 +228,4 @@ Khi bàn giao cho đối tác hoặc nhân sự mới, chuyển quyền sở h�
 | 09/12/2026 | Bổ sung hướng dẫn sử dụng màn Danh sách phiếu (tìm theo SĐT nhiều định dạng không đưa lên URL, lọc trạng thái/khóa/lớp/người phụ trách, cột số tiền còn thiếu) và màn Chi tiết phiếu 1 màn hình (bố cục 2 cột máy tính / 1 cột điện thoại, nút gọi điện/mở Zalo, nút **Copy nội dung gửi Zalo** và thêm ghi chú nhanh trên dòng thời gian — E5-08) |
 | 09/12/2026 | Bổ sung hướng dẫn sử dụng Bảng điều khiển 4 khối cảnh báo hằng ngày tại `/admin` (Chưa gọi, Giữ chỗ lâu chưa chuyển khoản, Đến hẹn gọi lại theo giờ Việt Nam, Cần xử lý hoàn tiền/chuyển lớp — chỉ nhắc, không tự trả chỗ), lọc theo người phụ trách cho Quản trị viên, chỉnh ngưỡng trong Cài đặt hệ thống và đặt lịch hẹn gọi lại trực tiếp trên màn chi tiết phiếu (E5-09) |
 | 09/12/2026 | Bổ sung quy trình nhận khách gọi điện, nhắn Zalo, Facebook hoặc đến trực tiếp bằng nút **"+ Tạo phiếu thủ công"** trên màn Danh sách phiếu (E5-10): bắt buộc chọn nguồn khác Website và tick xác nhận khách đã đồng ý qua điện thoại/tin nhắn, kiểm tra trùng phiếu đang mở hiện mã phiếu cũ kèm đường dẫn mở phiếu, tự gán phụ trách cho tư vấn viên tạo (Quản trị viên chọn được người phụ trách), không giới hạn IP và tự ghi nhật ký người tạo |
+| 09/12/2026 | Bổ sung hướng dẫn từng bước thiết lập thông báo phiếu mới qua bot Telegram (`@BotFather`, lấy token, tạo nhóm, thêm bot, lấy Chat ID, điền `.env` và kiểm tra hoạt động — E5-11), nhấn mạnh tin nhắn không gửi thông tin cá nhân của khách |
