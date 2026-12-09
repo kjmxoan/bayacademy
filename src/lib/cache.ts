@@ -21,6 +21,7 @@ export const CACHE_TAGS = {
   pages: 'pages',
   taxonomy: 'taxonomy',
   waitlist: 'waitlist',
+  sitemap: 'sitemap',
 } as const
 
 export type RevalidationEntity =
@@ -42,6 +43,7 @@ export type RevalidationEntity =
   | 'site-settings'
   | 'navigation'
   | 'waitlist'
+  | 'redirects'
 
 export interface RevalidationPathTarget {
   path: string
@@ -83,9 +85,11 @@ export function getRevalidationTargets(
       tags.add(CACHE_TAGS.courses)
       tags.add(CACHE_TAGS.layout)
       tags.add(CACHE_TAGS.projects)
+      tags.add(CACHE_TAGS.sitemap)
       paths.push({ path: '/courses' })
       paths.push({ path: '/courses/[slug]', type: 'page' })
       paths.push({ path: '/projects/[slug]', type: 'page' })
+      paths.push({ path: '/sitemap.xml' })
       if (slug) {
         paths.push({ path: `/courses/${slug}` })
       }
@@ -95,8 +99,10 @@ export function getRevalidationTargets(
       tags.add(CACHE_TAGS.classes)
       tags.add(CACHE_TAGS.courses)
       tags.add(CACHE_TAGS.projects)
+      tags.add(CACHE_TAGS.sitemap)
       paths.push({ path: '/courses' })
       paths.push({ path: '/courses/[slug]', type: 'page' })
+      paths.push({ path: '/sitemap.xml' })
       if (slug) {
         paths.push({ path: `/courses/${slug}` })
       }
@@ -104,8 +110,10 @@ export function getRevalidationTargets(
     case 'projects':
       tags.add(CACHE_TAGS.projects)
       tags.add(CACHE_TAGS.layout)
+      tags.add(CACHE_TAGS.sitemap)
       paths.push({ path: '/projects' })
       paths.push({ path: '/projects/[slug]', type: 'page' })
+      paths.push({ path: '/sitemap.xml' })
       if (slug) {
         paths.push({ path: `/projects/${slug}` })
       }
@@ -117,8 +125,10 @@ export function getRevalidationTargets(
     case 'posts':
       tags.add(CACHE_TAGS.posts)
       tags.add(CACHE_TAGS.layout)
+      tags.add(CACHE_TAGS.sitemap)
       paths.push({ path: '/blog' })
       paths.push({ path: '/blog/[slug]', type: 'page' })
+      paths.push({ path: '/sitemap.xml' })
       if (slug) {
         paths.push({ path: `/blog/${slug}` })
       }
@@ -139,7 +149,9 @@ export function getRevalidationTargets(
     case 'services':
       tags.add(CACHE_TAGS.services)
       tags.add(CACHE_TAGS.layout)
+      tags.add(CACHE_TAGS.sitemap)
       paths.push({ path: '/service/[slug]', type: 'page' })
+      paths.push({ path: '/sitemap.xml' })
       if (slug) {
         paths.push({ path: `/service/${slug}` })
       }
@@ -147,7 +159,9 @@ export function getRevalidationTargets(
     case 'pages':
       tags.add(CACHE_TAGS.pages)
       tags.add(CACHE_TAGS.layout)
+      tags.add(CACHE_TAGS.sitemap)
       paths.push({ path: '/p/[slug]', type: 'page' })
+      paths.push({ path: '/sitemap.xml' })
       if (slug) {
         paths.push({ path: `/p/${slug}` })
       }
@@ -184,12 +198,20 @@ export function getRevalidationTargets(
       tags.add(CACHE_TAGS.posts)
       tags.add(CACHE_TAGS.services)
       tags.add(CACHE_TAGS.pages)
+      tags.add(CACHE_TAGS.sitemap)
       paths.push({ path: '/', type: 'layout' })
+      paths.push({ path: '/sitemap.xml' })
       break
     case 'navigation':
       tags.add(CACHE_TAGS.layout)
       tags.add(CACHE_TAGS.placement)
+      tags.add(CACHE_TAGS.sitemap)
       paths.push({ path: '/', type: 'layout' })
+      paths.push({ path: '/sitemap.xml' })
+      break
+    case 'redirects':
+      tags.add(CACHE_TAGS.sitemap)
+      paths.push({ path: '/sitemap.xml' })
       break
     case 'waitlist':
       tags.add(CACHE_TAGS.waitlist)

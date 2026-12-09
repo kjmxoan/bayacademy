@@ -267,6 +267,7 @@ jobs:
       - name: Run E2E tests (shard ${{ matrix.shard }})
         env:
           E2E_SKIP_DB_SETUP: '1'
+          SITE_ENV: 'production'
         run: pnpm test:e2e --shard=${{ matrix.shard }}
 
       - name: Append shard flaky tests to job summary
