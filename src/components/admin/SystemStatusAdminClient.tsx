@@ -300,6 +300,50 @@ export function SystemStatusAdminClient({ initialSnapshot }: SystemStatusAdminCl
         </div>
       </section>
 
+      <section
+        aria-labelledby="launch-readiness-heading"
+        className="bay-sys-launch"
+        data-testid="launch-readiness-section"
+      >
+        <div className="bay-sys-launch-head">
+          <div className="bay-sys-group-head">
+            <h2 id="launch-readiness-heading">Sẵn sàng ra mắt</h2>
+            <p>
+              Tự kiểm tra cấu hình môi trường, dữ liệu mẫu, tài khoản quản trị, cài đặt, trang pháp
+              lý và nhận diện thương hiệu trước ngày công bố chính thức.
+            </p>
+          </div>
+          <StatusChip
+            status={snapshot.launchReadiness.isReady ? 'ok' : 'warn'}
+            label={`Đạt ${snapshot.launchReadiness.passedCount}/${snapshot.launchReadiness.totalCount} mục`}
+          />
+        </div>
+
+        <div className="bay-sys-launch-grid">
+          {snapshot.launchReadiness.items.map((item) => (
+            <article
+              key={item.id}
+              className="bay-sys-launch-card"
+              data-testid={`launch-check-${item.id}`}
+            >
+              <div className="bay-sys-card-top">
+                <h3 className="bay-sys-integration-title">{item.title}</h3>
+                <StatusChip status={item.status} label={item.statusLabel} />
+              </div>
+              <p className="bay-sys-launch-summary">{item.summary}</p>
+              <p className="bay-sys-launch-guidance">{item.guidance}</p>
+              {item.actionHref && item.actionLabel ? (
+                <div className="bay-sys-card-footer">
+                  <Link href={item.actionHref} className="bay-sys-btn bay-sys-btn--secondary">
+                    {item.actionLabel} →
+                  </Link>
+                </div>
+              ) : null}
+            </article>
+          ))}
+        </div>
+      </section>
+
       <div className="bay-sys-groups">
         {snapshot.integrationGroups.map((group) => (
           <section

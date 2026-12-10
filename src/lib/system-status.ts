@@ -1,4 +1,5 @@
 import fs from 'node:fs'
+import path from 'node:path'
 
 import type { Payload } from 'payload'
 import { z } from 'zod'
@@ -14,6 +15,7 @@ import {
   isTelegramConfigured,
   type LastTelegramDelivery,
 } from '@/lib/notify/telegram'
+import { resolveSiteEnv } from '@/lib/robots'
 import { formatVnDateTime, toUtcIso } from '@/lib/time'
 
 export const DEFAULT_SYSTEM_STATUS_PATH = '/srv/bay/state/system-status.json'
@@ -91,6 +93,7 @@ const isoTimestampSchema = z.string().refine((value) => !Number.isNaN(Date.parse
 const containerEntrySchema = z.object({
   status: z.string(),
   restarts: z.number().int().nonnegative(),
+  restartDelta: z.number().int().nonnegative().optional(),
   health: z.string(),
 })
 
@@ -326,15 +329,61 @@ export interface StatusBannerData {
   items: string[]
 }
 
+export interface LaunchReadinessSampleCounts {
+  testUsers: number
+  sampleCourses: number
+  sampleInstructors: number
+  sampleRegistrations: number
+}
+
+export interface LaunchReadinessInput {
+  sampleCounts: LaunchReadinessSampleCounts
+  activeAdminCount: number
+  privacyPolicyPublished: boolean
+  privacyPolicyHasDraftBanner: boolean
+  termsPublished: boolean
+  hasDefaultOgImage: boolean
+  hasFavicon: boolean
+}
+
+export interface LaunchReadinessCheckItem {
+  id:
+    | 'site_env'
+    | 'sample_data'
+    | 'admin_accounts'
+    | 'site_settings_ready'
+    | 'legal_pages'
+    | 'og_and_favicon'
+  title: string
+  status: StatusChipLevel
+  statusLabel: string
+  summary: string
+  guidance: string
+  actionHref?: string
+  actionLabel?: string
+}
+
+export interface LaunchReadinessSummary {
+  passedCount: number
+  totalCount: number
+  isReady: boolean
+  items: LaunchReadinessCheckItem[]
+}
+
 export interface SystemStatusDashboardSnapshot {
   generatedAt: string
   generatedAtVn: string
   banner: StatusBannerData | null
   overviewCards: OverviewCardItem[]
+  launchReadiness: LaunchReadinessSummary
   integrationGroups: IntegrationGroupItem[]
 }
 
 export interface SiteSettingsStatusSubset {
+  seo?: {
+    logo?: unknown
+    defaultOgImage?: unknown
+  } | null
   contact?: {
     hotline?: string | null
     email?: string | null
@@ -356,6 +405,7 @@ export interface AggregateSystemStatusInput {
   env: Record<string, string | undefined>
   siteSettings: SiteSettingsStatusSubset | null
   lastTelegramDelivery: LastTelegramDelivery | null
+  launchReadinessInput?: LaunchReadinessInput
 }
 
 export const STATUS_CHIP_LABELS: Record<StatusChipLevel, string> = {
@@ -419,6 +469,221 @@ function mapCheckStatusToChip(status: 'ok' | 'warn' | 'error'): StatusChipLevel 
   return status
 }
 
+const PRIVACY_PAGE_SLUG = 'chinh-sach-bao-mat'
+const TERMS_PAGE_SLUGS = ['dieu-khoan', 'dieu-khoan-su-dung', 'dieu-khoan-dich-vu'] as const
+
+function hasSeedMarker(value: string | null | undefined): boolean {
+  if (!value) return false
+  const lower = value.toLowerCase()
+  return lower.includes('[mẫu]') || lower.includes('[dữ liệu mẫu]')
+}
+
+function isTestEmail(value: string | null | undefined): boolean {
+  if (!value) return false
+  return value.trim().toLowerCase().endsWith('.test')
+}
+
+export function detectProjectFavicon(cwd: string = process.cwd()): boolean {
+  const candidates = [
+    path.join(cwd, 'src', 'app', 'icon.svg'),
+    path.join(cwd, 'src', 'app', 'icon.png'),
+    path.join(cwd, 'src', 'app', 'favicon.ico'),
+    path.join(cwd, 'public', 'favicon.ico'),
+    path.join(cwd, '.next', 'server', 'app', 'icon.svg'),
+    path.join(cwd, '.next', 'server', 'app', 'icon.svg.body'),
+  ]
+  return candidates.some((candidate) => {
+    try {
+      return fs.existsSync(candidate)
+    } catch {
+      return false
+    }
+  })
+}
+
+export function evaluateLaunchReadiness(params: {
+  env: Record<string, string | undefined>
+  siteSettings: SiteSettingsStatusSubset | null
+  input: LaunchReadinessInput
+}): LaunchReadinessSummary {
+  const { env, siteSettings, input } = params
+
+  // 1. SITE_ENV
+  const siteEnv = resolveSiteEnv(env)
+  const siteEnvStatus: StatusChipLevel = siteEnv === 'production' ? 'ok' : 'warn'
+  const siteEnvItem: LaunchReadinessCheckItem = {
+    id: 'site_env',
+    title: 'Môi trường công khai (SITE_ENV)',
+    status: siteEnvStatus,
+    statusLabel: STATUS_CHIP_LABELS[siteEnvStatus],
+    summary:
+      siteEnv === 'production'
+        ? 'SITE_ENV=production — Google được phép lập chỉ mục và đọc sitemap.xml.'
+        : `SITE_ENV hiện tại là "${siteEnv || 'chưa đặt'}" — công cụ tìm kiếm đang bị chặn (Disallow: /).`,
+    guidance:
+      siteEnv === 'production'
+        ? 'Giữ nguyên cấu hình này trên máy chủ chính thức.'
+        : 'Khi ra mắt, đổi SITE_ENV=production trong .env máy chủ rồi chạy smoke.sh --expect-indexing.',
+  }
+
+  // 2. Sample/seed/test data (counts ONLY, NEVER PII!)
+  const { testUsers, sampleCourses, sampleInstructors, sampleRegistrations } = input.sampleCounts
+  const totalSampleItems = testUsers + sampleCourses + sampleInstructors + sampleRegistrations
+  const sampleParts: string[] = []
+  if (testUsers > 0) sampleParts.push(`${testUsers} tài khoản .test`)
+  if (sampleCourses > 0) sampleParts.push(`${sampleCourses} khóa học mẫu`)
+  if (sampleInstructors > 0) sampleParts.push(`${sampleInstructors} giảng viên mẫu`)
+  if (sampleRegistrations > 0) sampleParts.push(`${sampleRegistrations} phiếu đăng ký thử`)
+
+  const sampleStatus: StatusChipLevel = totalSampleItems === 0 ? 'ok' : 'warn'
+  const sampleDataItem: LaunchReadinessCheckItem = {
+    id: 'sample_data',
+    title: 'Dữ liệu mẫu & thử nghiệm',
+    status: sampleStatus,
+    statusLabel: STATUS_CHIP_LABELS[sampleStatus],
+    summary:
+      totalSampleItems === 0
+        ? 'Không phát hiện tài khoản .test, khóa học/giảng viên mẫu hay phiếu đăng ký thử.'
+        : `Còn ${totalSampleItems} mục mẫu/thử: ${sampleParts.join(' · ')}.`,
+    guidance:
+      totalSampleItems === 0
+        ? 'Nội dung đã sạch, sẵn sàng đón khách thật.'
+        : 'Thay thế hoặc xóa toàn bộ dữ liệu mẫu/thử nghiệm trước ngày ra mắt.',
+    ...(totalSampleItems > 0
+      ? { actionHref: '/admin/collections/courses', actionLabel: 'Rà soát nội dung' }
+      : {}),
+  }
+
+  // 3. Active Admin accounts (warn if only 1; error if 0)
+  let adminStatus: StatusChipLevel = 'ok'
+  let adminSummary = `Có ${input.activeAdminCount} tài khoản Quản trị viên đang hoạt động.`
+  let adminGuidance = 'Đã có tài khoản quản trị dự phòng; luôn dùng tài khoản cá nhân riêng.'
+  if (input.activeAdminCount === 1) {
+    adminStatus = 'warn'
+    adminSummary = 'Chỉ có 1 tài khoản Quản trị viên đang hoạt động.'
+    adminGuidance =
+      'Nên tạo ít nhất 2 tài khoản Quản trị viên cá nhân để dự phòng khi một người mất quyền truy cập.'
+  } else if (input.activeAdminCount === 0) {
+    adminStatus = 'error'
+    adminSummary = 'Không có tài khoản Quản trị viên nào đang hoạt động.'
+    adminGuidance =
+      'Tạo ngay ít nhất 2 tài khoản Quản trị viên đang hoạt động trong mục Người dùng.'
+  }
+
+  const adminAccountsItem: LaunchReadinessCheckItem = {
+    id: 'admin_accounts',
+    title: 'Tài khoản Quản trị viên hoạt động',
+    status: adminStatus,
+    statusLabel: STATUS_CHIP_LABELS[adminStatus],
+    summary: adminSummary,
+    guidance: adminGuidance,
+    ...(adminStatus !== 'ok'
+      ? { actionHref: '/admin/collections/users', actionLabel: 'Quản lý người dùng' }
+      : {}),
+  }
+
+  // 4. Site Settings: contact + bank transfer (NEVER expose accountNumber!)
+  const missingSiteFields: string[] = []
+  if (!siteSettings?.contact?.hotline?.trim()) missingSiteFields.push('Hotline')
+  if (!siteSettings?.contact?.zaloUrl?.trim()) missingSiteFields.push('Zalo')
+  if (!siteSettings?.contact?.email?.trim()) missingSiteFields.push('Email')
+  if (!siteSettings?.bank?.bankBin?.trim()) missingSiteFields.push('Mã ngân hàng (BIN)')
+  if (!siteSettings?.bank?.accountNumber?.trim()) missingSiteFields.push('Số tài khoản')
+  if (!siteSettings?.bank?.accountName?.trim()) missingSiteFields.push('Tên chủ tài khoản')
+
+  const siteSettingsStatus: StatusChipLevel = missingSiteFields.length === 0 ? 'ok' : 'warn'
+  const siteSettingsItem: LaunchReadinessCheckItem = {
+    id: 'site_settings_ready',
+    title: 'Liên hệ & Tài khoản chuyển khoản',
+    status: siteSettingsStatus,
+    statusLabel: STATUS_CHIP_LABELS[siteSettingsStatus],
+    summary:
+      missingSiteFields.length === 0
+        ? 'Đã điền đủ thông tin liên hệ (Hotline, Zalo, Email) và tài khoản VietQR.'
+        : `Còn thiếu ${missingSiteFields.length}/6 trường: ${missingSiteFields.join(', ')}.`,
+    guidance:
+      missingSiteFields.length === 0
+        ? 'Đã sẵn sàng hiển thị thông tin liên hệ công khai và sinh mã VietQR.'
+        : 'Bổ sung đầy đủ thông tin liên hệ và tài khoản chuyển khoản trong Cài đặt hệ thống.',
+    ...(missingSiteFields.length > 0
+      ? { actionHref: '/admin/globals/site-settings', actionLabel: 'Mở Cài đặt hệ thống' }
+      : {}),
+  }
+
+  // 5. Legal pages: Privacy Policy & Terms published
+  const missingLegal: string[] = []
+  if (!input.privacyPolicyPublished) missingLegal.push('Chính sách bảo mật')
+  if (!input.termsPublished) missingLegal.push('Điều khoản sử dụng')
+
+  let legalStatus: StatusChipLevel = 'ok'
+  let legalSummary = 'Cả hai trang Chính sách bảo mật và Điều khoản sử dụng đã xuất bản.'
+  let legalGuidance = 'Đảm bảo nội dung đã được luật sư rà soát và gắn liên kết ở chân trang.'
+  if (missingLegal.length > 0) {
+    legalStatus = 'warn'
+    legalSummary = `Chưa xuất bản: ${missingLegal.join(', ')}.`
+    legalGuidance =
+      'Soạn, nhờ luật sư duyệt và xuất bản đủ Chính sách bảo mật (/p/chinh-sach-bao-mat/) và Điều khoản (/p/dieu-khoan/).'
+  } else if (input.privacyPolicyHasDraftBanner) {
+    legalStatus = 'warn'
+    legalSummary = 'Đã xuất bản 2 trang nhưng Chính sách bảo mật vẫn còn nhãn [Bản mẫu].'
+    legalGuidance =
+      'Nhờ luật sư rà soát, bỏ dòng ghi chú [Bản mẫu] và xuất bản lại trong mục Trang tĩnh.'
+  }
+
+  const legalPagesItem: LaunchReadinessCheckItem = {
+    id: 'legal_pages',
+    title: 'Trang Chính sách bảo mật & Điều khoản',
+    status: legalStatus,
+    statusLabel: STATUS_CHIP_LABELS[legalStatus],
+    summary: legalSummary,
+    guidance: legalGuidance,
+    ...(legalStatus !== 'ok'
+      ? { actionHref: '/admin/collections/pages', actionLabel: 'Mở Trang tĩnh' }
+      : {}),
+  }
+
+  // 6. OG Image & Favicon
+  const missingBrandAssets: string[] = []
+  if (!input.hasDefaultOgImage) missingBrandAssets.push('Ảnh chia sẻ mặc định (OG Image)')
+  if (!input.hasFavicon) missingBrandAssets.push('Biểu tượng trình duyệt (Favicon)')
+
+  const brandStatus: StatusChipLevel = missingBrandAssets.length === 0 ? 'ok' : 'warn'
+  const ogAndFaviconItem: LaunchReadinessCheckItem = {
+    id: 'og_and_favicon',
+    title: 'Ảnh chia sẻ (OG Image) & Favicon',
+    status: brandStatus,
+    statusLabel: STATUS_CHIP_LABELS[brandStatus],
+    summary:
+      missingBrandAssets.length === 0
+        ? 'Đã cấu hình đủ Ảnh chia sẻ mặc định (OG Image) và Favicon.'
+        : `Còn thiếu: ${missingBrandAssets.join(', ')}.`,
+    guidance:
+      missingBrandAssets.length === 0
+        ? 'Thử dán link trang chủ vào Zalo/Facebook trước ra mắt để kiểm tra ảnh xem trước.'
+        : 'Tải lên Ảnh chia sẻ mặc định (1200×630 px) trong Cài đặt hệ thống → Cấu hình SEO & Thương hiệu.',
+    ...(brandStatus !== 'ok'
+      ? { actionHref: '/admin/globals/site-settings', actionLabel: 'Cấu hình SEO' }
+      : {}),
+  }
+
+  const items: LaunchReadinessCheckItem[] = [
+    siteEnvItem,
+    sampleDataItem,
+    adminAccountsItem,
+    siteSettingsItem,
+    legalPagesItem,
+    ogAndFaviconItem,
+  ]
+  const passedCount = items.filter((item) => item.status === 'ok').length
+
+  return {
+    passedCount,
+    totalCount: items.length,
+    isReady: passedCount === items.length,
+    items,
+  }
+}
+
 export function aggregateSystemStatus(
   input: AggregateSystemStatusInput,
 ): SystemStatusDashboardSnapshot {
@@ -431,6 +696,7 @@ export function aggregateSystemStatus(
     env,
     siteSettings,
     lastTelegramDelivery,
+    launchReadinessInput,
   } = input
 
   const errorActions: string[] = []
@@ -908,11 +1174,32 @@ export function aggregateSystemStatus(
     }
   }
 
+  const effectiveLaunchInput: LaunchReadinessInput = launchReadinessInput ?? {
+    sampleCounts: {
+      testUsers: 0,
+      sampleCourses: 0,
+      sampleInstructors: 0,
+      sampleRegistrations: 0,
+    },
+    activeAdminCount: 0,
+    privacyPolicyPublished: false,
+    privacyPolicyHasDraftBanner: false,
+    termsPublished: false,
+    hasDefaultOgImage: Boolean(siteSettings?.seo?.defaultOgImage),
+    hasFavicon: false,
+  }
+  const launchReadiness = evaluateLaunchReadiness({
+    env,
+    siteSettings,
+    input: effectiveLaunchInput,
+  })
+
   return {
     generatedAt: toUtcIso(now),
     generatedAtVn: formatVnDateTime(now),
     banner,
     overviewCards: [websiteCard, databaseCard, backupCard, serverCard],
+    launchReadiness,
     integrationGroups: [
       internalNotificationsGroup,
       paymentAndContactGroup,
@@ -928,12 +1215,159 @@ export interface LoadSystemStatusOptions {
   checkDb?: () => Promise<void>
   backupStatusFilePath?: string
   systemStatusFilePath?: string
+  hasFavicon?: boolean
+}
+
+/**
+ * Queries aggregate-only launch readiness signals from Payload CMS.
+ * Strictly returns integer counts and booleans — NEVER exposes any email, phone, or customer name.
+ */
+export async function collectLaunchReadinessInput(
+  payload: Payload,
+  siteSettings: SiteSettingsStatusSubset | null,
+  options?: { hasFavicon?: boolean },
+): Promise<LaunchReadinessInput> {
+  const defaultResult: LaunchReadinessInput = {
+    sampleCounts: {
+      testUsers: 0,
+      sampleCourses: 0,
+      sampleInstructors: 0,
+      sampleRegistrations: 0,
+    },
+    activeAdminCount: 0,
+    privacyPolicyPublished: false,
+    privacyPolicyHasDraftBanner: false,
+    termsPublished: false,
+    hasDefaultOgImage: Boolean(siteSettings?.seo?.defaultOgImage),
+    hasFavicon: options?.hasFavicon ?? detectProjectFavicon(),
+  }
+
+  try {
+    const [usersRes, coursesRes, peopleRes, regsRes, legalPagesRes] = await Promise.all([
+      payload.find({
+        collection: 'users',
+        limit: 500,
+        depth: 0,
+        select: { email: true, roles: true, active: true },
+        overrideAccess: true,
+      }),
+      payload.find({
+        collection: 'courses',
+        limit: 500,
+        depth: 0,
+        select: { title: true, summary: true },
+        overrideAccess: true,
+      }),
+      payload.find({
+        collection: 'people',
+        limit: 500,
+        depth: 0,
+        select: { name: true, slug: true },
+        overrideAccess: true,
+      }),
+      payload.find({
+        collection: 'registrations',
+        limit: 500,
+        depth: 0,
+        select: { fullName: true, email: true, note: true, internalNote: true },
+        overrideAccess: true,
+      }),
+      payload.find({
+        collection: 'pages',
+        where: {
+          and: [
+            { _status: { equals: 'published' } },
+            { slug: { in: [PRIVACY_PAGE_SLUG, ...TERMS_PAGE_SLUGS] } },
+          ],
+        },
+        limit: 10,
+        depth: 0,
+        select: { slug: true, body: true },
+        overrideAccess: true,
+      }),
+    ])
+
+    let testUsers = 0
+    let activeAdminCount = 0
+    for (const user of usersRes.docs) {
+      if (isTestEmail(user.email)) {
+        testUsers += 1
+      }
+      if (user.active !== false && isAdminUser(user)) {
+        activeAdminCount += 1
+      }
+    }
+
+    let sampleCourses = 0
+    for (const course of coursesRes.docs) {
+      if (hasSeedMarker(course.title) || hasSeedMarker(course.summary)) {
+        sampleCourses += 1
+      }
+    }
+
+    let sampleInstructors = 0
+    for (const person of peopleRes.docs) {
+      if (
+        (typeof person.slug === 'string' && person.slug.startsWith('gv-mau-')) ||
+        hasSeedMarker(person.name)
+      ) {
+        sampleInstructors += 1
+      }
+    }
+
+    let sampleRegistrations = 0
+    for (const reg of regsRes.docs) {
+      if (
+        isTestEmail(reg.email) ||
+        hasSeedMarker(reg.fullName) ||
+        hasSeedMarker(reg.note) ||
+        hasSeedMarker(reg.internalNote)
+      ) {
+        sampleRegistrations += 1
+      }
+    }
+
+    let privacyPolicyPublished = false
+    let privacyPolicyHasDraftBanner = false
+    let termsPublished = false
+    for (const page of legalPagesRes.docs) {
+      if (page.slug === PRIVACY_PAGE_SLUG) {
+        privacyPolicyPublished = true
+        const serializedBody = JSON.stringify(page.body ?? '')
+        if (serializedBody.includes('[Bản mẫu')) {
+          privacyPolicyHasDraftBanner = true
+        }
+      } else if (
+        typeof page.slug === 'string' &&
+        (TERMS_PAGE_SLUGS as readonly string[]).includes(page.slug)
+      ) {
+        termsPublished = true
+      }
+    }
+
+    return {
+      sampleCounts: {
+        testUsers,
+        sampleCourses,
+        sampleInstructors,
+        sampleRegistrations,
+      },
+      activeAdminCount,
+      privacyPolicyPublished,
+      privacyPolicyHasDraftBanner,
+      termsPublished,
+      hasDefaultOgImage: Boolean(siteSettings?.seo?.defaultOgImage),
+      hasFavicon: options?.hasFavicon ?? detectProjectFavicon(),
+    }
+  } catch {
+    return defaultResult
+  }
 }
 
 /**
  * Server-side loader for the Admin "Tích hợp & Tình trạng hệ thống" view and API.
  * Safe in all environments (dev/CI/production): catches DB/file/settings errors gracefully
- * and never exposes secrets, bank account numbers, or raw server file paths.
+ * and never exposes secrets, bank account numbers, PII, or raw server file paths.
  */
 export async function loadSystemStatusSnapshot(
   payload: Payload,
@@ -963,6 +1397,7 @@ export async function loadSystemStatusSnapshot(
       overrideAccess: true,
     })
     siteSettings = {
+      seo: rawSettings.seo ?? null,
       contact: rawSettings.contact ?? null,
       bank: rawSettings.bank ?? null,
     }
@@ -970,17 +1405,23 @@ export async function loadSystemStatusSnapshot(
     siteSettings = null
   }
 
-  const backupSnapshot = readBackupStatus({
-    filePath: options?.backupStatusFilePath,
-    now,
-    env,
-  })
-
-  const systemSnapshot = readSystemStatus({
-    filePath: options?.systemStatusFilePath,
-    now,
-    env,
-  })
+  const [backupSnapshot, systemSnapshot, launchReadinessInput] = await Promise.all([
+    Promise.resolve(
+      readBackupStatus({
+        filePath: options?.backupStatusFilePath,
+        now,
+        env,
+      }),
+    ),
+    Promise.resolve(
+      readSystemStatus({
+        filePath: options?.systemStatusFilePath,
+        now,
+        env,
+      }),
+    ),
+    collectLaunchReadinessInput(payload, siteSettings, { hasFavicon: options?.hasFavicon }),
+  ])
 
   return aggregateSystemStatus({
     now,
@@ -991,5 +1432,6 @@ export async function loadSystemStatusSnapshot(
     env,
     siteSettings,
     lastTelegramDelivery: getLastTelegramDelivery(),
+    launchReadinessInput,
   })
 }

@@ -88,21 +88,21 @@ set -euo pipefail
 cmd="${1:-}"
 shift || true
 
-if [ "$cmd" = "inspect" ]; then
-  cid="${*: -1}"
-  case "$cid" in
-    cid_app)
-      printf '%s|%s|%s\n' "${STUB_APP_STATE:-running}" "${STUB_APP_RESTARTS:-0}" "${STUB_APP_HEALTH:-healthy}"
-      ;;
-    cid_db)
-      printf '%s|%s|%s\n' "${STUB_DB_STATE:-running}" "${STUB_DB_RESTARTS:-0}" "${STUB_DB_HEALTH:-healthy}"
-      ;;
-    cid_caddy)
-      printf '%s|%s|%s\n' "${STUB_CADDY_STATE:-running}" "${STUB_CADDY_RESTARTS:-0}" "${STUB_CADDY_HEALTH:-none}"
-      ;;
-  esac
-  exit 0
-fi
+  if [ "$cmd" = "inspect" ]; then
+    cid="${*: -1}"
+    case "$cid" in
+      cid_app*)
+        printf '%s|%s|%s\n' "${STUB_APP_STATE:-running}" "${STUB_APP_RESTARTS:-0}" "${STUB_APP_HEALTH:-healthy}"
+        ;;
+      cid_db*)
+        printf '%s|%s|%s\n' "${STUB_DB_STATE:-running}" "${STUB_DB_RESTARTS:-0}" "${STUB_DB_HEALTH:-healthy}"
+        ;;
+      cid_caddy*)
+        printf '%s|%s|%s\n' "${STUB_CADDY_STATE:-running}" "${STUB_CADDY_RESTARTS:-0}" "${STUB_CADDY_HEALTH:-none}"
+        ;;
+    esac
+    exit 0
+  fi
 
 if [ "$cmd" = "compose" ]; then
   while [ $# -gt 0 ]; do
@@ -122,7 +122,11 @@ if [ "$cmd" = "compose" ]; then
     if [ "${STUB_MISSING_SVC:-}" = "$svc" ]; then
       exit 0
     fi
-    printf 'cid_%s\n' "$svc"
+    if [ "$svc" = "app" ] && [ -n "${STUB_APP_CID:-}" ]; then
+      printf '%s\n' "$STUB_APP_CID"
+    else
+      printf 'cid_%s\n' "$svc"
+    fi
     exit 0
   fi
   if [ "$sub" = "exec" ]; then
@@ -278,7 +282,7 @@ assert_eq "$(wc -l < "${t2_dir}/curl.log" | tr -d '[:space:]')" "3" "t3d-recover
 assert_contains "$(tail -n 1 "${t2_dir}/curl.log")" "phục hồi" "t3d-recovery-text"
 pass "Transitions ok -> error -> suppressed (15m) -> reminder (6h) -> recovery (ok) work with anti-spam"
 
-# Test 4: Stale backup (> 26h), high container restarts, and expiring origin cert trigger warn/error properly
+# Test 4: Stale backup (> 26h) and expiring origin cert trigger warn properly
 t4_dir="${TMP_ROOT}/t4"
 create_stub_env "$t4_dir"
 STALE_NOW="$(date -u -d '2026-12-11T05:00:00Z' +%s)" # 28 hours after backup lastSuccessAt (2026-12-10T01:00:00Z)
@@ -294,9 +298,91 @@ PATH="${t4_dir}/bin:${PATH}" \
 t4_json="$(cat "${t4_dir}/srv/state/system-status.json")"
 assert_contains "$t4_json" '"overallStatus": "warn"' "t4-overall-warn"
 assert_contains "$t4_json" '"restarts": 5' "t4-restarts-5"
+assert_contains "$t4_json" '"restartDelta": 0' "t4-baseline-delta-0"
 assert_contains "$t4_json" '"ageHours": 28.0' "t4-backup-stale-28h"
 assert_contains "$t4_json" '"daysRemaining": 8' "t4-cert-8d"
 node -e 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))' "${t4_dir}/srv/state/system-status.json"
-pass "Stale backup (>26h), container restart spikes, and expiring Origin cert produce valid warn JSON"
+pass "Stale backup (>26h), expiring Origin cert, and baseline capture (delta=0) produce valid warn JSON"
+
+# Test 5 (E8-04 Part D): Delta restart counting — cumulative restarts do NOT alert; sudden spike alerts; stabilizing recovers; container recreate tracks new restarts
+t5_dir="${TMP_ROOT}/t5"
+create_stub_env "$t5_dir"
+T5_EPOCH="$(date -u -d '2026-12-10T06:00:00Z' +%s)"
+
+# 5a: First run with historical cumulative RestartCount=10 -> captures baseline (delta=0), overallStatus=ok, 0 alerts
+PATH="${t5_dir}/bin:${PATH}" \
+  STUB_DIR="$t5_dir" \
+  STUB_APP_RESTARTS=10 \
+  DEPLOY_DIR="${t5_dir}/srv" \
+  PROC_MEMINFO_FILE="${t5_dir}/meminfo" \
+  NOW_EPOCH="$T5_EPOCH" \
+  TELEGRAM_BOT_TOKEN="999:secret_hw_tg_token" \
+  TELEGRAM_CHAT_ID="-100111222" \
+  bash "$HEALTHWATCH_SCRIPT" >/dev/null 2>&1
+assert_contains "$(cat "${t5_dir}/srv/state/system-status.json")" '"overallStatus": "ok"' "t5a-baseline-ok"
+assert_contains "$(cat "${t5_dir}/srv/state/system-status.json")" '"restartDelta": 0' "t5a-delta-0"
+assert_eq "$(wc -l < "${t5_dir}/curl.log" | tr -d '[:space:]')" "0" "t5a-no-alert"
+
+# 5b: Second run still at cumulative RestartCount=10 -> delta=0 -> still ok, 0 alerts
+PATH="${t5_dir}/bin:${PATH}" \
+  STUB_DIR="$t5_dir" \
+  STUB_APP_RESTARTS=10 \
+  DEPLOY_DIR="${t5_dir}/srv" \
+  PROC_MEMINFO_FILE="${t5_dir}/meminfo" \
+  NOW_EPOCH="$((T5_EPOCH + 900))" \
+  TELEGRAM_BOT_TOKEN="999:secret_hw_tg_token" \
+  TELEGRAM_CHAT_ID="-100111222" \
+  bash "$HEALTHWATCH_SCRIPT" >/dev/null 2>&1
+assert_contains "$(cat "${t5_dir}/srv/state/system-status.json")" '"overallStatus": "ok"' "t5b-unchanged-ok"
+assert_eq "$(wc -l < "${t5_dir}/curl.log" | tr -d '[:space:]')" "0" "t5b-no-alert"
+
+# 5c: Third run jumps 10 -> 13 (delta=+3 >= warn threshold) -> warn + 1 Telegram alert!
+PATH="${t5_dir}/bin:${PATH}" \
+  STUB_DIR="$t5_dir" \
+  STUB_APP_RESTARTS=13 \
+  DEPLOY_DIR="${t5_dir}/srv" \
+  PROC_MEMINFO_FILE="${t5_dir}/meminfo" \
+  NOW_EPOCH="$((T5_EPOCH + 1800))" \
+  TELEGRAM_BOT_TOKEN="999:secret_hw_tg_token" \
+  TELEGRAM_CHAT_ID="-100111222" \
+  bash "$HEALTHWATCH_SCRIPT" >/dev/null 2>&1
+t5c_json="$(cat "${t5_dir}/srv/state/system-status.json")"
+assert_contains "$t5c_json" '"overallStatus": "warn"' "t5c-spike-warn"
+assert_contains "$t5c_json" '"restartDelta": 3' "t5c-delta-3"
+assert_contains "$t5c_json" '+3 lần restart' "t5c-msg-delta"
+assert_eq "$(wc -l < "${t5_dir}/curl.log" | tr -d '[:space:]')" "1" "t5c-alert-sent"
+
+# 5d: Fourth run stays at 13 (delta=0) -> recovers to ok and sends recovery notice!
+PATH="${t5_dir}/bin:${PATH}" \
+  STUB_DIR="$t5_dir" \
+  STUB_APP_RESTARTS=13 \
+  DEPLOY_DIR="${t5_dir}/srv" \
+  PROC_MEMINFO_FILE="${t5_dir}/meminfo" \
+  NOW_EPOCH="$((T5_EPOCH + 2700))" \
+  TELEGRAM_BOT_TOKEN="999:secret_hw_tg_token" \
+  TELEGRAM_CHAT_ID="-100111222" \
+  bash "$HEALTHWATCH_SCRIPT" >/dev/null 2>&1
+t5d_json="$(cat "${t5_dir}/srv/state/system-status.json")"
+assert_contains "$t5d_json" '"overallStatus": "ok"' "t5d-stabilized-ok"
+assert_contains "$t5d_json" '"restartDelta": 0' "t5d-delta-0"
+assert_eq "$(wc -l < "${t5_dir}/curl.log" | tr -d '[:space:]')" "2" "t5d-recovery-sent"
+assert_contains "$(tail -n 1 "${t5_dir}/curl.log")" "phục hồi" "t5d-recovery-text"
+
+# 5e: Container recreated with new CID and already restarted 4 times -> delta=4 -> warn!
+PATH="${t5_dir}/bin:${PATH}" \
+  STUB_DIR="$t5_dir" \
+  STUB_APP_CID="cid_app_recreated" \
+  STUB_APP_RESTARTS=4 \
+  DEPLOY_DIR="${t5_dir}/srv" \
+  PROC_MEMINFO_FILE="${t5_dir}/meminfo" \
+  NOW_EPOCH="$((T5_EPOCH + 3600))" \
+  TELEGRAM_BOT_TOKEN="999:secret_hw_tg_token" \
+  TELEGRAM_CHAT_ID="-100111222" \
+  bash "$HEALTHWATCH_SCRIPT" >/dev/null 2>&1
+t5e_json="$(cat "${t5_dir}/srv/state/system-status.json")"
+assert_contains "$t5e_json" '"overallStatus": "warn"' "t5e-recreated-warn"
+assert_contains "$t5e_json" '"restartDelta": 4' "t5e-recreated-delta-4"
+assert_eq "$(wc -l < "${t5_dir}/curl.log" | tr -d '[:space:]')" "3" "t5e-recreated-alert-sent"
+pass "Delta restart count ignores unchanged cumulative restarts, alerts on +delta spike, recovers when stable, and detects recreated container crashes"
 
 printf '\nAll %d healthwatch script tests passed!\n' "$PASS_COUNT"

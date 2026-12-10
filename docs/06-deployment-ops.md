@@ -542,10 +542,12 @@ Khi máy chủ Lightsail bị hỏng hoàn toàn hoặc mất dữ liệu ổ đ
 
 ## 9. Checklist trước ngày ra mắt
 
-- [ ] Đủ AC của E1–E8 xanh trên CI.
-- [ ] Đã thử khôi phục backup thành công.
-- [ ] Chính sách bảo mật, điều khoản đã đăng; form có ô đồng ý.
-- [ ] Thông báo website với Bộ Công Thương (nếu website có chức năng đặt hàng/dịch vụ; xác nhận với tư vấn pháp lý).
-- [ ] Google Search Console, sitemap đã gửi; GA4 đã gắn.
-- [ ] Tài khoản Admin cá nhân cho từng người, không dùng chung.
-- [ ] Redirect từ website cũ (nếu có) đã cấu hình.
+Checklist đầy đủ theo 4 mốc (**T-7 ngày**, **T-1 ngày**, **Ngày ra mắt**, **T+1 ngày & hậu bàn giao**) kèm phân công rõ **Chủ dự án / Kỹ thuật**, lệnh kiểm tra máy chủ (`deploy/preflight.sh --launch`) và lệnh kiểm tra ngoài (`deploy/smoke.sh` / workflow **Smoke production**) được duy trì tập trung tại:
+
+- 👉 **[docs/07-launch-checklist.md](07-launch-checklist.md)**
+
+Tóm tắt quy trình kiểm tra nhanh trước khi mở công khai:
+
+1. Mở `/admin/tinh-trang-he-thong` → kiểm tra khối **Sẵn sàng ra mắt** đạt 6/6 mục (không còn dữ liệu mẫu/tài khoản `.test`, có ≥ 2 Admin, đủ Site Settings, đã xuất bản Chính sách bảo mật & Điều khoản, có OG Image & Favicon).
+2. Trên máy chủ Lightsail (user `deploy`), chạy `/srv/bay/deploy/preflight.sh --launch` và xác nhận thoát mã `0` (**KẾT QUẢ: ĐẠT**).
+3. Từ máy cá nhân hoặc GitHub Actions (**Smoke production**), chạy `bash deploy/smoke.sh https://bayacademy.com.vn --expect-indexing` và xác nhận 10/10 mục **ĐẠT**.
