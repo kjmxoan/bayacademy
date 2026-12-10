@@ -2217,3 +2217,372 @@
     max-width: 100%;
   }
 }
+
+/* E7-03 — Privacy Data Rights Tool (/admin/du-lieu-ca-nhan) */
+.bay-privacy-page {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding-top: 16px;
+  padding-bottom: 44px;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+.bay-privacy-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 16px;
+  flex-wrap: wrap;
+}
+
+.bay-privacy-title {
+  margin: 0 0 6px 0;
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--theme-text);
+}
+
+.bay-privacy-subtitle {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--theme-elevation-650);
+  max-width: 780px;
+}
+
+.bay-privacy-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.bay-privacy-card {
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: 6px;
+  background: var(--theme-elevation-50);
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.bay-privacy-card-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--theme-text);
+}
+
+.bay-privacy-subtitle-heading {
+  margin: 0 0 8px 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--theme-text);
+}
+
+.bay-privacy-help {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--theme-elevation-650);
+}
+
+.bay-privacy-muted {
+  color: var(--theme-elevation-650);
+  font-size: 13px;
+}
+
+.bay-privacy-lookup-form {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) minmax(240px, 1.3fr) auto;
+  gap: 12px;
+  align-items: end;
+}
+
+.bay-privacy-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.bay-privacy-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--theme-text);
+}
+
+.bay-privacy-input {
+  width: 100%;
+  border: 1px solid var(--theme-elevation-250);
+  border-radius: 4px;
+  background: var(--theme-elevation-0);
+  color: var(--theme-text);
+  padding: 8px 10px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.bay-privacy-input:focus {
+  outline: 2px solid var(--theme-elevation-700);
+  outline-offset: 1px;
+}
+
+.bay-privacy-lookup-submit {
+  display: flex;
+  align-items: flex-end;
+}
+
+.bay-privacy-alert {
+  border-radius: 5px;
+  border: 1px solid var(--theme-elevation-200);
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.bay-privacy-alert--danger {
+  border-color: var(--theme-error-300);
+  background: var(--theme-error-50);
+  color: var(--theme-error-700);
+}
+
+.bay-privacy-alert--success {
+  border-color: var(--theme-success-300);
+  background: var(--theme-success-50);
+  color: var(--theme-success-700);
+}
+
+.bay-privacy-alert--info {
+  border-color: var(--theme-elevation-250);
+  background: var(--theme-elevation-100);
+  color: var(--theme-text);
+}
+
+.bay-privacy-summary-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px 14px;
+  flex-wrap: wrap;
+}
+
+.bay-privacy-export-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.bay-privacy-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.bay-privacy-kpi-box {
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: 5px;
+  background: var(--theme-elevation-0);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.bay-privacy-kpi-label {
+  font-size: 12px;
+  color: var(--theme-elevation-650);
+}
+
+.bay-privacy-kpi-value {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--theme-text);
+}
+
+.bay-privacy-subblock {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bay-privacy-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: 5px;
+  background: var(--theme-elevation-0);
+}
+
+.bay-privacy-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  color: var(--theme-text);
+}
+
+.bay-privacy-table th,
+.bay-privacy-table td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--theme-elevation-150);
+  vertical-align: top;
+}
+
+.bay-privacy-table th {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--theme-elevation-650);
+  background: var(--theme-elevation-50);
+  white-space: nowrap;
+}
+
+.bay-privacy-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.bay-privacy-story-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.bay-privacy-action-box {
+  border-top: 1px solid var(--theme-elevation-150);
+  padding-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.bay-privacy-radio-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.bay-privacy-radio-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--theme-elevation-200);
+  border-radius: 5px;
+  background: var(--theme-elevation-0);
+  cursor: pointer;
+}
+
+.bay-privacy-radio-card--disabled {
+  opacity: 0.72;
+  cursor: not-allowed;
+}
+
+.bay-privacy-radio-desc {
+  margin: 4px 0 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--theme-elevation-650);
+}
+
+.bay-privacy-warning-text {
+  margin: 6px 0 0 0;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--theme-warning-700);
+}
+
+.bay-privacy-step-trigger {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.bay-privacy-confirm-box {
+  border: 1px solid var(--theme-error-300);
+  border-left: 4px solid var(--theme-error-500);
+  border-radius: 5px;
+  background: var(--theme-elevation-0);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.bay-privacy-confirm-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--theme-error-700);
+}
+
+.bay-privacy-confirm-summary {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--theme-text);
+}
+
+.bay-privacy-confirm-grid {
+  display: grid;
+  grid-template-columns: minmax(180px, 240px) minmax(240px, 1fr);
+  gap: 12px;
+}
+
+.bay-privacy-confirm-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.bay-privacy-badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  border: 1px solid var(--theme-elevation-200);
+  background: var(--theme-elevation-100);
+  color: var(--theme-text);
+}
+
+.bay-privacy-badge--anonymize {
+  border-color: var(--theme-warning-300);
+  background: var(--theme-warning-50);
+  color: var(--theme-warning-700);
+}
+
+.bay-privacy-badge--delete {
+  border-color: var(--theme-error-300);
+  background: var(--theme-error-50);
+  color: var(--theme-error-700);
+}
+
+.bay-privacy-badge--export_json,
+.bay-privacy-badge--export_csv {
+  border-color: var(--theme-success-300);
+  background: var(--theme-success-50);
+  color: var(--theme-success-700);
+}
+
+@media (max-width: 900px) {
+  .bay-privacy-lookup-form,
+  .bay-privacy-confirm-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .bay-privacy-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

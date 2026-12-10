@@ -96,6 +96,13 @@ export const paymentAccess = {
   delete: nobody,
 }
 
+export const privacyAuditLogAccess = {
+  read: isAdmin,
+  create: nobody,
+  update: nobody,
+  delete: nobody,
+}
+
 export const userAccess = {
   admin: canAccessAdmin,
   read: isAdminOrSelf,

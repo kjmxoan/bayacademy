@@ -9,6 +9,7 @@ import {
   registrationAccess,
 } from '@/access'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
+import { isAnonymizedPhoneHash } from '@/domain/privacy/types'
 import {
   generateRegistrationCode,
   isValidPreferredMonth,
@@ -282,14 +283,30 @@ export const Registrations: CollectionConfig = {
         }
 
         if (data.phone !== undefined && data.phone !== null && data.phone !== '') {
-          const normalized = tryNormalizePhone(String(data.phone))
-          if (!normalized) {
-            errors.push({
-              message: 'Số điện thoại di động Việt Nam không hợp lệ (ví dụ: 0912345678).',
-              path: 'phone',
-            })
+          const rawPhone = String(data.phone).trim()
+          const originalPhone =
+            originalDoc && typeof originalDoc === 'object'
+              ? (originalDoc as Record<string, unknown>).phone
+              : undefined
+          const allowHash =
+            req.context?.allowPrivacyAnonymize === true ||
+            (operation === 'update' &&
+              typeof originalPhone === 'string' &&
+              isAnonymizedPhoneHash(originalPhone) &&
+              rawPhone === originalPhone)
+
+          if (allowHash && isAnonymizedPhoneHash(rawPhone)) {
+            data.phone = rawPhone
           } else {
-            data.phone = normalized
+            const normalized = tryNormalizePhone(rawPhone)
+            if (!normalized) {
+              errors.push({
+                message: 'Số điện thoại di động Việt Nam không hợp lệ (ví dụ: 0912345678).',
+                path: 'phone',
+              })
+            } else {
+              data.phone = normalized
+            }
           }
         }
 
@@ -318,6 +335,7 @@ export const Registrations: CollectionConfig = {
           'heldAt',
           'paidAt',
           'cancelledAt',
+          'anonymizedAt',
         ] as const
         for (const fieldName of dateFields) {
           const rawVal = data[fieldName]
@@ -832,6 +850,25 @@ export const Registrations: CollectionConfig = {
       label: 'Chi tiết lý do hủy phiếu',
       admin: {
         description: 'Mô tả cụ thể lý do hủy phiếu hoặc ghi chú xử lý hoàn tiền.',
+      },
+    },
+    {
+      name: 'anonymizedAt',
+      type: 'date',
+      label: 'Thời điểm ẩn danh dữ liệu',
+      index: true,
+      access: {
+        create: nobodyField,
+        update: nobodyField,
+      },
+      admin: {
+        readOnly: true,
+        date: {
+          pickerAppearance: 'dayAndTime',
+          displayFormat: 'HH:mm dd/MM/yyyy',
+        },
+        description:
+          'Tự động ghi nhận khi Quản trị viên ẩn danh thông tin cá nhân của phiếu theo BR-PRV-02.',
       },
     },
   ],

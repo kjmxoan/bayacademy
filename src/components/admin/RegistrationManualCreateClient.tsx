@@ -654,7 +654,15 @@ export function RegistrationManualCreateClient({ options }: RegistrationManualCr
                         style={{ display: 'block', marginTop: '3px' }}
                       >
                         Hệ thống tự ghi nhận thời điểm đồng ý ngay khi bấm lưu và khởi tạo phiếu ở
-                        trạng thái <strong>Mới tiếp nhận</strong> (chưa giữ chỗ).
+                        trạng thái <strong>Mới tiếp nhận</strong> (chưa giữ chỗ).{' '}
+                        <a
+                          href="/p/chinh-sach-bao-mat/"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{ textDecoration: 'underline' }}
+                        >
+                          Xem Chính sách bảo mật
+                        </a>
                       </span>
                     </span>
                   </label>

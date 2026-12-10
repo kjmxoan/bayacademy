@@ -23,9 +23,18 @@ import {
 import config from '@/payload.config'
 import type { User } from '@/payload-types'
 
+export interface StaticPageContactInfo {
+  hotline: string | null
+  hotlineHref: string | null
+  email: string | null
+  address: string | null
+  zaloUrl: string | null
+}
+
 export interface StaticPageData {
   siteName: string
   siteSeo: SiteSeoSettings
+  contact: StaticPageContactInfo
   page: StaticPageDetailProps
   seo: ContentSeoMetadataResult
   seoMeta: ContentSeoMetaFields
@@ -96,9 +105,26 @@ async function fetchStaticPageFromDb(params: {
 
   const record = pageDoc as unknown as Record<string, unknown>
   const siteSeo = mapSiteSeoSettings(settings as unknown as SiteSettingsSeoSource)
+  const courseContact = buildCourseContactConfig(settings.contact)
+  const email =
+    typeof settings.contact?.email === 'string' && settings.contact.email.trim().length > 0
+      ? settings.contact.email.trim()
+      : null
+  const address =
+    typeof settings.contact?.address === 'string' && settings.contact.address.trim().length > 0
+      ? settings.contact.address.trim()
+      : null
+
   return {
     siteName: siteSeo.siteName,
     siteSeo,
+    contact: {
+      hotline: courseContact.hotline,
+      hotlineHref: courseContact.hotlineHref,
+      email,
+      address,
+      zaloUrl: courseContact.zaloUrl,
+    },
     page: mapStaticPageDetailProps(record),
     seo: buildStaticPageSeoMetadata({ page: record }),
     seoMeta: extractSeoMetaFields(record),

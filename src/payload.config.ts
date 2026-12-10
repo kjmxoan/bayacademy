@@ -19,6 +19,7 @@ import { Payments } from './collections/Payments'
 import { People } from './collections/People'
 import { PlacementItems } from './collections/PlacementItems'
 import { Posts } from './collections/Posts'
+import { PrivacyAuditLogs } from './collections/PrivacyAuditLogs'
 import { Projects } from './collections/Projects'
 import { RegistrationActivities } from './collections/RegistrationActivities'
 import { Registrations } from './collections/Registrations'
@@ -67,13 +68,23 @@ export default buildConfig({
         './components/admin/DashboardKpiCards#DashboardKpiCards',
         './components/admin/DashboardWaitlistGroups#DashboardWaitlistGroups',
       ],
-      beforeNavLinks: ['./components/admin/StatsNavLink#StatsNavLink'],
+      beforeNavLinks: [
+        './components/admin/StatsNavLink#StatsNavLink',
+        './components/admin/PrivacyRequestsNavLink#PrivacyRequestsNavLink',
+      ],
       views: {
         stats: {
           Component: './components/admin/StatsAdminView#StatsAdminView',
           path: '/thong-ke',
           meta: {
             title: 'Thống kê tuyển sinh & doanh thu',
+          },
+        },
+        privacyRequests: {
+          Component: './components/admin/PrivacyRequestsAdminView#PrivacyRequestsAdminView',
+          path: '/du-lieu-ca-nhan',
+          meta: {
+            title: 'Yêu cầu dữ liệu cá nhân',
           },
         },
       },
@@ -106,6 +117,7 @@ export default buildConfig({
     Registrations,
     RegistrationActivities,
     Payments,
+    PrivacyAuditLogs,
   ],
   globals: [SiteSettings, Navigation],
   editor: lexicalEditor(),

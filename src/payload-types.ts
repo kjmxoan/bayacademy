@@ -86,6 +86,7 @@ export interface Config {
     registrations: Registration;
     'registration-activities': RegistrationActivity;
     payments: Payment;
+    'privacy-audit-logs': PrivacyAuditLog;
     redirects: Redirect;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
@@ -113,6 +114,7 @@ export interface Config {
     registrations: RegistrationsSelect<false> | RegistrationsSelect<true>;
     'registration-activities': RegistrationActivitiesSelect<false> | RegistrationActivitiesSelect<true>;
     payments: PaymentsSelect<false> | PaymentsSelect<true>;
+    'privacy-audit-logs': PrivacyAuditLogsSelect<false> | PrivacyAuditLogsSelect<true>;
     redirects: RedirectsSelect<false> | RedirectsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -1059,6 +1061,10 @@ export interface StudentStory {
    */
   studentName: string;
   /**
+   * Tùy chọn lưu SĐT nội bộ để liên kết xử lý yêu cầu gỡ/xóa dữ liệu theo BR-STY-01 và BR-PRV-02. Tuyệt đối không hiển thị công khai.
+   */
+  studentPhone?: string | null;
+  /**
    * Tùy chọn liên kết tới hồ sơ chi tiết trong Đội ngũ & Nhân sự.
    */
   student?: (number | null) | Person;
@@ -1719,6 +1725,10 @@ export interface Registration {
    * Mô tả cụ thể lý do hủy phiếu hoặc ghi chú xử lý hoàn tiền.
    */
   cancelReason?: string | null;
+  /**
+   * Tự động ghi nhận khi Quản trị viên ẩn danh thông tin cá nhân của phiếu theo BR-PRV-02.
+   */
+  anonymizedAt?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1813,6 +1823,65 @@ export interface Payment {
    * Bắt buộc nhập rõ nguyên nhân khi chuyển khoản thu sang trạng thái Đã hủy.
    */
   cancelReason?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Nhật ký kiểm toán bất biến cho mọi thao tác tra cứu, xuất, ẩn danh và xóa dữ liệu cá nhân theo SĐT (BR-PRV-02). Chỉ Quản trị viên được xem; không thể tạo tay, sửa hoặc xóa qua API.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "privacy-audit-logs".
+ */
+export interface PrivacyAuditLog {
+  id: number;
+  /**
+   * Tài khoản Quản trị viên đã thực hiện thao tác dữ liệu cá nhân.
+   */
+  actor?: (number | null) | User;
+  /**
+   * Tên hiển thị của Quản trị viên tại thời điểm thực hiện thao tác (lưu cố định).
+   */
+  actorName: string;
+  /**
+   * Thời điểm ghi nhận thao tác (lưu UTC, hiển thị giờ Việt Nam).
+   */
+  at: string;
+  /**
+   * Hành động đã thực hiện: tra cứu, xuất JSON/CSV, ẩn danh hoặc xóa vĩnh viễn.
+   */
+  action: 'lookup' | 'export_json' | 'export_csv' | 'anonymize' | 'delete';
+  /**
+   * Số điện thoại dạng che (ví dụ: 09xx xxx 123); không lưu số đầy đủ.
+   */
+  maskedPhone: string;
+  /**
+   * Lý do xử lý yêu cầu quyền dữ liệu cá nhân (tự động che nếu có SĐT).
+   */
+  reason: string;
+  /**
+   * Số lượng phiếu đăng ký liên quan trong thao tác này.
+   */
+  affectedRegistrations: number;
+  /**
+   * Số bản ghi nhật ký chăm sóc phiếu được tra cứu, che PII hoặc xóa.
+   */
+  affectedActivities: number;
+  /**
+   * Số khoản thu học phí gắn với các phiếu liên quan (luôn giữ nguyên sổ sách).
+   */
+  affectedPayments: number;
+  /**
+   * Số câu chuyện học viên liên quan được tra cứu hoặc chuyển về bản nháp.
+   */
+  affectedStudentStories: number;
+  /**
+   * Tổng số bản ghi (phiếu, nhật ký, khoản thu, câu chuyện) trong thao tác.
+   */
+  affectedTotal: number;
+  /**
+   * Danh sách mã phiếu đăng ký liên quan (chỉ mã phiếu, không chứa thông tin cá nhân).
+   */
+  affectedCodes?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1979,6 +2048,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'payments';
         value: number | Payment;
+      } | null)
+    | ({
+        relationTo: 'privacy-audit-logs';
+        value: number | PrivacyAuditLog;
       } | null)
     | ({
         relationTo: 'redirects';
@@ -2322,6 +2395,7 @@ export interface StudentStoriesSelect<T extends boolean = true> {
   slugLocked?: T;
   allowSlugChange?: T;
   studentName?: T;
+  studentPhone?: T;
   student?: T;
   avatar?: T;
   course?: T;
@@ -2550,6 +2624,7 @@ export interface RegistrationsSelect<T extends boolean = true> {
   cancelledAt?: T;
   cancelReasonType?: T;
   cancelReason?: T;
+  anonymizedAt?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -2584,6 +2659,26 @@ export interface PaymentsSelect<T extends boolean = true> {
   status?: T;
   cancelledAt?: T;
   cancelReason?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "privacy-audit-logs_select".
+ */
+export interface PrivacyAuditLogsSelect<T extends boolean = true> {
+  actor?: T;
+  actorName?: T;
+  at?: T;
+  action?: T;
+  maskedPhone?: T;
+  reason?: T;
+  affectedRegistrations?: T;
+  affectedActivities?: T;
+  affectedPayments?: T;
+  affectedStudentStories?: T;
+  affectedTotal?: T;
+  affectedCodes?: T;
   updatedAt?: T;
   createdAt?: T;
 }

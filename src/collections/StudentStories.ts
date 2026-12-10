@@ -1,6 +1,6 @@
 import { type CollectionConfig, ValidationError } from 'payload'
 
-import { contentAccess } from '@/access'
+import { contentAccess, isEditorOrAdminField, isStaffField } from '@/access'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
 import { validateStudentStoryPublishConsent } from '@/domain/story/consent'
 import { createVideosField } from '@/fields/videos'
@@ -15,6 +15,7 @@ import {
   createSlugBeforeValidateHook,
   createSlugLockedField,
 } from '@/hooks/slug'
+import { tryNormalizePhone } from '@/lib/phone'
 import { type DateInput, toUtcIso } from '@/lib/time'
 
 function isDateInput(value: unknown): value is DateInput {
@@ -87,6 +88,27 @@ export const StudentStories: CollectionConfig = {
         }
 
         if (
+          data.studentPhone !== undefined &&
+          data.studentPhone !== null &&
+          data.studentPhone !== ''
+        ) {
+          const normalizedPhone = tryNormalizePhone(String(data.studentPhone))
+          if (!normalizedPhone) {
+            throw new ValidationError({
+              collection: collection.slug,
+              errors: [
+                {
+                  message: 'Số điện thoại học viên không hợp lệ (ví dụ: 0912345678).',
+                  path: 'studentPhone',
+                },
+              ],
+              req,
+            })
+          }
+          data.studentPhone = normalizedPhone
+        }
+
+        if (
           data.publishedAt !== undefined &&
           data.publishedAt !== null &&
           data.publishedAt !== ''
@@ -156,6 +178,21 @@ export const StudentStories: CollectionConfig = {
       admin: {
         description:
           'Tên học viên hiển thị công khai trên câu chuyện (theo đúng phạm vi đã đồng ý).',
+      },
+    },
+    {
+      name: 'studentPhone',
+      type: 'text',
+      label: 'Số điện thoại học viên (nội bộ)',
+      index: true,
+      access: {
+        read: isStaffField,
+        create: isEditorOrAdminField,
+        update: isEditorOrAdminField,
+      },
+      admin: {
+        description:
+          'Tùy chọn lưu SĐT nội bộ để liên kết xử lý yêu cầu gỡ/xóa dữ liệu theo BR-STY-01 và BR-PRV-02. Tuyệt đối không hiển thị công khai.',
       },
     },
     {

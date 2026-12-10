@@ -14,6 +14,9 @@ export const isAdminField: FieldAccess = ({ req }) => isAdminUser(req.user)
 
 export const isStaffField: FieldAccess = ({ req }) => isStaffUser(req.user)
 
+export const isEditorOrAdminField: FieldAccess = ({ req }) =>
+  hasAnyRole(req.user, ['admin', 'editor'])
+
 export const isAdminOrConsultant: Access = ({ req }) =>
   hasAnyRole(req.user, ['admin', 'consultant'])
 
