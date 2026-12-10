@@ -2,6 +2,7 @@ import Image from 'next/image'
 import React from 'react'
 
 import { isSafeNavigationUrl } from '@/domain/navigation'
+import { normalizePublicInternalHref } from '@/domain/redirects'
 import { extractMediaAsset } from '@/lib/media-asset'
 
 export interface RichTextProps {
@@ -153,8 +154,9 @@ function renderNodes(nodes: readonly LexicalNode[], keyPrefix: string): React.Re
     }
 
     if (node.type === 'link') {
-      const href = node.fields?.url ?? node.url ?? ''
-      if (isSafeNavigationUrl(href)) {
+      const rawHref = node.fields?.url ?? node.url ?? ''
+      if (isSafeNavigationUrl(rawHref)) {
+        const href = normalizePublicInternalHref(rawHref)
         const isExternal = href.startsWith('http://') || href.startsWith('https://')
         return (
           <a

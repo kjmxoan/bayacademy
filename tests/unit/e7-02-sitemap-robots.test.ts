@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
+import {
+  getTrailingSlashRedirectPath,
+  isTrailingSlashExcludedPath,
+  normalizePublicInternalHref,
+} from '@/domain/redirects'
 import { buildRobotsConfig, isProductionSiteEnv, resolveSiteEnv } from '@/lib/robots'
 import { buildCanonicalUrl, buildContentCanonicalUrl } from '@/lib/seo'
 import { buildSitemapEntries } from '@/lib/sitemap'
@@ -224,6 +229,82 @@ describe('E7-02 — Sitemap builder & Robots environment gating (AC-SEO-02, AC-S
       )
       expect(isProductionSiteEnv({ SITE_ENV: 'staging', NEXT_PUBLIC_SITE_ENV: 'production' })).toBe(
         false,
+      )
+    })
+  })
+
+  describe('Trailing-slash canonicalization helpers (public pages only)', () => {
+    it('excludes /, /admin, /api, /_next, /preview, /.well-known, and file paths with extensions', () => {
+      for (const excluded of [
+        '/',
+        '/admin',
+        '/admin/',
+        '/admin/login',
+        '/admin/collections/classes',
+        '/api',
+        '/api/health',
+        '/api/users/login',
+        '/api/media/file/banner.jpg',
+        '/_next/static/chunks/main.js',
+        '/_next/image',
+        '/preview',
+        '/preview/courses/fpv',
+        '/.well-known/security.txt',
+        '/sitemap.xml',
+        '/robots.txt',
+        '/favicon.ico',
+        '/og-default.png',
+      ]) {
+        expect(isTrailingSlashExcludedPath(excluded), `Expected excluded: ${excluded}`).toBe(true)
+        expect(
+          getTrailingSlashRedirectPath(excluded),
+          `Expected null redirect: ${excluded}`,
+        ).toBeNull()
+      }
+    })
+
+    it('returns canonical trailing-slash path ONLY for public non-slash paths and rejects unsafe inputs', () => {
+      expect(getTrailingSlashRedirectPath('/courses')).toBe('/courses/')
+      expect(getTrailingSlashRedirectPath('/courses/fpv-ready-to-fly')).toBe(
+        '/courses/fpv-ready-to-fly/',
+      )
+      expect(getTrailingSlashRedirectPath('/projects')).toBe('/projects/')
+      expect(getTrailingSlashRedirectPath('/projects/quay-su-kien')).toBe('/projects/quay-su-kien/')
+      expect(getTrailingSlashRedirectPath('/blog/luat-bay')).toBe('/blog/luat-bay/')
+      expect(getTrailingSlashRedirectPath('/service/giay-phep-bay')).toBe('/service/giay-phep-bay/')
+      expect(getTrailingSlashRedirectPath('/p/gioi-thieu')).toBe('/p/gioi-thieu/')
+      // Must NOT falsely exclude paths that merely start with "admin-" or "api-"
+      expect(getTrailingSlashRedirectPath('/admin-guide')).toBe('/admin-guide/')
+
+      // Already canonical
+      expect(getTrailingSlashRedirectPath('/courses/')).toBeNull()
+      expect(getTrailingSlashRedirectPath('/courses/fpv-ready-to-fly/')).toBeNull()
+
+      // Unsafe / protocol-relative / backslash paths
+      expect(getTrailingSlashRedirectPath('//evil.com')).toBeNull()
+      expect(getTrailingSlashRedirectPath('/\\evil.com')).toBeNull()
+      expect(getTrailingSlashRedirectPath('courses/fpv')).toBeNull()
+    })
+
+    it('normalizes internal public hrefs while preserving query, hash, external URLs, and excluded paths', () => {
+      expect(normalizePublicInternalHref('/courses')).toBe('/courses/')
+      expect(normalizePublicInternalHref('/courses/')).toBe('/courses/')
+      expect(normalizePublicInternalHref('/courses?dia-diem=ha-noi')).toBe(
+        '/courses/?dia-diem=ha-noi',
+      )
+      expect(normalizePublicInternalHref('/courses/fpv?utm_source=menu#lich-khai-giang')).toBe(
+        '/courses/fpv/?utm_source=menu#lich-khai-giang',
+      )
+      expect(normalizePublicInternalHref('/p/gioi-thieu#lien-he')).toBe('/p/gioi-thieu/#lien-he')
+      expect(normalizePublicInternalHref('/')).toBe('/')
+      expect(normalizePublicInternalHref('/#dang-ky-som')).toBe('/#dang-ky-som')
+
+      // Excluded & external remain verbatim
+      expect(normalizePublicInternalHref('/admin')).toBe('/admin')
+      expect(normalizePublicInternalHref('/api/health')).toBe('/api/health')
+      expect(normalizePublicInternalHref('/sitemap.xml')).toBe('/sitemap.xml')
+      expect(normalizePublicInternalHref('https://bayacademy.com.vn/courses')).toBe(
+        'https://bayacademy.com.vn/courses',
       )
     })
   })

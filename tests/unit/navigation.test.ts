@@ -231,4 +231,31 @@ describe('E2-03 — Pure resolveNavigation() (BR-NAV-01, BR-NAV-02)', () => {
     expect(resolved.header[0]?.children[0]?.children).toEqual([])
     expect(resolved.footer).toEqual([])
   })
+
+  it('normalizes internal custom public URLs to trailing slash without altering external or excluded links', () => {
+    const raw: RawNavigationData = {
+      header: [
+        { label: 'Khóa học', linkType: 'url', url: '/courses', visible: true },
+        { label: 'Dự án FPV', linkType: 'url', url: '/projects?loai-job=fpv', visible: true },
+        { label: 'Giới thiệu', linkType: 'url', url: '/p/gioi-thieu#doi-ngu', visible: true },
+        {
+          label: 'Facebook',
+          linkType: 'url',
+          url: 'https://facebook.com/bayacademy',
+          visible: true,
+        },
+        { label: 'Sitemap', linkType: 'url', url: '/sitemap.xml', visible: true },
+      ],
+      footer: [],
+    }
+
+    const resolved = resolveNavigation(raw, DEFAULT_FEATURES)
+    expect(resolved.header.map((i) => i.href)).toEqual([
+      '/courses/',
+      '/projects/?loai-job=fpv',
+      '/p/gioi-thieu/#doi-ngu',
+      'https://facebook.com/bayacademy',
+      '/sitemap.xml',
+    ])
+  })
 })

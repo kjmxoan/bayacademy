@@ -219,6 +219,61 @@ describe('E2-04 — Redirects plugin, auto-301 slug hook, conflict & loop preven
       'http://localhost:3000/courses/fpv-ready-to-fly/',
     )
 
+    // E7-02 no-chain check: old slug WITHOUT trailing slash MUST jump directly via 301
+    // straight to the canonical trailing-slash target in 1 single hop (never 308 -> 301).
+    const noSlashRedirectRes = await proxy(
+      new NextRequest('http://localhost:3000/courses/fpv-co-ban'),
+    )
+    expect(noSlashRedirectRes.status).toBe(301)
+    expect(noSlashRedirectRes.headers.get('location')).toBe(
+      'http://localhost:3000/courses/fpv-ready-to-fly/',
+    )
+
+    // Public non-redirected URL without trailing slash -> 308 preserving query in 1 hop
+    const canonical308Res = await proxy(
+      new NextRequest(
+        'http://localhost:3000/courses/fpv-ready-to-fly?utm_source=meta&dia-diem=ha-noi',
+      ),
+    )
+    expect(canonical308Res.status).toBe(308)
+    expect(canonical308Res.headers.get('location')).toBe(
+      'http://localhost:3000/courses/fpv-ready-to-fly/?utm_source=meta&dia-diem=ha-noi',
+    )
+
+    // Canonical public URL with trailing slash -> pass-through (no redirect)
+    const canonicalPassRes = await proxy(
+      new NextRequest('http://localhost:3000/courses/fpv-ready-to-fly/'),
+    )
+    expect(canonicalPassRes.status).toBe(200)
+    expect(canonicalPassRes.headers.get('location')).toBeNull()
+
+    // Non-GET/HEAD (e.g. POST) must not trigger 308 trailing-slash redirect
+    const postPassRes = await proxy(
+      new NextRequest('http://localhost:3000/courses/fpv-ready-to-fly', { method: 'POST' }),
+    )
+    expect(postPassRes.status).toBe(200)
+    expect(postPassRes.headers.get('location')).toBeNull()
+
+    // Excluded routes (/admin, /api, /_next, /preview, static files) must pass through untouched
+    for (const excludedPath of [
+      '/admin',
+      '/admin/collections/classes',
+      '/api/health',
+      '/api/users/login',
+      '/_next/static/chunk.js',
+      '/preview',
+      '/sitemap.xml',
+      '/robots.txt',
+      '/favicon.ico',
+    ]) {
+      const excludedRes = await proxy(new NextRequest(`http://localhost:3000${excludedPath}`))
+      expect(excludedRes.status, `Expected pass-through for ${excludedPath}`).toBe(200)
+      expect(
+        excludedRes.headers.get('location'),
+        `Expected no Location header for ${excludedPath}`,
+      ).toBeNull()
+    }
+
     // BR-URL-02: Cannot create a new course with slug colliding with active redirect
     await expectErrorContaining(
       payload.create({
