@@ -129,6 +129,20 @@ test.describe('E8-03 — Admin "Tích hợp & Tình trạng hệ thống" view &
     await expect(page.getByTestId('overview-card-backup')).toContainText('Chưa có dữ liệu')
     await expect(page.getByTestId('overview-card-server')).toContainText('Chưa có dữ liệu')
 
+    // E8-04: Launch Readiness section visible to Admin with all 6 checks and zero PII
+    const launchSection = page.getByTestId('launch-readiness-section')
+    await expect(launchSection).toBeVisible()
+    await expect(launchSection).toContainText('Sẵn sàng ra mắt')
+    await expect(page.getByTestId('launch-check-site_env')).toBeVisible()
+    await expect(page.getByTestId('launch-check-sample_data')).toBeVisible()
+    await expect(page.getByTestId('launch-check-admin_accounts')).toBeVisible()
+    await expect(page.getByTestId('launch-check-site_settings_ready')).toBeVisible()
+    await expect(page.getByTestId('launch-check-legal_pages')).toBeVisible()
+    await expect(page.getByTestId('launch-check-og_and_favicon')).toBeVisible()
+    const launchText = await launchSection.innerText()
+    expect(launchText).not.toContain('0901000001')
+    expect(launchText).not.toContain('mau.an@bayacademy.test')
+
     // 4 integration groups & key cards
     await expect(page.getByTestId('integration-group-internal_notifications')).toBeVisible()
     await expect(page.getByTestId('integration-group-payment_and_contact')).toBeVisible()

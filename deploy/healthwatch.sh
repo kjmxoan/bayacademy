@@ -193,72 +193,143 @@ check_api_health() {
   fi
 }
 
-# --- Check 2: Container states & restart counts (app, db, caddy) ---
+# --- Check 2: Container states & delta restart counts (app, db, caddy) ---
 CTR_STATUS="ok"
 CTR_MSG=""
 APP_STATE="missing"
 APP_RESTARTS=0
+APP_RESTART_DELTA=0
 APP_HEALTH="none"
+APP_CID=""
 DB_STATE="missing"
 DB_RESTARTS=0
+DB_RESTART_DELTA=0
 DB_HEALTH="none"
+DB_CID=""
 CADDY_STATE="missing"
 CADDY_RESTARTS=0
+CADDY_RESTART_DELTA=0
 CADDY_HEALTH="none"
+CADDY_CID=""
+
+declare -A PREV_CHECK_STATUS=()
+declare -A PREV_ALERT_EPOCH=()
+declare -A PREV_RESTART_CID=()
+declare -A PREV_RESTART_COUNT=()
+
+load_alert_state() {
+  if [ "$DRY_RUN" = "1" ] || [ ! -f "$ALERT_STATE_FILE" ]; then
+    return 0
+  fi
+
+  local line k f1 f2 svc
+  while IFS= read -r line || [ -n "$line" ]; do
+    line="${line%$'\r'}"
+    [ -z "$line" ] && continue
+    IFS='|' read -r k f1 f2 <<< "$line"
+    [ -z "$k" ] && continue
+    if [[ "$k" == restart_prev:* ]]; then
+      svc="${k#restart_prev:}"
+      [ -z "$svc" ] && continue
+      PREV_RESTART_CID["$svc"]="${f1:-}"
+      if [[ "${f2:-}" =~ ^[0-9]+$ ]]; then
+        PREV_RESTART_COUNT["$svc"]="$f2"
+      fi
+    else
+      PREV_CHECK_STATUS["$k"]="${f1:-ok}"
+      if [[ "${f2:-}" =~ ^[0-9]+$ ]]; then
+        PREV_ALERT_EPOCH["$k"]="$f2"
+      else
+        PREV_ALERT_EPOCH["$k"]=0
+      fi
+    fi
+  done < "$ALERT_STATE_FILE"
+}
+
+compute_restart_delta() {
+  local svc="$1"
+  local cid="$2"
+  local current="$3"
+
+  if [ -z "${PREV_RESTART_COUNT[$svc]+x}" ]; then
+    # First run: capture baseline so historical cumulative restarts do not trigger false alarms.
+    printf '0'
+    return 0
+  fi
+
+  local prev_cid="${PREV_RESTART_CID[$svc]:-}"
+  local prev_count="${PREV_RESTART_COUNT[$svc]}"
+
+  if [ -n "$prev_cid" ] && [ -n "$cid" ] && [ "$prev_cid" != "$cid" ]; then
+    # Container was recreated since last check; restarts since creation equal current RestartCount.
+    printf '%s' "$current"
+    return 0
+  fi
+
+  if ((current < prev_count)); then
+    printf '%s' "$current"
+    return 0
+  fi
+
+  printf '%s' "$((current - prev_count))"
+}
 
 inspect_service() {
   local svc="$1"
   local cid info state restarts health
   cid="$(docker compose --project-directory "$DEPLOY_DIR" -f "$COMPOSE_FILE" ps -q "$svc" 2>/dev/null | head -n 1 || true)"
   if [ -z "$cid" ]; then
-    printf 'missing|0|none'
+    printf 'missing|0|none|'
     return 0
   fi
   info="$(docker inspect --format '{{.State.Status}}|{{.RestartCount}}|{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "$cid" 2>/dev/null | head -n 1 || true)"
   if [ -z "$info" ]; then
-    printf 'unknown|0|none'
+    printf 'unknown|0|none|%s' "$cid"
     return 0
   fi
   IFS='|' read -r state restarts health <<< "$info"
   [[ ! "$restarts" =~ ^[0-9]+$ ]] && restarts=0
-  printf '%s|%s|%s' "${state:-unknown}" "$restarts" "${health:-none}"
+  printf '%s|%s|%s|%s' "${state:-unknown}" "$restarts" "${health:-none}" "$cid"
 }
 
 check_containers() {
   if [ "$DRY_RUN" = "1" ]; then
-    log_dry "docker compose --project-directory ${DEPLOY_DIR} -f ${COMPOSE_FILE} ps -q app db caddy && docker inspect state/restarts/health"
+    log_dry "docker compose --project-directory ${DEPLOY_DIR} -f ${COMPOSE_FILE} ps -q app db caddy && docker inspect state/delta-restarts/health"
     return 0
   fi
 
   local info
   info="$(inspect_service app)"
-  IFS='|' read -r APP_STATE APP_RESTARTS APP_HEALTH <<< "$info"
+  IFS='|' read -r APP_STATE APP_RESTARTS APP_HEALTH APP_CID <<< "$info"
+  APP_RESTART_DELTA="$(compute_restart_delta app "$APP_CID" "$APP_RESTARTS")"
 
   info="$(inspect_service db)"
-  IFS='|' read -r DB_STATE DB_RESTARTS DB_HEALTH <<< "$info"
+  IFS='|' read -r DB_STATE DB_RESTARTS DB_HEALTH DB_CID <<< "$info"
+  DB_RESTART_DELTA="$(compute_restart_delta db "$DB_CID" "$DB_RESTARTS")"
 
   info="$(inspect_service caddy)"
-  IFS='|' read -r CADDY_STATE CADDY_RESTARTS CADDY_HEALTH <<< "$info"
+  IFS='|' read -r CADDY_STATE CADDY_RESTARTS CADDY_HEALTH CADDY_CID <<< "$info"
+  CADDY_RESTART_DELTA="$(compute_restart_delta caddy "$CADDY_CID" "$CADDY_RESTARTS")"
 
   local -a down_list=()
   local -a restart_list=()
 
   if [ "$APP_STATE" != "running" ] || [ "$APP_HEALTH" = "unhealthy" ]; then
     down_list+=("app(${APP_STATE}/${APP_HEALTH})")
-  elif ((APP_RESTARTS >= CONTAINER_RESTART_WARN)); then
-    restart_list+=("app(${APP_RESTARTS})")
+  elif ((APP_RESTART_DELTA >= CONTAINER_RESTART_WARN)); then
+    restart_list+=("app(+${APP_RESTART_DELTA} lần restart)")
   fi
 
   if [ "$DB_STATE" != "running" ] || [ "$DB_HEALTH" = "unhealthy" ]; then
     down_list+=("db(${DB_STATE}/${DB_HEALTH})")
-  elif ((DB_RESTARTS >= CONTAINER_RESTART_WARN)); then
-    restart_list+=("db(${DB_RESTARTS})")
+  elif ((DB_RESTART_DELTA >= CONTAINER_RESTART_WARN)); then
+    restart_list+=("db(+${DB_RESTART_DELTA} lần restart)")
   fi
 
   if [ "$CADDY_STATE" != "running" ] || [ "$CADDY_HEALTH" = "unhealthy" ]; then
     down_list+=("caddy(${CADDY_STATE}/${CADDY_HEALTH})")
-  elif ((CADDY_RESTARTS >= CONTAINER_RESTART_WARN)); then
-    restart_list+=("caddy(${CADDY_RESTARTS})")
+  elif ((CADDY_RESTART_DELTA >= CONTAINER_RESTART_WARN)); then
+    restart_list+=("caddy(+${CADDY_RESTART_DELTA} lần restart)")
   fi
 
   if [ "${#down_list[@]}" -gt 0 ]; then
@@ -266,7 +337,7 @@ check_containers() {
     CTR_MSG="Container gặp sự cố: ${down_list[*]}"
   elif [ "${#restart_list[@]}" -gt 0 ]; then
     CTR_STATUS="warn"
-    CTR_MSG="Container khởi động lại bất thường: ${restart_list[*]}"
+    CTR_MSG="Container khởi động lại tăng bất thường: ${restart_list[*]}"
   else
     CTR_STATUS="ok"
     CTR_MSG="Cả 3 container app, db, caddy đang chạy ổn định"
@@ -540,9 +611,9 @@ write_system_status_json() {
     },
     "containers": {
       "status": "$(json_escape "$CTR_STATUS")",
-      "app": { "status": "$(json_escape "$APP_STATE")", "restarts": ${APP_RESTARTS}, "health": "$(json_escape "$APP_HEALTH")" },
-      "db": { "status": "$(json_escape "$DB_STATE")", "restarts": ${DB_RESTARTS}, "health": "$(json_escape "$DB_HEALTH")" },
-      "caddy": { "status": "$(json_escape "$CADDY_STATE")", "restarts": ${CADDY_RESTARTS}, "health": "$(json_escape "$CADDY_HEALTH")" },
+      "app": { "status": "$(json_escape "$APP_STATE")", "restarts": ${APP_RESTARTS}, "restartDelta": ${APP_RESTART_DELTA}, "health": "$(json_escape "$APP_HEALTH")" },
+      "db": { "status": "$(json_escape "$DB_STATE")", "restarts": ${DB_RESTARTS}, "restartDelta": ${DB_RESTART_DELTA}, "health": "$(json_escape "$DB_HEALTH")" },
+      "caddy": { "status": "$(json_escape "$CADDY_STATE")", "restarts": ${CADDY_RESTARTS}, "restartDelta": ${CADDY_RESTART_DELTA}, "health": "$(json_escape "$CADDY_HEALTH")" },
       "message": "$(json_escape "$CTR_MSG")"
     },
     "disk": {
@@ -615,20 +686,6 @@ process_alerts_with_cooldown() {
     return 0
   fi
 
-  local -A prev_status=()
-  local -A prev_alert_epoch=()
-
-  if [ -f "$ALERT_STATE_FILE" ]; then
-    local line k st ep
-    while IFS= read -r line || [ -n "$line" ]; do
-      [ -z "$line" ] && continue
-      IFS='|' read -r k st ep <<< "$line"
-      [ -z "$k" ] && continue
-      prev_status["$k"]="${st:-ok}"
-      [[ "$ep" =~ ^[0-9]+$ ]] && prev_alert_epoch["$k"]="$ep" || prev_alert_epoch["$k"]=0
-    done < "$ALERT_STATE_FILE"
-  fi
-
   local -a check_names=("apiHealth" "containers" "disk" "memory" "backup" "originCert")
   local -A check_labels=(
     [apiHealth]="Website & API"
@@ -662,8 +719,8 @@ process_alerts_with_cooldown() {
   local name cur pst pep elapsed should_notify tag
   for name in "${check_names[@]}"; do
     cur="${cur_status[$name]}"
-    pst="${prev_status[$name]:-ok}"
-    pep="${prev_alert_epoch[$name]:-0}"
+    pst="${PREV_CHECK_STATUS[$name]:-ok}"
+    pep="${PREV_ALERT_EPOCH[$name]:-0}"
 
     if [ "$cur" = "warn" ] || [ "$cur" = "error" ]; then
       should_notify=0
@@ -699,10 +756,14 @@ process_alerts_with_cooldown() {
 
   mkdir -p "$(dirname "$ALERT_STATE_FILE")"
   local state_tmp="${ALERT_STATE_FILE}.tmp.$$"
-  : > "$state_tmp"
-  for name in "${check_names[@]}"; do
-    printf '%s|%s|%s\n' "$name" "${cur_status[$name]}" "${next_alert_epoch[$name]}" >> "$state_tmp"
-  done
+  {
+    for name in "${check_names[@]}"; do
+      printf '%s|%s|%s\n' "$name" "${cur_status[$name]}" "${next_alert_epoch[$name]}"
+    done
+    printf 'restart_prev:app|%s|%s\n' "${APP_CID}" "${APP_RESTARTS}"
+    printf 'restart_prev:db|%s|%s\n' "${DB_CID}" "${DB_RESTARTS}"
+    printf 'restart_prev:caddy|%s|%s\n' "${CADDY_CID}" "${CADDY_RESTARTS}"
+  } > "$state_tmp"
   chmod 600 "$state_tmp"
   mv -f -- "$state_tmp" "$ALERT_STATE_FILE"
 
@@ -727,6 +788,7 @@ process_alerts_with_cooldown() {
 main() {
   load_env_defaults "$ENV_FILE"
   acquire_lock
+  load_alert_state
 
   local checked_at
   checked_at="$(date -u -d "@${NOW_EPOCH}" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null || date -u +%Y-%m-%dT%H:%M:%SZ)"

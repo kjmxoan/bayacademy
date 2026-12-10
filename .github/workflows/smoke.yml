@@ -1,0 +1,46 @@
+name: Smoke production
+
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: 'Target site URL (e.g. https://bayacademy.com.vn)'
+        required: true
+        default: 'https://bayacademy.com.vn'
+        type: string
+      mode:
+        description: 'Expected robots.txt indexing mode'
+        required: true
+        default: 'indexing'
+        type: choice
+        options:
+          - indexing
+          - noindex
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    name: Smoke check (${{ inputs.mode }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Run smoke test against target URL
+        env:
+          TARGET_URL: ${{ inputs.url }}
+          SMOKE_MODE: ${{ inputs.mode }}
+        run: |
+          set -euo pipefail
+          if [ "$SMOKE_MODE" != "indexing" ] && [ "$SMOKE_MODE" != "noindex" ]; then
+            echo "ERROR: mode must be 'indexing' or 'noindex'." >&2
+            exit 1
+          fi
+          if [[ ! "$TARGET_URL" =~ ^https://[A-Za-z0-9.-]+\.[A-Za-z]{2,}(/.*)?$ ]]; then
+            echo "ERROR: url must be a valid https:// URL." >&2
+            exit 1
+          fi
+          bash deploy/smoke.sh "$TARGET_URL" "--expect-${SMOKE_MODE}"

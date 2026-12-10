@@ -154,6 +154,12 @@ jobs:
       - name: Run healthwatch script tests
         run: bash tests/scripts/test-healthwatch.sh
 
+      - name: Run preflight script tests
+        run: bash tests/scripts/test-preflight.sh
+
+      - name: Run smoke script tests
+        run: bash tests/scripts/test-smoke.sh
+
   integration:
     name: Integration Tests
     runs-on: ubuntu-latest
