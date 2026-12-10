@@ -166,8 +166,11 @@ main() {
   ensure_image_available "$target_sha"
 
   if [ "$DRY_RUN" = "1" ]; then
+    log_dry "mkdir -p ${DEPLOY_DIR}/state && chmod 755 ${DEPLOY_DIR}/state"
     log_dry "IMAGE_REPO=${IMAGE_REPO} IMAGE_TAG=${target_sha} docker compose --project-directory ${DEPLOY_DIR} -f ${COMPOSE_FILE} up -d app"
   else
+    mkdir -p "${DEPLOY_DIR}/state"
+    chmod 755 "${DEPLOY_DIR}/state"
     IMAGE_REPO="$IMAGE_REPO" IMAGE_TAG="$target_sha" \
       docker compose --project-directory "$DEPLOY_DIR" -f "$COMPOSE_FILE" up -d app
   fi

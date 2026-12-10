@@ -24,9 +24,12 @@ POSTGRES_USER=bay
 POSTGRES_PASSWORD=CHANGE_ME
 POSTGRES_DB=bay
 RATE_LIMIT_FORM_PER_10MIN=5
-BACKUP_TARGET_URL=          # endpoint lưu trữ ngoài (S3-compatible)
-BACKUP_ACCESS_KEY=
-BACKUP_SECRET_KEY=
+BACKUP_S3_ENDPOINT=         # endpoint S3-compatible (Cloudflare R2: https://<account-id>.r2.cloudflarestorage.com)
+BACKUP_S3_BUCKET=           # tên bucket lưu backup (ví dụ: bayacademy-backups)
+BACKUP_S3_ACCESS_KEY=
+BACKUP_S3_SECRET_KEY=
+BACKUP_S3_REGION=auto       # auto cho Cloudflare R2; ap-southeast-1 cho Lightsail bucket
+BACKUP_AGE_RECIPIENT=       # PUBLIC key của age (age1...); TUYỆT ĐỐI KHÔNG lưu private key trên server
 PRIVACY_HASH_SALT=CHANGE_ME_PRIVACY_SALT_32_CHARS  # bắt buộc trên production (>= 32 ký tự ngẫu nhiên, giữ cố định để băm SĐT ẩn danh BR-PRV-02)
 TZ=UTC
 ```
@@ -171,12 +174,153 @@ Workflow SSH sẽ tự đồng bộ bản mới nhất của `deploy/deploy.sh`,
 
 | Mục | Cách làm |
 | --- | --- |
-| Lịch | Cron 02:00 giờ VN hằng ngày |
-| Nội dung | `pg_dump -Fc` + nén thư mục media |
-| Nơi lưu | Lưu trữ S3-compatible ngoài máy chủ (Cloudflare R2 gói miễn phí, hoặc Lightsail bucket 1 USD/tháng 5 GB) |
-| Giữ | 14 bản hằng ngày gần nhất |
-| Kiểm tra | Script `deploy/restore.sh` dựng lại trên máy local; chạy thử trước ngày ra mắt và mỗi quý |
-| Snapshot Lightsail | Chỉ chụp tay trước thay đổi lớn (tính 0,05 USD/GB/tháng), xóa sau 7 ngày |
+| Lịch | Cron **02:00 giờ VN hằng ngày** (`0 19 * * *` theo UTC) hoặc systemd timer (`Asia/Ho_Chi_Minh`) |
+| Nội dung | `pg_dump -Fc` qua container `db` + nén `/app/media` (`media.tar.gz`) + `manifest.json` thành 1 gói `bay-<YYYYMMDD-HHmm>-<sha ngắn>.tar` |
+| Mã hóa | **Mã hóa bắt buộc bằng `age` (khóa công khai `age1...`)** trước khi lưu và đẩy ra ngoài máy chủ; **private key tuyệt đối không lưu trên máy chủ** |
+| Nơi lưu | Lưu trữ S3-compatible ngoài máy chủ (**Cloudflare R2 gói miễn phí 10 GB** hoặc AWS Lightsail bucket 1 USD/tháng 5 GB), kèm kiểm tra checksum SHA-256 sau upload |
+| Chính sách giữ bản | Remote: **14 bản hằng ngày + 4 bản Chủ nhật gần nhất** · Local (`/srv/bay/backups`): **2 bản gần nhất** (không đụng `pre-deploy-*.dump`) |
+| Trạng thái & cảnh báo | Ghi JSON trạng thái vào `/srv/bay/state/backup-status.json` (để trang quản trị Tình trạng E8-03 đọc); lỗi tự gửi cảnh báo vào nhóm Telegram nội bộ (không gửi dữ liệu nhạy cảm) |
+| Kiểm tra & diễn tập | `deploy/restore.sh` (mặc định khôi phục vào DB tạm `bay_restore_check`) và `deploy/restore-drill.sh` (dựng cục bộ + migrate + kiểm tra `/api/health`); chạy thử **trước ngày ra mắt và mỗi quý** |
+| Snapshot Lightsail | Chỉ chụp tay trước thay đổi lớn (0,05 USD/GB/tháng), xóa sau 7 ngày |
+
+### Hướng dẫn thiết lập sao lưu & khôi phục từng bước (cho chủ dự án)
+
+#### Bước 1 — Tạo bucket lưu trữ miễn phí trên Cloudflare R2
+
+Cloudflare R2 miễn phí **10 GB lưu trữ/tháng** và **0 đồng phí tải về** (đủ dùng nhiều năm cho dữ liệu học viện):
+
+1. Đăng nhập **Cloudflare Dashboard** → ở cột trái chọn **R2 Object Storage** (nếu lần đầu dùng, bấm bật R2 và xác nhận phương thức thanh toán — gói Free không trừ tiền trong hạn mức 10 GB).
+2. Bấm **Create bucket** → đặt tên `bayacademy-backups` → Location chọn **Asia-Pacific (APAC)** → bấm **Create bucket**.
+3. Quay lại trang tổng quan **R2** → bấm **Manage R2 API Tokens** → bấm **Create API token**:
+   - **Token name:** `bayacademy-server-backup`
+   - **Permissions:** chọn **Object Read & Write**
+   - **Specify bucket(s):** chọn **Apply to specific buckets only** → chọn đúng **`bayacademy-backups`** (nguyên tắc quyền tối thiểu).
+   - Bấm **Create API Token**.
+4. Sao chép và lưu tạm 3 giá trị hiện ra *(chỉ hiện 1 lần)*:
+   - **S3 API Endpoint** dạng `https://<account-id>.r2.cloudflarestorage.com` → dùng cho `BACKUP_S3_ENDPOINT`
+   - **Access Key ID** → dùng cho `BACKUP_S3_ACCESS_KEY`
+   - **Secret Access Key** → dùng cho `BACKUP_S3_SECRET_KEY`
+   - *(Nếu dùng AWS Lightsail Object Storage 1 USD/tháng thay cho R2: tạo bucket vùng Singapore `ap-southeast-1`, lấy Access Key/Secret Key và đặt `BACKUP_S3_REGION=ap-southeast-1`.)*
+
+#### Bước 2 — Tạo cặp khóa mã hóa `age` (làm trên máy cá nhân, KHÔNG làm trên máy chủ)
+
+Bản sao lưu chứa họ tên, số điện thoại và lịch sử học viên nên **bắt buộc mã hóa** trước khi đưa ra khỏi máy chủ:
+
+1. Cài công cụ `age` trên **máy tính cá nhân của chủ dự án**:
+   - Windows (PowerShell): `winget install FiloSottile.age`
+   - macOS: `brew install age`
+   - Ubuntu/Debian: `sudo apt update && sudo apt install -y age`
+2. Tạo cặp khóa mới:
+   ```bash
+   age-keygen -o bayacademy-backup-key.txt
+   ```
+3. Mở file `bayacademy-backup-key.txt` sẽ thấy 2 dòng quan trọng:
+   - `# public key: age1...` → **Khóa công khai (Public key)**: chỉ dùng để *khóa* bản sao lưu, không mở được. Dán chuỗi `age1...` này vào biến `BACKUP_AGE_RECIPIENT` trên máy chủ.
+   - `AGE-SECRET-KEY-1...` → **Khóa riêng (Private key)**: mở khóa được toàn bộ dữ liệu khách hàng. **TUYỆT ĐỐI KHÔNG đưa lên máy chủ, KHÔNG gửi qua chat/email thường, KHÔNG commit vào Git.**
+
+#### Bước 3 — Nơi cất Private key an toàn (quy tắc tối thiểu 2 nơi độc lập)
+
+> **Cảnh báo quan trọng:** Nếu mất **Private key (`AGE-SECRET-KEY-1...`)**, không ai có thể giải mã bất kỳ bản sao lưu nào — kể cả đội kỹ thuật. Hãy cất giữ cẩn thận ở **ít nhất 2 nơi độc lập**:
+
+1. **Nơi 1 — Trình quản lý mật khẩu (Password Manager):** Lưu toàn bộ nội dung file `bayacademy-backup-key.txt` vào mục **Secure Note** tên `BAY Academy — Backup Private Key (age)` trong Bitwarden / 1Password / KeePassXC của chủ dự án (có bật xác thực 2 lớp).
+2. **Nơi 2 — Bản dự phòng ngoại tuyến (USB hoặc giấy cất két):** Chép file vào 1 **USB dự phòng có đặt mật khẩu/mã hóa** (hoặc in mã ra giấy cất trong két sắt văn phòng/nhà riêng).
+3. Sau khi đã kiểm tra mở đọc lại được từ cả 2 nơi, **xóa file tạm** `bayacademy-backup-key.txt` khỏi máy tính cá nhân.
+
+#### Bước 4 — Cài công cụ và điền cấu hình trên máy chủ Lightsail
+
+1. SSH vào máy chủ bằng tài khoản có quyền `sudo` và cài 3 công cụ cần thiết:
+   ```bash
+   sudo apt update && sudo apt install -y age rclone curl
+   ```
+2. Mở `/srv/bay/.env` (quyền `600`, thuộc user `deploy`) và điền đủ 6 dòng sau:
+   ```bash
+   BACKUP_S3_ENDPOINT=https://<account-id>.r2.cloudflarestorage.com
+   BACKUP_S3_BUCKET=bayacademy-backups
+   BACKUP_S3_ACCESS_KEY=<Access Key ID ở Bước 1>
+   BACKUP_S3_SECRET_KEY=<Secret Access Key ở Bước 1>
+   BACKUP_S3_REGION=auto
+   BACKUP_AGE_RECIPIENT=age1<public-key ở Bước 2>
+   ```
+   *(Để nhận cảnh báo khi sao lưu lỗi, đảm bảo `TELEGRAM_BOT_TOKEN` và `TELEGRAM_CHAT_ID` cũng đã cấu hình trong `/srv/bay/.env`.)*
+
+#### Bước 5 — Chạy thử sao lưu lần đầu
+
+Chạy bằng tài khoản `deploy` trên máy chủ:
+
+```bash
+# 1. Xem trước toàn bộ lệnh sẽ chạy (không tạo file, không upload)
+DRY_RUN=1 /srv/bay/deploy/backup.sh
+
+# 2. Chạy sao lưu thật lần đầu
+/srv/bay/deploy/backup.sh
+
+# 3. Kiểm tra kết quả trạng thái JSON
+cat /srv/bay/state/backup-status.json
+```
+
+Xác nhận đủ 3 dấu hiệu thành công:
+- `/srv/bay/state/backup-status.json` có `"status": "success"`, `sizeBytes > 0`, `"error": null`.
+- `/srv/bay/backups/` có cặp file `bay-<YYYYMMDD-HHmm>-<sha>.tar.age` và `.sha256` (quyền `600`).
+- Mở Cloudflare Dashboard → R2 → bucket `bayacademy-backups` → thư mục `backups/` thấy đúng cặp file đó.
+
+#### Bước 6 — Cài lịch sao lưu tự động 02:00 giờ Việt Nam hằng ngày
+
+**Cách A — Dùng `crontab` (đơn giản, khuyên dùng):**
+
+Máy chủ Lightsail chạy giờ chuẩn UTC (`TZ=UTC`), Việt Nam là UTC+7 quanh năm (không đổi giờ mùa hè), nên **02:00 giờ VN = 19:00 UTC (`0 19 * * *`)**. Đăng nhập tài khoản `deploy`, chạy `crontab -e` và thêm dòng sau:
+
+```cron
+0 19 * * * /srv/bay/deploy/backup.sh >> /srv/bay/backups/cron.log 2>&1
+```
+
+**Cách B — Dùng `systemd` timer (chỉ định trực tiếp múi giờ `Asia/Ho_Chi_Minh`):**
+
+Tạo `/etc/systemd/system/bay-backup.service`:
+```ini
+[Unit]
+Description=BAY Academy encrypted daily backup
+After=docker.service
+
+[Service]
+Type=oneshot
+User=deploy
+WorkingDirectory=/srv/bay
+ExecStart=/srv/bay/deploy/backup.sh
+```
+
+Tạo `/etc/systemd/system/bay-backup.timer`:
+```ini
+[Unit]
+Description=Run BAY Academy daily backup at 02:00 Vietnam time
+
+[Timer]
+OnCalendar=*-*-* 02:00:00 Asia/Ho_Chi_Minh
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+```
+
+Bật lịch chạy:
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now bay-backup.timer
+systemctl list-timers bay-backup.timer
+```
+
+#### Bước 7 — Diễn tập khôi phục định kỳ (trước ngày ra mắt và mỗi quý)
+
+Mỗi quý một lần (và bắt buộc 1 lần trước khi ra mắt chính thức), chạy diễn tập trên **máy tính cá nhân** để chứng minh bản sao lưu và private key đều hoạt động tốt:
+
+1. Tạm lấy file private key `age` từ trình quản lý mật khẩu/USB (ví dụ lưu tạm tại `/tmp/bay-key.txt`, quyền `600`).
+2. Đảm bảo đã có `BACKUP_S3_ENDPOINT`, `BACKUP_S3_BUCKET`, `BACKUP_S3_ACCESS_KEY`, `BACKUP_S3_SECRET_KEY` trong `.env` cục bộ (hoặc truyền qua môi trường).
+3. Chạy **1 lệnh diễn tập toàn trình** (dựng Postgres cục bộ bằng `docker-compose.yml`, giải mã vào DB tạm `bay_restore_drill`, in bảng đối chiếu số liệu, chạy `pnpm payload migrate`, khởi động ứng dụng kiểm tra `/api/health` trả `200`, rồi tự dọn sạch DB tạm):
+   ```bash
+   deploy/restore-drill.sh latest --key /tmp/bay-key.txt
+   ```
+   *(Hoặc chỉ kiểm tra nhanh dữ liệu trong DB tạm `bay_restore_check` không chạy app: `deploy/restore.sh latest --target local --key /tmp/bay-key.txt` — hoặc truyền key qua stdin mà không ghi file: `deploy/restore.sh latest --target local --key - < /tmp/bay-key.txt`.)*
+4. Đọc bảng báo cáo in ra (số phiếu đăng ký, số lớp học, số khoản thu, thời điểm phiếu mới nhất theo giờ VN) và đối chiếu xem khớp thực tế hay không.
+5. **Xóa ngay file private key tạm:** `rm -f /tmp/bay-key.txt`.
 
 ## 7. Giám sát
 
@@ -190,7 +334,9 @@ Workflow SSH sẽ tự đồng bộ bản mới nhất của `deploy/deploy.sh`,
 | --- | --- |
 | Trang lỗi sau deploy | Nếu healthcheck thất bại, hệ thống tự rollback về `PREVIOUS`. Nếu lỗi phát sinh sau đó, quay lui bằng **GitHub Actions (Cách 1)** hoặc **1 lệnh `/srv/bay/deploy/rollback.sh` (Cách 2)** bên dưới, rồi mở issue |
 | Ứng dụng không khởi động được sau khi sửa `.env` | Xem log `docker compose -f /srv/bay/docker-compose.prod.yml logs --tail=50 app`: nếu báo thiếu biến môi trường production (`PAYLOAD_SECRET` ≥ 32 ký tự, `DATABASE_URI`, `NEXT_PUBLIC_SITE_URL` dùng `https://`, `SITE_ENV`, `PRIVACY_HASH_SALT` ≥ 32 ký tự), bổ sung đúng vào `/srv/bay/.env` rồi chạy lại deploy/rollback |
-| DB hỏng/mất dữ liệu | Dừng app, khôi phục bản backup gần nhất (`pre-deploy-*.dump` hoặc `restore.sh`), thông báo tư vấn viên kiểm tra phiếu trong 24 giờ gần nhất |
+| DB hỏng/mất dữ liệu | Dừng app, khôi phục bản backup gần nhất (`pre-deploy-*.dump` hoặc `deploy/restore.sh ... --confirm-overwrite`), thông báo tư vấn viên kiểm tra phiếu trong 24 giờ gần nhất |
+| Nhận cảnh báo Telegram "Sao lưu tự động THẤT BẠI" | Xem `/srv/bay/state/backup-status.json` và `/srv/bay/backups/cron.log` để biết bước lỗi (thường do hết hạn R2 API token, hết dung lượng ổ đĩa, hoặc `db` tạm dừng). Sửa nguyên nhân rồi chạy tay `/srv/bay/deploy/backup.sh` xác nhận `"status": "success"` |
+| Mất hoàn toàn máy chủ Lightsail | Thực hiện quy trình **Khôi phục toàn bộ khi mất máy chủ (Disaster Recovery)** bên dưới bằng bản sao lưu mới nhất trên Cloudflare R2 và private key `age` |
 | Máy chủ hết RAM | Kiểm tra swap, khởi động lại app; nếu lặp lại thì nâng gói |
 | Bị spam form | Siết `RATE_LIMIT_FORM_PER_10MIN`, bật Cloudflare challenge cho trang có form |
 | Lộ mật khẩu Admin | Đổi mật khẩu, đổi `PAYLOAD_SECRET` (đăng xuất mọi phiên), xem activity log |
@@ -256,6 +402,38 @@ docker compose -f docker-compose.prod.yml exec -T db sh -c \
 Sau khi khôi phục hoàn tất:
 - Kiểm tra lại `https://bayacademy.com.vn/api/health`, trang chủ và trang quản trị `/admin`.
 - Thông báo cho đội tư vấn đối chiếu lại các phiếu đăng ký hoặc tin nhắn Telegram phát sinh trong khoảng thời gian giữa lúc deploy lỗi và lúc khôi phục DB.
+
+### Xử lý khi mất hoàn toàn máy chủ (Disaster Recovery)
+
+Khi máy chủ Lightsail bị hỏng hoàn toàn hoặc mất dữ liệu ổ đĩa, làm theo đúng 7 bước sau để dựng lại website từ bản sao lưu mã hóa trên Cloudflare R2 (thời gian dự kiến 20–30 phút):
+
+1. **Tạo máy chủ Lightsail mới:** Tạo instance Ubuntu LTS mới (Singapore, gói 12 USD) theo **Mục 3** (mở cổng 22/80/443, cài Docker + Compose plugin, tạo swap 2 GB, tạo user `deploy`, cài `sudo apt install -y age rclone curl`).
+2. **Trỏ lại địa chỉ IP:** Gắn lại **Static IP** cũ sang máy chủ mới trên AWS Lightsail (hoặc cập nhật bản ghi A `@` và `www` trong Cloudflare DNS sang IP mới), đồng thời cập nhật lại 2 secret `SSH_HOST` và `SSH_KNOWN_HOSTS` trong GitHub Environment `production`.
+3. **Khôi phục tệp cấu hình nền trên `/srv/bay`:**
+   - Lấy lại `/srv/bay/.env` (quyền `600`, thuộc user `deploy`) từ trình quản lý mật khẩu — **bắt buộc giữ nguyên `PAYLOAD_SECRET` và `PRIVACY_HASH_SALT` cũ** cùng các biến `BACKUP_S3_*` và `BACKUP_AGE_RECIPIENT`.
+   - Tạo mới (hoặc khôi phục) chứng chỉ Cloudflare Origin vào `/srv/bay/certs/origin.pem` (`644`) và `origin-key.pem` (`600`).
+   - Sao chép `Caddyfile` từ nhánh `main` trên GitHub vào `/srv/bay/Caddyfile`.
+4. **Chạy workflow `Deploy` trên GitHub Actions trước:**
+   - Mở GitHub → **Actions → Deploy → Run workflow** (để trống ô `sha`) → bấm **Approve and deploy**.
+   - Bước này tự đồng bộ `docker-compose.prod.yml` và các script trong `deploy/`, khởi động `db` trống đã chạy migration, bật `app` + `caddy`, tạo sẵn `/srv/bay/state` và ghi mã phiên bản vào `/srv/bay/CURRENT` (bắt buộc có trước khi chạy khôi phục để luôn dùng đúng image theo SHA, không rơi về tag `latest`).
+5. **Khôi phục dữ liệu + ảnh media từ Cloudflare R2:**
+   - Tạm chép private key `age` (từ trình quản lý mật khẩu hoặc USB dự phòng) lên `/tmp/bay-key.txt` (`chmod 600 /tmp/bay-key.txt`).
+   - Chạy kiểm tra thử vào DB tạm `bay_restore_check` trước (tùy chọn nhưng khuyên dùng):
+     ```bash
+     /srv/bay/deploy/restore.sh latest --target server --key /tmp/bay-key.txt --drop-temp-db
+     ```
+   - Chạy khôi phục chính thức ghi đè vào DB thật và thư mục ảnh `media` *(script sẽ yêu cầu gõ lại chính xác tên DB `bay` để xác nhận, tự tạo bản `pre-restore-*.dump` dự phòng, dừng `app` trong lúc khôi phục, rồi tự khởi động lại `app` với đúng `IMAGE_TAG` trong `/srv/bay/CURRENT` và kiểm tra `/api/health`; nếu xảy ra lỗi giữa chừng script vẫn tự bật lại `app` và in lệnh khôi phục từ bản `pre-restore-*.dump`)*:
+     ```bash
+     /srv/bay/deploy/restore.sh latest --target server --key /tmp/bay-key.txt --confirm-overwrite
+     ```
+6. **Xóa ngay private key khỏi máy chủ và cài lại lịch sao lưu:**
+   ```bash
+   rm -f /tmp/bay-key.txt
+   ```
+   Cài lại lịch cron 02:00 giờ VN (Mục 6, Bước 6) và chạy thử `/srv/bay/deploy/backup.sh` để xác nhận sao lưu hoạt động lại bình thường.
+7. **Xác minh & đối chiếu vận hành:**
+   - Kiểm tra `https://bayacademy.com.vn/api/health`, trang chủ, ảnh khóa học và trang quản trị `/admin`.
+   - Thông báo đội tư vấn rà soát nhóm Telegram thông báo phiếu mới từ **02:00 sáng cùng ngày** đến thời điểm sự cố để nhập lại (bằng nút *Tạo phiếu thủ công*) những phiếu khách vừa đăng ký sau bản sao lưu gần nhất.
 
 ## 9. Checklist trước ngày ra mắt
 

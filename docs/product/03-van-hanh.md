@@ -188,14 +188,15 @@ Khi bật tính năng này, mỗi lần có **phiếu mới trên website**, **k
 
 Tổng khoảng 13–16 USD mỗi tháng, chưa tính tên miền. Hướng dẫn cài đặt chi tiết: tài liệu "Hướng dẫn cấu hình domain iNET + Cloudflare + AWS Lightsail" và `docs/06-deployment-ops.md`.
 
-## 5. Sao lưu và khôi phục (E8)
+## 5. Sao lưu và khôi phục
 
-- **Cơ sở dữ liệu:** sao lưu tự động mỗi ngày lúc 2 giờ sáng, lưu ra ngoài máy chủ, giữ 14 bản gần nhất.
-- **Toàn bộ máy chủ:** AWS tự chụp mỗi ngày, giữ 7 bản.
-- **Ảnh tải lên:** nằm trong ảnh chụp máy chủ và được sao lưu cùng cơ sở dữ liệu.
-- **Kiểm tra khôi phục:** mỗi tháng thử khôi phục một bản sao lưu lên máy thử, để chắc chắn bản sao lưu dùng được.
+- **Lịch và phạm vi sao lưu (đã hoạt động — E8-02):** Tự động sao lưu toàn bộ cơ sở dữ liệu và thư viện ảnh lúc **02:00 sáng hằng ngày (giờ Việt Nam)** thành một gói thống nhất.
+- **Bảo mật dữ liệu khách hàng:** Mọi bản sao lưu đều được **mã hóa bằng khóa công khai** ngay trên máy chủ trước khi đẩy ra lưu trữ đám mây ngoài máy chủ (Cloudflare R2 gói miễn phí hoặc AWS Lightsail). **Khóa riêng dùng để giải mã tuyệt đối không đặt trên máy chủ** — chủ dự án cất giữ ở tối thiểu **2 nơi độc lập** (trình quản lý mật khẩu có xác thực 2 lớp và USB/bản in cất két sắt).
+- **Chính sách lưu giữ & cảnh báo:** Tự kiểm tra toàn vẹn ngay sau khi tải lên; giữ **14 bản hằng ngày + 4 bản Chủ nhật gần nhất** trên đám mây và **2 bản gần nhất** tại máy chủ. Nếu quá trình sao lưu gặp lỗi, hệ thống tự gửi tin cảnh báo ngắn vào nhóm Telegram nội bộ (không chứa dữ liệu khách hàng hay mật khẩu) và ghi nhận trạng thái để theo dõi.
+- **Khôi phục an toàn & diễn tập định kỳ:** Công cụ khôi phục mặc định chỉ dựng vào **cơ sở dữ liệu tạm** để kiểm tra và in bảng đối chiếu (số phiếu đăng ký, số lớp học, số khoản thu và thời điểm phiếu mới nhất) mà không ảnh hưởng website đang chạy; chỉ ghi đè dữ liệu thật khi xác nhận trực tiếp tên cơ sở dữ liệu kèm tự sao lưu dự phòng trước khi ghi đè. **Trước ngày ra mắt và mỗi quý**, thực hiện 1 lượt diễn tập khôi phục trên máy tính cá nhân để chắc chắn bản sao lưu và khóa riêng hoạt động bình thường.
+- **Ảnh chụp máy chủ:** Có thể chụp tay trước thay đổi lớn trên AWS Lightsail và xóa sau 7 ngày.
 
-Chi tiết lệnh khôi phục: `docs/06-deployment-ops.md`.
+Hướng dẫn thiết lập từng bước (tạo kho lưu trữ miễn phí, tạo và cất khóa, cài lịch chạy, diễn tập khôi phục và xử lý khi mất hoàn toàn máy chủ): xem mục 6 và mục 8 của `docs/06-deployment-ops.md`.
 
 ## 6. Cập nhật phần mềm
 
@@ -279,3 +280,4 @@ Khi khách hàng liên hệ qua Hotline/Email yêu cầu xem, trích xuất, ẩ
 | 10/12/2026 | Bổ sung hướng dẫn chi tiết cho Quản trị viên xử lý **Yêu cầu dữ liệu cá nhân** theo Nghị định 13/2023/NĐ-CP tại `/admin/du-lieu-ca-nhan` (tra cứu theo SĐT, xuất JSON/CSV UTF-8 BOM, chọn Ẩn danh mặc định để giữ sổ sách kế toán/doanh thu hoặc Xóa vĩnh viễn khi chưa có khoản thu, xác nhận 2 bước bằng 4 số cuối SĐT + lý do, tự gỡ câu chuyện học viên về bản nháp và kiểm tra Nhật ký dữ liệu cá nhân bất biến — E7-03) |
 | 10/12/2026 | Bổ sung hướng dẫn điền đầy đủ thông tin video YouTube/Vimeo để tự sinh dữ liệu cấu trúc `VideoObject` hợp lệ (E7-05) và quy ước sử dụng nhãn PR `e2e-full` / `perf` khi kiểm thử di động và đo tốc độ Lighthouse CI trên GitHub Actions (E7-04) |
 | 10/12/2026 | Cập nhật quy trình cập nhật phần mềm tự động có bước chủ dự án bấm duyệt trước khi đưa lên máy chủ thật, tự sao lưu nhanh cơ sở dữ liệu trước khi nâng cấp cấu trúc, tự quay về bản trước nếu kiểm tra sức khỏe thất bại trong 60 giây và hướng dẫn quay lui qua giao diện GitHub hoặc 1 lệnh trên máy chủ (E8-01) |
+| 10/12/2026 | Cập nhật quy trình sao lưu mã hóa tự động 02:00 sáng hằng ngày (giờ Việt Nam) ra đám mây ngoài máy chủ, quy tắc cất khóa riêng ở 2 nơi độc lập, lưu giữ 14 ngày + 4 Chủ nhật trên đám mây và 2 bản tại máy chủ, cảnh báo Telegram khi lỗi, diễn tập khôi phục mỗi quý và hướng dẫn xử lý khi mất máy chủ (E8-02) |

@@ -34,6 +34,7 @@ services:
       TZ: UTC
     volumes:
       - media:/app/media
+      - ./state:/srv/bay/state:ro
     depends_on:
       db:
         condition: service_healthy
