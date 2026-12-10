@@ -23,6 +23,7 @@ FROM base AS runner
 WORKDIR /app
 
 ARG GIT_SHA=""
+ARG BUILD_TIME=""
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV TZ=UTC
@@ -30,6 +31,7 @@ ENV PORT=3000
 ENV HOSTNAME="0.0.0.0"
 ENV MEDIA_DIR=/app/media
 ENV GIT_SHA=$GIT_SHA
+ENV BUILD_TIME=$BUILD_TIME
 
 RUN addgroup --system --gid 1001 nodejs \
   && adduser --system --uid 1001 nextjs
@@ -40,6 +42,7 @@ RUN mkdir -p .next /app/media \
 
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+COPY --from=builder --chown=nextjs:nodejs /app/scripts/migrate.mjs ./scripts/migrate.mjs
 
 USER nextjs
 

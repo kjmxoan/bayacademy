@@ -11,6 +11,8 @@ export interface HealthHandlerOptions {
   checkDb: () => Promise<void>
   timeoutMs?: number
   getVersion?: () => string
+  getSha?: () => string
+  getBuildTime?: () => string
   now?: () => Date
 }
 
@@ -23,6 +25,25 @@ export function resolveAppVersion(env: Record<string, string | undefined> = proc
     }
   }
   return '0.0.0'
+}
+
+export function resolveGitSha(env: Record<string, string | undefined> = process.env): string {
+  const candidates = [env.GIT_SHA, env.GITHUB_SHA]
+  for (const value of candidates) {
+    const trimmed = value?.trim()
+    if (trimmed) {
+      return trimmed
+    }
+  }
+  return 'unknown'
+}
+
+export function resolveBuildTime(env: Record<string, string | undefined> = process.env): string {
+  const trimmed = env.BUILD_TIME?.trim()
+  if (trimmed) {
+    return trimmed
+  }
+  return 'unknown'
 }
 
 export async function queryPostgresSelectOne(pool: QueryablePool): Promise<void> {
@@ -54,6 +75,8 @@ async function runWithTimeout(task: () => Promise<void>, timeoutMs: number): Pro
 export function createHealthHandler(options: HealthHandlerOptions): () => Promise<Response> {
   const timeoutMs = options.timeoutMs ?? HEALTH_TIMEOUT_MS
   const getVersion = options.getVersion ?? (() => resolveAppVersion())
+  const getSha = options.getSha ?? (() => resolveGitSha())
+  const getBuildTime = options.getBuildTime ?? (() => resolveBuildTime())
   const now = options.now ?? (() => new Date())
 
   return async () => {
@@ -69,6 +92,8 @@ export function createHealthHandler(options: HealthHandlerOptions): () => Promis
           status: 'ok',
           db: 'ok',
           version: getVersion(),
+          sha: getSha(),
+          buildTime: getBuildTime(),
           time: toUtcIso(now()),
         },
         {

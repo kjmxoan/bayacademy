@@ -59,19 +59,94 @@ TZ=UTC
 
 ```mermaid
 flowchart LR
-  pr[Pull request] --> ci{CI: lint, typecheck, unit, integration, build, e2e}
+  pr[Pull request] --> ci{CI: lint, typecheck, unit, shellcheck, integration, build, e2e}
   ci -- đỏ --> fix[Sửa trên nhánh]
-  ci -- xanh --> review[Người dùng duyệt + merge]
-  review --> build[Build image tag SHA → GHCR]
-  build --> deploy[SSH: pull SHA, migrate, up -d]
-  deploy --> hc{/api/health 200 trong 60s?}
-  hc -- có --> done[Ghi SHA vào /srv/bay/CURRENT]
-  hc -- không --> rb[Quay về SHA trong /srv/bay/PREVIOUS]
+  ci -- xanh --> review[Chủ dự án duyệt + merge vào main]
+  review --> ciMain{CI trên main xanh?}
+  ciMain -- có --> build[Build image tag SHA + latest → GHCR]
+  build --> approve{Chủ dự án bấm duyệt Environment production}
+  approve --> backup[SSH: ghi PREVIOUS, pull SHA, pg_dump pre-deploy]
+  backup --> migrate{Chạy migration container one-off}
+  migrate -- lỗi --> stop[Dừng ngay, giữ nguyên app đang chạy]
+  migrate -- OK --> up[docker compose up -d app với IMAGE_TAG=SHA]
+  up --> hc{/api/health 200 và khớp SHA trong 60s?}
+  hc -- có --> done[Ghi CURRENT=SHA, dọn image cũ giữ 3 bản]
+  hc -- không --> rb[Tự chạy rollback.sh về PREVIOUS và báo lỗi]
 ```
 
-- Migration chạy trước khi chuyển traffic, phải tương thích ngược 1 phiên bản.
-- Lệnh quay lui thủ công: `deploy/rollback.sh <sha>`.
-- Secrets GitHub: `SSH_HOST`, `SSH_USER`, `SSH_KEY`, `GHCR_TOKEN`. Không in ra log.
+- Workflow triển khai: `.github/workflows/deploy.yml` (chạy tự động khi workflow **CI** trên nhánh `main` hoàn tất với kết quả `success`, hoặc chạy tay bằng **Run workflow** với mã commit SHA tùy chọn).
+- Image được đẩy lên GitHub Container Registry tại `ghcr.io/<owner>/bay-academy:<full-commit-sha>` (kèm tag `latest` chỉ để tham khảo) với build-arg `GIT_SHA`, `BUILD_TIME` và cache layer qua GitHub Actions (`type=gha`). Endpoint `GET /api/health` trả thêm `{ sha, buildTime }` (không lộ thông tin nhạy cảm khác) để đối chiếu đúng phiên bản vừa triển khai.
+- **Quy tắc bắt buộc về migration:** mọi migration phải **tương thích ngược ít nhất 1 phiên bản** (ví dụ: thêm cột mới cho phép `NULL` ở bản N, chỉ xóa cột cũ ở bản N+1) để khi cần rollback chỉ việc quay lại image cũ mà không làm lỗi cơ sở dữ liệu.
+
+### Hướng dẫn thiết lập từng bước (dành cho chủ dự án, không cần chuyên sâu kỹ thuật)
+
+#### Bước 1 — Tạo GitHub Environment `production` và bật duyệt thủ công (Required reviewers)
+
+Để không có bản cập nhật nào tự động đẩy lên website thật khi chưa có sự đồng ý của chủ dự án:
+
+1. Mở kho mã nguồn trên GitHub → chọn tab **Settings** (góc trên bên phải).
+2. Ở thanh bên trái, chọn **Environments** → bấm nút **New environment**.
+3. Nhập chính xác tên môi trường là **`production`** → bấm **Configure environment**.
+4. Ở mục **Deployment protection rules**, tick vào **Required reviewers**.
+5. Gõ tên tài khoản GitHub của **chủ dự án** (tối đa 6 người duyệt) → bấm **Save protection rules**.
+6. *(Khuyến nghị bảo mật)* Ở mục **Deployment branches and tags**, chọn **Selected branches and tags** → bấm **Add deployment branch or tag rule** → gõ `main` → lưu lại. Nhờ vậy chỉ mã nguồn đã hợp nhất vào `main` mới được triển khai lên production.
+
+#### Bước 2 — Tạo 5 Secrets trong Environment `production`
+
+Vẫn ở màn hình **Settings → Environments → `production`**, kéo xuống mục **Environment secrets** → bấm **Add environment secret** để tạo đủ 5 khóa bí mật sau *(đặt trong Environment `production` giúp chỉ lần deploy đã được chủ dự án duyệt mới đọc được khóa; workflow tuyệt đối không in giá trị secret ra log)*:
+
+| Tên Secret | Ý nghĩa | Cách lấy giá trị chính xác |
+| --- | --- | --- |
+| `SSH_HOST` | Địa chỉ IP tĩnh (Static IP) của máy chủ Lightsail | Vào **AWS Lightsail → Networking → Static IP**, sao chép địa chỉ IPv4 (ví dụ `18.141.x.x`). |
+| `SSH_USER` | Tên tài khoản triển khai trên máy chủ | Nhập **`deploy`** (tài khoản không phải root đã tạo ở Mục 3). |
+| `SSH_KEY` | Khóa riêng (private key) SSH dùng riêng cho GitHub Actions | Trên máy cá nhân chạy `ssh-keygen -t ed25519 -C "github-deploy-bayacademy" -f ~/.ssh/bay_deploy_ed25519 -N ""`. Dán dòng trong file `.pub` vào `/home/deploy/.ssh/authorized_keys` trên Lightsail. Mở file private key `bay_deploy_ed25519` (có `-----BEGIN OPENSSH PRIVATE KEY-----` đến `-----END OPENSSH PRIVATE KEY-----`) và dán toàn bộ vào secret `SSH_KEY`. |
+| `SSH_KNOWN_HOSTS` | Dấu vân tay (host key) cố định của máy chủ Lightsail | Chạy lệnh `ssh-keyscan -t ed25519,rsa <SSH_HOST>` trên máy quản trị. Đối chiếu dấu vân tay bằng `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` trên Lightsail để chắc chắn khớp, sau đó dán kết quả vào `SSH_KNOWN_HOSTS`. Workflow luôn dùng `StrictHostKeyChecking=yes` + `UserKnownHostsFile`, **tuyệt đối không tắt kiểm tra host key (`StrictHostKeyChecking=no`)** để chống giả mạo máy chủ. |
+| `GHCR_TOKEN` | Mã token chỉ-đọc để máy chủ Lightsail kéo image từ GHCR | Vào GitHub góc phải trên → ảnh đại diện → **Settings → Developer settings → Personal access tokens → Tokens (classic)** → **Generate new token (classic)**. Đặt tên `bayacademy-lightsail-pull`, đặt thời hạn (ví dụ 90 ngày hoặc 1 năm và đặt lịch nhắc gia hạn), **chỉ tick đúng 1 quyền `read:packages`**, bấm **Generate token** và dán chuỗi `ghp_...` vào `GHCR_TOKEN`. |
+
+#### Bước 3 — Đặt gói Docker image trên GHCR sang chế độ Private (dù repo đang Public)
+
+Ngay cả khi kho mã nguồn là **Public**, gói image production trên GHCR vẫn nên đặt là **Private** để người ngoài không tự tải image production:
+
+1. Sau lần chạy build đầu tiên của workflow **Deploy**, mở trang hồ sơ GitHub của chủ repo (hoặc trang tổ chức) → chọn tab **Packages**.
+2. Bấm vào gói **`bay-academy`**.
+3. Ở cột phải, bấm **Package settings**.
+4. *(Nếu gói chưa nối vào repo)* Ở mục **Manage Actions access**, đảm bảo repo `bayacademy` có quyền **Write** để workflow đẩy image mới.
+5. Kéo xuống cuối trang tới mục **Danger Zone** → bấm **Change visibility**.
+6. Chọn **Private**, gõ lại tên gói `bay-academy` để xác nhận và lưu. Từ lúc này chỉ máy chủ có `GHCR_TOKEN` quyền `read:packages` mới kéo được image.
+
+#### Bước 4 — Lần triển khai đầu tiên (First Deploy)
+
+1. **Kiểm tra tệp cấu hình trên máy chủ Lightsail (`/srv/bay`):**
+   - Đảm bảo thư mục thuộc quyền user `deploy`: `sudo chown -R deploy:deploy /srv/bay`.
+   - Đảm bảo đã có `/srv/bay/Caddyfile` và chứng chỉ Cloudflare Origin `/srv/bay/certs/origin.pem` (quyền `644`) + `/srv/bay/certs/origin-key.pem` (quyền `600`).
+   - Đảm bảo `/srv/bay/.env` (quyền `600`) đã điền đầy đủ **5 biến bắt buộc khi chạy production** (ứng dụng sẽ tự kiểm tra khi khởi động và **dừng ngay lập tức** nếu thiếu hoặc không đạt chuẩn, chỉ ghi tên biến lỗi chứ không lộ giá trị):
+     - `PAYLOAD_SECRET`: chuỗi ngẫu nhiên **≥ 32 ký tự** (tạo nhanh bằng `openssl rand -hex 32`).
+     - `DATABASE_URI`: chuỗi kết nối PostgreSQL dạng `postgres://bay:<MAT_KHAU>@db:5432/bay` (trùng với `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`).
+     - `NEXT_PUBLIC_SITE_URL`: phải là địa chỉ **HTTPS** hợp lệ (`https://bayacademy.com.vn`).
+     - `SITE_ENV`: đặt `production` (để mở lập chỉ mục Google theo Mục 2).
+     - `PRIVACY_HASH_SALT`: chuỗi ngẫu nhiên **≥ 32 ký tự** (tạo bằng `openssl rand -hex 32`, giữ cố định sau khi vận hành).
+     - *(Tùy chọn)* `TELEGRAM_BOT_TOKEN` và `TELEGRAM_CHAT_ID`: nếu bỏ trống, ứng dụng chỉ ghi 1 dòng cảnh báo nhẹ vào log và vẫn khởi động bình thường.
+2. **Kích hoạt lần deploy đầu trên GitHub:**
+   - Vào kho mã nguồn → tab **Actions** → chọn workflow **Deploy** ở cột bên trái.
+   - Bấm nút **Run workflow** (góc phải) → chọn nhánh **`main`**, để trống ô **`sha`** (mặc định lấy commit mới nhất) → bấm **Run workflow**.
+3. **Duyệt triển khai:**
+   - Chờ bước **Build & Push Image (GHCR)** hiện dấu tích xanh (~2–4 phút).
+   - Bước **Deploy to Production** sẽ chuyển sang trạng thái chờ duyệt (màu vàng). Bấm **Review deployments** → tick chọn **`production`** → bấm **Approve and deploy**.
+4. **Kiểm tra sau khi deploy xong:**
+   - Mở trình duyệt truy cập `https://bayacademy.com.vn/api/health`: phải trả HTTP `200` với `status: "ok"`, `db: "ok"`, `sha` khớp đúng mã commit vừa chạy và `buildTime` hợp lệ.
+   - Mở trang chủ `https://bayacademy.com.vn/` và trang quản trị `https://bayacademy.com.vn/admin` để xác nhận hoạt động bình thường.
+   - Thực hiện ngay **Bước 3** ở trên để chuyển gói GHCR `bay-academy` sang chế độ **Private**.
+
+#### Script triển khai tự động trên máy chủ (`deploy/deploy.sh <sha>`)
+
+Workflow SSH sẽ tự đồng bộ bản mới nhất của `deploy/deploy.sh`, `deploy/rollback.sh`, `docker-compose.prod.yml` vào `/srv/bay` rồi chạy `deploy/deploy.sh <sha>` (an toàn khi chạy lại nhiều lần — idempotent):
+
+1. Lưu mã SHA đang chạy trong `/srv/bay/CURRENT` sang `/srv/bay/PREVIOUS` (nếu chạy lại đúng SHA hiện tại thì giữ nguyên `PREVIOUS`), đăng nhập GHCR bằng stdin (không lộ token) và kéo image `<sha>`.
+2. Sao lưu nhanh cơ sở dữ liệu trước khi migrate bằng `pg_dump -Fc` vào `/srv/bay/backups/pre-deploy-<sha>.dump` (quyền `600`, tự giữ 5 bản gần nhất).
+3. Chạy migration trong container one-off của image mới (`node /app/scripts/migrate.mjs`). Nếu migration lỗi → **dừng ngay**, hoàn toàn không đụng tới container `app` đang chạy.
+4. Khởi động container `app` mới với `IMAGE_TAG=<sha>` và kiểm tra `/api/health` trả `200` kèm `sha` khớp trong tối đa **60 giây**.
+5. Nếu đạt → ghi `CURRENT=<sha>`, dọn các image cũ trên máy chủ (giữ 3 bản gần nhất + bảo vệ `CURRENT`/`PREVIOUS`). Nếu lỗi → in log cuối của `app`, **tự động gọi `deploy/rollback.sh` quay về `PREVIOUS`** và thoát với mã lỗi `1` để báo đỏ trên GitHub Actions.
+6. Có thể xem trước mọi lệnh mà không tác động hệ thống bằng `DRY_RUN=1 deploy/deploy.sh <sha>`.
 
 ### Tối ưu phút GitHub Actions & kiểm thử hiệu năng Lighthouse CI (E7-04)
 
@@ -113,12 +188,74 @@ flowchart LR
 
 | Tình huống | Làm gì |
 | --- | --- |
-| Trang lỗi sau deploy | Chạy `rollback.sh` về SHA trước, mở issue |
-| DB hỏng/mất dữ liệu | Dừng app, `restore.sh` bản gần nhất, thông báo tư vấn viên kiểm tra phiếu trong 24 giờ gần nhất |
+| Trang lỗi sau deploy | Nếu healthcheck thất bại, hệ thống tự rollback về `PREVIOUS`. Nếu lỗi phát sinh sau đó, quay lui bằng **GitHub Actions (Cách 1)** hoặc **1 lệnh `/srv/bay/deploy/rollback.sh` (Cách 2)** bên dưới, rồi mở issue |
+| Ứng dụng không khởi động được sau khi sửa `.env` | Xem log `docker compose -f /srv/bay/docker-compose.prod.yml logs --tail=50 app`: nếu báo thiếu biến môi trường production (`PAYLOAD_SECRET` ≥ 32 ký tự, `DATABASE_URI`, `NEXT_PUBLIC_SITE_URL` dùng `https://`, `SITE_ENV`, `PRIVACY_HASH_SALT` ≥ 32 ký tự), bổ sung đúng vào `/srv/bay/.env` rồi chạy lại deploy/rollback |
+| DB hỏng/mất dữ liệu | Dừng app, khôi phục bản backup gần nhất (`pre-deploy-*.dump` hoặc `restore.sh`), thông báo tư vấn viên kiểm tra phiếu trong 24 giờ gần nhất |
 | Máy chủ hết RAM | Kiểm tra swap, khởi động lại app; nếu lặp lại thì nâng gói |
 | Bị spam form | Siết `RATE_LIMIT_FORM_PER_10MIN`, bật Cloudflare challenge cho trang có form |
 | Lộ mật khẩu Admin | Đổi mật khẩu, đổi `PAYLOAD_SECRET` (đăng xuất mọi phiên), xem activity log |
 | Lỗi SSL 525/526 từ Cloudflare | Kiểm tra `/srv/bay/certs/origin.pem` và `origin-key.pem` (đúng PEM, chưa bị thu hồi/hết hạn), xác nhận Cloudflare SSL mode là **Full (strict)**, chạy `docker compose -f docker-compose.prod.yml exec caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile` |
+
+### Hướng dẫn quay lui (Rollback) từng bước
+
+> **Nguyên tắc quan trọng về migration:** Mọi migration đều phải tương thích ngược ít nhất 1 phiên bản nên trong đa số tình huống bạn chỉ cần đổi lại image cũ (Cách 1 hoặc Cách 2) là website hoạt động bình thường ngay trong dưới 2 phút. Chỉ khi có migration **không tương thích ngược** mới cần khôi phục bản backup DB `pre-deploy` ở mục 3 bên dưới.
+
+#### Cách 1 — Quay lui nhanh bằng GitHub Actions (không cần SSH, khuyên dùng)
+
+1. Mở kho mã nguồn trên GitHub → chọn tab **Code** → bấm vào **Commits** trên nhánh `main` (hoặc mở tab **Actions → Deploy** và xem lần triển khai xanh gần nhất trước đó).
+2. Sao chép **đầy đủ 40 ký tự mã commit SHA** của phiên bản ổn định muốn quay về (bấm biểu tượng Copy full SHA trên GitHub).
+3. Vào tab **Actions** → chọn workflow **Deploy** ở cột bên trái.
+4. Bấm nút **Run workflow** → dán 40 ký tự SHA cũ vào ô **`sha`** (giữ nguyên `force_rebuild` không tick) → bấm **Run workflow**.
+5. Khi bước **Deploy to Production** chờ duyệt, bấm **Review deployments → Approve and deploy**.
+6. Workflow sẽ tự nhận ra image của SHA cũ đã có sẵn trên GHCR nên bỏ qua bước build (chỉ mất vài giây), chuyển máy chủ về bản cũ và kiểm tra `/api/health` khớp đúng SHA cũ.
+
+#### Cách 2 — Quay lui bằng 1 lệnh trực tiếp trên máy chủ (SSH)
+
+1. Kết nối SSH vào máy chủ Lightsail bằng tài khoản `deploy`:
+   ```bash
+   ssh deploy@<SSH_HOST>
+   ```
+2. Chạy đúng **1 lệnh** để quay về ngay phiên bản trước đó (tự đọc từ `/srv/bay/PREVIOUS`):
+   ```bash
+   /srv/bay/deploy/rollback.sh
+   ```
+   *(Hoặc nếu muốn quay về một mã SHA cũ hơn bất kỳ:)*
+   ```bash
+   /srv/bay/deploy/rollback.sh <commit-sha-cu>
+   ```
+3. Script sẽ chuyển container `app` về image tương ứng (tự kéo từ GHCR nếu bản cũ đã bị dọn khỏi máy chủ), chờ `/api/health` trả `200` và khớp SHA trong tối đa 60 giây, rồi ghi lại `/srv/bay/CURRENT`.
+4. Kiểm tra nhanh kết quả:
+   ```bash
+   cat /srv/bay/CURRENT
+   curl -s https://bayacademy.com.vn/api/health
+   ```
+   *(Có thể chạy thử ở chế độ mô phỏng trước: `DRY_RUN=1 /srv/bay/deploy/rollback.sh`.)*
+
+#### Cách 3 — Khôi phục cơ sở dữ liệu khi migration không tương thích ngược
+
+Nếu bản deploy mới đã chạy một migration **không tương thích ngược** khiến ứng dụng bản cũ không thể đọc dữ liệu sau khi rollback, hãy khôi phục bản sao lưu tự động được tạo ngay trước lúc migrate (`/srv/bay/backups/pre-deploy-<NEW_SHA>.dump`):
+
+```bash
+cd /srv/bay
+
+# 1. Xem danh sách các bản sao lưu pre-deploy gần nhất (mới nhất nằm trên cùng)
+ls -lht /srv/bay/backups/pre-deploy-*.dump
+
+# 2. Tạm dừng container app để không phát sinh ghi dữ liệu mới trong lúc khôi phục
+docker compose -f docker-compose.prod.yml stop app
+
+# 3. Khôi phục cơ sở dữ liệu từ bản dump trước lần deploy bị lỗi (thay <NEW_SHA> bằng SHA của bản lỗi)
+docker compose -f docker-compose.prod.yml exec -T db sh -c \
+  'pg_restore --clean --if-exists --no-owner --no-privileges -U "${POSTGRES_USER:-bay}" -d "${POSTGRES_DB:-bay}"' \
+  < /srv/bay/backups/pre-deploy-<NEW_SHA>.dump
+
+# 4. Quay ứng dụng về bản ổn định trước đó và xác minh /api/health
+/srv/bay/deploy/rollback.sh
+```
+
+Sau khi khôi phục hoàn tất:
+- Kiểm tra lại `https://bayacademy.com.vn/api/health`, trang chủ và trang quản trị `/admin`.
+- Thông báo cho đội tư vấn đối chiếu lại các phiếu đăng ký hoặc tin nhắn Telegram phát sinh trong khoảng thời gian giữa lúc deploy lỗi và lúc khôi phục DB.
 
 ## 9. Checklist trước ngày ra mắt
 

@@ -23,7 +23,7 @@ services:
     logging: *default-logging
 
   app:
-    image: ${APP_IMAGE:-ghcr.io/kjmxoan/bayacademy:latest}
+    image: ${IMAGE_REPO:-ghcr.io/kjmxoan/bay-academy}:${IMAGE_TAG:-latest}
     restart: unless-stopped
     mem_limit: 1g
     env_file:
