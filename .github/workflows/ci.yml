@@ -148,6 +148,9 @@ jobs:
       - name: Run deploy & rollback script tests
         run: bash tests/scripts/test-deploy-scripts.sh
 
+      - name: Run backup & restore script tests
+        run: bash tests/scripts/test-backup-restore.sh
+
   integration:
     name: Integration Tests
     runs-on: ubuntu-latest

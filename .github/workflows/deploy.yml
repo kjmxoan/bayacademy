@@ -220,11 +220,11 @@ jobs:
             -o ConnectTimeout=15
           )
 
-          echo "Syncing deploy scripts and docker-compose.prod.yml to /srv/bay..."
+          echo "Syncing deploy/backup scripts and docker-compose.prod.yml to /srv/bay..."
           ssh "${SSH_OPTS[@]}" "${SSH_USER}@${SSH_HOST}" "mkdir -p /srv/bay/deploy"
-          scp "${SSH_OPTS[@]}" deploy/deploy.sh deploy/rollback.sh "${SSH_USER}@${SSH_HOST}:/srv/bay/deploy/"
+          scp "${SSH_OPTS[@]}" deploy/deploy.sh deploy/rollback.sh deploy/backup.sh deploy/restore.sh "${SSH_USER}@${SSH_HOST}:/srv/bay/deploy/"
           scp "${SSH_OPTS[@]}" docker-compose.prod.yml "${SSH_USER}@${SSH_HOST}:/srv/bay/docker-compose.prod.yml"
 
           echo "Executing remote deploy for SHA ${TARGET_SHA}..."
           printf '%s\n' "$GHCR_TOKEN" | ssh "${SSH_OPTS[@]}" "${SSH_USER}@${SSH_HOST}" \
-            "chmod 755 /srv/bay/deploy/deploy.sh /srv/bay/deploy/rollback.sh && DEPLOY_DIR=/srv/bay IMAGE_REPO='${IMAGE_REPO}' GHCR_USER='${GHCR_USER}' GHCR_TOKEN_FROM_STDIN=1 /srv/bay/deploy/deploy.sh '${TARGET_SHA}'"
+            "chmod 755 /srv/bay/deploy/deploy.sh /srv/bay/deploy/rollback.sh /srv/bay/deploy/backup.sh /srv/bay/deploy/restore.sh && DEPLOY_DIR=/srv/bay IMAGE_REPO='${IMAGE_REPO}' GHCR_USER='${GHCR_USER}' GHCR_TOKEN_FROM_STDIN=1 /srv/bay/deploy/deploy.sh '${TARGET_SHA}'"
