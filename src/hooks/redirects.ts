@@ -16,6 +16,7 @@ import {
   type UrlCollectionSlug,
   validateRedirectToUrl,
 } from '@/domain/redirects'
+import { revalidatePublicCache } from '@/lib/cache'
 import { invalidateRedirectsCache } from '@/lib/redirects-db'
 import { extractRelationId } from '@/lib/seo'
 
@@ -256,6 +257,7 @@ export function createSlugRedirectAfterChangeHook(
     }
 
     invalidateRedirectsCache()
+    revalidatePublicCache('redirects')
     return doc
   }
 }
@@ -263,6 +265,7 @@ export function createSlugRedirectAfterChangeHook(
 export function createRedirectCacheInvalidateAfterChangeHook(): CollectionAfterChangeHook {
   return ({ doc }) => {
     invalidateRedirectsCache()
+    revalidatePublicCache('redirects')
     return doc
   }
 }
@@ -270,6 +273,7 @@ export function createRedirectCacheInvalidateAfterChangeHook(): CollectionAfterC
 export function createRedirectCacheInvalidateAfterDeleteHook(): CollectionAfterDeleteHook {
   return ({ doc }) => {
     invalidateRedirectsCache()
+    revalidatePublicCache('redirects')
     return doc
   }
 }

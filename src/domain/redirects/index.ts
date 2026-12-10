@@ -18,3 +18,9 @@ export {
   type UrlValidationResult,
   validateRedirectToUrl,
 } from './paths'
+export {
+  getTrailingSlashRedirectPath,
+  isTrailingSlashExcludedPath,
+  normalizePublicInternalHref,
+  TRAILING_SLASH_EXCLUDED_PREFIXES,
+} from './trailing-slash'

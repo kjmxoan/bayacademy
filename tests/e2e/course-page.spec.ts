@@ -432,8 +432,8 @@ test.describe('E4-01 & E4-02 — Course detail page, AC-CRS-01, AC-CLS-03, 404/P
       expect(createRes.ok()).toBe(true)
       courseId = ((await createRes.json()) as { doc: { id: number } }).doc.id
 
-      // Warm proxy RAM cache with a normal 200 OK request before renaming
-      const beforeRenameRes = await request.get(`/courses/${oldSlug}`, { maxRedirects: 0 })
+      // Warm proxy RAM cache with a normal 200 OK request on the canonical trailing-slash URL before renaming
+      const beforeRenameRes = await request.get(`/courses/${oldSlug}/`, { maxRedirects: 0 })
       expect(beforeRenameRes.status()).toBe(200)
 
       // Admin renames published course slug with allowSlugChange=true -> auto-creates 301 redirect & invalidates RAM cache
@@ -457,8 +457,8 @@ test.describe('E4-01 & E4-02 — Course detail page, AC-CRS-01, AC-CLS-03, 404/P
       expect(followedRes.status()).toBe(200)
       expect(followedRes.url()).toMatch(new RegExp(`/courses/${newSlug}/?$`))
 
-      // New URL returns 200 OK
-      const newUrlRes = await request.get(`/courses/${newSlug}`, { maxRedirects: 0 })
+      // New canonical trailing-slash URL returns 200 OK directly
+      const newUrlRes = await request.get(`/courses/${newSlug}/`, { maxRedirects: 0 })
       expect(newUrlRes.status()).toBe(200)
     } finally {
       if (token) {

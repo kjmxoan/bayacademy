@@ -1,6 +1,6 @@
 # 03 — Hướng dẫn vận hành
 
-Cập nhật: 09/12/2026
+Cập nhật: 10/12/2026
 
 Tài liệu mô tả cách vận hành theo thiết kế. Các phần ghi "(E5)", "(E8)" sẽ được bổ sung ảnh chụp màn hình và thao tác chi tiết khi tính năng đó hoàn thành.
 
@@ -167,6 +167,7 @@ Khi bật tính năng này, mỗi lần có **phiếu mới trên website**, **k
 - Vào **Cài đặt hệ thống** để chỉnh **Tên website** và nhóm **Cấu hình SEO & Thương hiệu** (**Logo thương hiệu**, **Mô tả SEO mặc định**, **Ảnh chia sẻ mặc định 1200×630**).
 - Ngay khi bấm Lưu, toàn bộ tiêu đề các trang công khai (`<Tên trang> | <Tên web>`), thẻ hiển thị khi chia sẻ link lên Facebook/Zalo/X, dữ liệu cấu trúc gửi Google (thông tin tổ chức và khóa học) cùng tiêu đề thông báo Telegram sẽ tự động cập nhật theo tên và cấu hình mới mà không cần chỉnh mã nguồn.
 - Với từng khóa học, dự án, bài viết, dịch vụ hoặc trang giới thiệu, Biên tập viên có thể điền riêng tab **Tối ưu tìm kiếm (SEO)**; nếu để trống, hệ thống tự lấy tên trang, tóm tắt và ảnh bìa (hoặc ảnh mặc định trong Cài đặt hệ thống). Các trang bản nháp xem trước, trang quản trị, trang lỗi 404 và trang lọc/phân trang tự động không cho công cụ tìm kiếm lập chỉ mục.
+- **Sơ đồ trang (`/sitemap.xml`) và `robots.txt` (E7-02):** Sơ đồ trang tự động cập nhật ngay khi xuất bản/ẩn khóa học, đổi lịch lớp học đã xuất bản, đăng dự án/bài viết/dịch vụ/trang tĩnh hoặc đổi đường dẫn tạo chuyển hướng 301 (không bao giờ đưa bản nháp, đường dẫn cũ hay khu vực quản trị vào sitemap). Khi triển khai website chính thức trên máy chủ thật, cần đặt `SITE_ENV=production` trong `.env` để mở `/robots.txt` cho Google thu thập (chặn `/admin`, `/api`, `/preview` và khai báo `Sitemap: https://bayacademy.com.vn/sitemap.xml`); các bản chạy thử (`SITE_ENV=local` / `staging` / `preview` hoặc để trống) tự động chặn toàn bộ công cụ tìm kiếm.
 
 **Quy tắc về video:** không tải video dài lên trang quản trị. Video luôn đăng lên YouTube rồi dán link. Chỉ clip nền trang chủ (dưới 15 giây, dưới 3 MB) được tải trực tiếp.
 
@@ -257,3 +258,4 @@ Khi bàn giao cho đối tác hoặc nhân sự mới, chuyển quyền sở h�
 | 09/12/2026 | Bổ sung hướng dẫn cấu hình **Tên website** và nhóm **Cấu hình SEO & Thương hiệu** (Logo thương hiệu, Mô tả SEO mặc định, Ảnh chia sẻ mặc định 1200×630) trong Cài đặt hệ thống dành cho Quản trị viên (E7-01) |
 | 09/12/2026 | Bổ sung hướng dẫn điền **Trình độ** và **Thời lượng khóa học** trên trang sửa Khóa học (phục vụ thẻ học phí và bộ lọc `/courses`) cùng ghi chú cấu hình Zalo, Hotline, Fanpage hiển thị trên thanh liên hệ dưới đáy điện thoại (UX-01) |
 | 09/12/2026 | Cập nhật hướng dẫn Bảng điều khiển quản trị theo thứ tự **Cảnh báo → 4 thẻ KPI 30 ngày (có % so với 30 ngày trước, tư vấn viên chỉ thấy phạm vi phiếu của mình + chưa ai nhận) → Khối gom lớp dạng thẻ có thanh tiến độ (nút Tạo lớp chỉ bật khi đủ ngưỡng)**, nhấn mạnh thu gọn khối trống và không hiển thị họ tên/SĐT khách trên Bảng điều khiển; bổ sung % so với kỳ trước trên `/admin/thong-ke` và màn Danh sách lớp học sắp xếp sắp khai giảng lên đầu kèm cột **Sĩ số** dạng thanh tiến độ (UX-02) |
+| 10/12/2026 | Bổ sung hướng dẫn vận hành `/sitemap.xml`, `/robots.txt` và biến môi trường `SITE_ENV=production` trên máy chủ thật để mở lập chỉ mục Google trong khi tự động chặn toàn bộ trên bản thử nghiệm/staging/local (E7-02) |

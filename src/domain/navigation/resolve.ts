@@ -1,4 +1,8 @@
-import { buildContentPath, type UrlCollectionSlug } from '@/domain/redirects'
+import {
+  buildContentPath,
+  normalizePublicInternalHref,
+  type UrlCollectionSlug,
+} from '@/domain/redirects'
 
 export type NavigationFeatureFlag = 'store' | 'accounts' | 'onlinePayment'
 
@@ -144,7 +148,7 @@ function resolveItemHref(item: RawNavigationItem): string | null {
       if (!isSafeNavigationUrl(item.url)) {
         return null
       }
-      return item.url!.trim()
+      return normalizePublicInternalHref(item.url!.trim())
     }
 
     default:

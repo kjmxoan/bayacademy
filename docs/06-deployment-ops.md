@@ -16,6 +16,7 @@ Không có staging riêng ở giai đoạn 1. Thay bằng: CI đầy đủ + ch�
 
 ```
 NODE_ENV=production
+SITE_ENV=production         # production = cho phép crawl + khai báo Sitemap; staging/preview/local/trống = Disallow: / toàn bộ
 NEXT_PUBLIC_SITE_URL=https://bayacademy.com.vn
 DATABASE_URI=postgres://bay:CHANGE_ME@db:5432/bay
 PAYLOAD_SECRET=CHANGE_ME_64_CHARS
@@ -28,6 +29,8 @@ BACKUP_ACCESS_KEY=
 BACKUP_SECRET_KEY=
 TZ=UTC
 ```
+
+> **Lưu ý SEO (`SITE_ENV`):** Ứng dụng chỉ cho phép công cụ tìm kiếm thu thập dữ liệu (`Allow: /`, chặn `/admin`, `/api`, `/preview` và khai báo `Sitemap: <site>/sitemap.xml`) khi `SITE_ENV=production` (hoặc biến dự phòng `NEXT_PUBLIC_SITE_ENV=production`). Mọi bản chạy thử cục bộ (`SITE_ENV=local`), staging (`SITE_ENV=staging`), preview (`SITE_ENV=preview`) hoặc bỏ trống đều tự động trả về `Disallow: /` để Google không lập chỉ mục nhầm.
 
 ## 3. Chuẩn bị máy chủ (một lần, PR nhãn `infra`)
 
