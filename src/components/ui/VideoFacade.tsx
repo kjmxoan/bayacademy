@@ -58,7 +58,8 @@ export function VideoFacade({
               src={video.poster.url}
               alt={posterAlt}
               fill
-              priority={priority}
+              loading={priority ? 'eager' : undefined}
+              fetchPriority={priority ? 'high' : undefined}
               sizes={
                 compact ? '(max-width: 1024px) 100vw, 33vw' : '(max-width: 1024px) 100vw, 66vw'
               }

@@ -35,20 +35,25 @@ function getJobBlock(ci: string, jobId: string): string {
     : ci.slice(startIndex)
 }
 
-describe('E0-04, infra/faster-ci & chore/ci-e2e-speedup — GitHub Actions CI workflow', () => {
-  it('triggers on pull_request and push to main with read-only permissions', () => {
+describe('E0-04, infra/faster-ci, chore/ci-e2e-speedup & E7-04 — GitHub Actions CI workflow', () => {
+  it('triggers on push to main, pull_request (with ready_for_review & labeled), and workflow_dispatch with safe concurrency', () => {
     const ci = readWorkflow()
 
     expect(ci).toMatch(/push:\s*\r?\n\s+branches:\s*\[?\s*main\s*\]?/)
     expect(ci).toMatch(/pull_request:\s*\r?\n\s+branches:\s*\[?\s*main\s*\]?/)
+    expect(ci).toContain('ready_for_review')
+    expect(ci).toContain('workflow_dispatch:')
     expect(ci).toContain('contents: read')
+    expect(ci).toContain('group: ${{ github.workflow }}-${{ github.ref }}')
+    expect(ci).toContain("cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}")
   })
 
-  it('uses dorny/paths-filter to skip heavy jobs on docs-only PRs and gate Docker builds', () => {
+  it('skips heavy jobs on draft PRs and docs-only PRs, and gates mobile E2E and Lighthouse by labels/main', () => {
     const ci = readWorkflow()
     const changesJob = getJobBlock(ci, 'changes')
 
     expect(changesJob).toContain('pull-requests: read')
+    expect(changesJob).toContain('github.event.pull_request.draft')
     expect(changesJob).toContain('dorny/paths-filter@')
     expect(changesJob).toContain("predicate-quantifier: 'every'")
     expect(changesJob).toContain("'!**/*.md'")
@@ -59,6 +64,11 @@ describe('E0-04, infra/faster-ci & chore/ci-e2e-speedup — GitHub Actions CI wo
     expect(changesJob).toContain("'Caddyfile'")
     expect(changesJob).toContain("'docker-compose*.yml'")
     expect(changesJob).toContain("github.event_name == 'push'")
+    expect(changesJob).toContain("github.event_name == 'workflow_dispatch'")
+    expect(changesJob).toContain("'e2e-full'")
+    expect(changesJob).toContain("'perf'")
+    expect(changesJob).toContain('e2e_projects:')
+    expect(changesJob).toContain('lighthouse:')
   })
 
   it('runs quality, integration, and a dedicated Next.js build job with Node 24, pnpm cache, and .next/cache', () => {
@@ -120,7 +130,9 @@ describe('E0-04, infra/faster-ci & chore/ci-e2e-speedup — GitHub Actions CI wo
     expect(e2eJob).toContain('name: next-build')
     expect(e2eJob).toContain('pnpm payload migrate')
     expect(e2eJob).toContain('pnpm seed -- --force')
+    expect(e2eJob).toContain('E2E_PROJECTS: ${{ needs.changes.outputs.e2e_projects }}')
     expect(e2eJob).toContain('pnpm test:e2e --shard=${{ matrix.shard }}')
+    expect(e2eJob).toContain('pnpm test:e2e --project=desktop --shard=${{ matrix.shard }}')
     expect(e2eJob).toContain('blob-report-')
     expect(e2eJob).toContain('path: blob-report/')
 
@@ -166,13 +178,33 @@ describe('E0-04, infra/faster-ci & chore/ci-e2e-speedup — GitHub Actions CI wo
     expect(dockerJob).toContain('push: false')
   })
 
-  it('defines a ci-ok aggregator job waiting for quality, integration, build, all e2e shards, and docker', () => {
+  it('runs Lighthouse CI only on push to main, perf-labeled PRs, or workflow_dispatch and uploads artifacts', () => {
+    const ci = readWorkflow()
+    const lhJob = getJobBlock(ci, 'lighthouse')
+    const pwVersion = readInstalledPlaywrightVersion()
+
+    expect(lhJob).toContain('needs: [changes, build]')
+    expect(lhJob).toContain(
+      "needs.changes.outputs.code == 'true' && needs.changes.outputs.lighthouse == 'true'",
+    )
+    expect(lhJob).toContain(`image: mcr.microsoft.com/playwright:v${pwVersion}-noble`)
+    expect(lhJob).toContain("SITE_ENV: 'production'")
+    expect(lhJob).toContain('pnpm test:lhci')
+    expect(lhJob).toContain('actions/upload-artifact@')
+    expect(lhJob).toContain('name: lighthouse-report')
+    expect(lhJob).toContain('path: .lighthouseci/')
+  })
+
+  it('defines a ci-ok aggregator job waiting for quality, integration, build, all e2e shards, docker, and lighthouse (treating skipped as pass)', () => {
     const ci = readWorkflow()
     const ciOkJob = getJobBlock(ci, 'ci-ok')
 
-    expect(ciOkJob).toContain('needs: [changes, quality, integration, build, e2e, docker]')
+    expect(ciOkJob).toContain(
+      'needs: [changes, quality, integration, build, e2e, docker, lighthouse]',
+    )
     expect(ciOkJob).toContain('BUILD_RESULT')
     expect(ciOkJob).toContain('E2E_RESULT')
+    expect(ciOkJob).toContain('LIGHTHOUSE_RESULT')
     expect(ciOkJob).toContain('always()')
     expect(ciOkJob).toContain('skipped')
   })

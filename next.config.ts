@@ -39,4 +39,27 @@ const nextConfig: NextConfig = {
   },
 }
 
-export default withPayload(nextConfig, { devBundleServerPackages: false })
+const payloadConfig = withPayload(nextConfig, { devBundleServerPackages: false })
+
+const finalConfig: NextConfig = {
+  ...payloadConfig,
+  headers: async () => {
+    const existing = payloadConfig.headers ? await payloadConfig.headers() : []
+    return existing.map((rule) => {
+      if (
+        rule.source === '/:path*' &&
+        rule.headers.some((header) => header.key.toLowerCase() === 'critical-ch')
+      ) {
+        return {
+          ...rule,
+          // Scope Payload's dark-mode Critical-CH client-hint handshake to /admin only so public
+          // pages never suffer Chromium's synthetic 307 request restart (~600ms mobile LCP penalty).
+          source: '/admin/:path*',
+        }
+      }
+      return rule
+    })
+  },
+}
+
+export default finalConfig

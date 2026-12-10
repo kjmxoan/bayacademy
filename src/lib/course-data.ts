@@ -18,7 +18,12 @@ import {
   type CourseSeoMetadataResult,
   mapCourseDetailProps,
 } from '@/lib/course-props'
-import { buildCourseJsonLd } from '@/lib/jsonld'
+import {
+  buildCourseJsonLd,
+  buildVideoObjectJsonLdList,
+  extractCmsVideoJsonLdInputs,
+  type VideoObjectJsonLdInput,
+} from '@/lib/jsonld'
 import { extractMediaAsset, type MediaAssetProps } from '@/lib/media-asset'
 import { resolveSlotFromDb } from '@/lib/placement'
 import { extractRelationId } from '@/lib/seo'
@@ -43,6 +48,7 @@ export interface CourseDetailPageData {
   seo: CourseSeoMetadataResult
   seoMeta: ContentSeoMetaFields
   courseJsonLd: Record<string, unknown>
+  videoJsonLdList: Array<Record<string, unknown>>
 }
 
 interface PostgresPoolLike {
@@ -276,11 +282,13 @@ async function fetchCourseDetailFromDb(params: {
       courseId: courseDoc.id,
       now,
       depth: 2,
+      preloadedSettings: settings,
     }),
     resolveSlotFromDb(payload, 'course.testimonials', {
       courseId: courseDoc.id,
       now,
       depth: 2,
+      preloadedSettings: settings,
     }),
   ])
 
@@ -404,6 +412,52 @@ async function fetchCourseDetailFromDb(params: {
     almostFullSeats,
   })
 
+  const videoInputs: VideoObjectJsonLdInput[] = [
+    ...extractCmsVideoJsonLdInputs({
+      rawVideos: courseRecord.videos,
+      fallbackDescription: metaDescription ?? detail.summary,
+      fallbackThumbnailUrl: detail.heroImage?.url ?? null,
+      uploadDate: typeof courseRecord.updatedAt === 'string' ? courseRecord.updatedAt : null,
+      preferredPosterSize: 'hero',
+    }),
+  ]
+
+  for (const item of storiesSlotResult.items) {
+    if (item.contentType !== 'student-stories') {
+      continue
+    }
+    const storyDoc = item.data
+    const galleryFirst =
+      Array.isArray(storyDoc.gallery) &&
+      storyDoc.gallery[0] &&
+      typeof storyDoc.gallery[0] === 'object'
+        ? extractMediaAsset((storyDoc.gallery[0] as Record<string, unknown>).image, 'card')
+        : null
+    const storyFallbackThumb =
+      galleryFirst?.url ?? extractMediaAsset(storyDoc.avatar, 'card')?.url ?? null
+    const storySummary =
+      typeof storyDoc.summary === 'string' && storyDoc.summary.trim().length > 0
+        ? storyDoc.summary.trim()
+        : typeof storyDoc.outcomeHeadline === 'string' && storyDoc.outcomeHeadline.trim().length > 0
+          ? storyDoc.outcomeHeadline.trim()
+          : null
+
+    videoInputs.push(
+      ...extractCmsVideoJsonLdInputs({
+        rawVideos: storyDoc.videos,
+        fallbackDescription: storySummary,
+        fallbackThumbnailUrl: storyFallbackThumb,
+        uploadDate:
+          (typeof storyDoc.publishedAt === 'string' && storyDoc.publishedAt) ||
+          (typeof storyDoc.updatedAt === 'string' && storyDoc.updatedAt) ||
+          null,
+        preferredPosterSize: 'card',
+      }),
+    )
+  }
+
+  const videoJsonLdList = buildVideoObjectJsonLdList(videoInputs)
+
   return {
     siteName: siteSeo.siteName,
     siteSeo,
@@ -415,6 +469,7 @@ async function fetchCourseDetailFromDb(params: {
       metaImage,
     },
     courseJsonLd,
+    videoJsonLdList,
   }
 }
 
@@ -422,7 +477,7 @@ const getCachedCourseDetail = unstable_cache(
   async (slug: string): Promise<CourseDetailPageData | null> => {
     return fetchCourseDetailFromDb({ slug, draft: false })
   },
-  ['course-detail-data-v2'],
+  ['course-detail-data-v3'],
   {
     revalidate: HOME_REVALIDATE_SECONDS,
     tags: [

@@ -5,18 +5,15 @@ import { notFound } from 'next/navigation'
 import { connection } from 'next/server'
 import React from 'react'
 
-import {
-  CourseClassList,
-  CourseFaqAccordion,
-  CourseRegistrationProvider,
-  type CourseSectionTabItem,
-  CourseSectionTabs,
-  CourseStoriesSection,
-  CourseTestimonialsSection,
-  CourseTuitionCard,
-  CourseWaitlistGroups,
-  RegistrationCta,
-} from '@/components/course'
+import { CourseClassList } from '@/components/course/CourseClassList'
+import { CourseFaqAccordion } from '@/components/course/CourseFaqAccordion'
+import { CourseRegistrationProvider } from '@/components/course/CourseRegistrationContext'
+import { type CourseSectionTabItem, CourseSectionTabs } from '@/components/course/CourseSectionTabs'
+import { CourseStoriesSection } from '@/components/course/CourseStoriesSection'
+import { CourseTestimonialsSection } from '@/components/course/CourseTestimonialsSection'
+import { CourseTuitionCard } from '@/components/course/CourseTuitionCard'
+import { CourseWaitlistGroups } from '@/components/course/CourseWaitlistGroups'
+import { RegistrationCta } from '@/components/course/RegistrationCta'
 import { JsonLd } from '@/components/seo/JsonLd'
 import {
   Button,
@@ -116,6 +113,9 @@ export default async function CourseDetailPage(props: { params: Promise<{ slug: 
     >
       <JsonLd data={data.courseJsonLd} />
       <JsonLd data={breadcrumbJsonLd} />
+      {data.videoJsonLdList.map((videoJsonLd, index) => (
+        <JsonLd key={`course-video-jsonld-${index}`} data={videoJsonLd} />
+      ))}
       {course.isDraft ? (
         <DraftPreviewBanner
           exitRedirectPath={`/courses/${course.slug}/`}
@@ -270,7 +270,9 @@ export default async function CourseDetailPage(props: { params: Promise<{ slug: 
                     src={course.heroImage.url}
                     alt={course.heroImage.alt || course.title}
                     fill
-                    priority
+                    loading="eager"
+                    decoding="sync"
+                    fetchPriority="high"
                     sizes="(max-width: 1024px) 100vw, 480px"
                     className="object-cover"
                   />

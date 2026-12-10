@@ -78,6 +78,9 @@ export default async function BlogDetailPage(props: { params: Promise<{ slug: st
   return (
     <>
       <JsonLd data={breadcrumbJsonLd} />
+      {data.videoJsonLdList.map((videoJsonLd, index) => (
+        <JsonLd key={`blog-video-jsonld-${index}`} data={videoJsonLd} />
+      ))}
       {post.isDraft ? <DraftPreviewBanner exitRedirectPath={`/blog/${post.slug}/`} /> : null}
 
       <article className="bg-bg py-10 text-text sm:py-14">
@@ -165,7 +168,8 @@ export default async function BlogDetailPage(props: { params: Promise<{ slug: st
                   src={post.cover.url}
                   alt={post.cover.alt || post.title}
                   fill
-                  priority
+                  loading="eager"
+                  fetchPriority="high"
                   sizes="(max-width: 1024px) 100vw, 896px"
                   className="object-cover"
                 />

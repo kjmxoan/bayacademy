@@ -63,11 +63,34 @@ export function formatVideoDuration(durationSec: number | null | undefined): str
   return `${minutes}:${secStr}`
 }
 
-function buildNormalizedWatchUrl(provider: VideoProvider, videoId: string): string {
+export function buildVideoWatchUrl(provider: VideoProvider, videoId: string): string {
   if (provider === 'youtube') {
     return `https://www.youtube.com/watch?v=${videoId}`
   }
   return `https://vimeo.com/${videoId}`
+}
+
+export function buildYouTubeThumbnailUrl(videoId: string): string {
+  return `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`
+}
+
+export function formatVideoIsoDuration(durationSec: number | null | undefined): string | null {
+  if (typeof durationSec !== 'number' || !Number.isFinite(durationSec) || durationSec <= 0) {
+    return null
+  }
+  const totalSeconds = Math.floor(durationSec)
+  const hours = Math.floor(totalSeconds / 3600)
+  const minutes = Math.floor((totalSeconds % 3600) / 60)
+  const seconds = totalSeconds % 60
+  const parts = ['PT']
+  if (hours > 0) parts.push(`${hours}H`)
+  if (minutes > 0) parts.push(`${minutes}M`)
+  if (seconds > 0 || parts.length === 1) parts.push(`${seconds}S`)
+  return parts.join('')
+}
+
+function buildNormalizedWatchUrl(provider: VideoProvider, videoId: string): string {
+  return buildVideoWatchUrl(provider, videoId)
 }
 
 function extractYouTubeId(parsed: URL): string | undefined {

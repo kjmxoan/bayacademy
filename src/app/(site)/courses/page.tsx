@@ -122,7 +122,7 @@ export default async function CoursesListPage(props: {
                   {data.activeRootTermName && data.activeRootTermHref ? (
                     <Link
                       href={data.activeRootTermHref}
-                      className={`inline-flex h-8 items-center rounded-chip border px-3 text-xs font-bold transition-colors ${
+                      className={`inline-flex min-h-[44px] items-center rounded-chip border px-3.5 text-xs font-bold transition-colors ${
                         data.activeTermName === data.activeRootTermName
                           ? 'border-text bg-text text-bg'
                           : 'border-border bg-surface text-muted hover:border-accent-text hover:text-text'
@@ -135,7 +135,7 @@ export default async function CoursesListPage(props: {
                     <Link
                       key={child.id}
                       href={child.href}
-                      className={`inline-flex h-8 items-center rounded-chip border px-3 text-xs font-bold transition-colors ${
+                      className={`inline-flex min-h-[44px] items-center rounded-chip border px-3.5 text-xs font-bold transition-colors ${
                         child.active
                           ? 'border-text bg-text text-bg'
                           : 'border-border bg-surface text-muted hover:border-accent-text hover:text-text'
@@ -194,7 +194,7 @@ export default async function CoursesListPage(props: {
               data-testid="courses-grid"
               className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3"
             >
-              {data.courses.map((course) => (
+              {data.courses.map((course, index) => (
                 <article
                   key={course.id}
                   data-testid="course-catalog-card"
@@ -209,6 +209,8 @@ export default async function CoursesListPage(props: {
                         src={course.heroImage.url}
                         alt={course.heroImage.alt || course.title}
                         fill
+                        loading={index === 0 ? 'eager' : undefined}
+                        fetchPriority={index === 0 ? 'high' : undefined}
                         sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
                         className="object-cover transition-transform duration-300 hover:scale-[1.02]"
                       />

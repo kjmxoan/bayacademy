@@ -11,7 +11,7 @@ import {
   type PublicRegistrationSuccessResult,
   type RegistrationFormMode,
   resolveRegistrationSubmissionType,
-} from '@/domain/registration/public-form'
+} from '@/domain/registration/public-form-helpers'
 import {
   type CourseClassRowProps,
   type CourseContactConfig,

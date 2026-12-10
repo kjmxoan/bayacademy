@@ -5,6 +5,8 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review, labeled]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -31,15 +33,21 @@ jobs:
       contents: read
       pull-requests: read
     outputs:
-      code: ${{ github.event_name == 'push' && 'true' || steps.code_filter.outputs.code }}
-      docker: ${{ github.event_name == 'push' && 'true' || steps.docker_filter.outputs.docker }}
+      code: ${{ steps.decide.outputs.code }}
+      docker: ${{ steps.decide.outputs.docker }}
+      e2e_projects: ${{ steps.decide.outputs.e2e_projects }}
+      lighthouse: ${{ steps.decide.outputs.lighthouse }}
     steps:
-      - name: Push to main runs full CI
-        if: github.event_name == 'push'
-        run: echo "Push to main — running all CI jobs."
+      - name: Push to main or manual dispatch runs full CI
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        run: echo "Running full CI (desktop + mobile E2E and Lighthouse)."
+
+      - name: Draft PR skips heavy CI jobs
+        if: github.event_name == 'pull_request' && github.event.pull_request.draft
+        run: echo "Draft PR — running quality + unit tests only (skipping integration, build, E2E, Docker, Lighthouse)."
 
       - name: Detect non-docs changes
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && !github.event.pull_request.draft
         id: code_filter
         uses: dorny/paths-filter@v4
         with:
@@ -52,7 +60,7 @@ jobs:
               - '!docs/**'
 
       - name: Detect Docker and infra changes
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && !github.event.pull_request.draft
         id: docker_filter
         uses: dorny/paths-filter@v4
         with:
@@ -63,6 +71,43 @@ jobs:
               - 'pnpm-lock.yaml'
               - 'Caddyfile'
               - 'docker-compose*.yml'
+
+      - name: Decide CI job flags
+        id: decide
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          IS_DRAFT: ${{ github.event.pull_request.draft == true }}
+          CODE_CHANGED: ${{ steps.code_filter.outputs.code }}
+          DOCKER_CHANGED: ${{ steps.docker_filter.outputs.docker }}
+          HAS_E2E_FULL: ${{ contains(github.event.pull_request.labels.*.name, 'e2e-full') }}
+          HAS_PERF_LABEL: ${{ contains(github.event.pull_request.labels.*.name, 'perf') }}
+        run: |
+          if [ "$EVENT_NAME" = "push" ] || [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+            echo "docker=true" >> "$GITHUB_OUTPUT"
+            echo "e2e_projects=all" >> "$GITHUB_OUTPUT"
+            echo "lighthouse=true" >> "$GITHUB_OUTPUT"
+          elif [ "$IS_DRAFT" = "true" ]; then
+            echo "code=false" >> "$GITHUB_OUTPUT"
+            echo "docker=false" >> "$GITHUB_OUTPUT"
+            echo "e2e_projects=desktop" >> "$GITHUB_OUTPUT"
+            echo "lighthouse=false" >> "$GITHUB_OUTPUT"
+          else
+            code="${CODE_CHANGED:-false}"
+            docker="${DOCKER_CHANGED:-false}"
+            e2e_projects="desktop"
+            lighthouse="false"
+            if [ "$HAS_E2E_FULL" = "true" ]; then
+              e2e_projects="all"
+            fi
+            if [ "$HAS_PERF_LABEL" = "true" ]; then
+              lighthouse="true"
+            fi
+            echo "code=$code" >> "$GITHUB_OUTPUT"
+            echo "docker=$docker" >> "$GITHUB_OUTPUT"
+            echo "e2e_projects=$e2e_projects" >> "$GITHUB_OUTPUT"
+            echo "lighthouse=$lighthouse" >> "$GITHUB_OUTPUT"
+          fi
 
   quality:
     name: Quality (Format, Lint, Typecheck, Unit)
@@ -265,11 +310,17 @@ jobs:
       - name: Seed database
         run: pnpm seed -- --force
 
-      - name: Run E2E tests (shard ${{ matrix.shard }})
+      - name: Run E2E tests (shard ${{ matrix.shard }}, projects=${{ needs.changes.outputs.e2e_projects }})
         env:
           E2E_SKIP_DB_SETUP: '1'
           SITE_ENV: 'production'
-        run: pnpm test:e2e --shard=${{ matrix.shard }}
+          E2E_PROJECTS: ${{ needs.changes.outputs.e2e_projects }}
+        run: |
+          if [ "$E2E_PROJECTS" = "all" ]; then
+            pnpm test:e2e --shard=${{ matrix.shard }}
+          else
+            pnpm test:e2e --project=desktop --shard=${{ matrix.shard }}
+          fi
 
       - name: Append shard flaky tests to job summary
         if: always()
@@ -387,14 +438,90 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+  lighthouse:
+    name: Lighthouse CI (Mobile)
+    runs-on: ubuntu-latest
+    needs: [changes, build]
+    if: needs.changes.outputs.code == 'true' && needs.changes.outputs.lighthouse == 'true'
+    timeout-minutes: 15
+
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-noble
+      options: --ipc=host
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: bay
+          POSTGRES_PASSWORD: bay_ci_password
+          POSTGRES_DB: bay_ci
+          TZ: UTC
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U bay -d bay_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_URI: postgres://bay:bay_ci_password@postgres:5432/bay_ci
+      SITE_ENV: 'production'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Download Next.js build artifact
+        uses: actions/download-artifact@v7
+        with:
+          name: next-build
+          path: .
+
+      - name: Extract Next.js build
+        run: |
+          tar -xzf next-build.tar.gz
+          rm -f next-build.tar.gz
+
+      - name: Run database migrations
+        run: pnpm payload migrate
+
+      - name: Seed database
+        run: pnpm seed -- --force
+
+      - name: Run Lighthouse CI
+        run: pnpm test:lhci
+
+      - name: Upload Lighthouse CI reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: lighthouse-report
+          path: .lighthouseci/
+          retention-days: 7
+          if-no-files-found: warn
+
   ci-ok:
     name: ci-ok
     runs-on: ubuntu-latest
-    needs: [changes, quality, integration, build, e2e, docker]
+    needs: [changes, quality, integration, build, e2e, docker, lighthouse]
     if: ${{ always() }}
     timeout-minutes: 5
     steps:
-      - name: Verify required CI jobs succeeded or were skipped by path filter
+      - name: Verify required CI jobs succeeded or were skipped by path/draft/label filter
         env:
           CHANGES_RESULT: ${{ needs.changes.result }}
           QUALITY_RESULT: ${{ needs.quality.result }}
@@ -402,13 +529,14 @@ jobs:
           BUILD_RESULT: ${{ needs.build.result }}
           E2E_RESULT: ${{ needs.e2e.result }}
           DOCKER_RESULT: ${{ needs.docker.result }}
+          LIGHTHOUSE_RESULT: ${{ needs.lighthouse.result }}
         run: |
-          echo "changes=$CHANGES_RESULT quality=$QUALITY_RESULT integration=$INTEGRATION_RESULT build=$BUILD_RESULT e2e=$E2E_RESULT docker=$DOCKER_RESULT"
+          echo "changes=$CHANGES_RESULT quality=$QUALITY_RESULT integration=$INTEGRATION_RESULT build=$BUILD_RESULT e2e=$E2E_RESULT docker=$DOCKER_RESULT lighthouse=$LIGHTHOUSE_RESULT"
           if [ "$CHANGES_RESULT" != "success" ] || [ "$QUALITY_RESULT" != "success" ]; then
             echo "Required job did not succeed."
             exit 1
           fi
-          for res in "$INTEGRATION_RESULT" "$BUILD_RESULT" "$E2E_RESULT" "$DOCKER_RESULT"; do
+          for res in "$INTEGRATION_RESULT" "$BUILD_RESULT" "$E2E_RESULT" "$DOCKER_RESULT" "$LIGHTHOUSE_RESULT"; do
             if [ "$res" != "success" ] && [ "$res" != "skipped" ]; then
               echo "Dependent job failed or was cancelled ($res)."
               exit 1

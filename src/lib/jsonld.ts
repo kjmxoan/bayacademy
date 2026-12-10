@@ -5,6 +5,7 @@ import {
   isClassAcceptingRegistration,
   isClassPubliclyListed,
 } from '@/domain/class'
+import { extractMediaAsset, type PreferredMediaSize } from '@/lib/media-asset'
 import { isValidVnd } from '@/lib/money'
 import {
   buildCanonicalUrl,
@@ -15,7 +16,16 @@ import {
   type SiteSeoSettings,
   toAbsoluteSiteUrl,
 } from '@/lib/seo'
-import { type DateInput, toDate, toVnDateKey } from '@/lib/time'
+import { type DateInput, toDate, toUtcIso, toVnDateKey } from '@/lib/time'
+import {
+  buildVideoEmbedUrl,
+  buildVideoWatchUrl,
+  buildYouTubeThumbnailUrl,
+  formatVideoIsoDuration,
+  isVideoProvider,
+  parseVideoUrl,
+  type VideoProvider,
+} from '@/lib/video'
 
 export interface CourseJsonLdCourseInput {
   title: string
@@ -293,4 +303,180 @@ export function buildBreadcrumbJsonLd(
       ...(item.path ? { item: buildCanonicalUrl(item.path, baseUrl) } : {}),
     })),
   }
+}
+
+export interface VideoObjectJsonLdInput {
+  provider?: VideoProvider | string | null
+  videoId?: string | null
+  url?: string | null
+  title?: string | null
+  description?: string | null
+  posterUrl?: string | null
+  fallbackThumbnailUrl?: string | null
+  uploadDate?: DateInput | null
+  durationSec?: number | null
+}
+
+const YOUTUBE_ID_CHECK = /^[A-Za-z0-9_-]{11}$/
+const VIMEO_ID_CHECK = /^\d{6,12}$/
+
+function resolveValidatedVideoIdentity(
+  input: VideoObjectJsonLdInput,
+): { provider: VideoProvider; videoId: string } | null {
+  if (isVideoProvider(input.provider) && typeof input.videoId === 'string') {
+    const cleanId = input.videoId.trim()
+    const validId =
+      input.provider === 'youtube' ? YOUTUBE_ID_CHECK.test(cleanId) : VIMEO_ID_CHECK.test(cleanId)
+    if (validId) {
+      return { provider: input.provider, videoId: cleanId }
+    }
+  }
+
+  if (typeof input.url === 'string' && input.url.trim().length > 0) {
+    const parsed = parseVideoUrl(input.url, input.provider ?? undefined)
+    if (parsed.valid) {
+      return { provider: parsed.provider, videoId: parsed.videoId }
+    }
+  }
+
+  return null
+}
+
+/**
+ * E7-05 (AC-SEO-04): Builds a valid Schema.org `VideoObject` JSON-LD document.
+ * Strictly omits (returns `null`) any video missing required fields (`name`, `description`,
+ * `thumbnailUrl`, `embedUrl`, `contentUrl`) or containing an invalid YouTube/Vimeo identifier.
+ */
+export function buildVideoObjectJsonLd(
+  input: VideoObjectJsonLdInput,
+  options?: {
+    siteUrl?: string | null
+    fallbackName?: string | null
+    fallbackDescription?: string | null
+  },
+): Record<string, unknown> | null {
+  const identity = resolveValidatedVideoIdentity(input)
+  if (!identity) {
+    return null
+  }
+
+  const name = cleanString(input.title) ?? cleanString(options?.fallbackName)
+  const description = cleanString(input.description) ?? cleanString(options?.fallbackDescription)
+  if (!name || !description) {
+    return null
+  }
+
+  const baseUrl = getPublicSiteUrl(options?.siteUrl)
+  const thumbnailUrl =
+    toAbsoluteSiteUrl(input.posterUrl, baseUrl) ??
+    toAbsoluteSiteUrl(input.fallbackThumbnailUrl, baseUrl) ??
+    (identity.provider === 'youtube' ? buildYouTubeThumbnailUrl(identity.videoId) : null)
+
+  if (!thumbnailUrl) {
+    return null
+  }
+
+  const embedUrl = buildVideoEmbedUrl(identity.provider, identity.videoId)
+  const contentUrl = buildVideoWatchUrl(identity.provider, identity.videoId)
+
+  let uploadDateIso: string | null = null
+  if (input.uploadDate !== undefined && input.uploadDate !== null && input.uploadDate !== '') {
+    try {
+      uploadDateIso = toUtcIso(input.uploadDate)
+    } catch {
+      uploadDateIso = null
+    }
+  }
+
+  const duration = formatVideoIsoDuration(input.durationSec)
+
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'VideoObject',
+    name,
+    description,
+    thumbnailUrl,
+    embedUrl,
+    contentUrl,
+    ...(uploadDateIso ? { uploadDate: uploadDateIso } : {}),
+    ...(duration ? { duration } : {}),
+  }
+}
+
+/**
+ * Builds a deduplicated array of valid `VideoObject` JSON-LD entries from raw CMS videos,
+ * silently dropping incomplete or malformed entries so invalid structured data is never emitted.
+ */
+export function buildVideoObjectJsonLdList(
+  videos: readonly VideoObjectJsonLdInput[],
+  options?: {
+    siteUrl?: string | null
+    fallbackName?: string | null
+    fallbackDescription?: string | null
+  },
+): Array<Record<string, unknown>> {
+  const results: Array<Record<string, unknown>> = []
+  const seenEmbedUrls = new Set<string>()
+
+  for (const video of videos) {
+    const built = buildVideoObjectJsonLd(video, options)
+    if (!built) {
+      continue
+    }
+    const embedUrl = typeof built.embedUrl === 'string' ? built.embedUrl : ''
+    if (!embedUrl || seenEmbedUrls.has(embedUrl)) {
+      continue
+    }
+    seenEmbedUrls.add(embedUrl)
+    results.push(built)
+  }
+
+  return results
+}
+
+/**
+ * Extracts raw CMS `videos[]` array items into `VideoObjectJsonLdInput[]` (featured first)
+ * without fabricating default titles so missing required metadata is strictly omitted.
+ */
+export function extractCmsVideoJsonLdInputs(params: {
+  rawVideos: unknown
+  fallbackDescription?: string | null
+  fallbackThumbnailUrl?: string | null
+  uploadDate?: DateInput | null
+  preferredPosterSize?: PreferredMediaSize
+}): VideoObjectJsonLdInput[] {
+  if (!Array.isArray(params.rawVideos)) {
+    return []
+  }
+
+  const preferredSize = params.preferredPosterSize ?? 'hero'
+  const fallbackDesc = cleanString(params.fallbackDescription)
+  const items: Array<{ featured: boolean; input: VideoObjectJsonLdInput }> = []
+
+  for (const rawItem of params.rawVideos) {
+    if (!rawItem || typeof rawItem !== 'object') {
+      continue
+    }
+    const row = rawItem as Record<string, unknown>
+    const poster = extractMediaAsset(row.poster, preferredSize)
+    items.push({
+      featured: row.featured === true,
+      input: {
+        provider: typeof row.provider === 'string' ? row.provider : null,
+        videoId: typeof row.videoId === 'string' ? row.videoId : null,
+        url: typeof row.url === 'string' ? row.url : null,
+        title: cleanString(row.title),
+        description: cleanString(row.caption) ?? fallbackDesc,
+        posterUrl: poster?.url ?? null,
+        fallbackThumbnailUrl: params.fallbackThumbnailUrl ?? null,
+        uploadDate: params.uploadDate ?? null,
+        durationSec:
+          typeof row.durationSec === 'number' && Number.isFinite(row.durationSec)
+            ? row.durationSec
+            : null,
+      },
+    })
+  }
+
+  return items.sort((a, b) => Number(b.featured) - Number(a.featured)).map((item) => item.input)
 }

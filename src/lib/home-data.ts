@@ -26,6 +26,12 @@ import {
   type StudentStoriesBlockProps,
   type WhyBayBlockProps,
 } from '@/lib/home-props'
+import {
+  buildVideoObjectJsonLdList,
+  extractCmsVideoJsonLdInputs,
+  type VideoObjectJsonLdInput,
+} from '@/lib/jsonld'
+import { extractMediaAsset } from '@/lib/media-asset'
 import { resolveSlotFromDb } from '@/lib/placement'
 import { DEFAULT_SITE_NAME, extractRelationId, resolveSiteName } from '@/lib/seo'
 import config from '@/payload.config'
@@ -44,12 +50,14 @@ export interface HomePageData {
   siteName: string
   hero: HeroBlockProps | null
   sections: HomeRenderSection[]
+  videoJsonLdList: Array<Record<string, unknown>>
 }
 
 const EMPTY_HOME_DATA: HomePageData = {
   siteName: DEFAULT_SITE_NAME,
   hero: null,
   sections: [],
+  videoJsonLdList: [],
 }
 
 const getCachedHomePageData = unstable_cache(
@@ -57,7 +65,7 @@ const getCachedHomePageData = unstable_cache(
     const payload = await getPayload({ config })
     const now = new Date()
 
-    const [settings, termsResult, classesResult, ...slotResults] = await Promise.all([
+    const [settings, termsResult, classesResult, slotsResult] = await Promise.all([
       payload.findGlobal({
         slug: 'site-settings',
         depth: 0,
@@ -78,8 +86,27 @@ const getCachedHomePageData = unstable_cache(
         depth: 0,
         overrideAccess: true,
       }),
-      ...HOME_SLOT_KEYS.map((slotKey) => resolveSlotFromDb(payload, slotKey, { now, depth: 2 })),
+      payload.find({
+        collection: 'slots',
+        where: { key: { in: [...HOME_SLOT_KEYS] } },
+        limit: HOME_SLOT_KEYS.length + 5,
+        depth: 0,
+        overrideAccess: true,
+      }),
     ])
+
+    const slotByKey = new Map(slotsResult.docs.map((slot) => [slot.key, slot]))
+    const slotResults = await Promise.all(
+      HOME_SLOT_KEYS.map((slotKey) =>
+        resolveSlotFromDb(payload, slotKey, {
+          now,
+          depth: 2,
+          preloadedSettings: settings,
+          preloadedSlot: slotByKey.get(slotKey) ?? null,
+          hasPreloadedSlot: true,
+        }),
+      ),
+    )
 
     const resolvedByKey = new Map<HomeSlotKey, (typeof slotResults)[number]>()
     HOME_SLOT_KEYS.forEach((slotKey, index) => {
@@ -229,13 +256,80 @@ const getCachedHomePageData = unstable_cache(
       }
     }
 
+    const videoInputs: VideoObjectJsonLdInput[] = []
+
+    const showreelItems = showreelRes?.slot?.enabled ? (showreelRes.items ?? []) : []
+    for (const item of showreelItems) {
+      const doc = item.data
+      const docCover = extractMediaAsset(doc.cover, 'hero')?.url ?? hero?.poster?.url ?? null
+      const docSummary =
+        (typeof doc.summary === 'string' && doc.summary.trim()) ||
+        (typeof doc.outcomeHeadline === 'string' && doc.outcomeHeadline.trim()) ||
+        hero?.subtitle ||
+        null
+      videoInputs.push(
+        ...extractCmsVideoJsonLdInputs({
+          rawVideos: doc.videos,
+          fallbackDescription: docSummary,
+          fallbackThumbnailUrl: docCover,
+          uploadDate:
+            (typeof doc.projectDate === 'string' && doc.projectDate) ||
+            (typeof doc.publishedAt === 'string' && doc.publishedAt) ||
+            (typeof doc.updatedAt === 'string' && doc.updatedAt) ||
+            null,
+          preferredPosterSize: 'hero',
+        }),
+      )
+    }
+
+    const storiesResolved = resolvedByKey.get('home.student_stories')
+    if (storiesResolved?.slot?.enabled) {
+      for (const item of storiesResolved.items) {
+        if (item.contentType !== 'student-stories') {
+          continue
+        }
+        const storyDoc = item.data
+        const galleryFirst =
+          Array.isArray(storyDoc.gallery) &&
+          storyDoc.gallery[0] &&
+          typeof storyDoc.gallery[0] === 'object'
+            ? extractMediaAsset((storyDoc.gallery[0] as Record<string, unknown>).image, 'card')
+            : null
+        const storyFallbackThumb =
+          galleryFirst?.url ?? extractMediaAsset(storyDoc.avatar, 'card')?.url ?? null
+        const storySummary =
+          typeof storyDoc.summary === 'string' && storyDoc.summary.trim().length > 0
+            ? storyDoc.summary.trim()
+            : typeof storyDoc.outcomeHeadline === 'string' &&
+                storyDoc.outcomeHeadline.trim().length > 0
+              ? storyDoc.outcomeHeadline.trim()
+              : null
+
+        videoInputs.push(
+          ...extractCmsVideoJsonLdInputs({
+            rawVideos: storyDoc.videos,
+            fallbackDescription: storySummary,
+            fallbackThumbnailUrl: storyFallbackThumb,
+            uploadDate:
+              (typeof storyDoc.publishedAt === 'string' && storyDoc.publishedAt) ||
+              (typeof storyDoc.updatedAt === 'string' && storyDoc.updatedAt) ||
+              null,
+            preferredPosterSize: 'card',
+          }),
+        )
+      }
+    }
+
+    const videoJsonLdList = buildVideoObjectJsonLdList(videoInputs)
+
     return {
       siteName,
       hero,
       sections,
+      videoJsonLdList,
     }
   },
-  ['home-page-data'],
+  ['home-page-data-v2'],
   {
     revalidate: HOME_REVALIDATE_SECONDS,
     tags: [

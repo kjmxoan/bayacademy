@@ -19,6 +19,7 @@
     "test": "pnpm run test:unit",
     "test:e2e": "cross-env NODE_OPTIONS=--no-deprecation playwright test --config ./playwright.config.ts",
     "test:integration": "cross-env NODE_OPTIONS=--no-deprecation vitest run --config ./vitest.integration.config.ts",
+    "test:lhci": "cross-env NODE_OPTIONS=--no-deprecation lhci autorun",
     "test:unit": "cross-env NODE_OPTIONS=--no-deprecation vitest run --config ./vitest.config.ts",
     "typecheck": "tsc --noEmit"
   },
@@ -43,6 +44,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@lhci/cli": "^0.16.1",
     "@playwright/test": "^1.65.2",
     "@types/node": "22.19.9",
     "@types/pg": "^8.23.1",

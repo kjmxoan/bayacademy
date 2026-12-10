@@ -51,7 +51,7 @@ export function SiteFooter({ siteName, address, columns, contact }: SiteFooterPr
 
           {columns.map((column) => (
             <div key={column.title} className="space-y-3">
-              <h3 className="text-sm font-bold text-text">{column.title}</h3>
+              <h2 className="text-sm font-bold text-text">{column.title}</h2>
               <ul className="space-y-2 text-sm text-muted">
                 {column.items.map((item) => {
                   const isExternal =
@@ -83,7 +83,7 @@ export function SiteFooter({ siteName, address, columns, contact }: SiteFooterPr
           ))}
 
           <div className="space-y-3">
-            <h3 className="text-sm font-bold text-text">Liên hệ</h3>
+            <h2 className="text-sm font-bold text-text">Liên hệ</h2>
             <ul className="space-y-2 text-sm text-muted">
               {contact.hotline && contact.hotlineHref ? (
                 <li>
@@ -114,7 +114,7 @@ export function SiteFooter({ siteName, address, columns, contact }: SiteFooterPr
                     href={social.href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex h-9 items-center rounded-btn border border-border bg-surface px-3 text-xs font-bold text-text transition-colors hover:border-accent-text hover:text-accent-text"
+                    className="inline-flex min-h-[44px] items-center rounded-btn border border-border bg-surface px-3.5 text-xs font-bold text-text transition-colors hover:border-accent-text hover:text-accent-text"
                   >
                     {social.label}
                   </a>

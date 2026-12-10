@@ -13,6 +13,7 @@ import {
   WhyBayBlock,
 } from '@/blocks'
 import { TrustStrip } from '@/components/layout'
+import { JsonLd } from '@/components/seo/JsonLd'
 import { type HomeRenderSection, loadHomePageData } from '@/lib/home-data'
 import { buildPublicPageMetadata } from '@/lib/seo'
 import { loadSiteLayoutProps } from '@/lib/site-layout'
@@ -66,6 +67,9 @@ export default async function HomePage() {
 
   return (
     <>
+      {homeData.videoJsonLdList.map((videoJsonLd, index) => (
+        <JsonLd key={`home-video-jsonld-${index}`} data={videoJsonLd} />
+      ))}
       {homeData.hero ? <HeroBlock {...homeData.hero} /> : null}
       <TrustStrip {...layoutProps.trustStrip} />
       {homeData.sections.map((section) => renderSection(section))}

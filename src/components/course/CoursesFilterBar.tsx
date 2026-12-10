@@ -4,12 +4,12 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import React, { useEffect, useRef } from 'react'
 
-import type { CourseLevelValue } from '@/lib/course-props'
 import {
   buildCoursesFilterHref,
+  type CourseFilterLevelValue as CourseLevelValue,
   type CoursesCatalogLocationOption,
   type CourseSortKey,
-} from '@/lib/courses-list-props'
+} from '@/lib/courses-filter-url'
 
 export interface CoursesFilterBarProps {
   resultCount: number

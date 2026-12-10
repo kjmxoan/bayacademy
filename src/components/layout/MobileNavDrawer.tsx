@@ -56,7 +56,7 @@ export function MobileNavDrawer({
         aria-label="Mở menu điều hướng"
         aria-expanded={open}
         aria-controls="mobile-nav-drawer"
-        className="inline-flex h-10 w-10 items-center justify-center rounded-btn border border-border bg-surface text-text transition hover:bg-bg"
+        className="inline-flex h-11 w-11 items-center justify-center rounded-btn border border-border bg-surface text-text transition hover:bg-bg"
       >
         <svg
           width="20"
@@ -96,7 +96,7 @@ export function MobileNavDrawer({
                 type="button"
                 onClick={closeDrawer}
                 aria-label="Đóng menu điều hướng"
-                className="inline-flex h-10 w-10 items-center justify-center rounded-btn border border-border bg-surface text-text transition hover:bg-bg"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-btn border border-border bg-surface text-text transition hover:bg-bg"
               >
                 <svg
                   width="20"
