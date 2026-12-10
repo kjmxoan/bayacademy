@@ -76,6 +76,10 @@ describe('E8-02 — Backup, restore, restore-drill scripts, env config, CI, and 
     expect(restoreSh).toContain('classes')
     expect(restoreSh).toContain('payments')
     expect(restoreSh).toContain('Asia/Ho_Chi_Minh')
+    expect(restoreSh).toContain(
+      'Chưa có bản deploy nào (thiếu /srv/bay/CURRENT). Hãy chạy Deploy trước rồi mới khôi phục.',
+    )
+    expect(restoreSh).toContain('trap on_exit EXIT')
     expect(restoreSh).toContain('DRY_RUN')
 
     const drillSh = readText('deploy/restore-drill.sh')
@@ -84,6 +88,26 @@ describe('E8-02 — Backup, restore, restore-drill scripts, env config, CI, and 
     expect(drillSh).toContain('payload migrate')
     expect(drillSh).toContain('/api/health')
     expect(drillSh).toContain('DRY_RUN')
+  })
+
+  it('mounts ./state:/srv/bay/state:ro on app service in docker-compose.prod.yml and pre-creates state dir in deploy.sh', () => {
+    const prodCompose = readText('docker-compose.prod.yml')
+    const lines = prodCompose.split(/\r?\n/)
+    const appStart = lines.findIndex((line) => line === '  app:')
+    expect(appStart).toBeGreaterThanOrEqual(0)
+    const appLines: string[] = []
+    for (let i = appStart; i < lines.length; i++) {
+      const line = lines[i] ?? ''
+      if (i > appStart && (/^  [a-zA-Z0-9_-]+:/.test(line) || /^[a-zA-Z0-9_-]+:/.test(line))) {
+        break
+      }
+      appLines.push(line)
+    }
+    const appBlock = appLines.join('\n')
+    expect(appBlock).toContain('./state:/srv/bay/state:ro')
+
+    const deploySh = readText('deploy/deploy.sh')
+    expect(deploySh).toContain('mkdir -p "${DEPLOY_DIR}/state"')
   })
 
   it('runs shellcheck and backup/restore script tests in CI quality job and syncs scripts in deploy.yml', () => {
@@ -111,5 +135,15 @@ describe('E8-02 — Backup, restore, restore-drill scripts, env config, CI, and 
     expect(opsDoc).toContain('--confirm-overwrite')
     expect(opsDoc).toContain('bay_restore_check')
     expect(opsDoc).toContain('mất')
+
+    // Disaster Recovery must run Deploy workflow BEFORE restore.sh --confirm-overwrite
+    const drIndex = opsDoc.indexOf('### Xử lý khi mất hoàn toàn máy chủ')
+    expect(drIndex).toBeGreaterThan(-1)
+    const drSection = opsDoc.slice(drIndex)
+    const deployStepIdx = drSection.indexOf('Chạy workflow `Deploy`')
+    const restoreOverwriteIdx = drSection.indexOf('--confirm-overwrite')
+    expect(deployStepIdx).toBeGreaterThan(-1)
+    expect(restoreOverwriteIdx).toBeGreaterThan(deployStepIdx)
+    expect(drSection).not.toContain('up -d db')
   })
 })

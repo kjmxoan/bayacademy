@@ -34,6 +34,7 @@ STATE_DIR="${STATE_DIR:-${DEPLOY_DIR}/state}"
 BACKUP_STATUS_FILE="${BACKUP_STATUS_FILE:-${STATE_DIR}/backup-status.json}"
 CURRENT_FILE="${CURRENT_FILE:-${DEPLOY_DIR}/CURRENT}"
 LOCK_FILE="${LOCK_FILE:-${DEPLOY_DIR}/.backup.lock}"
+IMAGE_REPO="${IMAGE_REPO:-ghcr.io/kjmxoan/bay-academy}"
 BACKUP_S3_REGION="${BACKUP_S3_REGION:-auto}"
 BACKUP_S3_PREFIX="${BACKUP_S3_PREFIX:-backups}"
 BACKUP_STORAGE_TOOL="${BACKUP_STORAGE_TOOL:-auto}"
@@ -282,14 +283,23 @@ get_file_size_bytes() {
   wc -c < "$file" | tr -d '[:space:]'
 }
 
+read_current_sha() {
+  if [ ! -f "$CURRENT_FILE" ]; then
+    return 1
+  fi
+  local raw
+  raw="$(tr -d '[:space:]' < "$CURRENT_FILE" | tr '[:upper:]' '[:lower:]')"
+  if [[ ! "$raw" =~ ^[0-9a-f]{7,40}$ ]]; then
+    return 1
+  fi
+  printf '%s' "$raw"
+}
+
 resolve_short_sha() {
-  if [ -f "$CURRENT_FILE" ]; then
-    local raw
-    raw="$(tr -d '[:space:]' < "$CURRENT_FILE" | tr '[:upper:]' '[:lower:]')"
-    if [[ "$raw" =~ ^[0-9a-f]{7,40}$ ]]; then
-      printf '%s' "${raw:0:7}"
-      return 0
-    fi
+  local full_sha
+  if full_sha="$(read_current_sha)"; then
+    printf '%s' "${full_sha:0:7}"
+    return 0
   fi
   printf 'unknown'
 }
@@ -552,8 +562,13 @@ archive_media() {
   log "Archiving media volume from app container (/app/media)..."
   if ! docker compose --project-directory "$DEPLOY_DIR" -f "$COMPOSE_FILE" exec -T app \
     tar -czf - -C /app media > "$out_file" 2>/dev/null; then
-    # Fallback to one-off container if app is temporarily stopped
-    if ! docker compose --project-directory "$DEPLOY_DIR" -f "$COMPOSE_FILE" run --rm --no-deps -T app \
+    # Fallback to one-off container if app is temporarily stopped; ALWAYS pin IMAGE_TAG from CURRENT.
+    local current_sha
+    if ! current_sha="$(read_current_sha)"; then
+      fail_backup "Container app không chạy và thiếu SHA hợp lệ trong ${CURRENT_FILE} để chạy fallback nén media"
+    fi
+    if ! IMAGE_REPO="$IMAGE_REPO" IMAGE_TAG="$current_sha" \
+      docker compose --project-directory "$DEPLOY_DIR" -f "$COMPOSE_FILE" run --rm --no-deps -T app \
       tar -czf - -C /app media > "$out_file"; then
       fail_backup "Lỗi nén thư mục media từ container app"
     fi

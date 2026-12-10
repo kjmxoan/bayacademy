@@ -18,6 +18,7 @@ trap cleanup EXIT
 
 TEST_RECIPIENT="age1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq000000"
 TEST_PRIVATE_KEY="AGE-SECRET-KEY-1TESTPRIVATEKEYVALUE000000000000000000000000000000"
+TEST_CURRENT_SHA="005c419abcdef1234567890abcdef1234567890a"
 PASS_COUNT=0
 
 assert_contains() {
@@ -64,6 +65,31 @@ assert_file_missing() {
   local label="$2"
   if [ -f "$path" ]; then
     printf 'FAIL [%s]: expected file to be deleted: %s\n' "$label" "$path" >&2
+    exit 1
+  fi
+}
+
+assert_all_compose_runs_have_sha() {
+  local log_file="$1"
+  local expected_sha="$2"
+  local label="$3"
+  local run_count=0
+  local line
+  while IFS= read -r line; do
+    if [[ "$line" == *"CMD=compose "*" run "* ]]; then
+      run_count=$((run_count + 1))
+      if [[ "$line" != *"IMAGE_TAG=${expected_sha} "* ]]; then
+        printf 'FAIL [%s]: compose run missing expected IMAGE_TAG=%s\n  LINE: %s\n' "$label" "$expected_sha" "$line" >&2
+        exit 1
+      fi
+      if [[ "$line" == *"IMAGE_TAG=latest"* ]] || [[ "$line" == *"IMAGE_TAG=<unset>"* ]]; then
+        printf 'FAIL [%s]: compose run fell back to latest/unset\n  LINE: %s\n' "$label" "$line" >&2
+        exit 1
+      fi
+    fi
+  done < "$log_file"
+  if [ "$run_count" -eq 0 ]; then
+    printf 'FAIL [%s]: expected at least one compose run command in %s\n' "$label" "$log_file" >&2
     exit 1
   fi
 }
@@ -150,7 +176,7 @@ AGE_STUB
 set -euo pipefail
 
 LOG_FILE="${STUB_DIR}/docker.log"
-printf 'CMD=%s\n' "$*" >> "$LOG_FILE"
+printf 'IMAGE_TAG=%s IMAGE_REPO=%s CMD=%s\n' "${IMAGE_TAG:-<unset>}" "${IMAGE_REPO:-<unset>}" "$*" >> "$LOG_FILE"
 
 cmd="${1:-}"
 shift || true
@@ -180,6 +206,10 @@ case "$sub" in
     # Extract media into stub dir on server overwrite
     if [[ "$*" == *"tar -xzf - -C /app"* ]]; then
       cat >/dev/null
+      if [ "${STUB_FAIL_MEDIA_RESTORE:-0}" = "1" ]; then
+        printf 'simulated media extract failure\n' >&2
+        exit 1
+      fi
       exit 0
     fi
     if [[ "$*" == *"tar -czf - -C /app media"* ]]; then
@@ -210,6 +240,10 @@ case "$sub" in
         if [ "$dump_bytes" -eq 0 ]; then
           exit 1
         fi
+        if [ "${STUB_FAIL_PG_RESTORE:-0}" = "1" ]; then
+          printf 'simulated pg_restore failure\n' >&2
+          exit 1
+        fi
         printf 'RESTORED_BYTES=%s ARGS=%s\n' "$dump_bytes" "$*" >> "$LOG_FILE"
         exit 0
       fi
@@ -223,6 +257,10 @@ case "$sub" in
     fi
     if [ "$svc" = "app" ]; then
       if [[ "$*" == *"tar -czf - -C /app media"* ]]; then
+        if [ "${STUB_FAIL_EXEC_APP:-0}" = "1" ]; then
+          printf 'simulated app container not running\n' >&2
+          exit 1
+        fi
         tar -czf - -C "${STUB_DIR}/media_src" media
         exit 0
       fi
@@ -513,8 +551,10 @@ assert_eq "$pre_restore_count" "1" "t7-pre-restore-file-created"
 t7_docker_log="$(cat "${t7_dir}/docker.log")"
 assert_contains "$t7_docker_log" "stop app" "t7-stopped-app"
 assert_contains "$t7_docker_log" "pg_restore --clean --if-exists" "t7-restored-db"
+assert_contains "$t7_docker_log" "IMAGE_TAG=${TEST_CURRENT_SHA} IMAGE_REPO=ghcr.io/kjmxoan/bay-academy CMD=compose" "t7-pinned-tag"
 assert_contains "$t7_docker_log" "up -d app" "t7-restarted-app"
-pass "restore.sh --confirm-overwrite enforces DB name confirmation, creates pre-restore dump, and stops/starts server app"
+assert_all_compose_runs_have_sha "${t7_dir}/docker.log" "$TEST_CURRENT_SHA" "t7-compose-run-sha"
+pass "restore.sh --confirm-overwrite enforces DB name confirmation, creates pre-restore dump, pins IMAGE_TAG on run/up, and stops/starts server app"
 
 # ---------------------------------------------------------------------------
 # Test 8: restore-drill.sh DRY_RUN=1 prints full local restore + migrate + /api/health drill flow
@@ -531,5 +571,135 @@ assert_contains "$t8_out" "pnpm payload migrate" "t8-migrate"
 assert_contains "$t8_out" "/api/health" "t8-health"
 assert_contains "$t8_out" 'DROP DATABASE IF EXISTS "bay_restore_drill"' "t8-cleanup-drop"
 pass "restore-drill.sh DRY_RUN=1 prints complete local restore, migrate, /api/health, and cleanup sequence"
+
+# ---------------------------------------------------------------------------
+# Test 9: restore.sh fails fast when /srv/bay/CURRENT is missing or invalid (no pg_dump, no stop app)
+# ---------------------------------------------------------------------------
+t9_dir="${TMP_ROOT}/t9"
+create_stub_env "$t9_dir"
+rm -f "${t9_dir}/srv/CURRENT"
+mkdir -p "${t9_dir}/remote/bayacademy-backups/backups"
+cp "${t2_dir}/srv/backups/${enc_name}" "${t9_dir}/remote/bayacademy-backups/backups/"
+cp "${t2_dir}/srv/backups/${enc_name}.sha256" "${t9_dir}/remote/bayacademy-backups/backups/"
+
+set +e
+t9_out="$(
+  printf 'bay\n' | \
+    PATH="${t9_dir}/bin:${PATH}" \
+    STUB_DIR="$t9_dir" \
+    DEPLOY_DIR="${t9_dir}/srv" \
+    BACKUP_S3_ENDPOINT="file://${t9_dir}/remote" \
+    BACKUP_S3_BUCKET="bayacademy-backups" \
+    POSTGRES_DB="bay" \
+    bash "$RESTORE_SCRIPT" "latest" --target server --key "${t9_dir}/private.key" --confirm-overwrite 2>&1
+)"
+t9_code=$?
+set -e
+assert_eq "$t9_code" "1" "t9-missing-current-exit-1"
+assert_contains "$t9_out" "Chưa có bản deploy nào (thiếu /srv/bay/CURRENT). Hãy chạy Deploy trước rồi mới khôi phục." "t9-missing-current-msg"
+t9_docker_log="$(cat "${t9_dir}/docker.log")"
+assert_not_contains "$t9_docker_log" "pg_dump" "t9-no-pg-dump"
+assert_not_contains "$t9_docker_log" "stop app" "t9-no-stop-app"
+
+# Also reject invalid SHA in CURRENT (e.g. 'latest')
+printf 'latest\n' > "${t9_dir}/srv/CURRENT"
+set +e
+t9_bad_out="$(
+  printf 'bay\n' | \
+    PATH="${t9_dir}/bin:${PATH}" \
+    STUB_DIR="$t9_dir" \
+    DEPLOY_DIR="${t9_dir}/srv" \
+    BACKUP_S3_ENDPOINT="file://${t9_dir}/remote" \
+    BACKUP_S3_BUCKET="bayacademy-backups" \
+    POSTGRES_DB="bay" \
+    bash "$RESTORE_SCRIPT" "latest" --target server --key "${t9_dir}/private.key" --confirm-overwrite 2>&1
+)"
+t9_bad_code=$?
+set -e
+assert_eq "$t9_bad_code" "1" "t9-invalid-current-exit-1"
+assert_contains "$t9_bad_out" "Chưa có bản deploy nào (thiếu /srv/bay/CURRENT). Hãy chạy Deploy trước rồi mới khôi phục." "t9-invalid-current-msg"
+pass "restore.sh aborts upfront when CURRENT is missing or invalid without running pg_dump or stop app"
+
+# ---------------------------------------------------------------------------
+# Test 10: restore.sh restarts app with pinned IMAGE_TAG and prints pre-restore dump when pg_restore or media extract fails
+# ---------------------------------------------------------------------------
+t10_dir="${TMP_ROOT}/t10"
+create_stub_env "$t10_dir"
+mkdir -p "${t10_dir}/remote/bayacademy-backups/backups"
+cp "${t2_dir}/srv/backups/${enc_name}" "${t10_dir}/remote/bayacademy-backups/backups/"
+cp "${t2_dir}/srv/backups/${enc_name}.sha256" "${t10_dir}/remote/bayacademy-backups/backups/"
+
+set +e
+t10_out="$(
+  printf 'bay\n' | \
+    PATH="${t10_dir}/bin:${PATH}" \
+    STUB_DIR="$t10_dir" \
+    STUB_FAIL_PG_RESTORE=1 \
+    DEPLOY_DIR="${t10_dir}/srv" \
+    BACKUP_S3_ENDPOINT="file://${t10_dir}/remote" \
+    BACKUP_S3_BUCKET="bayacademy-backups" \
+    POSTGRES_DB="bay" \
+    HEALTH_TIMEOUT_SECONDS=4 \
+    HEALTH_INTERVAL_SECONDS=1 \
+    bash "$RESTORE_SCRIPT" "latest" --target server --key "${t10_dir}/private.key" --confirm-overwrite 2>&1
+)"
+t10_code=$?
+set -e
+assert_eq "$t10_code" "1" "t10-pg-restore-fail-exit-1"
+t10_docker_log="$(cat "${t10_dir}/docker.log")"
+assert_contains "$t10_docker_log" "stop app" "t10-stopped-app"
+assert_contains "$t10_docker_log" "IMAGE_TAG=${TEST_CURRENT_SHA} IMAGE_REPO=ghcr.io/kjmxoan/bay-academy CMD=compose --project-directory ${t10_dir}/srv -f ${t10_dir}/srv/docker-compose.prod.yml up -d app" "t10-restarted-app-with-pinned-sha"
+assert_contains "$t10_docker_log" "/api/health" "t10-checked-health"
+assert_contains "$t10_out" "pre-restore-" "t10-prints-pre-restore-path"
+assert_contains "$t10_out" "pg_restore --clean --if-exists" "t10-prints-manual-restore-cmd"
+
+# 10b: Also verify recovery trap fires when media extraction fails after pg_restore succeeds
+t10b_dir="${TMP_ROOT}/t10b"
+create_stub_env "$t10b_dir"
+mkdir -p "${t10b_dir}/remote/bayacademy-backups/backups"
+cp "${t2_dir}/srv/backups/${enc_name}" "${t10b_dir}/remote/bayacademy-backups/backups/"
+cp "${t2_dir}/srv/backups/${enc_name}.sha256" "${t10b_dir}/remote/bayacademy-backups/backups/"
+
+set +e
+t10b_out="$(
+  printf 'bay\n' | \
+    PATH="${t10b_dir}/bin:${PATH}" \
+    STUB_DIR="$t10b_dir" \
+    STUB_FAIL_MEDIA_RESTORE=1 \
+    DEPLOY_DIR="${t10b_dir}/srv" \
+    BACKUP_S3_ENDPOINT="file://${t10b_dir}/remote" \
+    BACKUP_S3_BUCKET="bayacademy-backups" \
+    POSTGRES_DB="bay" \
+    HEALTH_TIMEOUT_SECONDS=4 \
+    HEALTH_INTERVAL_SECONDS=1 \
+    bash "$RESTORE_SCRIPT" "latest" --target server --key "${t10b_dir}/private.key" --confirm-overwrite 2>&1
+)"
+t10b_code=$?
+set -e
+assert_eq "$t10b_code" "1" "t10b-media-fail-exit-1"
+t10b_docker_log="$(cat "${t10b_dir}/docker.log")"
+assert_contains "$t10b_docker_log" "IMAGE_TAG=${TEST_CURRENT_SHA} IMAGE_REPO=ghcr.io/kjmxoan/bay-academy CMD=compose --project-directory ${t10b_dir}/srv -f ${t10b_dir}/srv/docker-compose.prod.yml up -d app" "t10b-restarted-app-with-pinned-sha"
+assert_all_compose_runs_have_sha "${t10b_dir}/docker.log" "$TEST_CURRENT_SHA" "t10b-compose-run-sha"
+assert_contains "$t10b_out" "pre-restore-" "t10b-prints-pre-restore-path"
+pass "restore.sh recovery trap restarts app with pinned IMAGE_TAG and prints pre-restore recovery commands on pg_restore or media failure"
+
+# ---------------------------------------------------------------------------
+# Test 11: backup.sh fallback (exec app fails) invokes compose run with pinned IMAGE_TAG (never latest)
+# ---------------------------------------------------------------------------
+t11_dir="${TMP_ROOT}/t11"
+create_stub_env "$t11_dir"
+PATH="${t11_dir}/bin:${PATH}" \
+  STUB_DIR="$t11_dir" \
+  STUB_FAIL_EXEC_APP=1 \
+  DEPLOY_DIR="${t11_dir}/srv" \
+  BACKUP_S3_ENDPOINT="file://${t11_dir}/remote" \
+  BACKUP_S3_BUCKET="bayacademy-backups" \
+  BACKUP_AGE_RECIPIENT="$TEST_RECIPIENT" \
+  BACKUP_TIMESTAMP="20261212-0200" \
+  bash "$BACKUP_SCRIPT" >/dev/null 2>&1
+
+assert_all_compose_runs_have_sha "${t11_dir}/docker.log" "$TEST_CURRENT_SHA" "t11-backup-fallback-sha"
+assert_not_contains "$(cat "${t11_dir}/docker.log")" "IMAGE_TAG=latest" "t11-no-latest"
+pass "backup.sh archive_media fallback pins IMAGE_TAG from CURRENT on compose run (never latest)"
 
 printf '\nAll %d backup/restore script tests passed!\n' "$PASS_COUNT"

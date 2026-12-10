@@ -26,6 +26,7 @@ BACKUP_INPUT=""
 BACKUP_S3_REGION="${BACKUP_S3_REGION:-auto}"
 BACKUP_S3_PREFIX="${BACKUP_S3_PREFIX:-backups}"
 BACKUP_STORAGE_TOOL="${BACKUP_STORAGE_TOOL:-auto}"
+IMAGE_REPO="${IMAGE_REPO:-ghcr.io/kjmxoan/bay-academy}"
 HEALTH_TIMEOUT_SECONDS="${HEALTH_TIMEOUT_SECONDS:-60}"
 HEALTH_INTERVAL_SECONDS="${HEALTH_INTERVAL_SECONDS:-2}"
 DRY_RUN="${DRY_RUN:-0}"
@@ -34,11 +35,18 @@ DEPLOY_DIR_OVERRIDE="${DEPLOY_DIR:-}"
 COMPOSE_FILE_OVERRIDE="${COMPOSE_FILE:-}"
 ENV_FILE_OVERRIDE="${ENV_FILE:-}"
 BACKUP_DIR_OVERRIDE="${BACKUP_DIR:-}"
+CURRENT_FILE_OVERRIDE="${CURRENT_FILE:-}"
 
 WORK_DIR=""
 STORAGE_BACKEND=""
 LOCAL_REMOTE_DIR=""
 APP_STOPPED=0
+SERVER_CURRENT_SHA=""
+PRE_RESTORE_FILE=""
+DEPLOY_DIR=""
+COMPOSE_FILE=""
+PG_USER="bay"
+REAL_DB_NAME="bay"
 
 log() {
   printf '[restore] %s\n' "$1"
@@ -52,13 +60,48 @@ log_dry() {
   printf '[DRY_RUN] %s\n' "$1"
 }
 
-cleanup() {
+print_manual_pre_restore_instructions() {
+  if [ -z "$PRE_RESTORE_FILE" ]; then
+    return 0
+  fi
+  log_err "Bản sao lưu dự phòng trước khi ghi đè nằm tại: ${PRE_RESTORE_FILE}"
+  log_err "Lệnh khôi phục thủ công DB về bản dự phòng trước đó:"
+  printf '  docker compose --project-directory %s -f %s stop app\n' "$DEPLOY_DIR" "$COMPOSE_FILE" >&2
+  printf '  docker compose --project-directory %s -f %s exec -T db pg_restore --clean --if-exists --no-owner --no-privileges -U %s -d %s < %s\n' \
+    "$DEPLOY_DIR" "$COMPOSE_FILE" "$PG_USER" "$REAL_DB_NAME" "$PRE_RESTORE_FILE" >&2
+  printf '  IMAGE_REPO=%s IMAGE_TAG=%s docker compose --project-directory %s -f %s up -d app\n' \
+    "$IMAGE_REPO" "$SERVER_CURRENT_SHA" "$DEPLOY_DIR" "$COMPOSE_FILE" >&2
+}
+
+on_exit() {
+  local exit_code="$?"
+
+  if [ "$exit_code" -ne 0 ] && [ "$TARGET" = "server" ] && [ "$APP_STOPPED" = "1" ] && [ "$DRY_RUN" != "1" ]; then
+    set +e
+    log_err "Khôi phục thất bại (mã lỗi ${exit_code}) khi app đang tắt. Đang thử bật lại app với IMAGE_TAG=${SERVER_CURRENT_SHA}..."
+    if [ -n "$SERVER_CURRENT_SHA" ]; then
+      mkdir -p "${DEPLOY_DIR}/state"
+      chmod 755 "${DEPLOY_DIR}/state" 2>/dev/null || true
+      IMAGE_REPO="$IMAGE_REPO" IMAGE_TAG="$SERVER_CURRENT_SHA" \
+        docker compose --project-directory "$DEPLOY_DIR" -f "$COMPOSE_FILE" up -d app
+      if wait_for_server_health_soft; then
+        log "Đã bật lại app thành công (IMAGE_TAG=${SERVER_CURRENT_SHA})."
+      else
+        log_err "Đã thử bật lại app (IMAGE_TAG=${SERVER_CURRENT_SHA}) nhưng /api/health chưa trả 200."
+      fi
+    fi
+    print_manual_pre_restore_instructions
+    set -e
+  fi
+
   if [ -n "$WORK_DIR" ] && [ -d "$WORK_DIR" ]; then
     rm -rf -- "$WORK_DIR"
   fi
+
+  exit "$exit_code"
 }
 
-trap cleanup EXIT
+trap on_exit EXIT
 
 usage() {
   cat >&2 <<EOF
@@ -365,7 +408,20 @@ print_verification_report() {
   printf '============================================================\n\n'
 }
 
-wait_for_server_health() {
+read_valid_current_sha() {
+  local current_file="$1"
+  if [ ! -f "$current_file" ]; then
+    return 1
+  fi
+  local raw
+  raw="$(tr -d '[:space:]' < "$current_file" | tr '[:upper:]' '[:lower:]')"
+  if [[ ! "$raw" =~ ^[0-9a-f]{7,40}$ ]]; then
+    return 1
+  fi
+  printf '%s' "$raw"
+}
+
+wait_for_server_health_soft() {
   if [ "$DRY_RUN" = "1" ]; then
     log_dry "wait for http://127.0.0.1:3000/api/health 200 in app container (timeout ${HEALTH_TIMEOUT_SECONDS}s)"
     return 0
@@ -383,7 +439,7 @@ wait_for_server_health() {
   done
 
   log_err "Server /api/health did not become healthy within ${HEALTH_TIMEOUT_SECONDS}s after restore."
-  exit 1
+  return 1
 }
 
 parse_args() {
@@ -462,11 +518,13 @@ main() {
     COMPOSE_FILE="${COMPOSE_FILE_OVERRIDE:-${DEPLOY_DIR}/docker-compose.prod.yml}"
     ENV_FILE="${ENV_FILE_OVERRIDE:-${DEPLOY_DIR}/.env}"
     BACKUP_DIR="${BACKUP_DIR_OVERRIDE:-${DEPLOY_DIR}/backups}"
+    CURRENT_FILE="${CURRENT_FILE_OVERRIDE:-${DEPLOY_DIR}/CURRENT}"
   else
     DEPLOY_DIR="${DEPLOY_DIR_OVERRIDE:-$(pwd)}"
     COMPOSE_FILE="${COMPOSE_FILE_OVERRIDE:-${DEPLOY_DIR}/docker-compose.yml}"
     ENV_FILE="${ENV_FILE_OVERRIDE:-${DEPLOY_DIR}/.env}"
     BACKUP_DIR="${BACKUP_DIR_OVERRIDE:-${DEPLOY_DIR}/backups}"
+    CURRENT_FILE="${CURRENT_FILE_OVERRIDE:-${DEPLOY_DIR}/CURRENT}"
   fi
 
   load_env_defaults "$ENV_FILE"
@@ -485,6 +543,19 @@ main() {
   if [ "$CONFIRM_OVERWRITE" = "1" ] && [ "$KEY_SOURCE" = "-" ] && [ "$DRY_RUN" != "1" ]; then
     log_err "Cannot combine --key - (stdin) with --confirm-overwrite interactive confirmation. Pass --key /path/to/key.txt instead."
     exit 1
+  fi
+
+  # For target=server, require a valid deployed SHA in CURRENT upfront (never fall back to 'latest'),
+  # before any download, confirmation prompt, pre-restore dump, or stopping app.
+  if [ "$TARGET" = "server" ]; then
+    if SERVER_CURRENT_SHA="$(read_valid_current_sha "$CURRENT_FILE")"; then
+      :
+    elif [ "$DRY_RUN" = "1" ]; then
+      SERVER_CURRENT_SHA="<sha-in-CURRENT>"
+    else
+      log_err "Chưa có bản deploy nào (thiếu /srv/bay/CURRENT). Hãy chạy Deploy trước rồi mới khôi phục."
+      exit 1
+    fi
   fi
 
   if [ "$DRY_RUN" = "1" ]; then
@@ -510,10 +581,12 @@ main() {
         log_dry "docker compose --project-directory ${DEPLOY_DIR} -f ${COMPOSE_FILE} stop app"
       fi
       log_dry "pg_restore --clean --if-exists --no-owner --no-privileges -U ${PG_USER} -d ${REAL_DB_NAME} < db.dump"
-      log_dry "restore media.tar.gz for target=${TARGET}"
       if [ "$TARGET" = "server" ]; then
-        log_dry "docker compose --project-directory ${DEPLOY_DIR} -f ${COMPOSE_FILE} start app"
-        wait_for_server_health
+        log_dry "IMAGE_REPO=${IMAGE_REPO} IMAGE_TAG=${SERVER_CURRENT_SHA} docker compose --project-directory ${DEPLOY_DIR} -f ${COMPOSE_FILE} run --rm --no-deps -T app sh -c '<extract media.tar.gz>'"
+        log_dry "IMAGE_REPO=${IMAGE_REPO} IMAGE_TAG=${SERVER_CURRENT_SHA} docker compose --project-directory ${DEPLOY_DIR} -f ${COMPOSE_FILE} up -d app"
+        wait_for_server_health_soft
+      else
+        log_dry "restore media.tar.gz for target=${TARGET}"
       fi
       print_verification_report "$REAL_DB_NAME" "<count>"
     else
@@ -670,6 +743,7 @@ main() {
   fi
   chmod 600 "$pre_restore_tmp"
   mv -f -- "$pre_restore_tmp" "$pre_restore_file"
+  PRE_RESTORE_FILE="$pre_restore_file"
 
   if [ "$TARGET" = "server" ]; then
     log "Stopping app container during live database and media overwrite..."
@@ -684,7 +758,8 @@ main() {
 
   log "Restoring media archive for target=${TARGET}..."
   if [ "$TARGET" = "server" ]; then
-    docker compose --project-directory "$DEPLOY_DIR" -f "$COMPOSE_FILE" run --rm --no-deps -T app \
+    IMAGE_REPO="$IMAGE_REPO" IMAGE_TAG="$SERVER_CURRENT_SHA" \
+      docker compose --project-directory "$DEPLOY_DIR" -f "$COMPOSE_FILE" run --rm --no-deps -T app \
       sh -c 'mkdir -p /app/media && find /app/media -mindepth 1 -delete && tar -xzf - -C /app' < "$media_tar"
   else
     local local_media_parent
@@ -694,21 +769,20 @@ main() {
   fi
 
   if [ "$TARGET" = "server" ] && [ "$APP_STOPPED" = "1" ]; then
-    log "Starting app container after restore..."
-    local current_sha=""
-    if [ -f "${DEPLOY_DIR}/CURRENT" ]; then
-      current_sha="$(tr -d '[:space:]' < "${DEPLOY_DIR}/CURRENT")"
+    log "Starting app container after restore (IMAGE_TAG=${SERVER_CURRENT_SHA})..."
+    mkdir -p "${DEPLOY_DIR}/state"
+    chmod 755 "${DEPLOY_DIR}/state"
+    IMAGE_REPO="$IMAGE_REPO" IMAGE_TAG="$SERVER_CURRENT_SHA" \
+      docker compose --project-directory "$DEPLOY_DIR" -f "$COMPOSE_FILE" up -d app
+    APP_STOPPED=0
+    if ! wait_for_server_health_soft; then
+      print_manual_pre_restore_instructions
+      exit 1
     fi
-    if [ -n "$current_sha" ]; then
-      IMAGE_TAG="$current_sha" docker compose --project-directory "$DEPLOY_DIR" -f "$COMPOSE_FILE" up -d app
-    else
-      docker compose --project-directory "$DEPLOY_DIR" -f "$COMPOSE_FILE" start app
-    fi
-    wait_for_server_health
   fi
 
   print_verification_report "$REAL_DB_NAME" "$media_file_count"
-  log "Overwrite restore completed. Pre-restore safety dump saved at: ${pre_restore_file}"
+  log "Overwrite restore completed. Pre-restore safety dump saved at: ${PRE_RESTORE_FILE}"
 }
 
 main "$@"

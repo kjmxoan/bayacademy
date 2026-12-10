@@ -405,37 +405,33 @@ Sau khi khôi phục hoàn tất:
 
 ### Xử lý khi mất hoàn toàn máy chủ (Disaster Recovery)
 
-Khi máy chủ Lightsail bị hỏng hoàn toàn hoặc mất dữ liệu ổ đĩa, làm theo đúng 8 bước sau để dựng lại website từ bản sao lưu mã hóa trên Cloudflare R2 (thời gian dự kiến 20–30 phút):
+Khi máy chủ Lightsail bị hỏng hoàn toàn hoặc mất dữ liệu ổ đĩa, làm theo đúng 7 bước sau để dựng lại website từ bản sao lưu mã hóa trên Cloudflare R2 (thời gian dự kiến 20–30 phút):
 
 1. **Tạo máy chủ Lightsail mới:** Tạo instance Ubuntu LTS mới (Singapore, gói 12 USD) theo **Mục 3** (mở cổng 22/80/443, cài Docker + Compose plugin, tạo swap 2 GB, tạo user `deploy`, cài `sudo apt install -y age rclone curl`).
 2. **Trỏ lại địa chỉ IP:** Gắn lại **Static IP** cũ sang máy chủ mới trên AWS Lightsail (hoặc cập nhật bản ghi A `@` và `www` trong Cloudflare DNS sang IP mới), đồng thời cập nhật lại 2 secret `SSH_HOST` và `SSH_KNOWN_HOSTS` trong GitHub Environment `production`.
 3. **Khôi phục tệp cấu hình nền trên `/srv/bay`:**
-   - Lấy lại `/srv/bay/.env` (quyền `600`) từ trình quản lý mật khẩu — **bắt buộc giữ nguyên `PAYLOAD_SECRET` và `PRIVACY_HASH_SALT` cũ** cùng các biến `BACKUP_S3_*` và `BACKUP_AGE_RECIPIENT`.
+   - Lấy lại `/srv/bay/.env` (quyền `600`, thuộc user `deploy`) từ trình quản lý mật khẩu — **bắt buộc giữ nguyên `PAYLOAD_SECRET` và `PRIVACY_HASH_SALT` cũ** cùng các biến `BACKUP_S3_*` và `BACKUP_AGE_RECIPIENT`.
    - Tạo mới (hoặc khôi phục) chứng chỉ Cloudflare Origin vào `/srv/bay/certs/origin.pem` (`644`) và `origin-key.pem` (`600`).
-   - Sao chép `Caddyfile`, `docker-compose.prod.yml` và thư mục `deploy/` từ nhánh `main` trên GitHub vào `/srv/bay` (`chmod 755 /srv/bay/deploy/*.sh`).
-4. **Khởi động PostgreSQL trống:**
-   ```bash
-   cd /srv/bay
-   docker compose -f docker-compose.prod.yml up -d db
-   ```
+   - Sao chép `Caddyfile` từ nhánh `main` trên GitHub vào `/srv/bay/Caddyfile`.
+4. **Chạy workflow `Deploy` trên GitHub Actions trước:**
+   - Mở GitHub → **Actions → Deploy → Run workflow** (để trống ô `sha`) → bấm **Approve and deploy**.
+   - Bước này tự đồng bộ `docker-compose.prod.yml` và các script trong `deploy/`, khởi động `db` trống đã chạy migration, bật `app` + `caddy`, tạo sẵn `/srv/bay/state` và ghi mã phiên bản vào `/srv/bay/CURRENT` (bắt buộc có trước khi chạy khôi phục để luôn dùng đúng image theo SHA, không rơi về tag `latest`).
 5. **Khôi phục dữ liệu + ảnh media từ Cloudflare R2:**
    - Tạm chép private key `age` (từ trình quản lý mật khẩu hoặc USB dự phòng) lên `/tmp/bay-key.txt` (`chmod 600 /tmp/bay-key.txt`).
    - Chạy kiểm tra thử vào DB tạm `bay_restore_check` trước (tùy chọn nhưng khuyên dùng):
      ```bash
      /srv/bay/deploy/restore.sh latest --target server --key /tmp/bay-key.txt --drop-temp-db
      ```
-   - Chạy khôi phục chính thức ghi đè vào DB thật và thư mục ảnh `media` *(script sẽ yêu cầu gõ lại chính xác tên DB `bay` để xác nhận và tự tạo bản `pre-restore-*.dump` dự phòng)*:
+   - Chạy khôi phục chính thức ghi đè vào DB thật và thư mục ảnh `media` *(script sẽ yêu cầu gõ lại chính xác tên DB `bay` để xác nhận, tự tạo bản `pre-restore-*.dump` dự phòng, dừng `app` trong lúc khôi phục, rồi tự khởi động lại `app` với đúng `IMAGE_TAG` trong `/srv/bay/CURRENT` và kiểm tra `/api/health`; nếu xảy ra lỗi giữa chừng script vẫn tự bật lại `app` và in lệnh khôi phục từ bản `pre-restore-*.dump`)*:
      ```bash
      /srv/bay/deploy/restore.sh latest --target server --key /tmp/bay-key.txt --confirm-overwrite
      ```
-6. **Xóa ngay private key khỏi máy chủ:**
+6. **Xóa ngay private key khỏi máy chủ và cài lại lịch sao lưu:**
    ```bash
    rm -f /tmp/bay-key.txt
    ```
-7. **Khởi chạy ứng dụng & cài lại lịch sao lưu:**
-   - Mở GitHub → **Actions → Deploy → Run workflow** (để trống `sha`) → bấm **Approve and deploy** để kéo đúng image mới nhất, chạy migration kiểm chứng và bật `app` + `caddy`.
-   - Cài lại lịch cron 02:00 giờ VN (Mục 6, Bước 6) và chạy thử `/srv/bay/deploy/backup.sh`.
-8. **Xác minh & đối chiếu vận hành:**
+   Cài lại lịch cron 02:00 giờ VN (Mục 6, Bước 6) và chạy thử `/srv/bay/deploy/backup.sh` để xác nhận sao lưu hoạt động lại bình thường.
+7. **Xác minh & đối chiếu vận hành:**
    - Kiểm tra `https://bayacademy.com.vn/api/health`, trang chủ, ảnh khóa học và trang quản trị `/admin`.
    - Thông báo đội tư vấn rà soát nhóm Telegram thông báo phiếu mới từ **02:00 sáng cùng ngày** đến thời điểm sự cố để nhập lại (bằng nút *Tạo phiếu thủ công*) những phiếu khách vừa đăng ký sau bản sao lưu gần nhất.
 

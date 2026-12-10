@@ -347,10 +347,14 @@ main() {
   # Step 3c: Run Payload migrations via one-off container of the new image.
   run_migrations "$target_sha"
 
-  # Step 3d: Recreate app container with IMAGE_TAG=<sha> and wait up to 60s for /api/health.
+  # Step 3d: Ensure state directory exists (owned by deploy, readable by app container)
+  # before compose bind-mounts ./state:/srv/bay/state:ro, then recreate app with IMAGE_TAG=<sha>.
   if [ "$DRY_RUN" = "1" ]; then
+    log_dry "mkdir -p ${DEPLOY_DIR}/state && chmod 755 ${DEPLOY_DIR}/state"
     log_dry "IMAGE_REPO=${IMAGE_REPO} IMAGE_TAG=${target_sha} docker compose --project-directory ${DEPLOY_DIR} -f ${COMPOSE_FILE} up -d app"
   else
+    mkdir -p "${DEPLOY_DIR}/state"
+    chmod 755 "${DEPLOY_DIR}/state"
     log "Switching app container to IMAGE_TAG=${target_sha}..."
     IMAGE_REPO="$IMAGE_REPO" IMAGE_TAG="$target_sha" \
       docker compose --project-directory "$DEPLOY_DIR" -f "$COMPOSE_FILE" up -d app
