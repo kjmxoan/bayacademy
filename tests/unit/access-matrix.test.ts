@@ -21,6 +21,7 @@ import {
   navigationGlobalAccess,
   paymentAccess,
   placementAccess,
+  privacyAuditLogAccess,
   publishedOnly,
   publishedOrStaff,
   redirectAccess,
@@ -34,8 +35,10 @@ import {
 } from '@/access'
 import { MIN_PASSWORD_LENGTH, validatePasswordStrength } from '@/access/password'
 import { Payments } from '@/collections/Payments'
+import { PrivacyAuditLogs } from '@/collections/PrivacyAuditLogs'
 import { RegistrationActivities } from '@/collections/RegistrationActivities'
 import { Registrations } from '@/collections/Registrations'
+import { StudentStories } from '@/collections/StudentStories'
 
 interface MockUser {
   id: number
@@ -261,6 +264,16 @@ describe('E0-05 — Role helpers & permission matrix (docs/05-roles-permissions.
     expect(paymentAccess.delete(makeArgs(consultantUser))).toBe(false)
     expect(paymentAccess.delete(makeArgs(adminUser))).toBe(false)
 
+    // Privacy audit logs (BR-PRV-02): admin read-only; immutable (nobody create/update/delete via API)
+    expect(privacyAuditLogAccess.read(makeArgs(adminUser))).toBe(true)
+    expect(privacyAuditLogAccess.read(makeArgs(consultantUser))).toBe(false)
+    expect(privacyAuditLogAccess.read(makeArgs(editorUser))).toBe(false)
+    expect(privacyAuditLogAccess.read(makeArgs(inactiveAdmin))).toBe(false)
+    expect(privacyAuditLogAccess.read(makeArgs(null))).toBe(false)
+    expect(privacyAuditLogAccess.create(makeArgs(adminUser))).toBe(false)
+    expect(privacyAuditLogAccess.update(makeArgs(adminUser))).toBe(false)
+    expect(privacyAuditLogAccess.delete(makeArgs(adminUser))).toBe(false)
+
     // Users: admin CRUD, consultant/editor RU self only (name, password), guest denied
     expect(userAccess.create(makeArgs(adminUser))).toBe(true)
     expect(userAccess.create(makeArgs(consultantUser))).toBe(false)
@@ -328,5 +341,36 @@ describe('E0-05 — Role helpers & permission matrix (docs/05-roles-permissions.
         } as FieldAccessArgs),
       ).toBe(false)
     }
+
+    // E7-03: PrivacyAuditLogs fields are immutable and StudentStories.studentPhone is never readable publicly
+    const auditMaskedPhone = findNamedField(PrivacyAuditLogs.fields, 'maskedPhone')
+    expect(
+      auditMaskedPhone && 'access' in auditMaskedPhone
+        ? auditMaskedPhone.access?.update
+        : undefined,
+    ).toBeTypeOf('function')
+    expect(
+      auditMaskedPhone && 'access' in auditMaskedPhone
+        ? auditMaskedPhone.access?.update?.({
+            req: { user: adminUser } as unknown as PayloadRequest,
+          } as FieldAccessArgs)
+        : true,
+    ).toBe(false)
+
+    const studentPhoneField = findNamedField(StudentStories.fields, 'studentPhone')
+    expect(studentPhoneField).toBeDefined()
+    const studentPhoneRead =
+      studentPhoneField && 'access' in studentPhoneField
+        ? studentPhoneField.access?.read
+        : undefined
+    expect(studentPhoneRead).toBeTypeOf('function')
+    expect(
+      studentPhoneRead?.({ req: { user: null } as unknown as PayloadRequest } as FieldAccessArgs),
+    ).toBe(false)
+    expect(
+      studentPhoneRead?.({
+        req: { user: adminUser } as unknown as PayloadRequest,
+      } as FieldAccessArgs),
+    ).toBe(true)
   })
 })

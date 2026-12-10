@@ -27,10 +27,13 @@ RATE_LIMIT_FORM_PER_10MIN=5
 BACKUP_TARGET_URL=          # endpoint lưu trữ ngoài (S3-compatible)
 BACKUP_ACCESS_KEY=
 BACKUP_SECRET_KEY=
+PRIVACY_HASH_SALT=CHANGE_ME_PRIVACY_SALT_32_CHARS  # bắt buộc trên production (>= 32 ký tự ngẫu nhiên, giữ cố định để băm SĐT ẩn danh BR-PRV-02)
 TZ=UTC
 ```
 
-> **Lưu ý SEO (`SITE_ENV`):** Ứng dụng chỉ cho phép công cụ tìm kiếm thu thập dữ liệu (`Allow: /`, chặn `/admin`, `/api`, `/preview` và khai báo `Sitemap: <site>/sitemap.xml`) khi `SITE_ENV=production` (hoặc biến dự phòng `NEXT_PUBLIC_SITE_ENV=production`). Mọi bản chạy thử cục bộ (`SITE_ENV=local`), staging (`SITE_ENV=staging`), preview (`SITE_ENV=preview`) hoặc bỏ trống đều tự động trả về `Disallow: /` để Google không lập chỉ mục nhầm.
+> **Lưu ý SEO (`SITE_ENV`) & Bảo mật ẩn danh (`PRIVACY_HASH_SALT`):**
+> - Ứng dụng chỉ cho phép công cụ tìm kiếm thu thập dữ liệu (`Allow: /`, chặn `/admin`, `/api`, `/preview` và khai báo `Sitemap: <site>/sitemap.xml`) khi `SITE_ENV=production` (hoặc biến dự phòng `NEXT_PUBLIC_SITE_ENV=production`). Mọi bản chạy thử cục bộ (`SITE_ENV=local`), staging (`SITE_ENV=staging`), preview (`SITE_ENV=preview`) hoặc bỏ trống đều tự động trả về `Disallow: /` để Google không lập chỉ mục nhầm.
+> - `PRIVACY_HASH_SALT` dùng để băm một chiều (HMAC-SHA256) số điện thoại khi Quản trị viên thực hiện ẩn danh dữ liệu cá nhân theo Nghị định 13/2023/NĐ-CP (`BR-PRV-02`). Trên môi trường `SITE_ENV=production` biến này là **bắt buộc** (tối thiểu 32 ký tự ngẫu nhiên) và **không được thay đổi tùy tiện** sau khi đã vận hành để đảm bảo tính nhất quán khi đếm/chống trùng.
 
 ## 3. Chuẩn bị máy chủ (một lần, PR nhãn `infra`)
 

@@ -19,6 +19,7 @@ env:
   NEXT_PUBLIC_SITE_URL: http://localhost:3000
   DATABASE_URI: postgres://bay:bay_ci_password@localhost:5432/bay_ci
   PAYLOAD_SECRET: ci-only-dummy-secret-not-for-production-0123456789abcdef0123456789
+  PRIVACY_HASH_SALT: ci-only-dummy-privacy-salt-not-for-production-0123456789abcdef
   TZ: UTC
 
 jobs:

@@ -229,10 +229,24 @@ Khi bàn giao cho đối tác hoặc nhân sự mới, chuyển quyền sở h�
 
 ## 9. Bảo mật và dữ liệu cá nhân
 
-- Thông tin khách (tên, số điện thoại, email) chỉ admin và tư vấn viên thấy. Biên tập viên không thấy.
-- Khách đồng ý xử lý dữ liệu khi gửi form. Thời điểm đồng ý được lưu.
-- Khi khách yêu cầu, admin xuất hoặc xóa dữ liệu theo số điện thoại (E7). Thao tác được ghi lại.
-- Ảnh và video học viên chỉ đăng khi có đồng ý của học viên.
+- Thông tin khách (tên, số điện thoại, email) chỉ Quản trị viên và Tư vấn viên phụ trách thấy. Biên tập viên không thấy.
+- Khách bắt buộc tick ô đồng ý xử lý dữ liệu kèm liên kết tới **Chính sách bảo mật** (`/p/chinh-sach-bao-mat/`) khi gửi biểu mẫu công khai hoặc khi nhân viên nhập phiếu thủ công; thời điểm đồng ý được lưu lại.
+- **Rà soát Chính sách bảo mật trước khi ra mắt:** Trang `/p/chinh-sach-bao-mat/` được tạo sẵn bản mẫu tiếng Việt theo Nghị định 13/2023/NĐ-CP (có dòng nhắc `[Bản mẫu – cần luật sư rà soát trước khi ra mắt]`). Trước khi công bố chính thức, Quản trị viên/Pháp chế vào **Nội dung → Trang tĩnh → Chính sách bảo mật & Bảo vệ dữ liệu cá nhân** để rà soát, bỏ dòng ghi chú bản mẫu và bấm **Xuất bản**; khung hotline/email liên hệ bên dưới trang tự động lấy theo **Cài đặt hệ thống**.
+- Ảnh, video và câu chuyện học viên chỉ xuất bản khi có đồng ý của học viên (`BR-STY-01`). Biên tập viên có thể điền thêm trường nội bộ **Số điện thoại học viên (nội bộ)** (tuyệt đối không hiển thị công khai) để hệ thống tự tìm và gỡ về bản nháp nếu học viên yêu cầu rút đồng ý.
+
+### Quy trình xử lý yêu cầu dữ liệu cá nhân của khách (chỉ Quản trị viên — E7-03)
+
+Khi khách hàng liên hệ qua Hotline/Email yêu cầu xem, trích xuất, ẩn danh hóa hoặc xóa dữ liệu cá nhân:
+
+1. **Xác minh danh tính:** Kiểm tra đúng số điện thoại khách hàng đã dùng khi đăng ký (và ghi lại kênh/ngày khách gửi yêu cầu).
+2. **Mở công cụ quản trị:** Ở thanh menu bên trái mục **Bảo mật & Pháp lý**, bấm **Yêu cầu dữ liệu cá nhân** (`/admin/du-lieu-ca-nhan`). Công cụ này ẩn và bị chặn hoàn toàn đối với Tư vấn viên và Biên tập viên.
+3. **Tra cứu theo SĐT:** Nhập số điện thoại khách (hỗ trợ cả `0912...`, `0912 345 678`, `+84 912...`) và ghi chú lý do tra cứu, rồi bấm **Tra cứu dữ liệu**. Hệ thống chỉ hiển thị số lượng phiếu, nhật ký, khoản thu, câu chuyện học viên và danh sách mã phiếu (không lộ thông tin chi tiết trước khi xuất hay xác nhận).
+4. **Xuất bản sao dữ liệu (nếu khách yêu cầu xem/trích xuất):** Bấm **Xuất JSON** hoặc **Xuất CSV (UTF-8 BOM)** (mở chuẩn tiếng Việt trên Excel) để tải tệp về máy qua kết nối bảo mật (không đưa SĐT lên thanh địa chỉ) và gửi lại cho khách.
+5. **Xử lý ẩn danh hoặc xóa dữ liệu:**
+   - **Ẩn danh hóa (Mặc định — Khuyến nghị):** Thay họ tên thành `"Đã ẩn danh"`, băm một chiều SĐT bằng muối bí mật, xóa email/Zalo/ghi chú và che nội dung nhật ký chứa thông tin cá nhân thành `"[đã xóa]"`, đồng thời chuyển câu chuyện học viên liên quan về **Bản nháp**. Toàn bộ phiếu, trạng thái, khoản thu học phí và sĩ số lớp được giữ nguyên để báo cáo doanh thu/thống kê không bị sai lệch.
+   - **Xóa vĩnh viễn:** Chỉ được bật khi số điện thoại đó **chưa có bất kỳ khoản thu học phí nào được ghi nhận**. Nếu đã phát sinh khoản thu, hệ thống tự động khóa nút xóa hẳn (giải thích lý do bắt buộc lưu chứng từ kế toán) và yêu cầu dùng chế độ **Ẩn danh**. Khi xóa phiếu đang ở trạng thái `Đã giữ chỗ`, hệ thống tự động trả lại chỗ trống cho lớp và cập nhật ngay lên website.
+6. **Xác nhận 2 bước:** Bấm **Tiếp tục xác nhận…**, rà soát bảng tóm tắt số bản ghi sẽ thay đổi, **gõ lại đúng 4 số cuối của SĐT** và **nhập lý do bắt buộc** (tối thiểu 5 ký tự) rồi bấm xác nhận.
+7. **Kiểm tra nhật ký kiểm toán:** Mọi lượt tra cứu, xuất tệp, ẩn danh và xóa đều tự động ghi vào **Hệ thống → Nhật ký dữ liệu cá nhân** (`/admin/collections/privacy-audit-logs`) gồm người làm, thời điểm, loại thao tác, số bản ghi ảnh hưởng, lý do và **SĐT dạng che (`09xx xxx 123`)**. Nhật ký này không ai có thể sửa hay xóa qua giao diện/API.
 
 ## Lịch sử cập nhật
 
@@ -259,3 +273,4 @@ Khi bàn giao cho đối tác hoặc nhân sự mới, chuyển quyền sở h�
 | 09/12/2026 | Bổ sung hướng dẫn điền **Trình độ** và **Thời lượng khóa học** trên trang sửa Khóa học (phục vụ thẻ học phí và bộ lọc `/courses`) cùng ghi chú cấu hình Zalo, Hotline, Fanpage hiển thị trên thanh liên hệ dưới đáy điện thoại (UX-01) |
 | 09/12/2026 | Cập nhật hướng dẫn Bảng điều khiển quản trị theo thứ tự **Cảnh báo → 4 thẻ KPI 30 ngày (có % so với 30 ngày trước, tư vấn viên chỉ thấy phạm vi phiếu của mình + chưa ai nhận) → Khối gom lớp dạng thẻ có thanh tiến độ (nút Tạo lớp chỉ bật khi đủ ngưỡng)**, nhấn mạnh thu gọn khối trống và không hiển thị họ tên/SĐT khách trên Bảng điều khiển; bổ sung % so với kỳ trước trên `/admin/thong-ke` và màn Danh sách lớp học sắp xếp sắp khai giảng lên đầu kèm cột **Sĩ số** dạng thanh tiến độ (UX-02) |
 | 10/12/2026 | Bổ sung hướng dẫn vận hành `/sitemap.xml`, `/robots.txt` và biến môi trường `SITE_ENV=production` trên máy chủ thật để mở lập chỉ mục Google trong khi tự động chặn toàn bộ trên bản thử nghiệm/staging/local (E7-02) |
+| 10/12/2026 | Bổ sung hướng dẫn chi tiết cho Quản trị viên xử lý **Yêu cầu dữ liệu cá nhân** theo Nghị định 13/2023/NĐ-CP tại `/admin/du-lieu-ca-nhan` (tra cứu theo SĐT, xuất JSON/CSV UTF-8 BOM, chọn Ẩn danh mặc định để giữ sổ sách kế toán/doanh thu hoặc Xóa vĩnh viễn khi chưa có khoản thu, xác nhận 2 bước bằng 4 số cuối SĐT + lý do, tự gỡ câu chuyện học viên về bản nháp và kiểm tra Nhật ký dữ liệu cá nhân bất biến — E7-03) |

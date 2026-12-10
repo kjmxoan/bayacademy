@@ -7,6 +7,7 @@ import {
   buildDefaultSeoTitle,
   extractRelationId,
 } from '@/lib/seo'
+import { formatVnDate } from '@/lib/time'
 
 export interface StaticPageDetailProps {
   id: string
@@ -15,6 +16,7 @@ export interface StaticPageDetailProps {
   isDraft: boolean
   summary: string | null
   body: unknown
+  updatedAtLabel: string | null
 }
 
 export interface ServiceTermPillProps {
@@ -58,6 +60,15 @@ function hasLexicalContent(value: unknown): boolean {
 }
 
 export function mapStaticPageDetailProps(doc: Record<string, unknown>): StaticPageDetailProps {
+  let updatedAtLabel: string | null = null
+  if (typeof doc.updatedAt === 'string' && doc.updatedAt.trim().length > 0) {
+    try {
+      updatedAtLabel = formatVnDate(doc.updatedAt)
+    } catch {
+      updatedAtLabel = null
+    }
+  }
+
   return {
     id: String(doc.id ?? doc.slug ?? ''),
     title: cleanString(doc.title) || 'Thông tin',
@@ -65,6 +76,7 @@ export function mapStaticPageDetailProps(doc: Record<string, unknown>): StaticPa
     isDraft: doc._status !== 'published',
     summary: cleanString(doc.summary),
     body: hasLexicalContent(doc.body) ? doc.body : null,
+    updatedAtLabel,
   }
 }
 

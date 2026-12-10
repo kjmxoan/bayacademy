@@ -59,7 +59,8 @@ export default async function StaticContentPage(props: { params: Promise<{ slug:
     notFound()
   }
 
-  const { page } = data
+  const { page, contact } = data
+  const hasContactInfo = Boolean(contact.hotline || contact.email || contact.address)
   const breadcrumbJsonLd = buildBreadcrumbJsonLd([
     { name: 'Trang chủ', path: '/' },
     { name: page.title, path: `/p/${page.slug}/` },
@@ -91,6 +92,12 @@ export default async function StaticContentPage(props: { params: Promise<{ slug:
           {page.summary ? (
             <p className="mt-4 text-base leading-relaxed text-muted sm:text-lg">{page.summary}</p>
           ) : null}
+
+          {page.updatedAtLabel ? (
+            <p className="mt-3 text-xs font-medium text-muted" data-testid="static-page-updated-at">
+              Cập nhật lần cuối: {page.updatedAtLabel}
+            </p>
+          ) : null}
         </Container>
       </section>
 
@@ -103,6 +110,42 @@ export default async function StaticContentPage(props: { params: Promise<{ slug:
             >
               <RichText content={page.body} />
             </article>
+          ) : null}
+
+          {hasContactInfo ? (
+            <aside
+              data-testid="static-page-contact"
+              className="rounded-card border border-border bg-bg p-6 sm:p-7"
+            >
+              <h2 className="text-lg font-extrabold tracking-tight text-text">
+                Thông tin liên hệ hỗ trợ
+              </h2>
+              <ul className="mt-3 space-y-2 text-sm text-muted">
+                {contact.hotline && contact.hotlineHref ? (
+                  <li>
+                    Hotline:{' '}
+                    <a
+                      href={contact.hotlineHref}
+                      className="font-semibold text-accent-text underline-offset-2 hover:underline"
+                    >
+                      {contact.hotline}
+                    </a>
+                  </li>
+                ) : null}
+                {contact.email ? (
+                  <li>
+                    Email:{' '}
+                    <a
+                      href={`mailto:${contact.email}`}
+                      className="font-semibold text-accent-text underline-offset-2 hover:underline"
+                    >
+                      {contact.email}
+                    </a>
+                  </li>
+                ) : null}
+                {contact.address ? <li>Địa chỉ: {contact.address}</li> : null}
+              </ul>
+            </aside>
           ) : null}
 
           <div className="flex flex-wrap items-center justify-between gap-4">

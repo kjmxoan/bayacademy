@@ -464,6 +464,19 @@ async function main(): Promise<void> {
         }
       }
       process.stdout.write('\nE2E_EDITOR_JSON:{"ok":true}\n')
+    } else if (action === 'delete-privacy-audit-logs-by-actor') {
+      const rawActorId = process.argv[3]
+      const actorId = Number(rawActorId)
+      if (Number.isInteger(actorId) && actorId > 0) {
+        await payload
+          .delete({
+            collection: 'privacy-audit-logs',
+            where: { actor: { equals: actorId } },
+            overrideAccess: true,
+          })
+          .catch(() => {})
+      }
+      process.stdout.write('\nE2E_EDITOR_JSON:{"ok":true}\n')
     } else {
       throw new Error(`Unknown action: ${String(action)}`)
     }

@@ -67,6 +67,88 @@ function createRichText(paragraphs: readonly string[]) {
   }
 }
 
+type StructuredBlock =
+  | { type: 'quote'; text: string }
+  | { type: 'heading'; tag: 'h2' | 'h3'; text: string }
+  | { type: 'paragraph'; text: string }
+  | { type: 'bulletList'; items: readonly string[] }
+
+function createLexicalTextNode(text: string) {
+  return {
+    type: 'text',
+    version: 1,
+    detail: 0,
+    format: 0,
+    mode: 'normal',
+    style: '',
+    text,
+  }
+}
+
+function createStructuredRichText(blocks: readonly StructuredBlock[]) {
+  return {
+    root: {
+      type: 'root',
+      children: blocks.map((block) => {
+        if (block.type === 'quote') {
+          return {
+            type: 'quote',
+            version: 1,
+            direction: 'ltr' as const,
+            format: '' as const,
+            indent: 0,
+            children: [createLexicalTextNode(block.text)],
+          }
+        }
+        if (block.type === 'heading') {
+          return {
+            type: 'heading',
+            tag: block.tag,
+            version: 1,
+            direction: 'ltr' as const,
+            format: '' as const,
+            indent: 0,
+            children: [createLexicalTextNode(block.text)],
+          }
+        }
+        if (block.type === 'bulletList') {
+          return {
+            type: 'list',
+            listType: 'bullet',
+            start: 1,
+            tag: 'ul',
+            version: 1,
+            direction: 'ltr' as const,
+            format: '' as const,
+            indent: 0,
+            children: block.items.map((itemText, idx) => ({
+              type: 'listitem',
+              value: idx + 1,
+              version: 1,
+              direction: 'ltr' as const,
+              format: '' as const,
+              indent: 0,
+              children: [createLexicalTextNode(itemText)],
+            })),
+          }
+        }
+        return {
+          type: 'paragraph',
+          version: 1,
+          direction: 'ltr' as const,
+          format: '' as const,
+          indent: 0,
+          children: [createLexicalTextNode(block.text)],
+        }
+      }),
+      direction: 'ltr' as const,
+      format: '' as const,
+      indent: 0,
+      version: 1,
+    },
+  }
+}
+
 function addVnDaysUtcIso(baseDate: Date, deltaDays: number): string {
   const { year, month, day } = getVnDateParts(baseDate)
   const shifted = new Date(Date.UTC(year, month - 1, day + deltaDays))
@@ -1388,6 +1470,126 @@ export async function seedSampleData(
     pageStats.ids.push(created.id)
   }
 
+  // 8c. Privacy Policy static page (BR-PRV-01 / E7-03, Nghị định 13/2023/NĐ-CP) — idempotent
+  const privacyPageSlug = 'chinh-sach-bao-mat'
+  const existingPrivacyPage = await payload.find({
+    collection: 'pages',
+    where: { slug: { equals: privacyPageSlug } },
+    limit: 1,
+    depth: 0,
+    overrideAccess: true,
+  })
+  let privacyPageId: number
+  if (existingPrivacyPage.docs[0]) {
+    privacyPageId = existingPrivacyPage.docs[0].id
+    pageIdBySlug.set(privacyPageSlug, privacyPageId)
+    pageStats.reused += 1
+    pageStats.ids.push(privacyPageId)
+  } else {
+    const createdPrivacyPage = await payload.create({
+      collection: 'pages',
+      data: {
+        title: 'Chính sách bảo mật & Bảo vệ dữ liệu cá nhân',
+        slug: privacyPageSlug,
+        summary:
+          'Quy định thu thập, sử dụng, lưu trữ và bảo vệ dữ liệu cá nhân của học viên theo Nghị định 13/2023/NĐ-CP.',
+        body: createStructuredRichText([
+          {
+            type: 'quote',
+            text: '[Bản mẫu – cần luật sư rà soát trước khi ra mắt] Nội dung dưới đây là bản mẫu tham khảo được soạn theo Nghị định 13/2023/NĐ-CP về bảo vệ dữ liệu cá nhân. Đơn vị vận hành cần rà soát pháp lý và điều chỉnh phù hợp trước khi đưa vào sử dụng chính thức.',
+          },
+          {
+            type: 'heading',
+            tag: 'h2',
+            text: '1. Dữ liệu cá nhân chúng tôi thu thập',
+          },
+          {
+            type: 'paragraph',
+            text: 'Khi anh/chị gửi biểu mẫu đăng ký lớp học, đăng ký chờ đợt sau, đăng ký sớm hoặc cung cấp thông tin qua điện thoại/Zalo, chúng tôi chỉ thu thập các dữ liệu cá nhân cơ bản sau:',
+          },
+          {
+            type: 'bulletList',
+            items: [
+              'Họ và tên học viên hoặc người đăng ký.',
+              'Số điện thoại liên hệ (dùng làm căn cứ xác minh, tư vấn và chống tạo phiếu trùng).',
+              'Địa chỉ email (tùy chọn, nếu khách hàng cung cấp).',
+              'Tài khoản / số Zalo liên hệ (tùy chọn, nếu khác số điện thoại chính).',
+              'Ghi chú, yêu cầu tư vấn, khóa học/lớp học quan tâm, địa điểm và thời gian học mong muốn.',
+              'Thời điểm xác nhận đồng ý xử lý dữ liệu cá nhân theo biểu mẫu đăng ký.',
+            ],
+          },
+          {
+            type: 'heading',
+            tag: 'h2',
+            text: '2. Mục đích xử lý dữ liệu cá nhân',
+          },
+          {
+            type: 'bulletList',
+            items: [
+              'Liên hệ tư vấn lộ trình học, điều kiện bay và giải đáp thắc mắc về khóa học.',
+              'Sắp xếp lớp khai giảng, thông báo mở lớp khi đủ sĩ số nhóm chờ và quản lý giữ chỗ học viên.',
+              'Ghi nhận, đối soát khoản thu học phí (kèm mã phiếu chuyển khoản) và hỗ trợ hoàn tiền/chuyển lớp khi phát sinh thay đổi lịch học.',
+              'Thống kê tổng hợp chất lượng tuyển sinh và cải thiện chương trình đào tạo (không sử dụng thông tin định danh cá nhân trong báo cáo công khai).',
+            ],
+          },
+          {
+            type: 'heading',
+            tag: 'h2',
+            text: '3. Thời gian lưu trữ dữ liệu',
+          },
+          {
+            type: 'paragraph',
+            text: 'Dữ liệu cá nhân được lưu trữ trong khoảng thời gian cần thiết để thực hiện mục đích tư vấn, đào tạo và chăm sóc học viên, hoặc cho đến khi chủ thể dữ liệu gửi yêu cầu rút lại sự đồng ý / xóa dữ liệu hợp lệ. Đối với các phiếu đăng ký đã phát sinh khoản thu học phí, chứng từ kế toán và số liệu thanh toán được lưu trữ theo thời hạn quy định của pháp luật về kế toán; khi học viên yêu cầu xóa dữ liệu, hệ thống sẽ thực hiện ẩn danh hóa hoàn toàn thông tin cá nhân nhưng vẫn bảo toàn sổ sách tài chính.',
+          },
+          {
+            type: 'heading',
+            tag: 'h2',
+            text: '4. Bên tiếp nhận, chia sẻ dữ liệu và biện pháp bảo vệ',
+          },
+          {
+            type: 'bulletList',
+            items: [
+              'Chúng tôi cam kết tuyệt đối không bán, cho thuê, trao đổi hoặc chia sẻ dữ liệu cá nhân của học viên cho bên thứ ba vì mục đích thương mại hay quảng cáo.',
+              'Dữ liệu chỉ được truy cập nội bộ theo phân quyền nghiêm ngặt: Quản trị viên và Tư vấn viên phụ trách trực tiếp phiếu đăng ký; biên tập viên nội dung và khách truy cập công khai không có quyền xem dữ liệu phiếu.',
+              'Kênh thông báo nhanh Telegram nội bộ chỉ nhận mã phiếu, loại phiếu, khóa học và lịch/địa điểm mong muốn — tuyệt đối không gửi họ tên, số điện thoại, email, Zalo hay ghi chú cá nhân (PII) của khách hàng.',
+              'Các câu chuyện học viên trên website chỉ được xuất bản khi có xác nhận đồng ý rõ ràng từ học viên và sẽ được gỡ về bản nháp ngay khi có yêu cầu.',
+            ],
+          },
+          {
+            type: 'heading',
+            tag: 'h2',
+            text: '5. Quyền của chủ thể dữ liệu (theo Nghị định 13/2023/NĐ-CP)',
+          },
+          {
+            type: 'bulletList',
+            items: [
+              'Quyền được biết và quyền đồng ý hoặc không đồng ý cho phép xử lý dữ liệu cá nhân.',
+              'Quyền truy cập, xem và yêu cầu trích xuất bản sao toàn bộ dữ liệu cá nhân gắn với số điện thoại của mình (định dạng JSON hoặc CSV).',
+              'Quyền yêu cầu chỉnh sửa thông tin cá nhân chưa chính xác.',
+              'Quyền rút lại sự đồng ý và yêu cầu ẩn danh hóa hoặc xóa vĩnh viễn dữ liệu cá nhân (xóa vĩnh viễn áp dụng khi chưa phát sinh chứng từ thu học phí; nếu đã có khoản thu sẽ thực hiện ẩn danh hóa theo quy định kế toán).',
+              'Quyền yêu cầu gỡ bỏ bài viết/câu chuyện học viên có gắn thông tin của mình.',
+            ],
+          },
+          {
+            type: 'heading',
+            tag: 'h2',
+            text: '6. Cách liên hệ gửi yêu cầu và thời hạn phản hồi',
+          },
+          {
+            type: 'paragraph',
+            text: 'Để thực hiện quyền xem, trích xuất, chỉnh sửa, ẩn danh hóa, xóa dữ liệu hoặc rút lại sự đồng ý, anh/chị vui lòng liên hệ trực tiếp qua số Hotline hoặc địa chỉ Email hiển thị tại khung "Thông tin liên hệ hỗ trợ" bên dưới trang này (lấy tự động từ Cài đặt hệ thống) kèm số điện thoại đã dùng khi đăng ký. Quản trị viên sẽ xác minh chủ thể và xử lý yêu cầu theo đúng thời hạn quy định tại Nghị định 13/2023/NĐ-CP; mọi thao tác xử lý đều được ghi nhật ký kiểm toán nội bộ.',
+          },
+        ]),
+        _status: 'published',
+      },
+      overrideAccess: true,
+    })
+    privacyPageId = createdPrivacyPage.id
+    pageIdBySlug.set(privacyPageSlug, privacyPageId)
+    pageStats.created += 1
+    pageStats.ids.push(privacyPageId)
+  }
+
   // 9. Default Placement Slots (E3-01)
   const slotStats = createEmptyStats()
   const slotIdByKey = new Map<string, number>()
@@ -1785,6 +1987,12 @@ export async function seedSampleData(
                 visible: true,
               },
               {
+                label: 'Chính sách bảo mật',
+                linkType: 'page',
+                pageTarget: privacyPageId,
+                visible: true,
+              },
+              {
                 label: 'BAY Store',
                 linkType: 'url',
                 url: '/store/',
@@ -1797,6 +2005,55 @@ export async function seedSampleData(
       },
       overrideAccess: true,
     })
+  } else {
+    // Idempotent upgrade: ensure existing seeded footer includes the Privacy Policy page link (BR-PRV-01 / E7-03)
+    const existingFooter = Array.isArray(currentNavigation.footer) ? currentNavigation.footer : []
+    const hasPrivacyLink = existingFooter.some((col) =>
+      (col.items ?? []).some((item) => {
+        if (item.linkType === 'page') {
+          const targetId =
+            typeof item.pageTarget === 'object' && item.pageTarget !== null
+              ? item.pageTarget.id
+              : item.pageTarget
+          return targetId === privacyPageId
+        }
+        return (
+          item.linkType === 'url' &&
+          typeof item.url === 'string' &&
+          item.url.includes('chinh-sach-bao-mat')
+        )
+      }),
+    )
+
+    if (!hasPrivacyLink && existingFooter.length > 0) {
+      const targetIdx = Math.max(
+        0,
+        existingFooter.findIndex((col) => col.title === 'Thông tin'),
+      )
+      const updatedFooter = existingFooter.map((col, idx) =>
+        idx === targetIdx
+          ? {
+              ...col,
+              items: [
+                ...(col.items ?? []),
+                {
+                  label: 'Chính sách bảo mật',
+                  linkType: 'page' as const,
+                  pageTarget: privacyPageId,
+                  visible: true,
+                },
+              ],
+            }
+          : col,
+      )
+      await payload.updateGlobal({
+        slug: 'navigation',
+        data: {
+          footer: updatedFooter,
+        },
+        overrideAccess: true,
+      })
+    }
   }
 
   // 11. Sample CRM Registrations (5 [Mẫu] records), Activities, and 1 Payment — strictly non-production & idempotent (E5-01)
