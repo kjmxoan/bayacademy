@@ -207,11 +207,25 @@ Hướng dẫn thiết lập từng bước (tạo kho lưu trữ miễn phí, t
 - Ứng dụng tự kiểm tra các cấu hình bảo mật bắt buộc ngay lúc khởi động và dừng lại ngay nếu thiếu, tránh chạy website với thiết lập không an toàn (riêng thông báo Telegram là tùy chọn, thiếu chỉ nhắc nhẹ).
 - Hệ điều hành máy chủ tự cài bản vá bảo mật. Không sửa mã nguồn trực tiếp trên máy chủ.
 
+### Giám sát hệ thống & trang "Tích hợp & Tình trạng hệ thống" (chỉ Quản trị viên — E8-03)
+
+- **Xem tình trạng nhanh trong quản trị:** Quản trị viên bấm **Vận hành & Tích hợp → Tình trạng hệ thống** ở menu trái (hoặc bấm **Tình trạng hệ thống →** ngay trên Bảng điều khiển đầu ngày). Trang này ẩn và chặn truy cập hoàn toàn đối với Tư vấn viên và Biên tập viên.
+- **Đọc 4 thẻ tổng quan và cảnh báo đầu trang:** Website, Cơ sở dữ liệu, Sao lưu (lần thành công gần nhất theo giờ Việt Nam, dung lượng, số bản lưu giữ) và Máy chủ (tỷ lệ dùng ổ đĩa, bộ nhớ, số ngày còn lại của chứng chỉ bảo mật). Mục nào chuyển sang nhãn **Cần chú ý (vàng)** hoặc **Lỗi (đỏ)** sẽ tự hiện khung hướng dẫn việc cần làm bằng tiếng Việt ngay đầu trang.
+- **Kiểm tra nhanh các kênh tích hợp:**
+  - **Thông báo nội bộ (Telegram):** xem trạng thái kết nối và lần gửi gần nhất; bấm nút **"Gửi tin thử"** (tối đa 1 lần mỗi phút, gửi tin nhắn mẫu không chứa thông tin khách hàng) để kiểm tra nhóm Telegram nội bộ có đang nhận tin bình thường hay không.
+  - **Thanh toán & Liên hệ:** báo đủ hay thiếu thông tin tài khoản nhận chuyển khoản (tuyệt đối không hiển thị số tài khoản trên trang này) và Hotline/Zalo/Email, có nút mở thẳng trang Cài đặt hệ thống để bổ sung.
+  - **Máy chủ & Sao lưu:** báo trạng thái đã thiết lập hay chưa của kho sao lưu đám mây (tuyệt đối không hiển thị khóa bí mật) và thời điểm kiểm tra máy chủ gần nhất (tự báo vàng nếu quá 30 phút chưa cập nhật).
+  - **Đề xuất kết nối:** gợi ý kết nối Google Search Console, Google Analytics và Zalo OA kèm đường dẫn hướng dẫn.
+- **Cảnh báo chủ động 2 lớp:**
+  - *Giám sát bên ngoài (mỗi 5 phút):* dùng dịch vụ kiểm tra miễn phí (UptimeRobot hoặc Better Stack) gọi trang kiểm tra sức khỏe của website để gửi email/Telegram ngay nếu website ngừng phản hồi.
+  - *Giám sát trên máy chủ (mỗi 15 phút):* tự kiểm tra dịch vụ nền, ổ đĩa (báo khi từ 85% trở lên), bộ nhớ, độ mới của bản sao lưu (báo khi quá 26 giờ chưa có bản mới) và hạn chứng chỉ bảo mật; tự báo về nhóm Telegram khi có sự cố (chống lặp tin, tối đa 6 giờ/lần) và nhắn **"đã phục hồi"** khi ổn định trở lại. Nhật ký chạy được tự động xoay vòng hằng ngày để không làm đầy ổ đĩa. Chi tiết cài đặt từng bước xem mục 7 của `docs/06-deployment-ops.md`.
+
 ## 7. Xử lý sự cố thường gặp
 
 | Hiện tượng | Kiểm tra trước | Ai xử lý |
 | --- | --- | --- |
-| Web không vào được | Trang trạng thái Cloudflare, AWS Lightsail còn chạy không, email cảnh báo giám sát | Người phụ trách kỹ thuật |
+| Web không vào được | Trang trạng thái Cloudflare, AWS Lightsail còn chạy không, email/Telegram cảnh báo giám sát | Người phụ trách kỹ thuật |
+| Trang Tình trạng hệ thống báo vàng/đỏ (ổ đĩa đầy, sao lưu quá 26 giờ, chứng chỉ sắp hết hạn) | Đọc khung hướng dẫn đầu trang Tình trạng hệ thống; kiểm tra nhật ký giám sát trên máy chủ hoặc báo người phụ trách kỹ thuật xử lý | Quản trị viên / Kỹ thuật |
 | Báo lỗi 502 | Ứng dụng bị dừng. Xem nhật ký ứng dụng | Người phụ trách kỹ thuật |
 | Không đăng nhập được trang quản trị | Sai mật khẩu 5 lần bị khóa 15 phút. Admin có thể mở khóa | Admin |
 | Khách báo đã gửi form nhưng không thấy phiếu | Tìm theo số điện thoại. Có thể khách gửi trùng và phiếu cũ đã được đưa lên đầu | Tư vấn viên |
@@ -281,3 +295,4 @@ Khi khách hàng liên hệ qua Hotline/Email yêu cầu xem, trích xuất, ẩ
 | 10/12/2026 | Bổ sung hướng dẫn điền đầy đủ thông tin video YouTube/Vimeo để tự sinh dữ liệu cấu trúc `VideoObject` hợp lệ (E7-05) và quy ước sử dụng nhãn PR `e2e-full` / `perf` khi kiểm thử di động và đo tốc độ Lighthouse CI trên GitHub Actions (E7-04) |
 | 10/12/2026 | Cập nhật quy trình cập nhật phần mềm tự động có bước chủ dự án bấm duyệt trước khi đưa lên máy chủ thật, tự sao lưu nhanh cơ sở dữ liệu trước khi nâng cấp cấu trúc, tự quay về bản trước nếu kiểm tra sức khỏe thất bại trong 60 giây và hướng dẫn quay lui qua giao diện GitHub hoặc 1 lệnh trên máy chủ (E8-01) |
 | 10/12/2026 | Cập nhật quy trình sao lưu mã hóa tự động 02:00 sáng hằng ngày (giờ Việt Nam) ra đám mây ngoài máy chủ, quy tắc cất khóa riêng ở 2 nơi độc lập, lưu giữ 14 ngày + 4 Chủ nhật trên đám mây và 2 bản tại máy chủ, cảnh báo Telegram khi lỗi, diễn tập khôi phục mỗi quý và hướng dẫn xử lý khi mất máy chủ (E8-02) |
+| 10/12/2026 | Bổ sung hướng dẫn theo dõi trang quản trị **Tích hợp & Tình trạng hệ thống** dành riêng cho Quản trị viên (4 thẻ tổng quan, cảnh báo việc cần làm, nút gửi tin thử Telegram 1 lần/phút, kiểm tra kết nối không lộ số tài khoản hay khóa bí mật), cơ chế giám sát máy chủ mỗi 15 phút chống lặp cảnh báo và giám sát website từ bên ngoài mỗi 5 phút (E8-03) |

@@ -151,6 +151,9 @@ jobs:
       - name: Run backup & restore script tests
         run: bash tests/scripts/test-backup-restore.sh
 
+      - name: Run healthwatch script tests
+        run: bash tests/scripts/test-healthwatch.sh
+
   integration:
     name: Integration Tests
     runs-on: ubuntu-latest

@@ -71,6 +71,7 @@ export default buildConfig({
       beforeNavLinks: [
         './components/admin/StatsNavLink#StatsNavLink',
         './components/admin/PrivacyRequestsNavLink#PrivacyRequestsNavLink',
+        './components/admin/SystemStatusNavLink#SystemStatusNavLink',
       ],
       views: {
         stats: {
@@ -85,6 +86,13 @@ export default buildConfig({
           path: '/du-lieu-ca-nhan',
           meta: {
             title: 'Yêu cầu dữ liệu cá nhân',
+          },
+        },
+        systemStatus: {
+          Component: './components/admin/SystemStatusAdminView#SystemStatusAdminView',
+          path: '/tinh-trang-he-thong',
+          meta: {
+            title: 'Tích hợp & Tình trạng hệ thống',
           },
         },
       },

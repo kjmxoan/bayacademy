@@ -2586,3 +2586,428 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* BAY Academy — E8-03 System Status & Integrations Admin Page
+ * Clean card grid, 12px radius, generous whitespace, colored status dots,
+ * responsive down to 375px, using Payload + project design tokens.
+ */
+.bay-sys-page {
+  padding-top: 16px;
+  padding-bottom: 48px;
+  max-width: 1200px;
+  overflow-x: clip;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.bay-sys-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.bay-sys-header-text h1 {
+  margin: 0 0 6px 0;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--theme-text);
+}
+
+.bay-sys-subtitle {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--theme-elevation-650);
+}
+
+.bay-sys-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.bay-sys-banner {
+  border-radius: 12px;
+  padding: 16px 20px;
+  border: 1px solid var(--theme-elevation-250);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bay-sys-banner--error {
+  border-color: var(--theme-error-300);
+  border-left: 4px solid var(--theme-error-500);
+  background: var(--theme-error-50);
+  color: var(--theme-error-700);
+}
+
+.bay-sys-banner--warn {
+  border-color: var(--theme-warning-300);
+  border-left: 4px solid var(--theme-warning-500);
+  background: var(--theme-warning-50);
+  color: var(--theme-warning-700);
+}
+
+.bay-sys-banner-title {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.bay-sys-banner-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.bay-sys-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.bay-sys-overview-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.bay-sys-overview-card,
+.bay-sys-integration-card {
+  background: var(--theme-elevation-0);
+  border: 1px solid var(--theme-elevation-200);
+  border-radius: 12px;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transition:
+    transform 0.16s ease,
+    box-shadow 0.16s ease,
+    border-color 0.16s ease;
+}
+
+.bay-sys-overview-card:hover,
+.bay-sys-integration-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--theme-elevation-350);
+  box-shadow: 0 6px 18px rgba(15, 27, 45, 0.06);
+}
+
+.bay-sys-card-top,
+.bay-sys-integration-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.bay-sys-card-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--theme-elevation-650);
+}
+
+.bay-sys-primary-metric {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--theme-text);
+  word-break: break-word;
+}
+
+.bay-sys-detail-list,
+.bay-sys-meta-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--theme-elevation-650);
+}
+
+.bay-sys-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  border: 1px solid var(--theme-elevation-250);
+  background: var(--theme-elevation-50);
+  color: var(--theme-elevation-700);
+}
+
+.bay-sys-chip-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--theme-elevation-450);
+  flex-shrink: 0;
+}
+
+.bay-sys-chip--ok {
+  border-color: var(--theme-success-300);
+  background: var(--theme-success-50);
+  color: var(--theme-success-700);
+}
+
+.bay-sys-chip--ok .bay-sys-chip-dot {
+  background: var(--theme-success-500);
+}
+
+.bay-sys-chip--warn {
+  border-color: var(--theme-warning-300);
+  background: var(--theme-warning-50);
+  color: var(--theme-warning-700);
+}
+
+.bay-sys-chip--warn .bay-sys-chip-dot {
+  background: var(--theme-warning-500);
+}
+
+.bay-sys-chip--error {
+  border-color: var(--theme-error-300);
+  background: var(--theme-error-50);
+  color: var(--theme-error-700);
+}
+
+.bay-sys-chip--error .bay-sys-chip-dot {
+  background: var(--theme-error-500);
+}
+
+.bay-sys-chip--unconfigured,
+.bay-sys-chip--not_connected {
+  border-color: var(--theme-elevation-250);
+  background: var(--theme-elevation-50);
+  color: var(--theme-elevation-650);
+}
+
+.bay-sys-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.bay-sys-group {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.bay-sys-group-head h2 {
+  margin: 0 0 4px 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--theme-text);
+}
+
+.bay-sys-group-head p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--theme-elevation-650);
+}
+
+.bay-sys-integration-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.bay-sys-integration-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.bay-sys-icon-box {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid var(--theme-elevation-200);
+  background: var(--theme-elevation-50);
+  color: var(--theme-text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.bay-sys-integration-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--theme-text);
+}
+
+.bay-sys-integration-desc {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--theme-elevation-700);
+}
+
+.bay-sys-inline-feedback {
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.bay-sys-inline-feedback--success {
+  border: 1px solid var(--theme-success-300);
+  background: var(--theme-success-50);
+  color: var(--theme-success-700);
+}
+
+.bay-sys-inline-feedback--error {
+  border: 1px solid var(--theme-error-300);
+  background: var(--theme-error-50);
+  color: var(--theme-error-700);
+}
+
+.bay-sys-card-footer {
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid var(--theme-elevation-100);
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+}
+
+.bay-sys-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 10px;
+  padding: 8px 14px;
+  min-height: 38px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+  border: 1px solid transparent;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    opacity 0.15s ease;
+}
+
+.bay-sys-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.bay-sys-btn--primary {
+  background: var(--theme-elevation-850);
+  color: var(--theme-elevation-0);
+  border-color: var(--theme-elevation-850);
+}
+
+.bay-sys-btn--primary:hover:not(:disabled) {
+  background: var(--theme-elevation-750);
+}
+
+.bay-sys-btn--secondary {
+  background: var(--theme-elevation-50);
+  color: var(--theme-text);
+  border-color: var(--theme-elevation-250);
+}
+
+.bay-sys-btn--secondary:hover:not(:disabled) {
+  background: var(--theme-elevation-100);
+}
+
+.bay-sys-btn--ghost {
+  background: transparent;
+  color: var(--theme-text);
+  border-color: var(--theme-elevation-200);
+}
+
+.bay-sys-btn--ghost:hover:not(:disabled) {
+  background: var(--theme-elevation-50);
+}
+
+.bay-sys-forbidden {
+  margin: 40px auto;
+  max-width: 520px;
+  background: var(--theme-elevation-0);
+  border: 1px solid var(--theme-error-300);
+  border-radius: 12px;
+  padding: 28px 24px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.bay-sys-forbidden-code {
+  font-size: 36px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--theme-error-600);
+}
+
+.bay-sys-forbidden h1 {
+  margin: 0;
+  font-size: 20px;
+  color: var(--theme-text);
+}
+
+.bay-sys-forbidden p {
+  margin: 0 0 8px 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--theme-elevation-650);
+}
+
+@media (max-width: 1100px) {
+  .bay-sys-overview-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .bay-sys-integration-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .bay-sys-overview-grid,
+  .bay-sys-integration-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .bay-sys-header-text h1 {
+    font-size: 20px;
+  }
+
+  .bay-sys-overview-card,
+  .bay-sys-integration-card {
+    padding: 14px 16px;
+  }
+}

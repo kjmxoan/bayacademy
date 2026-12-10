@@ -324,9 +324,113 @@ Mỗi quý một lần (và bắt buộc 1 lần trước khi ra mắt chính th
 
 ## 7. Giám sát
 
-- Uptime: dịch vụ ping miễn phí (ví dụ UptimeRobot) gọi `/api/health` mỗi 5 phút, báo về email/Zalo của Admin.
-- Log: Docker log driver `json-file` giới hạn 10 MB × 3 file mỗi service.
-- Tài nguyên: xem biểu đồ CPU/RAM trên Lightsail hằng tuần. RAM thường xuyên > 80% hoặc khi bật Store → nâng gói 4 GB (24 USD/tháng) bằng snapshot.
+Hệ thống giám sát gồm **3 lớp độc lập** (tổng chi phí 0 USD/tháng): giám sát từ bên ngoài mỗi 5 phút (báo kể cả khi cả máy chủ sập), kịch bản `healthwatch.sh` kiểm tra sâu trong máy chủ mỗi 15 phút, và trang quản trị **Tích hợp & Tình trạng hệ thống** (`/admin/tinh-trang-he-thong`) dành riêng cho Quản trị viên.
+
+### 7.1. Giám sát Uptime từ bên ngoài (miễn phí — UptimeRobot hoặc Better Stack)
+
+Dịch vụ bên ngoài gọi trực tiếp địa chỉ công khai `https://bayacademy.com.vn/api/health` mỗi **5 phút** để báo ngay qua Email/Telegram ngay cả khi máy chủ Lightsail mất nguồn hoặc mất mạng.
+
+- **Kiểm tra dữ liệu trả về của `/api/health`:** Địa chỉ này chỉ trả các trường an toàn (`status`, `db`, `version`, `sha`, `buildTime`, `time` khi hoạt động bình thường — HTTP `200`; hoặc chỉ `{ "status": "error", "db": "error" }` khi lỗi DB — HTTP `503`), kèm header `Cache-Control: no-store`. Tuyệt đối không lộ biến môi trường, chuỗi kết nối cơ sở dữ liệu, mã lỗi nội bộ hay thông tin khách hàng.
+
+#### Cách A — Thiết lập bằng UptimeRobot (gói Free, 50 monitor, chu kỳ 5 phút)
+
+1. Đăng ký tài khoản miễn phí tại `https://uptimerobot.com` (nên dùng email quản trị và bật xác thực 2 lớp).
+2. Bấm **+ Add New Monitor** và chọn:
+   - **Monitor Type:** `HTTP(s) — Keyword` (nếu muốn kiểm tra cả nội dung phản hồi) hoặc `HTTP(s)`.
+   - **Friendly Name:** `BAY Academy — Production Health`
+   - **URL (or IP):** `https://bayacademy.com.vn/api/health`
+   - **Keyword (nếu chọn Keyword):** `"db":"ok"` (chọn điều kiện *Alert when keyword is NOT present*).
+   - **Monitoring Interval:** `5 minutes`.
+3. Vào mục **Integrations & API / Alert Contacts**:
+   - Thêm Email của chủ dự án và người phụ trách kỹ thuật.
+   - *(Khuyên dùng)* Thêm cảnh báo Telegram (dùng webhook/bot hoặc tích hợp Telegram có sẵn của UptimeRobot) vào nhóm vận hành nội bộ.
+4. Bấm **Create Monitor** và xác nhận trạng thái chuyển sang **Up (100%)**.
+
+#### Cách B — Thiết lập bằng Better Stack Uptime (gói Free, chu kỳ 3 phút)
+
+1. Đăng ký tài khoản miễn phí tại `https://betterstack.com/uptime`.
+2. Chọn **Monitors → Create monitor**:
+   - **URL to monitor:** `https://bayacademy.com.vn/api/health`
+   - **Alert us when:** `URL doesn't contain keyword` → nhập `"status":"ok"`
+   - **Check frequency:** `5 minutes` (hoặc `3 minutes` mặc định của gói Free).
+   - **Request timeout:** `15 seconds`.
+3. Ở phần **On-call escalation**, bật thông báo qua **Email** (và kết nối thêm **Telegram** hoặc ứng dụng di động Better Stack nếu muốn nhận thông báo đẩy tức thời).
+4. Lưu lại và xác nhận trạng thái **Up**.
+
+### 7.2. Giám sát định kỳ trên máy chủ (`deploy/healthwatch.sh`, mỗi 15 phút)
+
+Workflow `Deploy` tự đồng bộ `deploy/healthwatch.sh` và `deploy/logrotate-bay.conf` lên `/srv/bay/deploy/` mỗi lần triển khai.
+
+**6 hạng mục được kiểm tra mỗi 15 phút:**
+
+1. **Sức khỏe ứng dụng (`/api/health`):** gọi trực tiếp qua mạng nội bộ Docker Compose, xác nhận HTTP `200`, `db=ok` và ghi nhận mã `sha` cùng độ trễ.
+2. **Trạng thái container (`app`, `db`, `caddy`):** kiểm tra cả 3 container đều `running`/`healthy`, phát hiện số lần tự khởi động lại bất thường (≥ 3 lần cảnh báo `warn`, ≥ 10 lần báo `error`).
+3. **Dung lượng ổ đĩa `/srv/bay`:** cảnh báo `warn` khi sử dụng **≥ 85%**, báo lỗi `error` khi **≥ 95%**.
+4. **Bộ nhớ RAM & Swap:** cảnh báo khi RAM ≥ 85% (lỗi ≥ 95%) hoặc Swap ≥ 70% (lỗi ≥ 90%). Nếu RAM thường xuyên > 80% hoặc khi bật Store → nâng gói Lightsail 4 GB (24 USD/tháng) bằng snapshot.
+5. **Tuổi bản sao lưu thành công gần nhất:** đọc `/srv/bay/state/backup-status.json`; báo lỗi nếu lần chạy gần nhất thất bại, cảnh báo `warn` nếu bản thành công gần nhất đã quá **26 giờ**.
+6. **Chứng chỉ SSL Cloudflare Origin:** dùng `openssl` kiểm tra `/srv/bay/certs/origin.pem`; cảnh báo khi còn **≤ 30 ngày**, báo lỗi khi còn **≤ 7 ngày** hoặc thiếu tệp.
+
+**Ghi trạng thái & cảnh báo chống spam:**
+
+- Ghi nguyên tử (atomic) tệp `/srv/bay/state/system-status.json` (quyền `644`) để ứng dụng trong container đọc hiển thị trên trang quản trị.
+- Tự gửi tin nhắn vào nhóm Telegram nội bộ khi có hạng mục chuyển sang `warn`/`error` và tự nhắn **"đã phục hồi"** khi trở về `ok`. Cùng một lỗi được lưu dấu vết tại `/srv/bay/state/healthwatch-alert-state.json` và **chỉ nhắc lại tối đa 6 giờ/lần** để tránh làm trôi nhóm chat.
+- Token Telegram luôn truyền qua `curl --config -` (không hiện trên danh sách tiến trình); nội dung tin nhắn tuyệt đối không chứa dữ liệu khách hàng hay khóa bí mật.
+
+**Cài lịch cron mỗi 15 phút (tài khoản `deploy` trên máy chủ):**
+
+```bash
+# 1. Tạo sẵn thư mục nhật ký và trạng thái
+mkdir -p /srv/bay/logs /srv/bay/state
+
+# 2. Chạy thử mô phỏng (không gửi Telegram thật, không ghi đè state)
+DRY_RUN=1 /srv/bay/deploy/healthwatch.sh
+
+# 3. Chạy thật lần đầu và xem tệp JSON sinh ra
+/srv/bay/deploy/healthwatch.sh
+cat /srv/bay/state/system-status.json
+
+# 4. Thêm lịch cron chạy mỗi 15 phút (giữ nguyên dòng backup 02:00 VN đã cài ở Mục 6)
+crontab -e
+```
+
+Thêm dòng sau vào crontab của tài khoản `deploy`:
+
+```cron
+*/15 * * * * /srv/bay/deploy/healthwatch.sh >> /srv/bay/logs/healthwatch.log 2>&1
+```
+
+### 7.3. Xoay vòng tệp nhật ký (`deploy/logrotate-bay.conf`)
+
+- **Nhật ký container Docker:** dùng driver `json-file` giới hạn **10 MB × 3 file** mỗi service (cấu hình sẵn trong `docker-compose.prod.yml`).
+- **Nhật ký cron sao lưu & giám sát:** dùng `deploy/logrotate-bay.conf` xoay vòng hằng ngày cho `/srv/bay/backups/cron.log` và `/srv/bay/logs/healthwatch.log` (giữ 14 ngày nén `gzip`, dùng `copytruncate`, quyền `640 deploy deploy`) để không làm đầy ổ đĩa.
+
+Cài đặt một lần bằng tài khoản có quyền `sudo`:
+
+```bash
+sudo cp /srv/bay/deploy/logrotate-bay.conf /etc/logrotate.d/bay-academy
+sudo chmod 644 /etc/logrotate.d/bay-academy
+
+# Kiểm tra cấu hình ở chế độ mô phỏng (không lỗi cú pháp)
+sudo logrotate -d /etc/logrotate.d/bay-academy
+```
+
+### 7.4. Cách đọc trang quản trị "Tích hợp & Tình trạng hệ thống"
+
+Quản trị viên mở mục **Vận hành & Tích hợp → Tình trạng hệ thống** trên thanh menu trái (hoặc bấm liên kết **Tình trạng hệ thống →** ở góc trên Bảng điều khiển `/admin`, đường dẫn `/admin/tinh-trang-he-thong`).
+
+- **Phân quyền nghiêm ngặt:** Chỉ tài khoản **Quản trị viên (Admin)** đang hoạt động mới truy cập được; Tư vấn viên và Biên tập viên bị ẩn menu và bị chặn `403` ở cả trang web lẫn API.
+- **Ý nghĩa 4 màu trạng thái:**
+  - **Xanh (`Hoạt động`):** Mục đang chạy tốt, không cần thao tác.
+  - **Vàng (`Cần chú ý`):** Có dấu hiệu cần kiểm tra sớm (ví dụ ổ đĩa ≥ 85%, sao lưu quá 26 giờ, healthwatch quá 30 phút chưa cập nhật, thiếu 1 trường liên hệ/ngân hàng).
+  - **Đỏ (`Lỗi`):** Sự cố cần xử lý ngay (mất kết nối DB, sao lưu gần nhất lỗi, container dừng, chứng chỉ sắp hết hạn).
+  - **Xám (`Chưa cấu hình` / `Chưa kết nối`):** Chưa thiết lập biến môi trường hoặc chưa có tệp trạng thái (thường gặp trên môi trường thử nghiệm/máy phát triển — trang luôn hiển thị `"Chưa có dữ liệu"` gọn gàng, không báo lỗi sập trang).
+- **Banner đầu trang:** Mỗi khi có ít nhất 1 mục Vàng hoặc Đỏ, đầu trang tự hiện khung cảnh báo liệt kê rõ từng việc cần làm bằng tiếng Việt dễ hiểu.
+- **4 thẻ tổng quan:** **Website** (trạng thái, mã phiên bản 7 ký tự, thời gian chạy liên tục), **Cơ sở dữ liệu** (kết nối & độ trễ), **Sao lưu** (lần thành công gần nhất giờ VN, dung lượng, số bản đang giữ trên đám mây/máy chủ), **Máy chủ** (% ổ đĩa, % RAM, số ngày còn lại của chứng chỉ SSL Origin, trạng thái 3 container).
+- **4 nhóm tích hợp:**
+  1. **Thông báo nội bộ (Telegram Bot):** Xem đã cấu hình và kết quả lần gửi gần nhất; có nút **"Gửi tin thử"** (giới hạn **1 lần/phút**, gửi tin mẫu cố định không chứa dữ liệu khách hàng để kiểm tra kết nối nhóm Telegram).
+  2. **Thanh toán & Liên hệ:** Kiểm tra đủ/thiếu trường VietQR (tuyệt đối **không hiển thị số tài khoản**) và Hotline/Zalo/Email trong Cài đặt hệ thống, kèm nút mở thẳng trang chỉnh sửa.
+  3. **Máy chủ & Sao lưu:** Hiển thị trạng thái **Đã cấu hình / Chưa cấu hình** của sao lưu R2 (tuyệt đối **không hiện khóa bí mật**) và thời điểm cập nhật gần nhất của Healthwatch (quá 30 phút hiện cảnh báo vàng).
+  4. **Đề xuất kết nối:** Google Search Console, Google Analytics 4 và Zalo OA (hiện nhãn `Chưa kết nối` kèm liên kết tài liệu hướng dẫn thiết lập).
 
 ## 8. Xử lý sự cố
 
@@ -336,6 +440,7 @@ Mỗi quý một lần (và bắt buộc 1 lần trước khi ra mắt chính th
 | Ứng dụng không khởi động được sau khi sửa `.env` | Xem log `docker compose -f /srv/bay/docker-compose.prod.yml logs --tail=50 app`: nếu báo thiếu biến môi trường production (`PAYLOAD_SECRET` ≥ 32 ký tự, `DATABASE_URI`, `NEXT_PUBLIC_SITE_URL` dùng `https://`, `SITE_ENV`, `PRIVACY_HASH_SALT` ≥ 32 ký tự), bổ sung đúng vào `/srv/bay/.env` rồi chạy lại deploy/rollback |
 | DB hỏng/mất dữ liệu | Dừng app, khôi phục bản backup gần nhất (`pre-deploy-*.dump` hoặc `deploy/restore.sh ... --confirm-overwrite`), thông báo tư vấn viên kiểm tra phiếu trong 24 giờ gần nhất |
 | Nhận cảnh báo Telegram "Sao lưu tự động THẤT BẠI" | Xem `/srv/bay/state/backup-status.json` và `/srv/bay/backups/cron.log` để biết bước lỗi (thường do hết hạn R2 API token, hết dung lượng ổ đĩa, hoặc `db` tạm dừng). Sửa nguyên nhân rồi chạy tay `/srv/bay/deploy/backup.sh` xác nhận `"status": "success"` |
+| Cảnh báo Healthwatch (ổ đĩa ≥ 85%, RAM cao, container restart, chứng chỉ sắp hết hạn) hoặc quá 30 phút chưa cập nhật | Mở `/admin/tinh-trang-he-thong` xem mục nào đang báo vàng/đỏ; trên máy chủ kiểm tra `/srv/bay/logs/healthwatch.log`, `docker compose -f /srv/bay/docker-compose.prod.yml ps` và `df -h /srv/bay`; chạy tay `/srv/bay/deploy/healthwatch.sh` sau khi khắc phục để xác nhận gửi tin `"đã phục hồi"` |
 | Mất hoàn toàn máy chủ Lightsail | Thực hiện quy trình **Khôi phục toàn bộ khi mất máy chủ (Disaster Recovery)** bên dưới bằng bản sao lưu mới nhất trên Cloudflare R2 và private key `age` |
 | Máy chủ hết RAM | Kiểm tra swap, khởi động lại app; nếu lặp lại thì nâng gói |
 | Bị spam form | Siết `RATE_LIMIT_FORM_PER_10MIN`, bật Cloudflare challenge cho trang có form |
@@ -426,11 +531,11 @@ Khi máy chủ Lightsail bị hỏng hoàn toàn hoặc mất dữ liệu ổ đ
      ```bash
      /srv/bay/deploy/restore.sh latest --target server --key /tmp/bay-key.txt --confirm-overwrite
      ```
-6. **Xóa ngay private key khỏi máy chủ và cài lại lịch sao lưu:**
+6. **Xóa ngay private key khỏi máy chủ và cài lại lịch sao lưu & giám sát:**
    ```bash
    rm -f /tmp/bay-key.txt
    ```
-   Cài lại lịch cron 02:00 giờ VN (Mục 6, Bước 6) và chạy thử `/srv/bay/deploy/backup.sh` để xác nhận sao lưu hoạt động lại bình thường.
+   Cài lại lịch cron sao lưu 02:00 giờ VN (Mục 6, Bước 6), lịch cron giám sát mỗi 15 phút `healthwatch.sh` và `logrotate` (Mục 7.2 & 7.3), rồi chạy thử `/srv/bay/deploy/backup.sh` và `/srv/bay/deploy/healthwatch.sh` để xác nhận cả hai hoạt động bình thường.
 7. **Xác minh & đối chiếu vận hành:**
    - Kiểm tra `https://bayacademy.com.vn/api/health`, trang chủ, ảnh khóa học và trang quản trị `/admin`.
    - Thông báo đội tư vấn rà soát nhóm Telegram thông báo phiếu mới từ **02:00 sáng cùng ngày** đến thời điểm sự cố để nhập lại (bằng nút *Tạo phiếu thủ công*) những phiếu khách vừa đăng ký sau bản sao lưu gần nhất.

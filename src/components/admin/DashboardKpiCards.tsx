@@ -43,6 +43,13 @@ export async function DashboardKpiCards({ payload, user }: ServerProps) {
         {data.scope === 'admin' ? (
           <div className="bay-dash-header-right">
             <Link
+              href="/admin/tinh-trang-he-thong"
+              className="bay-reg-btn bay-reg-btn--sm"
+              data-testid="dashboard-system-status-link"
+            >
+              Tình trạng hệ thống →
+            </Link>
+            <Link
               href="/admin/thong-ke"
               className="bay-reg-btn bay-reg-btn--sm"
               data-testid="dashboard-kpi-stats-link"
