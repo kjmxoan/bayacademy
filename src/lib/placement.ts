@@ -16,7 +16,7 @@ import {
 import { getTermWithDescendantIds } from '@/domain/taxonomy'
 import { extractRelationId } from '@/lib/seo'
 import { type DateInput } from '@/lib/time'
-import type { Slot } from '@/payload-types'
+import type { SiteSetting, Slot } from '@/payload-types'
 
 type ConcreteContentCollection =
   | 'courses'
@@ -86,6 +86,9 @@ export interface ResolveSlotDbOptions {
   now?: DateInput
   courseId?: number | string
   depth?: number
+  preloadedSettings?: SiteSetting | null
+  preloadedSlot?: Slot | null
+  hasPreloadedSlot?: boolean
 }
 
 export interface ResolveSlotDbResult<TData = Record<string, unknown>> {
@@ -106,22 +109,27 @@ export async function resolveSlotFromDb<TData = Record<string, unknown>>(
 ): Promise<ResolveSlotDbResult<TData>> {
   const now = options.now ?? new Date()
 
-  const [settings, slotQuery] = await Promise.all([
-    payload.findGlobal({
-      slug: 'site-settings',
-      depth: 0,
-      overrideAccess: true,
-    }),
-    payload.find({
-      collection: 'slots',
-      where: { key: { equals: slotKey } },
-      limit: 1,
-      depth: 0,
-      overrideAccess: true,
-    }),
+  const [settings, slot] = await Promise.all([
+    options.preloadedSettings
+      ? Promise.resolve(options.preloadedSettings)
+      : payload.findGlobal({
+          slug: 'site-settings',
+          depth: 0,
+          overrideAccess: true,
+        }),
+    options.hasPreloadedSlot
+      ? Promise.resolve(options.preloadedSlot ?? null)
+      : payload
+          .find({
+            collection: 'slots',
+            where: { key: { equals: slotKey } },
+            limit: 1,
+            depth: 0,
+            overrideAccess: true,
+          })
+          .then((res) => res.docs[0] ?? null),
   ])
 
-  const slot = slotQuery.docs[0] ?? null
   if (!slot) {
     return { slot: null, items: [] }
   }

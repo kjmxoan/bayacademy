@@ -15,6 +15,14 @@ import {
   type CourseTermPillProps,
   isCourseLevelValue,
 } from '@/lib/course-props'
+import {
+  buildCoursesFilterHref,
+  COURSE_SORT_OPTIONS,
+  COURSE_SORT_VALUES,
+  type CoursesCatalogLocationOption,
+  type CourseSortKey,
+  isCourseSortKey,
+} from '@/lib/courses-filter-url'
 import { computeCourseCardPriceLabel, type CourseClassSummaryInput } from '@/lib/home-props'
 import { type ClassStatusBadgeSpec, getClassStatusBadgeSpec } from '@/lib/layout-props'
 import { sanitizeFilterQueryParams } from '@/lib/list-query'
@@ -24,15 +32,13 @@ import { extractRelationId } from '@/lib/seo'
 import { isValidSlug } from '@/lib/slug'
 import { type DateInput, formatVnDayMonth, toDate } from '@/lib/time'
 
-export const COURSE_SORT_VALUES = ['noi-bat', 'khai-giang', 'gia-tang', 'gia-giam'] as const
-export type CourseSortKey = (typeof COURSE_SORT_VALUES)[number]
-
-export const COURSE_SORT_OPTIONS: ReadonlyArray<{ value: CourseSortKey; label: string }> = [
-  { value: 'noi-bat', label: 'Nổi bật' },
-  { value: 'khai-giang', label: 'Khai giảng sớm nhất' },
-  { value: 'gia-tang', label: 'Học phí tăng dần' },
-  { value: 'gia-giam', label: 'Học phí giảm dần' },
-]
+export {
+  buildCoursesFilterHref,
+  COURSE_SORT_OPTIONS,
+  COURSE_SORT_VALUES,
+  type CoursesCatalogLocationOption,
+  type CourseSortKey,
+}
 
 export const COURSE_LEVEL_FILTER_OPTIONS: ReadonlyArray<{
   value: CourseLevelValue
@@ -64,12 +70,6 @@ export interface CoursesCatalogLocationInput {
   slug: string
   name: string
   city?: string | null
-}
-
-export interface CoursesCatalogLocationOption {
-  id: string
-  slug: string
-  label: string
 }
 
 export interface CoursesCatalogExtraParams {
@@ -146,10 +146,6 @@ function firstParam(raw: string | string[] | undefined): string | null {
   return cleanString(val)
 }
 
-function isCourseSortKey(value: string | null): value is CourseSortKey {
-  return value !== null && (COURSE_SORT_VALUES as readonly string[]).includes(value)
-}
-
 function sortTerms(a: CoursesCatalogTermInput, b: CoursesCatalogTermInput): number {
   const orderDiff = (a.order ?? 0) - (b.order ?? 0)
   return orderDiff !== 0 ? orderDiff : a.name.localeCompare(b.name, 'vi')
@@ -215,38 +211,6 @@ export function parseCoursesCatalogExtraParams(params: {
     level,
     sort,
   }
-}
-
-/**
- * Builds a clean, canonical-friendly `/courses/` URL combining taxonomy, location, level, and sort,
- * omitting empty values and default `sap-xep=noi-bat`.
- */
-export function buildCoursesFilterHref(params: {
-  vocabKey?: string | null
-  termSlug?: string | null
-  locationSlug?: string | null
-  level?: CourseLevelValue | null
-  sort?: CourseSortKey | null
-}): string {
-  const query = new URLSearchParams()
-  const vocabKey = cleanString(params.vocabKey)
-  const termSlug = cleanString(params.termSlug)
-  if (vocabKey && termSlug) {
-    query.set(vocabKey, termSlug)
-  }
-  const locationSlug = cleanString(params.locationSlug)
-  if (locationSlug) {
-    query.set('dia-diem', locationSlug)
-  }
-  if (params.level && isCourseLevelValue(params.level)) {
-    query.set('trinh-do', params.level)
-  }
-  if (params.sort && params.sort !== 'noi-bat' && isCourseSortKey(params.sort)) {
-    query.set('sap-xep', params.sort)
-  }
-
-  const qs = query.toString()
-  return qs ? `/courses/?${qs}` : '/courses/'
 }
 
 /**

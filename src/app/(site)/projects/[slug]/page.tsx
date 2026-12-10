@@ -64,6 +64,9 @@ export default async function ProjectDetailPage(props: { params: Promise<{ slug:
   return (
     <>
       <JsonLd data={breadcrumbJsonLd} />
+      {data.videoJsonLdList.map((videoJsonLd, index) => (
+        <JsonLd key={`project-video-jsonld-${index}`} data={videoJsonLd} />
+      ))}
       <section data-theme="dark" className="border-b border-border bg-bg py-12 text-text sm:py-16">
         <Container>
           <nav aria-label="Breadcrumb" className="mb-5 text-xs text-muted">
@@ -134,7 +137,8 @@ export default async function ProjectDetailPage(props: { params: Promise<{ slug:
                   src={project.cover.url}
                   alt={project.cover.alt || project.title}
                   fill
-                  priority
+                  loading="eager"
+                  fetchPriority="high"
                   sizes="(max-width: 1200px) 100vw, 1200px"
                   className="object-cover"
                 />

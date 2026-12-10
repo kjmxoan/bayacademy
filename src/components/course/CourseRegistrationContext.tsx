@@ -1,18 +1,31 @@
 'use client'
 
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react'
+import React, {
+  createContext,
+  lazy,
+  Suspense,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+} from 'react'
 
 import {
   OPEN_COURSE_REGISTRATION_EVENT,
   type OpenCourseRegistrationEventDetail,
 } from '@/components/layout/FloatingContacts'
+import type { RegistrationFormMode } from '@/domain/registration/public-form-helpers'
 import type {
   CourseClassRowProps,
   CourseContactConfig,
   CourseLocationOptionProps,
 } from '@/lib/course-props'
 
-import { RegistrationModal, type RegistrationModalMode } from './RegistrationModal'
+export type RegistrationModalMode = RegistrationFormMode
+
+const RegistrationModal = lazy(() =>
+  import('./RegistrationModal').then((mod) => ({ default: mod.RegistrationModal })),
+)
 
 export interface OpenRegistrationRequest {
   mode: RegistrationModalMode
@@ -152,26 +165,30 @@ export function CourseRegistrationProvider({
   return (
     <CourseRegistrationContext.Provider value={{ openRegistration }}>
       {children}
-      <RegistrationModal
-        isOpen={session.isOpen}
-        mode={session.mode}
-        courseId={session.courseId}
-        courseTitle={session.courseTitle}
-        initialClassId={session.classId}
-        initialClassNameLabel={session.classNameLabel}
-        initialPreferredLocationId={session.preferredLocationId}
-        initialPreferredMonth={session.preferredMonth}
-        classes={classes}
-        availableLocations={availableLocations}
-        waitlistThreshold={waitlistThreshold}
-        consentText={consentText}
-        privacyPolicyHref={privacyPolicyHref}
-        contact={session.contact}
-        openedAt={session.openedAt}
-        nowIso={nowIso}
-        utm={session.utm}
-        onClose={handleClose}
-      />
+      {session.isOpen ? (
+        <Suspense fallback={null}>
+          <RegistrationModal
+            isOpen={session.isOpen}
+            mode={session.mode}
+            courseId={session.courseId}
+            courseTitle={session.courseTitle}
+            initialClassId={session.classId}
+            initialClassNameLabel={session.classNameLabel}
+            initialPreferredLocationId={session.preferredLocationId}
+            initialPreferredMonth={session.preferredMonth}
+            classes={classes}
+            availableLocations={availableLocations}
+            waitlistThreshold={waitlistThreshold}
+            consentText={consentText}
+            privacyPolicyHref={privacyPolicyHref}
+            contact={session.contact}
+            openedAt={session.openedAt}
+            nowIso={nowIso}
+            utm={session.utm}
+            onClose={handleClose}
+          />
+        </Suspense>
+      ) : null}
     </CourseRegistrationContext.Provider>
   )
 }

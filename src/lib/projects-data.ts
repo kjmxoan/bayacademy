@@ -6,6 +6,7 @@ import { getTermWithDescendantIdsBySlug } from '@/domain/taxonomy'
 import { CACHE_TAGS, HOME_REVALIDATE_SECONDS } from '@/lib/cache'
 import type { ContentSeoMetaFields } from '@/lib/course-data'
 import { mapProjectRecordToCard, type ProjectCardProps } from '@/lib/home-secondary-props'
+import { buildVideoObjectJsonLdList, extractCmsVideoJsonLdInputs } from '@/lib/jsonld'
 import { extractMediaAsset } from '@/lib/media-asset'
 import {
   buildProjectSeoMetadata,
@@ -44,6 +45,7 @@ export interface ProjectDetailPageData {
   project: ProjectDetailProps
   seo: ProjectSeoMetadataResult
   seoMeta: ContentSeoMetaFields
+  videoJsonLdList: Array<Record<string, unknown>>
 }
 
 const EMPTY_PROJECTS_LIST: ProjectsListData = {
@@ -287,6 +289,19 @@ const getCachedProjectDetail = unstable_cache(
       project: projectRecord,
     })
 
+    const videoJsonLdList = buildVideoObjectJsonLdList(
+      extractCmsVideoJsonLdInputs({
+        rawVideos: projectRecord.videos,
+        fallbackDescription: metaDescription ?? detail.summary,
+        fallbackThumbnailUrl: detail.cover?.url ?? null,
+        uploadDate:
+          (typeof projectRecord.projectDate === 'string' && projectRecord.projectDate) ||
+          (typeof projectRecord.updatedAt === 'string' && projectRecord.updatedAt) ||
+          null,
+        preferredPosterSize: 'hero',
+      }),
+    )
+
     return {
       siteName: siteSeo.siteName,
       siteSeo,
@@ -297,9 +312,10 @@ const getCachedProjectDetail = unstable_cache(
         metaDescription,
         metaImage,
       },
+      videoJsonLdList,
     }
   },
-  ['project-detail-data'],
+  ['project-detail-data-v2'],
   {
     revalidate: HOME_REVALIDATE_SECONDS,
     tags: [

@@ -6,7 +6,7 @@ import { createPortal } from 'react-dom'
 import {
   type RegistrationFormMode,
   resolveRegistrationSubmissionType,
-} from '@/domain/registration/public-form'
+} from '@/domain/registration/public-form-helpers'
 import type {
   CourseClassRowProps,
   CourseContactConfig,

@@ -8,8 +8,8 @@ import type {
   CoursePastClassRowProps,
 } from '@/lib/course-props'
 
+import { EarlySignupLazyForm } from './EarlySignupLazyForm'
 import { RegistrationCta } from './RegistrationCta'
-import { RegistrationFormView } from './RegistrationFormView'
 
 export interface CourseClassListProps {
   courseId: string
@@ -166,7 +166,7 @@ export function CourseClassList({
               </p>
             </div>
 
-            <RegistrationFormView
+            <EarlySignupLazyForm
               mode="early_bird"
               layout="inline"
               courseId={courseId}

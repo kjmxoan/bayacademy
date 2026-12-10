@@ -17,6 +17,7 @@ import {
 } from '@/lib/blog-props'
 import { CACHE_TAGS, HOME_REVALIDATE_SECONDS } from '@/lib/cache'
 import type { ContentSeoMetaFields } from '@/lib/course-data'
+import { buildVideoObjectJsonLdList, extractCmsVideoJsonLdInputs } from '@/lib/jsonld'
 import { deserializeFilterQuery } from '@/lib/list-query'
 import { extractMediaAsset } from '@/lib/media-asset'
 import { DEFAULT_SITE_NAME, resolveSiteName } from '@/lib/seo'
@@ -41,6 +42,7 @@ export interface BlogDetailPageData {
   post: BlogDetailProps
   seo: BlogPostSeoMetadataResult
   seoMeta: ContentSeoMetaFields
+  videoJsonLdList: Array<Record<string, unknown>>
 }
 
 const EMPTY_BLOG_LIST: BlogListData = {
@@ -166,16 +168,31 @@ async function fetchBlogDetailFromDb(params: {
       : null
   const metaImage = extractMediaAsset(rawMeta?.image, 'hero')
 
+  const postDetail = mapBlogDetailProps(record)
+  const videoJsonLdList = buildVideoObjectJsonLdList(
+    extractCmsVideoJsonLdInputs({
+      rawVideos: record.videos,
+      fallbackDescription: metaDescription ?? postDetail.excerpt,
+      fallbackThumbnailUrl: postDetail.cover?.url ?? null,
+      uploadDate:
+        (typeof record.publishedAt === 'string' && record.publishedAt) ||
+        (typeof record.updatedAt === 'string' && record.updatedAt) ||
+        null,
+      preferredPosterSize: 'hero',
+    }),
+  )
+
   return {
     siteName: siteSeo.siteName,
     siteSeo,
-    post: mapBlogDetailProps(record),
+    post: postDetail,
     seo: buildBlogPostSeoMetadata({ post: record }),
     seoMeta: {
       metaTitle,
       metaDescription,
       metaImage,
     },
+    videoJsonLdList,
   }
 }
 
@@ -183,7 +200,7 @@ const getCachedBlogDetail = unstable_cache(
   async (slug: string): Promise<BlogDetailPageData | null> => {
     return fetchBlogDetailFromDb({ slug, draft: false })
   },
-  ['blog-detail-data'],
+  ['blog-detail-data-v2'],
   {
     revalidate: HOME_REVALIDATE_SECONDS,
     tags: [CACHE_TAGS.posts, CACHE_TAGS.people, CACHE_TAGS.taxonomy, CACHE_TAGS.layout],

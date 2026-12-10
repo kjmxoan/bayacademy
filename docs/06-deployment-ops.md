@@ -73,6 +73,25 @@ flowchart LR
 - Lệnh quay lui thủ công: `deploy/rollback.sh <sha>`.
 - Secrets GitHub: `SSH_HOST`, `SSH_USER`, `SSH_KEY`, `GHCR_TOKEN`. Không in ra log.
 
+### Tối ưu phút GitHub Actions & kiểm thử hiệu năng Lighthouse CI (E7-04)
+
+Để giữ mức sử dụng GitHub Actions trong giới hạn gói miễn phí mà vẫn đảm bảo chất lượng trước khi lên production, workflow `.github/workflows/ci.yml` áp dụng các quy tắc sau:
+
+| Tình huống | Job chạy | Ghi chú |
+| --- | --- | --- |
+| Push mới lên PR đang chạy | Tự hủy lượt cũ (`concurrency` + `cancel-in-progress: true`) | Nhánh `main` không bao giờ tự hủy |
+| PR trạng thái **Draft** | Chỉ `quality` (format, lint, typecheck, unit) | Bỏ qua `integration`, `build`, `e2e`, `docker`, `lighthouse` |
+| PR chỉ sửa `docs/**/*.md` hoặc `*.md` | Chỉ `quality` | Lọc đường dẫn bằng `dorny/paths-filter` |
+| PR bình thường (Ready, có sửa code) | `quality`, `integration`, `build`, `e2e` (**chỉ project `desktop`**) | Bỏ project `mobile` và `lighthouse` để tiết kiệm ~45% phút CI; `docker` chỉ chạy khi sửa Dockerfile/package/Caddy/compose |
+| PR gắn nhãn **`e2e-full`** | Như PR thường + chạy đủ cả `desktop` và `mobile` | Dùng khi sửa UI/layout di động |
+| PR gắn nhãn **`perf`** | Như PR thường + chạy job **`Lighthouse CI (Mobile)`** | Kiểm tra tốc độ trước khi merge các thay đổi lớn về giao diện/ảnh |
+| `push` lên `main` hoặc chạy tay (`workflow_dispatch`) | Chạy đầy đủ tất cả job: `desktop + mobile` E2E, `Docker`, và `Lighthouse CI (Mobile)` | Bảo đảm mọi bản hợp nhất lên `main` đều qua kiểm thử toàn diện |
+
+- **Lighthouse CI (`lighthouserc.mjs`, lệnh `pnpm test:lhci`):** chạy trên bản production build (`pnpm build && next start` với `SITE_ENV=production`) cho 3 URL (`/`, `/courses/`, `/courses/chung-chi-uav-hang-a/`), preset **mobile** (mô phỏng 4G chậm, 1 lượt/URL), ngưỡng bắt buộc:
+  - Performance ≥ 85 (cảnh báo dưới 90), Accessibility ≥ 95, Best Practices ≥ 95, SEO ≥ 95.
+  - LCP ≤ 2.5s, CLS ≤ 0.1, TBT ≤ 300ms.
+  - Báo cáo đầy đủ được lưu thành artifact `lighthouse-report` (giữ 7 ngày), không dùng máy chủ LHCI bên ngoài. Job `ci-ok` coi các job bị bỏ qua hợp lệ (`skipped`) là đạt để không chặn PR thường.
+
 ## 6. Sao lưu và khôi phục
 
 | Mục | Cách làm |
