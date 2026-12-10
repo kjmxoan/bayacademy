@@ -1,0 +1,230 @@
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: ['CI']
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: 'Full 40-char commit SHA to build/deploy (leave empty for current main HEAD)'
+        required: false
+        type: string
+      force_rebuild:
+        description: 'Force rebuilding the Docker image even if this SHA already exists in GHCR'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build & Push Image (GHCR)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_branch == 'main' &&
+       (github.event.workflow_run.event == 'push' ||
+        github.event.workflow_run.event == 'workflow_dispatch'))
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      sha: ${{ steps.resolve.outputs.sha }}
+      owner: ${{ steps.resolve.outputs.owner }}
+      image: ${{ steps.resolve.outputs.image }}
+      build_time: ${{ steps.resolve.outputs.build_time }}
+    steps:
+      - name: Resolve commit SHA and GHCR image metadata
+        id: resolve
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          WORKFLOW_RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+          INPUT_SHA: ${{ inputs.sha }}
+          DEFAULT_SHA: ${{ github.sha }}
+          REPO_OWNER: ${{ github.repository_owner }}
+        run: |
+          set -euo pipefail
+
+          if [ "$EVENT_NAME" = "workflow_run" ]; then
+            raw_sha="$WORKFLOW_RUN_SHA"
+            update_latest="true"
+          else
+            if [ -n "${INPUT_SHA// /}" ]; then
+              raw_sha="$INPUT_SHA"
+              update_latest="false"
+            else
+              raw_sha="$DEFAULT_SHA"
+              update_latest="true"
+            fi
+          fi
+
+          sha="$(printf '%s' "$raw_sha" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')"
+          if [[ ! "$sha" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "ERROR: Invalid commit SHA '${raw_sha}'. Provide a full 40-character hex commit SHA." >&2
+            exit 1
+          fi
+
+          owner="$(printf '%s' "$REPO_OWNER" | tr '[:upper:]' '[:lower:]')"
+          image="ghcr.io/${owner}/bay-academy"
+          build_time="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+
+          echo "sha=${sha}" >> "$GITHUB_OUTPUT"
+          echo "owner=${owner}" >> "$GITHUB_OUTPUT"
+          echo "image=${image}" >> "$GITHUB_OUTPUT"
+          echo "build_time=${build_time}" >> "$GITHUB_OUTPUT"
+          echo "update_latest=${update_latest}" >> "$GITHUB_OUTPUT"
+          {
+            echo "tags<<EOF"
+            echo "${image}:${sha}"
+            if [ "$update_latest" = "true" ]; then
+              echo "${image}:latest"
+            fi
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+          echo "Target image: ${image}:${sha} (update_latest=${update_latest}, build_time=${build_time})"
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Check if image tag already exists in GHCR (fast rollback reuse)
+        id: check_existing
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_SHA: ${{ inputs.sha }}
+          FORCE_REBUILD: ${{ inputs.force_rebuild == true }}
+          IMAGE: ${{ steps.resolve.outputs.image }}
+          SHA: ${{ steps.resolve.outputs.sha }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ -n "${INPUT_SHA// /}" ] && [ "$FORCE_REBUILD" != "true" ]; then
+            if docker manifest inspect "${IMAGE}:${SHA}" >/dev/null 2>&1; then
+              echo "Existing image ${IMAGE}:${SHA} found in GHCR; reusing without rebuild."
+              echo "skip_build=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
+          echo "skip_build=false" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout target commit
+        if: steps.check_existing.outputs.skip_build != 'true'
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.resolve.outputs.sha }}
+
+      - name: Set up Docker Buildx
+        if: steps.check_existing.outputs.skip_build != 'true'
+        uses: docker/setup-buildx-action@v4
+
+      - name: Build and push Docker image to GHCR
+        if: steps.check_existing.outputs.skip_build != 'true'
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: ./Dockerfile
+          push: true
+          tags: ${{ steps.resolve.outputs.tags }}
+          build-args: |
+            GIT_SHA=${{ steps.resolve.outputs.sha }}
+            BUILD_TIME=${{ steps.resolve.outputs.build_time }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ steps.resolve.outputs.sha }}
+            org.opencontainers.image.created=${{ steps.resolve.outputs.build_time }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    name: Deploy to Production
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: production
+      url: https://bayacademy.com.vn
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout latest deploy scripts and compose from main
+        uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - name: Deploy release to Lightsail over SSH (pinned host key)
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
+          GHCR_USER: ${{ needs.build.outputs.owner }}
+          IMAGE_REPO: ${{ needs.build.outputs.image }}
+          TARGET_SHA: ${{ needs.build.outputs.sha }}
+        run: |
+          set -euo pipefail
+
+          missing=()
+          [ -z "${SSH_HOST:-}" ] && missing+=("SSH_HOST")
+          [ -z "${SSH_USER:-}" ] && missing+=("SSH_USER")
+          [ -z "${SSH_KEY:-}" ] && missing+=("SSH_KEY")
+          [ -z "${SSH_KNOWN_HOSTS:-}" ] && missing+=("SSH_KNOWN_HOSTS")
+          [ -z "${GHCR_TOKEN:-}" ] && missing+=("GHCR_TOKEN")
+          if [ "${#missing[@]}" -gt 0 ]; then
+            echo "ERROR: Missing required secret(s) in GitHub Environment 'production': ${missing[*]}" >&2
+            exit 1
+          fi
+
+          if [[ ! "$TARGET_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "ERROR: Invalid TARGET_SHA." >&2
+            exit 1
+          fi
+          if [[ ! "$GHCR_USER" =~ ^[a-z0-9._-]+$ ]] || [[ ! "$IMAGE_REPO" =~ ^ghcr\.io/[a-z0-9._-]+/bay-academy$ ]]; then
+            echo "ERROR: Invalid GHCR image metadata." >&2
+            exit 1
+          fi
+
+          SSH_DIR="$(mktemp -d)"
+          chmod 700 "$SSH_DIR"
+          cleanup() {
+            rm -rf -- "$SSH_DIR"
+          }
+          trap cleanup EXIT
+
+          printf '%s\n' "$SSH_KEY" > "${SSH_DIR}/id_deploy"
+          chmod 600 "${SSH_DIR}/id_deploy"
+
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "${SSH_DIR}/known_hosts"
+          chmod 644 "${SSH_DIR}/known_hosts"
+
+          SSH_OPTS=(
+            -i "${SSH_DIR}/id_deploy"
+            -o StrictHostKeyChecking=yes
+            -o UserKnownHostsFile="${SSH_DIR}/known_hosts"
+            -o IdentitiesOnly=yes
+            -o BatchMode=yes
+            -o ConnectTimeout=15
+          )
+
+          echo "Syncing deploy scripts and docker-compose.prod.yml to /srv/bay..."
+          ssh "${SSH_OPTS[@]}" "${SSH_USER}@${SSH_HOST}" "mkdir -p /srv/bay/deploy"
+          scp "${SSH_OPTS[@]}" deploy/deploy.sh deploy/rollback.sh "${SSH_USER}@${SSH_HOST}:/srv/bay/deploy/"
+          scp "${SSH_OPTS[@]}" docker-compose.prod.yml "${SSH_USER}@${SSH_HOST}:/srv/bay/docker-compose.prod.yml"
+
+          echo "Executing remote deploy for SHA ${TARGET_SHA}..."
+          printf '%s\n' "$GHCR_TOKEN" | ssh "${SSH_OPTS[@]}" "${SSH_USER}@${SSH_HOST}" \
+            "chmod 755 /srv/bay/deploy/deploy.sh /srv/bay/deploy/rollback.sh && DEPLOY_DIR=/srv/bay IMAGE_REPO='${IMAGE_REPO}' GHCR_USER='${GHCR_USER}' GHCR_TOKEN_FROM_STDIN=1 /srv/bay/deploy/deploy.sh '${TARGET_SHA}'"

@@ -199,11 +199,12 @@ Chi tiết lệnh khôi phục: `docs/06-deployment-ops.md`.
 
 ## 6. Cập nhật phần mềm
 
-- Mọi thay đổi đi qua quy trình: yêu cầu → nhánh code → kiểm thử tự động → duyệt → gộp → tự động đưa lên web.
-- Trên GitHub Actions, PR thường chạy kiểm thử E2E máy tính (`desktop`) để tiết kiệm phút chạy; khi cần chạy kiểm thử di động hoặc đo điểm tốc độ Lighthouse CI trước lúc gộp, gắn nhãn **`e2e-full`** hoặc **`perf`** vào PR (mọi bản gộp lên `main` luôn chạy đầy đủ cả di động và Lighthouse CI, lưu báo cáo dạng artifact `lighthouse-report`).
-- Nếu bản mới lỗi, hệ thống tự quay về bản trước (E8).
-- Hệ điều hành máy chủ tự cài bản vá bảo mật.
-- Không sửa code trực tiếp trên máy chủ.
+- Mọi thay đổi đi qua quy trình khép kín: yêu cầu → kiểm thử tự động → gộp vào nhánh chính → hệ thống tự đóng gói bản cài đặt mới → **chủ dự án bấm duyệt trên GitHub** → tự động cập nhật lên máy chủ thật (E8-01).
+- Trên GitHub Actions, bản nháp chỉ kiểm tra chất lượng nhanh; yêu cầu thay đổi thường chạy kiểm thử máy tính để tiết kiệm thời gian, còn mọi bản gộp vào nhánh chính luôn chạy đầy đủ kiểm thử máy tính, điện thoại và đo tốc độ tự động.
+- Trước khi chuyển sang bản mới, máy chủ tự sao lưu nhanh cơ sở dữ liệu (giữ 5 bản gần nhất), cập nhật cấu trúc dữ liệu riêng trước rồi mới chuyển ứng dụng. Nếu kiểm tra sức khỏe không đạt trong 60 giây, hệ thống **tự động quay về bản ổn định ngay trước đó**.
+- Khi cần quay về bản cũ hơn bất kỳ lúc nào, chủ dự án chỉ cần chọn lại mã phiên bản cũ ngay trên giao diện GitHub và bấm duyệt (không cần đăng nhập máy chủ), hoặc kỹ thuật viên chạy đúng 1 lệnh quay lui trên máy chủ. Chi tiết từng bước nằm tại mục 5 và mục 8 của `docs/06-deployment-ops.md`.
+- Ứng dụng tự kiểm tra các cấu hình bảo mật bắt buộc ngay lúc khởi động và dừng lại ngay nếu thiếu, tránh chạy website với thiết lập không an toàn (riêng thông báo Telegram là tùy chọn, thiếu chỉ nhắc nhẹ).
+- Hệ điều hành máy chủ tự cài bản vá bảo mật. Không sửa mã nguồn trực tiếp trên máy chủ.
 
 ## 7. Xử lý sự cố thường gặp
 
@@ -277,3 +278,4 @@ Khi khách hàng liên hệ qua Hotline/Email yêu cầu xem, trích xuất, ẩ
 | 10/12/2026 | Bổ sung hướng dẫn vận hành `/sitemap.xml`, `/robots.txt` và biến môi trường `SITE_ENV=production` trên máy chủ thật để mở lập chỉ mục Google trong khi tự động chặn toàn bộ trên bản thử nghiệm/staging/local (E7-02) |
 | 10/12/2026 | Bổ sung hướng dẫn chi tiết cho Quản trị viên xử lý **Yêu cầu dữ liệu cá nhân** theo Nghị định 13/2023/NĐ-CP tại `/admin/du-lieu-ca-nhan` (tra cứu theo SĐT, xuất JSON/CSV UTF-8 BOM, chọn Ẩn danh mặc định để giữ sổ sách kế toán/doanh thu hoặc Xóa vĩnh viễn khi chưa có khoản thu, xác nhận 2 bước bằng 4 số cuối SĐT + lý do, tự gỡ câu chuyện học viên về bản nháp và kiểm tra Nhật ký dữ liệu cá nhân bất biến — E7-03) |
 | 10/12/2026 | Bổ sung hướng dẫn điền đầy đủ thông tin video YouTube/Vimeo để tự sinh dữ liệu cấu trúc `VideoObject` hợp lệ (E7-05) và quy ước sử dụng nhãn PR `e2e-full` / `perf` khi kiểm thử di động và đo tốc độ Lighthouse CI trên GitHub Actions (E7-04) |
+| 10/12/2026 | Cập nhật quy trình cập nhật phần mềm tự động có bước chủ dự án bấm duyệt trước khi đưa lên máy chủ thật, tự sao lưu nhanh cơ sở dữ liệu trước khi nâng cấp cấu trúc, tự quay về bản trước nếu kiểm tra sức khỏe thất bại trong 60 giây và hướng dẫn quay lui qua giao diện GitHub hoặc 1 lệnh trên máy chủ (E8-01) |

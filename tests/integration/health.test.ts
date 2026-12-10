@@ -16,6 +16,8 @@ describe('E0-07 — /api/health integration with real PostgreSQL (AC-OPS-01)', (
       status: string
       db: string
       version: string
+      sha: string
+      buildTime: string
       time: string
     }
 
@@ -24,6 +26,8 @@ describe('E0-07 — /api/health integration with real PostgreSQL (AC-OPS-01)', (
     expect(body.status).toBe('ok')
     expect(body.db).toBe('ok')
     expect(body.version.length).toBeGreaterThan(0)
+    expect(body.sha.length).toBeGreaterThan(0)
+    expect(body.buildTime.length).toBeGreaterThan(0)
     expect(body.time).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/)
   })
 

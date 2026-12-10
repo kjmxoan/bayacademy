@@ -71,6 +71,7 @@ jobs:
               - 'pnpm-lock.yaml'
               - 'Caddyfile'
               - 'docker-compose*.yml'
+              - 'scripts/migrate.mjs'
 
       - name: Decide CI job flags
         id: decide
@@ -140,6 +141,12 @@ jobs:
 
       - name: Run unit tests
         run: pnpm test:unit
+
+      - name: Run ShellCheck on deploy scripts
+        run: shellcheck deploy/*.sh tests/scripts/*.sh
+
+      - name: Run deploy & rollback script tests
+        run: bash tests/scripts/test-deploy-scripts.sh
 
   integration:
     name: Integration Tests
