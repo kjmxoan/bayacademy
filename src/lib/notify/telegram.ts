@@ -2,11 +2,47 @@ import { after } from 'next/server'
 
 import type { RegistrationSource, RegistrationType } from '@/domain/registration'
 import { DEFAULT_PUBLIC_SITE_URL, getPublicSiteUrl, resolveSiteName } from '@/lib/seo'
+import { formatVnDateTime, toUtcIso } from '@/lib/time'
 
 export const TELEGRAM_TIMEOUT_MS = 5_000
 export const TELEGRAM_MAX_RETRIES = 2
 export const TELEGRAM_DEFAULT_RETRY_DELAY_MS = 300
 export { DEFAULT_PUBLIC_SITE_URL }
+
+export interface LastTelegramDelivery {
+  ok: boolean
+  at: string
+  kind: 'notification' | 'test'
+  status?: number
+  reason?: string
+}
+
+let lastTelegramDelivery: LastTelegramDelivery | null = null
+
+export function getLastTelegramDelivery(): LastTelegramDelivery | null {
+  return lastTelegramDelivery ? { ...lastTelegramDelivery } : null
+}
+
+export function resetLastTelegramDelivery(): void {
+  lastTelegramDelivery = null
+}
+
+function recordTelegramDelivery(
+  result: SendTelegramMessageResult,
+  kind: 'notification' | 'test',
+  now: Date = new Date(),
+): void {
+  if (result.skipped) {
+    return
+  }
+  lastTelegramDelivery = {
+    ok: result.ok,
+    at: toUtcIso(now),
+    kind,
+    ...(result.status !== undefined ? { status: result.status } : {}),
+    ...(result.reason !== undefined ? { reason: result.reason } : {}),
+  }
+}
 
 export type RegistrationNotifyEventKind = 'public_new' | 'public_resubmit' | 'manual_created'
 
@@ -318,6 +354,8 @@ export async function notifyRegistrationViaTelegram(
       fetchImpl: options?.fetchImpl,
     })
 
+    recordTelegramDelivery(result, 'notification')
+
     if (!result.ok) {
       console.warn(
         `[notify:telegram] Failed event=${event.event} code=${event.code} attempts=${result.attempts} status=${result.status ?? 'network'} reason=${result.reason ?? 'unknown'}`,
@@ -381,4 +419,46 @@ export async function flushPendingTelegramNotifications(): Promise<void> {
   while (pendingNotifications.size > 0) {
     await Promise.allSettled(Array.from(pendingNotifications))
   }
+}
+
+export interface SendTelegramTestMessageOptions {
+  token?: string
+  chatId?: string
+  siteName?: string | null
+  timeoutMs?: number
+  maxRetries?: number
+  retryDelayMs?: number
+  fetchImpl?: typeof fetch
+  now?: Date
+}
+
+/**
+ * E8-03: Sends a fixed, strictly PII-free Vietnamese connectivity test message to the configured
+ * internal Telegram group and records the delivery outcome for the Admin status dashboard.
+ */
+export async function sendTelegramTestMessage(
+  options?: SendTelegramTestMessageOptions,
+): Promise<SendTelegramMessageResult> {
+  const now = options?.now ?? new Date()
+  const brand = escapeTelegramHtml(resolveSiteName(options?.siteName))
+  const vnTime = escapeTelegramHtml(formatVnDateTime(now))
+  const text = [
+    `🔔 <b>[${brand}] Tin nhắn kiểm tra kết nối Telegram</b>`,
+    `• Thời điểm (VN): ${vnTime}`,
+    '• Trạng thái: Kênh thông báo nội bộ đang hoạt động bình thường.',
+    '• Lưu ý: Đây là tin nhắn thử từ trang Tình trạng hệ thống (không chứa dữ liệu khách hàng).',
+  ].join('\n')
+
+  const result = await sendTelegramMessage({
+    text,
+    token: options?.token,
+    chatId: options?.chatId,
+    timeoutMs: options?.timeoutMs,
+    maxRetries: options?.maxRetries ?? 0,
+    retryDelayMs: options?.retryDelayMs,
+    fetchImpl: options?.fetchImpl,
+  })
+
+  recordTelegramDelivery(result, 'test', now)
+  return result
 }

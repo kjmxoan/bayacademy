@@ -41,8 +41,10 @@ import { DashboardKpiCards as DashboardKpiCards_4d0865bdf91f2cff7acae3a4f7db1b13
 import { DashboardWaitlistGroups as DashboardWaitlistGroups_c83ee559c2006a4e9192efa7c6ac7874 } from '../../../components/admin/DashboardWaitlistGroups'
 import { StatsNavLink as StatsNavLink_eccba08ccde8e814762b4504db821205 } from '../../../components/admin/StatsNavLink'
 import { PrivacyRequestsNavLink as PrivacyRequestsNavLink_db27dc85abb98fe5509e5e962185e682 } from '../../../components/admin/PrivacyRequestsNavLink'
+import { SystemStatusNavLink as SystemStatusNavLink_088640da2c645c1ac632fdcbc58ec260 } from '../../../components/admin/SystemStatusNavLink'
 import { StatsAdminView as StatsAdminView_a1a1bec45be0b291ee4873fbbc12af28 } from '../../../components/admin/StatsAdminView'
 import { PrivacyRequestsAdminView as PrivacyRequestsAdminView_25b1d7ed0f66756b3dcad430d817e7d7 } from '../../../components/admin/PrivacyRequestsAdminView'
+import { SystemStatusAdminView as SystemStatusAdminView_3cbeba89ff589699937daf6584dc46d5 } from '../../../components/admin/SystemStatusAdminView'
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 
 /** @type import('payload').ImportMap */
@@ -90,7 +92,9 @@ export const importMap = {
   "./components/admin/DashboardWaitlistGroups#DashboardWaitlistGroups": DashboardWaitlistGroups_c83ee559c2006a4e9192efa7c6ac7874,
   "./components/admin/StatsNavLink#StatsNavLink": StatsNavLink_eccba08ccde8e814762b4504db821205,
   "./components/admin/PrivacyRequestsNavLink#PrivacyRequestsNavLink": PrivacyRequestsNavLink_db27dc85abb98fe5509e5e962185e682,
+  "./components/admin/SystemStatusNavLink#SystemStatusNavLink": SystemStatusNavLink_088640da2c645c1ac632fdcbc58ec260,
   "./components/admin/StatsAdminView#StatsAdminView": StatsAdminView_a1a1bec45be0b291ee4873fbbc12af28,
   "./components/admin/PrivacyRequestsAdminView#PrivacyRequestsAdminView": PrivacyRequestsAdminView_25b1d7ed0f66756b3dcad430d817e7d7,
+  "./components/admin/SystemStatusAdminView#SystemStatusAdminView": SystemStatusAdminView_3cbeba89ff589699937daf6584dc46d5,
   "@payloadcms/next/rsc#CollectionCards": CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1
 }
