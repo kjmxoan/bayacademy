@@ -5,10 +5,13 @@ import {
   type ResolvedNavigation,
   type ResolvedNavigationItem,
 } from '@/domain/navigation'
+import { type BrandAssetInfo, resolveBrandLogoForSurface } from '@/lib/branding'
 import { resolveSiteName } from '@/lib/seo'
 
 export interface SiteSettingsLayoutInput {
   siteName?: string | null
+  logo?: BrandAssetInfo | null
+  logoOnDark?: BrandAssetInfo | null
   contact?: {
     hotline?: string | null
     email?: string | null
@@ -36,6 +39,7 @@ export interface TrustStatItem {
 
 export interface SiteHeaderProps {
   siteName: string
+  logo?: BrandAssetInfo | null
   navItems: ResolvedNavigationItem[]
   hotline: string | null
   hotlineHref: string | null
@@ -46,6 +50,7 @@ export interface SiteHeaderProps {
 
 export interface SiteFooterProps {
   siteName: string
+  logo?: BrandAssetInfo | null
   address: string | null
   columns: ResolvedFooterColumn[]
   contact: {
@@ -153,9 +158,19 @@ export function buildSiteLayoutProps(params: {
     }
   }
 
+  const headerLogo = resolveBrandLogoForSurface(
+    { logo: params.settings.logo ?? null, logoOnDark: params.settings.logoOnDark ?? null },
+    'light',
+  )
+  const footerLogo = resolveBrandLogoForSurface(
+    { logo: params.settings.logo ?? null, logoOnDark: params.settings.logoOnDark ?? null },
+    'dark',
+  )
+
   return {
     header: {
       siteName,
+      logo: headerLogo,
       navItems: params.navigation.header,
       hotline,
       hotlineHref,
@@ -165,6 +180,7 @@ export function buildSiteLayoutProps(params: {
     },
     footer: {
       siteName,
+      logo: footerLogo,
       address,
       columns: params.navigation.footer,
       contact: {

@@ -5,9 +5,13 @@ import React, { useEffect, useState } from 'react'
 
 import { Button } from '@/components/ui'
 import type { ResolvedNavigationItem } from '@/domain/navigation'
+import type { BrandAssetInfo } from '@/lib/branding'
+
+import { BrandMark } from './BrandMark'
 
 export interface MobileNavDrawerProps {
   siteName: string
+  logo?: BrandAssetInfo | null
   navItems: ResolvedNavigationItem[]
   hotline: string | null
   hotlineHref: string | null
@@ -22,6 +26,7 @@ function isExternalHref(item: ResolvedNavigationItem): boolean {
 
 export function MobileNavDrawer({
   siteName,
+  logo,
   navItems,
   hotline,
   hotlineHref,
@@ -91,7 +96,15 @@ export function MobileNavDrawer({
             className="relative z-10 flex h-full w-full max-w-xs flex-col border-l border-border bg-bg text-text shadow-xl"
           >
             <div className="flex h-[72px] items-center justify-between border-b border-border px-4">
-              <span className="text-base font-extrabold tracking-tight text-text">{siteName}</span>
+              <span className="inline-flex items-center text-base font-extrabold tracking-tight text-text">
+                <BrandMark
+                  siteName={siteName}
+                  logo={logo}
+                  heightPx={32}
+                  maxWidthPx={170}
+                  emblemSize="sm"
+                />
+              </span>
               <button
                 type="button"
                 onClick={closeDrawer}

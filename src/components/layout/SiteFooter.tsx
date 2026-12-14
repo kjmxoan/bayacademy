@@ -4,6 +4,8 @@ import React from 'react'
 import { Container } from '@/components/ui'
 import type { SiteFooterProps } from '@/lib/layout-props'
 
+import { BrandMark } from './BrandMark'
+
 function getVietnamYear(): string {
   return new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Ho_Chi_Minh',
@@ -14,7 +16,7 @@ function getVietnamYear(): string {
 /**
  * Dark-themed site footer reading menu columns, contact details, and social links from CMS.
  */
-export function SiteFooter({ siteName, address, columns, contact }: SiteFooterProps) {
+export function SiteFooter({ siteName, logo, address, columns, contact }: SiteFooterProps) {
   const year = getVietnamYear()
 
   return (
@@ -26,24 +28,15 @@ export function SiteFooter({ siteName, address, columns, contact }: SiteFooterPr
               href="/"
               className="inline-flex items-center gap-2.5 text-base font-extrabold tracking-tight text-text"
             >
-              <span
-                className="grid h-8 w-8 shrink-0 place-items-center rounded-btn bg-accent text-accent-on"
-                aria-hidden="true"
-              >
-                <svg
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.4"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M12 3l9 15h-6l-3-5-3 5H3l9-15z" />
-                </svg>
-              </span>
-              <span>{siteName}</span>
+              <BrandMark
+                siteName={siteName}
+                logo={logo}
+                heightPx={32}
+                maxWidthPx={180}
+                emblemSize="sm"
+                imgTestId="site-footer-logo-img"
+                fallbackTestId="site-footer-brand-fallback"
+              />
             </Link>
 
             {address ? <p className="text-sm text-muted">{address}</p> : null}

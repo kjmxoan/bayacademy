@@ -15,6 +15,7 @@ export interface SiteSeoImage {
   alt: string
   width: number
   height: number
+  mimeType?: string | null
 }
 
 export interface SiteSeoContactInfo {
@@ -29,6 +30,8 @@ export interface SiteSeoSettings {
   defaultDescription: string
   defaultOgImage: SiteSeoImage | null
   logo: SiteSeoImage | null
+  logoOnDark?: SiteSeoImage | null
+  favicon?: SiteSeoImage | null
   contact: SiteSeoContactInfo
 }
 

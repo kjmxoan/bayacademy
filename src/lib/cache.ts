@@ -200,6 +200,7 @@ export function getRevalidationTargets(
       tags.add(CACHE_TAGS.pages)
       tags.add(CACHE_TAGS.sitemap)
       paths.push({ path: '/', type: 'layout' })
+      paths.push({ path: '/admin', type: 'layout' })
       paths.push({ path: '/sitemap.xml' })
       break
     case 'navigation':
@@ -207,6 +208,7 @@ export function getRevalidationTargets(
       tags.add(CACHE_TAGS.placement)
       tags.add(CACHE_TAGS.sitemap)
       paths.push({ path: '/', type: 'layout' })
+      paths.push({ path: '/admin', type: 'layout' })
       paths.push({ path: '/sitemap.xml' })
       break
     case 'redirects':

@@ -5,6 +5,7 @@ import { Button, Container } from '@/components/ui'
 import type { ResolvedNavigationItem } from '@/domain/navigation'
 import type { SiteHeaderProps } from '@/lib/layout-props'
 
+import { BrandMark } from './BrandMark'
 import { MobileNavDrawer } from './MobileNavDrawer'
 
 function isExternalHref(item: ResolvedNavigationItem): boolean {
@@ -32,6 +33,7 @@ function NavLink({ item, className }: { item: ResolvedNavigationItem; className:
  */
 export function SiteHeader({
   siteName,
+  logo,
   navItems,
   hotline,
   hotlineHref,
@@ -46,24 +48,15 @@ export function SiteHeader({
           href="/"
           className="inline-flex shrink-0 items-center gap-2.5 text-base font-extrabold tracking-tight text-text"
         >
-          <span
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-btn bg-accent text-accent-on"
-            aria-hidden="true"
-          >
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.4"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M12 3l9 15h-6l-3-5-3 5H3l9-15z" />
-            </svg>
-          </span>
-          <span>{siteName}</span>
+          <BrandMark
+            siteName={siteName}
+            logo={logo}
+            heightPx={36}
+            maxWidthPx={200}
+            emblemSize="md"
+            imgTestId="site-header-logo-img"
+            fallbackTestId="site-header-brand-fallback"
+          />
         </Link>
 
         <nav aria-label="Điều hướng chính" className="hidden items-center gap-6 lg:flex">
@@ -134,6 +127,7 @@ export function SiteHeader({
 
         <MobileNavDrawer
           siteName={siteName}
+          logo={logo}
           navItems={navItems}
           hotline={hotline}
           hotlineHref={hotlineHref}

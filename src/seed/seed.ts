@@ -1816,7 +1816,7 @@ export async function seedSampleData(
   const needsSettingsSeed =
     !currentSettings.contact?.hotline &&
     (!Array.isArray(currentSettings.trustStats) || currentSettings.trustStats.length === 0)
-  const needsSeoSeed = !currentSettings.seo?.defaultOgImage || !currentSettings.seo?.logo
+  const needsSeoSeed = !currentSettings.seo?.defaultOgImage
 
   if (needsSettingsSeed) {
     await payload.updateGlobal({
@@ -1824,7 +1824,6 @@ export async function seedSampleData(
       data: {
         siteName: 'BAY Academy',
         seo: {
-          logo: mediaIds.course,
           defaultDescription:
             'Học viện đào tạo bay UAV, Flycam, FPV và Dù lượn thực chiến tại Việt Nam.',
           defaultOgImage: mediaIds.course,
@@ -1851,7 +1850,6 @@ export async function seedSampleData(
       slug: 'site-settings',
       data: {
         seo: {
-          logo: currentSettings.seo?.logo ?? mediaIds.course,
           defaultDescription:
             currentSettings.seo?.defaultDescription?.trim() ||
             'Học viện đào tạo bay UAV, Flycam, FPV và Dù lượn thực chiến tại Việt Nam.',

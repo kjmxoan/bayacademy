@@ -2752,13 +2752,21 @@ export interface SiteSetting {
    */
   siteName: string;
   /**
-   * Logo tổ chức, mô tả SEO mặc định và ảnh chia sẻ mạng xã hội mặc định (1200×630) khi trang không đặt riêng.
+   * Logo chính (nền sáng), logo nền tối, favicon, mô tả SEO mặc định và ảnh chia sẻ mạng xã hội mặc định (1200×630). Chỉ Quản trị viên được sửa.
    */
   seo?: {
     /**
-     * Logo chính thức hiển thị trong dữ liệu cấu trúc tổ chức (JSON-LD Organization).
+     * Logo hiển thị trên thanh đầu trang công khai và trang đăng nhập quản trị. Chỉ nhận PNG, SVG hoặc WebP nền trong suốt, tối đa 1 MB (khuyến nghị ngang 240–400 px × cao 64–96 px), bắt buộc có mô tả ảnh (alt). Bỏ trống sẽ hiển thị biểu tượng và tên website mặc định.
      */
     logo?: (number | null) | Media;
+    /**
+     * Phiên bản logo màu sáng dùng cho chân trang và các vùng nền tối. Chỉ nhận PNG, SVG hoặc WebP nền trong suốt, tối đa 1 MB (khuyến nghị ngang 240–400 px × cao 64–96 px), bắt buộc có alt. Bỏ trống sẽ dùng lại Logo thương hiệu chính.
+     */
+    logoOnDark?: (number | null) | Media;
+    /**
+     * Ảnh hình vuông hiển thị trên tab trình duyệt, Apple Touch Icon và trang quản trị. Chỉ nhận PNG (tối thiểu 512×512 px) hoặc SVG hình vuông nền trong suốt, tối đa 1 MB, bắt buộc có alt. Bỏ trống sẽ dùng biểu tượng BAY mặc định.
+     */
+    favicon?: (number | null) | Media;
     /**
      * Mô tả ngắn mặc định cho trang chủ và các trang chưa nhập mô tả SEO riêng (khuyến nghị 120–160 ký tự).
      */
@@ -3129,6 +3137,8 @@ export interface SiteSettingsSelect<T extends boolean = true> {
     | T
     | {
         logo?: T;
+        logoOnDark?: T;
+        favicon?: T;
         defaultDescription?: T;
         defaultOgImage?: T;
       };

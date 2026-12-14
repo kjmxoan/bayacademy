@@ -3070,3 +3070,86 @@
     padding: 14px 16px;
   }
 }
+
+/* UX-03 — Configurable Admin Branding (Logo, Icon) & Gravatar-free User Avatar */
+.bay-admin-brand-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 40px;
+}
+
+.bay-admin-brand-title {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--theme-text);
+  white-space: nowrap;
+}
+
+.bay-admin-brand-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+}
+
+.bay-admin-brand-icon-label {
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--theme-text);
+  white-space: nowrap;
+}
+
+.bay-admin-brand-emblem {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: #ff5520;
+  color: #0b0d11;
+  flex-shrink: 0;
+}
+
+.bay-admin-brand-emblem--sm {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+}
+
+.bay-admin-brand-img {
+  display: block;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.bay-admin-brand-img--dark {
+  display: none;
+}
+
+[data-theme='dark'] .bay-admin-brand-img--light {
+  display: none;
+}
+
+[data-theme='dark'] .bay-admin-brand-img--dark {
+  display: block;
+}
+
+.bay-admin-user-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  user-select: none;
+  flex-shrink: 0;
+}

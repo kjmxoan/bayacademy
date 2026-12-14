@@ -2,6 +2,7 @@ import { unstable_cache } from 'next/cache'
 import { cache } from 'react'
 import { getPayload } from 'payload'
 
+import { extractOriginalBrandAsset } from '@/lib/branding'
 import { CACHE_TAGS, HOME_REVALIDATE_SECONDS } from '@/lib/cache'
 import { buildSiteLayoutProps, type SiteLayoutProps } from '@/lib/layout-props'
 import { loadResolvedNavigation } from '@/lib/navigation'
@@ -23,22 +24,26 @@ const getCachedSiteLayoutProps = unstable_cache(
     const [settings, navigation] = await Promise.all([
       payload.findGlobal({
         slug: 'site-settings',
-        depth: 0,
+        depth: 1,
         overrideAccess: true,
       }),
       loadResolvedNavigation(payload),
     ])
 
+    const seoGroup = settings.seo as { logo?: unknown; logoOnDark?: unknown } | null | undefined
+
     return buildSiteLayoutProps({
       navigation,
       settings: {
         siteName: settings.siteName,
+        logo: extractOriginalBrandAsset(seoGroup?.logo),
+        logoOnDark: extractOriginalBrandAsset(seoGroup?.logoOnDark),
         contact: settings.contact,
         trustStats: settings.trustStats,
       },
     })
   },
-  ['site-layout-props-v2'],
+  ['site-layout-props-v3'],
   {
     revalidate: HOME_REVALIDATE_SECONDS,
     tags: [

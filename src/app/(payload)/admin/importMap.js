@@ -36,6 +36,9 @@ import { RegistrationPaymentField as RegistrationPaymentField_3bd4bb54cb29465712
 import { RegistrationDetailView as RegistrationDetailView_9fd391fef6d894ac93b13fbbfe4459e7 } from '../../../components/admin/RegistrationDetailView'
 import { RegistrationFullFormView as RegistrationFullFormView_dba52b1362d1ff109c0dcf666caad7b6 } from '../../../components/admin/RegistrationFullFormView'
 import { RegistrationListView as RegistrationListView_c87a6d3bab573fd3a4709de4df46437d } from '../../../components/admin/RegistrationListView'
+import { AdminUserAvatar as AdminUserAvatar_327638342eb8ad834305ba3181e38649 } from '../../../components/admin/AdminUserAvatar'
+import { AdminBrandIcon as AdminBrandIcon_ea774ade482ab728e408e40e27966086 } from '../../../components/admin/AdminBrandIcon'
+import { AdminBrandLogo as AdminBrandLogo_08969cbfd8e54b17f6069ab96a99ac22 } from '../../../components/admin/AdminBrandLogo'
 import { CrmDashboardAlerts as CrmDashboardAlerts_14ca3c3457ff29d602345580c652891d } from '../../../components/admin/CrmDashboardAlerts'
 import { DashboardKpiCards as DashboardKpiCards_4d0865bdf91f2cff7acae3a4f7db1b13 } from '../../../components/admin/DashboardKpiCards'
 import { DashboardWaitlistGroups as DashboardWaitlistGroups_c83ee559c2006a4e9192efa7c6ac7874 } from '../../../components/admin/DashboardWaitlistGroups'
@@ -87,6 +90,9 @@ export const importMap = {
   "./components/admin/RegistrationDetailView#RegistrationDetailView": RegistrationDetailView_9fd391fef6d894ac93b13fbbfe4459e7,
   "./components/admin/RegistrationFullFormView#RegistrationFullFormView": RegistrationFullFormView_dba52b1362d1ff109c0dcf666caad7b6,
   "./components/admin/RegistrationListView#RegistrationListView": RegistrationListView_c87a6d3bab573fd3a4709de4df46437d,
+  "./components/admin/AdminUserAvatar#AdminUserAvatar": AdminUserAvatar_327638342eb8ad834305ba3181e38649,
+  "./components/admin/AdminBrandIcon#AdminBrandIcon": AdminBrandIcon_ea774ade482ab728e408e40e27966086,
+  "./components/admin/AdminBrandLogo#AdminBrandLogo": AdminBrandLogo_08969cbfd8e54b17f6069ab96a99ac22,
   "./components/admin/CrmDashboardAlerts#CrmDashboardAlerts": CrmDashboardAlerts_14ca3c3457ff29d602345580c652891d,
   "./components/admin/DashboardKpiCards#DashboardKpiCards": DashboardKpiCards_4d0865bdf91f2cff7acae3a4f7db1b13,
   "./components/admin/DashboardWaitlistGroups#DashboardWaitlistGroups": DashboardWaitlistGroups_c83ee559c2006a4e9192efa7c6ac7874,
