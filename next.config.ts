@@ -45,7 +45,7 @@ const finalConfig: NextConfig = {
   ...payloadConfig,
   headers: async () => {
     const existing = payloadConfig.headers ? await payloadConfig.headers() : []
-    return existing.map((rule) => {
+    const scoped = existing.map((rule) => {
       if (
         rule.source === '/:path*' &&
         rule.headers.some((header) => header.key.toLowerCase() === 'critical-ch')
@@ -59,6 +59,28 @@ const finalConfig: NextConfig = {
       }
       return rule
     })
+
+    // Defense-in-depth sandbox headers for any static or media SVG response served by Next.js.
+    return [
+      ...scoped,
+      {
+        source: '/:path(.*\\.[sS][vV][gG])',
+        headers: [
+          {
+            key: 'X-Content-Type-Options',
+            value: 'nosniff',
+          },
+          {
+            key: 'Content-Security-Policy',
+            value: "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+          },
+          {
+            key: 'Content-Disposition',
+            value: 'inline',
+          },
+        ],
+      },
+    ]
   },
 }
 

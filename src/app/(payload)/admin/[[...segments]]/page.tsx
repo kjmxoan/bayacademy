@@ -1,3 +1,4 @@
+/* Đã tuỳ biến cho UX-03 (favicon động), kiểm tra lại khi nâng cấp Payload */
 import config from '@payload-config'
 import { generatePageMetadata, RootPage } from '@payloadcms/next/views'
 import type { Metadata } from 'next'

@@ -1,7 +1,11 @@
+import fs from 'node:fs/promises'
+import path from 'node:path'
+
 import { type Payload, ValidationError } from 'payload'
 import sharp from 'sharp'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
+import { resolveMediaDir } from '@/collections/Media'
 import { extractRelationId } from '@/lib/seo'
 import { fetchSiteSeoSettingsFromPayload } from '@/lib/site-seo'
 
@@ -10,7 +14,7 @@ import { destroyTestPayload, initTestPayload, resetDatabase } from './helpers/pa
 
 let payload: Payload
 
-type BrandValidationPath = 'seo.logo' | 'seo.favicon'
+type BrandValidationPath = 'seo.logo' | 'seo.favicon' | 'file'
 
 interface ValidationFieldErrorItem {
   path?: unknown
@@ -179,7 +183,7 @@ describe('UX-03 — Integration: SiteSettings branding validation, safe admin SV
       mediaIds.push(squareFavicon.id)
 
       // Editor MUST NOT be able to upload SVG to media
-      await expect(
+      await expectValidationError(
         payload.create({
           collection: 'media',
           data: { alt: 'Editor thử tải SVG' },
@@ -192,7 +196,8 @@ describe('UX-03 — Integration: SiteSettings branding validation, safe admin SV
           user: editor,
           overrideAccess: false,
         }),
-      ).rejects.toThrow()
+        { path: 'file', message: /Quản trị viên/i },
+      )
 
       // Editor & Consultant MUST be blocked from updating site-settings branding group
       for (const deniedUser of [editor, consultant]) {
@@ -358,6 +363,132 @@ describe('UX-03 — Integration: SiteSettings branding validation, safe admin SV
       })
       expect(extractRelationId(afterSmallFavicon.seo?.logo)).toBe(validLogo.id)
       expect(extractRelationId(afterSmallFavicon.seo?.favicon)).toBe(validFavicon.id)
+    } finally {
+      await cleanupBrandingMedia(mediaIds)
+    }
+  })
+
+  it('rejects malicious SVG uploads even by Admin, and stores re-serialized clean SVG without unknown attributes', async () => {
+    const mediaIds: number[] = []
+    try {
+      const admin = await createUser(payload, { roles: ['admin'], name: 'Quản trị SVG Security' })
+
+      const maliciousPayloads: Array<{ name: string; data: Buffer }> = [
+        {
+          name: 'evil-entity.svg',
+          data: Buffer.from(
+            '<svg xmlns="http://www.w3.org/2000/svg"><a href="&#x6a;avascript:alert(1)"><rect width="10" height="10"/></a></svg>',
+            'utf8',
+          ),
+        },
+        {
+          name: 'evil-use.svg',
+          data: Buffer.from(
+            '<svg xmlns="http://www.w3.org/2000/svg"><use href="https://evil.example/a.svg#x"/></svg>',
+            'utf8',
+          ),
+        },
+        {
+          name: 'evil-style.svg',
+          data: Buffer.from(
+            '<svg xmlns="http://www.w3.org/2000/svg"><style>@import url("https://evil.example/a.css");</style><rect width="10" height="10"/></svg>',
+            'utf8',
+          ),
+        },
+        {
+          name: 'evil-xlink.svg',
+          data: Buffer.from(
+            '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"><linearGradient id="g" xlink:href="https://evil.example/g.svg#x"/></svg>',
+            'utf8',
+          ),
+        },
+        {
+          name: 'evil-set.svg',
+          data: Buffer.from(
+            '<svg xmlns="http://www.w3.org/2000/svg"><rect width="10" height="10"><set attributeName="href" to="javascript:alert(1)"/></rect></svg>',
+            'utf8',
+          ),
+        },
+        {
+          name: 'evil-onload.svg',
+          data: Buffer.from(
+            '<svg xmlns="http://www.w3.org/2000/svg" ONLOAD="alert(1)"><rect width="10" height="10"/></svg>',
+            'utf8',
+          ),
+        },
+        {
+          name: 'evil-utf16.svg',
+          data: Buffer.concat([
+            Buffer.from([0xff, 0xfe]),
+            Buffer.from(
+              '<svg xmlns="http://www.w3.org/2000/svg"><rect width="10" height="10"/></svg>',
+              'utf16le',
+            ),
+          ]),
+        },
+        {
+          name: 'evil-doctype.svg',
+          data: Buffer.from(
+            '<!DOCTYPE svg [<!ENTITY xxe SYSTEM "file:///etc/passwd">]><svg xmlns="http://www.w3.org/2000/svg"><text>&xxe;</text></svg>',
+            'utf8',
+          ),
+        },
+      ]
+
+      for (const sample of maliciousPayloads) {
+        await expectValidationError(
+          payload.create({
+            collection: 'media',
+            data: { alt: `SVG độc hại ${sample.name}` },
+            file: {
+              name: sample.name,
+              data: sample.data,
+              mimetype: 'image/svg+xml',
+              size: sample.data.byteLength,
+            },
+            user: admin,
+            overrideAccess: false,
+          }),
+          { path: 'file', message: /SVG không hợp lệ|danh sách an toàn/i },
+        )
+      }
+
+      // Valid SVG with unknown metadata attributes & comment -> accepted, persisted file is re-serialized clean SVG
+      const rawCleanSvg = Buffer.from(
+        [
+          '<?xml version="1.0" encoding="UTF-8"?>',
+          '<!-- metadata comment to strip -->',
+          '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 50" width="200" height="50" data-figma="strip-me">',
+          '  <defs><linearGradient id="bayGrad"><stop offset="0%" stop-color="#FF5520"/><stop offset="100%" stop-color="#0F172A"/></linearGradient></defs>',
+          '  <path d="M0 0 L200 50" fill="url(#bayGrad)" unknown-attr="drop-me"/>',
+          '</svg>',
+        ].join('\n'),
+        'utf8',
+      )
+
+      const saved = await payload.create({
+        collection: 'media',
+        data: { alt: 'Logo SVG hợp lệ đã làm sạch' },
+        file: {
+          name: 'ux03-sanitized-logo.svg',
+          data: rawCleanSvg,
+          mimetype: 'image/svg+xml',
+          size: rawCleanSvg.byteLength,
+        },
+        user: admin,
+        overrideAccess: false,
+      })
+      mediaIds.push(saved.id)
+
+      expect(saved.filename).toBeTruthy()
+      const diskPath = path.resolve(resolveMediaDir(), saved.filename!)
+      const savedContent = await fs.readFile(diskPath, 'utf8')
+      expect(savedContent).toContain('<linearGradient id="bayGrad"')
+      expect(savedContent).toContain('fill="url(#bayGrad)"')
+      expect(savedContent).not.toContain('data-figma')
+      expect(savedContent).not.toContain('unknown-attr')
+      expect(savedContent).not.toContain('metadata comment to strip')
+      expect(savedContent).not.toContain('<?xml')
     } finally {
       await cleanupBrandingMedia(mediaIds)
     }

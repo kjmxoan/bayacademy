@@ -29,45 +29,6 @@ export interface BrandAssetValidationInput {
 export type BrandAssetValidationResult = { valid: true } | { valid: false; message: string }
 
 /**
- * Validates raw SVG markup for brand uploads (Admin-only).
- * Blocks scripts, inline event handlers, javascript:/vbscript:/data:text/html URIs,
- * and dangerous embedded HTML/object containers.
- */
-export function isSafeSvgContent(raw: Buffer | string | null | undefined): boolean {
-  if (!raw) {
-    return false
-  }
-  const text = Buffer.isBuffer(raw) ? raw.toString('utf8') : raw
-  const trimmed = text.trim()
-  if (!trimmed || trimmed.length > MAX_BRAND_LOGO_FILE_SIZE_BYTES) {
-    return false
-  }
-  if (!/<svg[\s>]/i.test(trimmed) || !/<\/svg\s*>/i.test(trimmed)) {
-    return false
-  }
-
-  const forbiddenPatterns = [
-    /<\s*script\b/i,
-    /<\s*foreignobject\b/i,
-    /<\s*iframe\b/i,
-    /<\s*object\b/i,
-    /<\s*embed\b/i,
-    /<\s*applet\b/i,
-    /\bon[a-z]+\s*=/i,
-    /javascript\s*:/i,
-    /vbscript\s*:/i,
-    /data\s*:\s*text\/html/i,
-  ]
-
-  for (const pattern of forbiddenPatterns) {
-    if (pattern.test(trimmed)) {
-      return false
-    }
-  }
-  return true
-}
-
-/**
  * Server-side validation rules for SiteSettings brand assets (`logo`, `logoOnDark`, `favicon`).
  */
 export function validateBrandAsset(

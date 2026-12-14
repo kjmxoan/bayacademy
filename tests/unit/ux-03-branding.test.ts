@@ -1,3 +1,6 @@
+import fs from 'node:fs'
+import path from 'node:path'
+
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -9,7 +12,6 @@ import {
   DEFAULT_FAVICON_URL,
   getAvatarColorForUser,
   getUserInitials,
-  isSafeSvgContent,
   MAX_BRAND_LOGO_FILE_SIZE_BYTES,
   MIN_FAVICON_PX,
   resolveBrandLogoForSurface,
@@ -18,6 +20,12 @@ import {
 } from '@/lib/branding'
 import { buildSiteLayoutProps } from '@/lib/layout-props'
 import { mapSiteSeoSettings } from '@/lib/site-seo'
+import {
+  applySvgSecurityHeaders,
+  isSafeSvgContent,
+  sanitizeSvgContent,
+  SVG_RESPONSE_SECURITY_HEADERS,
+} from '@/lib/svg-sanitizer'
 
 function relativeLuminance(hex: string): number {
   const clean = hex.replace('#', '')
@@ -213,27 +221,202 @@ describe('UX-03 — Configurable Branding & Gravatar-free User Avatar', () => {
       expect(webpFavicon.valid).toBe(false)
     })
 
-    it('accepts clean SVG markup and rejects XSS/script/event-handler SVG payloads', () => {
-      expect(
-        isSafeSvgContent(
-          '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" fill="#ff5520"/></svg>',
+    it('rejects malicious SVG payloads (entities, use, style @import, xlink:href, set/animate, ONLOAD, UTF-16 BOM, DOCTYPE/ENTITY, xml-stylesheet, external url)', () => {
+      const utf16LeBomSvg = Buffer.concat([
+        Buffer.from([0xff, 0xfe]),
+        Buffer.from(
+          '<svg xmlns="http://www.w3.org/2000/svg"><rect width="10" height="10"/></svg>',
+          'utf16le',
         ),
-      ).toBe(true)
-      expect(
-        isSafeSvgContent('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>'),
-      ).toBe(false)
-      expect(
-        isSafeSvgContent('<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"></svg>'),
-      ).toBe(false)
-      expect(
-        isSafeSvgContent(
-          '<svg xmlns="http://www.w3.org/2000/svg"><a href="javascript:alert(1)">x</a></svg>',
-        ),
-      ).toBe(false)
-      expect(
-        isSafeSvgContent('<svg xmlns="http://www.w3.org/2000/svg"><foreignObject/></svg>'),
-      ).toBe(false)
-      expect(isSafeSvgContent('not an svg')).toBe(false)
+      ])
+      const utf16BeBomSvg = Buffer.concat([
+        Buffer.from([0xfe, 0xff]),
+        Buffer.from(
+          '<svg xmlns="http://www.w3.org/2000/svg"><rect width="10" height="10"/></svg>',
+          'utf16le',
+        ).swap16(),
+      ])
+      const invalidUtf8Svg = Buffer.from([0x3c, 0x73, 0x76, 0x67, 0x80, 0xff, 0x2f, 0x3e])
+
+      const maliciousCases: Array<{ label: string; payload: Buffer | string }> = [
+        {
+          label: 'javascript scheme via HTML entity on <a>',
+          payload:
+            '<svg xmlns="http://www.w3.org/2000/svg"><a href="&#x6a;avascript:alert(1)"><rect width="10" height="10"/></a></svg>',
+        },
+        {
+          label: 'javascript scheme via decimal HTML entities inside fill',
+          payload:
+            '<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0" fill="&#106;&#97;&#118;&#97;&#115;&#99;&#114;&#105;&#112;&#116;:alert(1)"/></svg>',
+        },
+        {
+          label: '<use> with external href',
+          payload:
+            '<svg xmlns="http://www.w3.org/2000/svg"><use href="https://evil.example/sprite.svg#x"/></svg>',
+        },
+        {
+          label: '<style> with @import',
+          payload:
+            '<svg xmlns="http://www.w3.org/2000/svg"><style>@import url("https://evil.example/x.css");</style><rect width="10" height="10"/></svg>',
+        },
+        {
+          label: 'xlink:href on allowed element',
+          payload:
+            '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"><linearGradient id="g1" xlink:href="https://evil.example/g.svg#a"/></svg>',
+        },
+        {
+          label: '<set> changing attributeName to href',
+          payload:
+            '<svg xmlns="http://www.w3.org/2000/svg"><rect width="10" height="10"><set attributeName="href" to="javascript:alert(1)"/></rect></svg>',
+        },
+        {
+          label: '<animate> changing attributeName to href',
+          payload:
+            '<svg xmlns="http://www.w3.org/2000/svg"><rect width="10" height="10"><animate attributeName="href" values="javascript:alert(1)"/></rect></svg>',
+        },
+        {
+          label: 'uppercase ONLOAD event handler',
+          payload:
+            '<svg xmlns="http://www.w3.org/2000/svg" ONLOAD="alert(1)"><rect width="10" height="10"/></svg>',
+        },
+        {
+          label: 'inline style attribute',
+          payload:
+            '<svg xmlns="http://www.w3.org/2000/svg"><rect width="10" height="10" style="fill:url(https://evil.example/a)"/></svg>',
+        },
+        {
+          label: 'external url(...) inside presentation attribute',
+          payload:
+            '<svg xmlns="http://www.w3.org/2000/svg"><rect width="10" height="10" fill="url(https://evil.example/grad.svg#g)"/></svg>',
+        },
+        {
+          label: 'UTF-16 LE BOM',
+          payload: utf16LeBomSvg,
+        },
+        {
+          label: 'UTF-16 BE BOM',
+          payload: utf16BeBomSvg,
+        },
+        {
+          label: 'invalid UTF-8 byte sequence',
+          payload: invalidUtf8Svg,
+        },
+        {
+          label: 'DOCTYPE with ENTITY (XXE)',
+          payload:
+            '<!DOCTYPE svg [<!ENTITY xxe SYSTEM "file:///etc/passwd">]><svg xmlns="http://www.w3.org/2000/svg"><text>&xxe;</text></svg>',
+        },
+        {
+          label: 'external DOCTYPE declaration',
+          payload:
+            '<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd"><svg xmlns="http://www.w3.org/2000/svg"/>',
+        },
+        {
+          label: 'xml-stylesheet processing instruction',
+          payload:
+            '<?xml-stylesheet type="text/xsl" href="https://evil.example/xss.xsl"?><svg xmlns="http://www.w3.org/2000/svg"/>',
+        },
+        {
+          label: '<script> element',
+          payload: '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>',
+        },
+        {
+          label: '<foreignObject> element',
+          payload: '<svg xmlns="http://www.w3.org/2000/svg"><foreignObject/></svg>',
+        },
+        {
+          label: '<image> element',
+          payload: '<svg xmlns="http://www.w3.org/2000/svg"><image width="10" height="10"/></svg>',
+        },
+        {
+          label: 'non-XML text',
+          payload: 'not an svg',
+        },
+      ]
+
+      for (const { label, payload } of maliciousCases) {
+        const result = sanitizeSvgContent(payload)
+        expect(result.ok, `Expected malicious SVG to be rejected: ${label}`).toBe(false)
+        expect(isSafeSvgContent(payload), `Expected isSafeSvgContent=false for: ${label}`).toBe(
+          false,
+        )
+      }
+    })
+
+    it('accepts valid vector logo SVG (path, gradient, text) and strips unknown attributes & comments on re-serialization', () => {
+      const validLogoSvg = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<!-- Exported from Figma -->',
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 60" width="240" height="60" data-figma-id="root-1" class="brand-svg">',
+        '  <title>BAY Academy</title>',
+        '  <defs>',
+        '    <linearGradient id="bay-grad" x1="0" y1="0" x2="1" y2="1" gradientUnits="objectBoundingBox" data-extra="drop">',
+        '      <stop offset="0%" stop-color="#FF5520"/>',
+        '      <stop offset="100%" stop-color="#D94214" stop-opacity="0.95"/>',
+        '    </linearGradient>',
+        '  </defs>',
+        '  <g fill-rule="evenodd" unknown-attr="strip-me">',
+        '    <path d="M4 30 L30 6 L56 30 Z" fill="url(#bay-grad)" stroke="#0F172A" stroke-width="2" data-layer="wing"/>',
+        '    <text x="68" y="38" font-size="24" font-weight="700" fill="#0F172A">BAY <tspan fill="#FF5520">Academy</tspan></text>',
+        '  </g>',
+        '</svg>',
+      ].join('\n')
+
+      const result = sanitizeSvgContent(validLogoSvg)
+      expect(result.ok).toBe(true)
+      if (!result.ok) {
+        return
+      }
+
+      // Preserves valid allowlisted vector markup and internal #id gradient reference
+      expect(result.svg).toContain('xmlns="http://www.w3.org/2000/svg"')
+      expect(result.svg).toContain('viewBox="0 0 240 60"')
+      expect(result.svg).toContain('<linearGradient id="bay-grad"')
+      expect(result.svg).toContain('fill="url(#bay-grad)"')
+      expect(result.svg).toContain('stroke-width="2"')
+      expect(result.svg).toContain('<tspan fill="#FF5520">Academy</tspan>')
+
+      // Strips unknown attributes, comments, and XML prologue during re-serialization
+      expect(result.svg).not.toContain('data-figma-id')
+      expect(result.svg).not.toContain('brand-svg')
+      expect(result.svg).not.toContain('data-extra')
+      expect(result.svg).not.toContain('unknown-attr')
+      expect(result.svg).not.toContain('data-layer')
+      expect(result.svg).not.toContain('Exported from Figma')
+      expect(result.svg).not.toContain('<?xml')
+    })
+
+    it('applies strict sandbox CSP and nosniff headers to SVG responses and configures Caddyfile *.svg matcher', () => {
+      const svgHeaders = new Headers({
+        'Content-Type': 'image/svg+xml',
+        'Content-Security-Policy': "script-src 'none'",
+      })
+      applySvgSecurityHeaders(svgHeaders)
+      expect(svgHeaders.get('content-type')).toBe(SVG_RESPONSE_SECURITY_HEADERS['Content-Type'])
+      expect(svgHeaders.get('x-content-type-options')).toBe('nosniff')
+      expect(svgHeaders.get('content-security-policy')).toBe(
+        "default-src 'none'; style-src 'unsafe-inline'; sandbox",
+      )
+      expect(svgHeaders.get('content-disposition')).toBe('inline')
+
+      // Non-SVG images are untouched
+      const pngHeaders = new Headers({ 'Content-Type': 'image/png' })
+      applySvgSecurityHeaders(pngHeaders)
+      expect(pngHeaders.get('content-security-policy')).toBeNull()
+      expect(pngHeaders.get('content-disposition')).toBeNull()
+
+      // Caddyfile enforces Layer 2 defense-in-depth headers on *.svg paths
+      const caddyfile = fs.readFileSync(
+        path.resolve(import.meta.dirname, '../../Caddyfile'),
+        'utf8',
+      )
+      expect(caddyfile).toContain('path *.svg')
+      expect(caddyfile).toContain('Content-Type image/svg+xml')
+      expect(caddyfile).toContain('X-Content-Type-Options nosniff')
+      expect(caddyfile).toContain(
+        "Content-Security-Policy \"default-src 'none'; style-src 'unsafe-inline'; sandbox\"",
+      )
+      expect(caddyfile).toContain('Content-Disposition inline')
     })
   })
 

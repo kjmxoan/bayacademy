@@ -31,6 +31,7 @@
     "@payloadcms/richtext-lexical": "3.94.2",
     "@payloadcms/translations": "3.94.2",
     "@payloadcms/ui": "3.94.2",
+    "@xmldom/xmldom": "^0.9.12",
     "cross-env": "^7.0.3",
     "dotenv": "16.4.7",
     "graphql": "^16.8.1",

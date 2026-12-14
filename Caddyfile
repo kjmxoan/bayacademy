@@ -21,6 +21,15 @@ www.bayacademy.com.vn {
 		X-Frame-Options SAMEORIGIN
 	}
 
+	@svg_files path *.svg *.SVG
+	header @svg_files {
+		defer
+		Content-Type image/svg+xml
+		X-Content-Type-Options nosniff
+		Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; sandbox"
+		Content-Disposition inline
+	}
+
 	reverse_proxy app:3000 {
 		header_up X-Real-IP {client_ip}
 	}

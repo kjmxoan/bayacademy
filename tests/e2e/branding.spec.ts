@@ -33,6 +33,7 @@ test.describe('UX-03 — Configurable Branding & Gravatar-free Admin Avatar', ()
   let adminUser: { id: number; email: string; password: string }
   let adminToken = ''
   let uploadedLogoId: number | null = null
+  let uploadedSvgId: number | null = null
 
   test.beforeAll(async ({ request }) => {
     adminUser = parseUserJson(runHelper(['create-role', 'admin']))
@@ -62,6 +63,13 @@ test.describe('UX-03 — Configurable Branding & Gravatar-free Admin Avatar', ()
       if (uploadedLogoId) {
         await request
           .delete(`/api/media/${uploadedLogoId}`, {
+            headers: { Authorization: `JWT ${adminToken}` },
+          })
+          .catch(() => {})
+      }
+      if (uploadedSvgId) {
+        await request
+          .delete(`/api/media/${uploadedSvgId}`, {
             headers: { Authorization: `JWT ${adminToken}` },
           })
           .catch(() => {})
@@ -167,6 +175,44 @@ test.describe('UX-03 — Configurable Branding & Gravatar-free Admin Avatar', ()
     const footerLogoImg = page.getByTestId('site-footer-logo-img')
     await expect(footerLogoImg).toBeVisible()
     await expect(footerLogoImg).toHaveAttribute('alt', 'BAY Academy')
+
+    // 6. Upload a clean SVG logo and verify direct GET returns sandboxed CSP + nosniff + inline headers & re-serialized body
+    const svgBuffer = Buffer.from(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 40" width="160" height="40" data-e2e-strip="drop"><defs><linearGradient id="e2eGrad"><stop offset="0%" stop-color="#FF5520"/><stop offset="100%" stop-color="#0F172A"/></linearGradient></defs><rect width="160" height="40" fill="url(#e2eGrad)"/></svg>',
+      'utf8',
+    )
+    const svgUploadRes = await request.post('/api/media', {
+      headers: { Authorization: `JWT ${adminToken}` },
+      multipart: {
+        _payload: JSON.stringify({ alt: 'Logo SVG E2E an toàn' }),
+        file: {
+          name: 'e2e-bay-brand-logo.svg',
+          mimeType: 'image/svg+xml',
+          buffer: svgBuffer,
+        },
+      },
+    })
+    expect(svgUploadRes.status()).toBe(201)
+    const svgUploadJson = (await svgUploadRes.json()) as {
+      doc?: { id?: number; url?: string }
+    }
+    uploadedSvgId = svgUploadJson.doc?.id ?? null
+    const svgUrl = svgUploadJson.doc?.url ?? ''
+    expect(uploadedSvgId).toBeTruthy()
+    expect(svgUrl).toMatch(/\.svg$/)
+
+    const svgGetRes = await request.get(svgUrl)
+    expect(svgGetRes.status()).toBe(200)
+    const svgHeaders = svgGetRes.headers()
+    expect(svgHeaders['content-type']).toContain('image/svg+xml')
+    expect(svgHeaders['x-content-type-options']).toBe('nosniff')
+    expect(svgHeaders['content-security-policy']).toContain('sandbox')
+    expect(svgHeaders['content-security-policy']).toContain("default-src 'none'")
+    expect(svgHeaders['content-disposition']).toBe('inline')
+
+    const servedSvgBody = await svgGetRes.text()
+    expect(servedSvgBody).toContain('fill="url(#e2eGrad)"')
+    expect(servedSvgBody).not.toContain('data-e2e-strip')
 
     // Still ZERO gravatar requests throughout the entire session
     expect(gravatarRequests).toEqual([])

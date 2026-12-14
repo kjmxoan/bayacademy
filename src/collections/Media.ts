@@ -6,7 +6,8 @@ import {
   createRevalidateAfterChangeHook,
   createRevalidateAfterDeleteHook,
 } from '@/hooks/revalidate'
-import { isSafeSvgContent, MAX_BRAND_LOGO_FILE_SIZE_BYTES } from '@/lib/branding'
+import { MAX_BRAND_LOGO_FILE_SIZE_BYTES } from '@/lib/branding'
+import { applySvgSecurityHeaders, sanitizeSvgContent } from '@/lib/svg-sanitizer'
 
 export const ALLOWED_MEDIA_MIME_TYPES = [
   'image/jpeg',
@@ -66,7 +67,20 @@ export const Media: CollectionConfig = {
           }
 
           const mime = req.file.mimetype.toLowerCase()
-          if (mime === ADMIN_BRAND_SVG_MIME_TYPE) {
+          const isSvgFilename = req.file.name.toLowerCase().endsWith('.svg')
+          if (mime === ADMIN_BRAND_SVG_MIME_TYPE || isSvgFilename) {
+            if (mime !== ADMIN_BRAND_SVG_MIME_TYPE) {
+              throw new ValidationError({
+                collection: 'media',
+                errors: [
+                  {
+                    message: 'Tệp .svg phải có kiểu MIME hợp lệ image/svg+xml.',
+                    path: 'file',
+                  },
+                ],
+                req,
+              })
+            }
             if (req.user && !isAdminUser(req.user)) {
               throw new ValidationError({
                 collection: 'media',
@@ -91,19 +105,23 @@ export const Media: CollectionConfig = {
                 req,
               })
             }
-            if (!isSafeSvgContent(req.file.data)) {
+            const sanitized = sanitizeSvgContent(req.file.data)
+            if (!sanitized.ok) {
               throw new ValidationError({
                 collection: 'media',
                 errors: [
                   {
                     message:
-                      'Tệp SVG không hợp lệ hoặc chứa thẻ/mã không an toàn (chặn script và thuộc tính sự kiện).',
+                      'Tệp SVG không hợp lệ hoặc chứa thẻ/thuộc tính không nằm trong danh sách an toàn.',
                     path: 'file',
                   },
                 ],
                 req,
               })
             }
+            const sanitizedBuffer = Buffer.from(sanitized.svg, 'utf8')
+            req.file.data = sanitizedBuffer
+            req.file.size = sanitizedBuffer.byteLength
           } else if (!(ALLOWED_MEDIA_MIME_TYPES as readonly string[]).includes(mime)) {
             throw new ValidationError({
               collection: 'media',
@@ -141,6 +159,7 @@ export const Media: CollectionConfig = {
     focalPoint: true,
     mimeTypes: [...MEDIA_UPLOAD_MIME_TYPES],
     adminThumbnail: 'thumbnail',
+    modifyResponseHeaders: ({ headers }) => applySvgSecurityHeaders(headers),
     imageSizes: [
       {
         name: 'thumbnail',
