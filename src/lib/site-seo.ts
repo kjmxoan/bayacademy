@@ -3,6 +3,7 @@ import { getPayload, type Payload } from 'payload'
 import { cache } from 'react'
 
 import { isSafeNavigationUrl } from '@/domain/navigation'
+import { extractOriginalBrandAsset } from '@/lib/branding'
 import { CACHE_TAGS, HOME_REVALIDATE_SECONDS } from '@/lib/cache'
 import { extractMediaAsset } from '@/lib/media-asset'
 import {
@@ -20,6 +21,8 @@ export interface SiteSettingsSeoSource {
   siteName?: string | null
   seo?: {
     logo?: unknown
+    logoOnDark?: unknown
+    favicon?: unknown
     defaultDescription?: string | null
     defaultOgImage?: unknown
   } | null
@@ -39,6 +42,8 @@ const FALLBACK_SITE_SEO_SETTINGS: SiteSeoSettings = {
   defaultDescription: DEFAULT_SITE_DESCRIPTION,
   defaultOgImage: null,
   logo: null,
+  logoOnDark: null,
+  favicon: null,
   contact: {
     hotline: null,
     email: null,
@@ -83,7 +88,9 @@ export function mapSiteSeoSettings(raw: SiteSettingsSeoSource | null | undefined
   const defaultDescription =
     buildDefaultSeoDescription(raw.seo?.defaultDescription) || DEFAULT_SITE_DESCRIPTION
   const defaultOgImage = extractMediaAsset(raw.seo?.defaultOgImage, 'hero')
-  const logo = extractMediaAsset(raw.seo?.logo, 'card')
+  const logo = extractOriginalBrandAsset(raw.seo?.logo)
+  const logoOnDark = extractOriginalBrandAsset(raw.seo?.logoOnDark)
+  const favicon = extractOriginalBrandAsset(raw.seo?.favicon)
   const contact = raw.contact ?? {}
 
   return {
@@ -91,6 +98,8 @@ export function mapSiteSeoSettings(raw: SiteSettingsSeoSource | null | undefined
     defaultDescription,
     defaultOgImage,
     logo,
+    logoOnDark,
+    favicon,
     contact: {
       hotline: cleanString(contact.hotline),
       email: cleanString(contact.email),
@@ -119,7 +128,7 @@ const getCachedSiteSeoSettings = unstable_cache(
     const payload = await getPayload({ config })
     return fetchSiteSeoSettingsFromPayload(payload)
   },
-  ['site-seo-settings'],
+  ['site-seo-settings-v2'],
   {
     revalidate: HOME_REVALIDATE_SECONDS,
     tags: [CACHE_TAGS.layout, CACHE_TAGS.home],

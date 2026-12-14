@@ -1,8 +1,48 @@
-import type { GlobalConfig } from 'payload'
+import type { GlobalConfig, Validate } from 'payload'
 
 import { isAdminField, siteSettingsAccess } from '@/access'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
 import { createGlobalRevalidateAfterChangeHook } from '@/hooks/revalidate'
+import {
+  type BrandAssetKind,
+  type BrandAssetValidationInput,
+  validateBrandAsset,
+} from '@/lib/branding'
+import { extractRelationId } from '@/lib/seo'
+
+function createBrandMediaValidator(kind: BrandAssetKind): Validate<unknown, unknown, unknown> {
+  return async (value, { req }) => {
+    if (value === null || value === undefined || value === '') {
+      return true
+    }
+
+    let mediaDoc: BrandAssetValidationInput | null = null
+    if (typeof value === 'object' && value !== null && 'mimeType' in value) {
+      mediaDoc = value as BrandAssetValidationInput
+    } else if (req?.payload) {
+      const mediaId = extractRelationId(value)
+      if (mediaId === undefined) {
+        return 'Không xác định được tệp ảnh đã chọn.'
+      }
+      try {
+        const fetched = await req.payload.findByID({
+          collection: 'media',
+          id: mediaId,
+          depth: 0,
+          overrideAccess: true,
+        })
+        mediaDoc = fetched as unknown as BrandAssetValidationInput
+      } catch {
+        return 'Không tìm thấy tệp ảnh đã chọn trong Thư viện media.'
+      }
+    } else {
+      return true
+    }
+
+    const result = validateBrandAsset(kind, mediaDoc)
+    return result.valid ? true : result.message
+  }
+}
 
 function validatePositiveInteger(value: number | null | undefined): true | string {
   if (typeof value !== 'number' || !Number.isInteger(value) || value < 1) {
@@ -63,17 +103,40 @@ export const SiteSettings: GlobalConfig = {
       },
       admin: {
         description:
-          'Logo tổ chức, mô tả SEO mặc định và ảnh chia sẻ mạng xã hội mặc định (1200×630) khi trang không đặt riêng.',
+          'Logo chính (nền sáng), logo nền tối, favicon, mô tả SEO mặc định và ảnh chia sẻ mạng xã hội mặc định (1200×630). Chỉ Quản trị viên được sửa.',
       },
       fields: [
         {
           name: 'logo',
           type: 'upload',
           relationTo: 'media',
-          label: 'Logo thương hiệu',
+          label: 'Logo thương hiệu (nền sáng)',
+          validate: createBrandMediaValidator('logo'),
           admin: {
             description:
-              'Logo chính thức hiển thị trong dữ liệu cấu trúc tổ chức (JSON-LD Organization).',
+              'Logo hiển thị trên thanh đầu trang công khai và trang đăng nhập quản trị. Chỉ nhận PNG, SVG hoặc WebP nền trong suốt, tối đa 1 MB (khuyến nghị ngang 240–400 px × cao 64–96 px), bắt buộc có mô tả ảnh (alt). Bỏ trống sẽ hiển thị biểu tượng và tên website mặc định.',
+          },
+        },
+        {
+          name: 'logoOnDark',
+          type: 'upload',
+          relationTo: 'media',
+          label: 'Logo nền tối (tùy chọn)',
+          validate: createBrandMediaValidator('logoOnDark'),
+          admin: {
+            description:
+              'Phiên bản logo màu sáng dùng cho chân trang và các vùng nền tối. Chỉ nhận PNG, SVG hoặc WebP nền trong suốt, tối đa 1 MB (khuyến nghị ngang 240–400 px × cao 64–96 px), bắt buộc có alt. Bỏ trống sẽ dùng lại Logo thương hiệu chính.',
+          },
+        },
+        {
+          name: 'favicon',
+          type: 'upload',
+          relationTo: 'media',
+          label: 'Biểu tượng trang (Favicon)',
+          validate: createBrandMediaValidator('favicon'),
+          admin: {
+            description:
+              'Ảnh hình vuông hiển thị trên tab trình duyệt, Apple Touch Icon và trang quản trị. Chỉ nhận PNG (tối thiểu 512×512 px) hoặc SVG hình vuông nền trong suốt, tối đa 1 MB, bắt buộc có alt. Bỏ trống sẽ dùng biểu tượng BAY mặc định.',
           },
         },
         {

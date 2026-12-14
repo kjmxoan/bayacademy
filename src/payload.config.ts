@@ -55,14 +55,38 @@ const { secret, databaseUri } = resolvePayloadRuntimeEnv()
 export default buildConfig({
   admin: {
     user: Users.slug,
+    avatar: {
+      Component: './components/admin/AdminUserAvatar#AdminUserAvatar',
+    },
     meta: {
-      titleSuffix: ' — Quản trị',
+      titleSuffix: ' – BAY Academy',
+      defaultOGImageType: 'off',
+      description: 'Hệ thống quản trị nội dung và tuyển sinh BAY Academy.',
+      openGraph: {
+        siteName: 'BAY Academy',
+        description: 'Hệ thống quản trị nội dung và tuyển sinh BAY Academy.',
+      },
+      icons: [
+        {
+          rel: 'icon',
+          type: 'image/svg+xml',
+          url: '/icon.svg',
+        },
+        {
+          rel: 'apple-touch-icon',
+          url: '/icon.svg',
+        },
+      ],
       robots: {
         index: false,
         follow: false,
       },
     },
     components: {
+      graphics: {
+        Logo: './components/admin/AdminBrandLogo#AdminBrandLogo',
+        Icon: './components/admin/AdminBrandIcon#AdminBrandIcon',
+      },
       beforeDashboard: [
         './components/admin/CrmDashboardAlerts#CrmDashboardAlerts',
         './components/admin/DashboardKpiCards#DashboardKpiCards',

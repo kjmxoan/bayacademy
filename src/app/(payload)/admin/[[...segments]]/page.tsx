@@ -1,9 +1,11 @@
-/* THIS FILE WAS GENERATED AUTOMATICALLY BY PAYLOAD. */
-/* DO NOT MODIFY IT BECAUSE IT COULD BE REWRITTEN AT ANY TIME. */
+/* Đã tuỳ biến cho UX-03 (favicon động), kiểm tra lại khi nâng cấp Payload */
+import config from '@payload-config'
+import { generatePageMetadata, RootPage } from '@payloadcms/next/views'
 import type { Metadata } from 'next'
 
-import config from '@payload-config'
-import { RootPage, generatePageMetadata } from '@payloadcms/next/views'
+import { resolveFaviconMetadata } from '@/lib/branding'
+import { loadSiteSeoSettings } from '@/lib/site-seo'
+
 import { importMap } from '../importMap'
 
 type Args = {
@@ -15,8 +17,28 @@ type Args = {
   }>
 }
 
-export const generateMetadata = ({ params, searchParams }: Args): Promise<Metadata> =>
-  generatePageMetadata({ config, params, searchParams })
+export const generateMetadata = async ({ params, searchParams }: Args): Promise<Metadata> => {
+  const [baseMeta, siteSeo] = await Promise.all([
+    generatePageMetadata({ config, params, searchParams }),
+    loadSiteSeoSettings(),
+  ])
+  const favicon = resolveFaviconMetadata(
+    siteSeo.favicon
+      ? {
+          ...siteSeo.favicon,
+          mimeType: siteSeo.favicon.mimeType ?? null,
+        }
+      : null,
+  )
+
+  return {
+    ...baseMeta,
+    icons: {
+      icon: [{ url: favicon.url, type: favicon.type }],
+      apple: [{ url: favicon.url }],
+    },
+  }
+}
 
 const Page = ({ params, searchParams }: Args) =>
   RootPage({ config, params, searchParams, importMap })

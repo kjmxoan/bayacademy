@@ -382,6 +382,8 @@ export interface SystemStatusDashboardSnapshot {
 export interface SiteSettingsStatusSubset {
   seo?: {
     logo?: unknown
+    logoOnDark?: unknown
+    favicon?: unknown
     defaultOgImage?: unknown
   } | null
   contact?: {
@@ -1239,7 +1241,8 @@ export async function collectLaunchReadinessInput(
     privacyPolicyHasDraftBanner: false,
     termsPublished: false,
     hasDefaultOgImage: Boolean(siteSettings?.seo?.defaultOgImage),
-    hasFavicon: options?.hasFavicon ?? detectProjectFavicon(),
+    hasFavicon:
+      options?.hasFavicon ?? (Boolean(siteSettings?.seo?.favicon) || detectProjectFavicon()),
   }
 
   try {
@@ -1357,7 +1360,8 @@ export async function collectLaunchReadinessInput(
       privacyPolicyHasDraftBanner,
       termsPublished,
       hasDefaultOgImage: Boolean(siteSettings?.seo?.defaultOgImage),
-      hasFavicon: options?.hasFavicon ?? detectProjectFavicon(),
+      hasFavicon:
+        options?.hasFavicon ?? (Boolean(siteSettings?.seo?.favicon) || detectProjectFavicon()),
     }
   } catch {
     return defaultResult

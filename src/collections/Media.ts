@@ -1,17 +1,26 @@
 import { type CollectionConfig, ValidationError } from 'payload'
 
-import { mediaAccess } from '@/access'
+import { isAdminUser, mediaAccess } from '@/access'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
 import {
   createRevalidateAfterChangeHook,
   createRevalidateAfterDeleteHook,
 } from '@/hooks/revalidate'
+import { MAX_BRAND_LOGO_FILE_SIZE_BYTES } from '@/lib/branding'
+import { applySvgSecurityHeaders, sanitizeSvgContent } from '@/lib/svg-sanitizer'
 
 export const ALLOWED_MEDIA_MIME_TYPES = [
   'image/jpeg',
   'image/png',
   'image/webp',
   'image/avif',
+] as const
+
+export const ADMIN_BRAND_SVG_MIME_TYPE = 'image/svg+xml' as const
+
+export const MEDIA_UPLOAD_MIME_TYPES = [
+  ...ALLOWED_MEDIA_MIME_TYPES,
+  ADMIN_BRAND_SVG_MIME_TYPE,
 ] as const
 
 export const MAX_MEDIA_FILE_SIZE_BYTES = 10 * 1024 * 1024 // 10MB
@@ -57,16 +66,69 @@ export const Media: CollectionConfig = {
             })
           }
 
-          if (
-            !(ALLOWED_MEDIA_MIME_TYPES as readonly string[]).includes(
-              req.file.mimetype.toLowerCase(),
-            )
-          ) {
+          const mime = req.file.mimetype.toLowerCase()
+          const isSvgFilename = req.file.name.toLowerCase().endsWith('.svg')
+          if (mime === ADMIN_BRAND_SVG_MIME_TYPE || isSvgFilename) {
+            if (mime !== ADMIN_BRAND_SVG_MIME_TYPE) {
+              throw new ValidationError({
+                collection: 'media',
+                errors: [
+                  {
+                    message: 'Tệp .svg phải có kiểu MIME hợp lệ image/svg+xml.',
+                    path: 'file',
+                  },
+                ],
+                req,
+              })
+            }
+            if (req.user && !isAdminUser(req.user)) {
+              throw new ValidationError({
+                collection: 'media',
+                errors: [
+                  {
+                    message: 'Chỉ Quản trị viên mới được tải lên tệp SVG cho logo hoặc favicon.',
+                    path: 'file',
+                  },
+                ],
+                req,
+              })
+            }
+            if (req.file.size > MAX_BRAND_LOGO_FILE_SIZE_BYTES) {
+              throw new ValidationError({
+                collection: 'media',
+                errors: [
+                  {
+                    message: 'Dung lượng tệp SVG thương hiệu tối đa là 1 MB.',
+                    path: 'file',
+                  },
+                ],
+                req,
+              })
+            }
+            const sanitized = sanitizeSvgContent(req.file.data)
+            if (!sanitized.ok) {
+              throw new ValidationError({
+                collection: 'media',
+                errors: [
+                  {
+                    message:
+                      'Tệp SVG không hợp lệ hoặc chứa thẻ/thuộc tính không nằm trong danh sách an toàn.',
+                    path: 'file',
+                  },
+                ],
+                req,
+              })
+            }
+            const sanitizedBuffer = Buffer.from(sanitized.svg, 'utf8')
+            req.file.data = sanitizedBuffer
+            req.file.size = sanitizedBuffer.byteLength
+          } else if (!(ALLOWED_MEDIA_MIME_TYPES as readonly string[]).includes(mime)) {
             throw new ValidationError({
               collection: 'media',
               errors: [
                 {
-                  message: 'Chỉ chấp nhận định dạng ảnh JPG, PNG, WebP hoặc AVIF (chặn SVG).',
+                  message:
+                    'Chỉ chấp nhận định dạng ảnh JPG, PNG, WebP hoặc AVIF (SVG chỉ dành cho Quản trị viên tải logo/favicon an toàn).',
                   path: 'file',
                 },
               ],
@@ -95,8 +157,9 @@ export const Media: CollectionConfig = {
   upload: {
     staticDir: resolveMediaDir(),
     focalPoint: true,
-    mimeTypes: [...ALLOWED_MEDIA_MIME_TYPES],
+    mimeTypes: [...MEDIA_UPLOAD_MIME_TYPES],
     adminThumbnail: 'thumbnail',
+    modifyResponseHeaders: ({ headers }) => applySvgSecurityHeaders(headers),
     imageSizes: [
       {
         name: 'thumbnail',

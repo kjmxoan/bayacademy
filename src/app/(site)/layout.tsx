@@ -5,6 +5,7 @@ import React from 'react'
 
 import { FloatingContacts, SiteFooter, SiteHeader } from '@/components/layout'
 import { JsonLd } from '@/components/seo/JsonLd'
+import { resolveFaviconMetadata } from '@/lib/branding'
 import { buildOrganizationJsonLd } from '@/lib/jsonld'
 import { getPublicSiteUrl, resolveOgImage } from '@/lib/seo'
 import { loadSiteLayoutProps } from '@/lib/site-layout'
@@ -43,6 +44,15 @@ export async function generateMetadata(): Promise<Metadata> {
     siteUrl,
   })
 
+  const favicon = resolveFaviconMetadata(
+    siteSeo.favicon
+      ? {
+          ...siteSeo.favicon,
+          mimeType: siteSeo.favicon.mimeType ?? null,
+        }
+      : null,
+  )
+
   return {
     metadataBase: new URL(siteUrl),
     title: {
@@ -50,6 +60,10 @@ export async function generateMetadata(): Promise<Metadata> {
       template: `%s | ${siteSeo.siteName}`,
     },
     description: siteSeo.defaultDescription,
+    icons: {
+      icon: [{ url: favicon.url, type: favicon.type }],
+      apple: [{ url: favicon.url }],
+    },
     openGraph: {
       title: siteSeo.siteName,
       description: siteSeo.defaultDescription,

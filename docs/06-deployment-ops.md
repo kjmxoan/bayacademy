@@ -142,7 +142,13 @@ Ngay cả khi kho mã nguồn là **Public**, gói image production trên GHCR v
 
 #### Script triển khai tự động trên máy chủ (`deploy/deploy.sh <sha>`)
 
-Workflow SSH sẽ tự đồng bộ bản mới nhất của `deploy/deploy.sh`, `deploy/rollback.sh`, `docker-compose.prod.yml` vào `/srv/bay` rồi chạy `deploy/deploy.sh <sha>` (an toàn khi chạy lại nhiều lần — idempotent):
+Workflow SSH sẽ tự đồng bộ bản mới nhất của các script trong `deploy/` (`deploy.sh`, `rollback.sh`, `backup.sh`, `restore.sh`, `healthwatch.sh`, `preflight.sh`, `logrotate-bay.conf`) và `docker-compose.prod.yml` vào `/srv/bay` rồi chạy `deploy/deploy.sh <sha>` (an toàn khi chạy lại nhiều lần — idempotent):
+
+> **Lưu ý khi thay đổi `Caddyfile`:** Workflow `Deploy` **không** tự ghi đè `/srv/bay/Caddyfile` và không tự khởi động lại Caddy. Mỗi khi `Caddyfile` trong kho mã nguồn có thay đổi (ví dụ bổ sung header bảo mật `Content-Security-Policy: ... sandbox` cho tệp `*.svg`, cập nhật dải IP Cloudflare, hoặc thêm luật chuyển hướng), bắt buộc phải **cập nhật `Caddyfile` mới lên máy chủ `/srv/bay/Caddyfile`** rồi kiểm tra và nạp lại Caddy không gián đoạn:
+> ```bash
+> scp Caddyfile deploy@<SSH_HOST>:/srv/bay/Caddyfile
+> ssh deploy@<SSH_HOST> "docker compose -f /srv/bay/docker-compose.prod.yml exec caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile && docker compose -f /srv/bay/docker-compose.prod.yml exec caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile"
+> ```
 
 1. Lưu mã SHA đang chạy trong `/srv/bay/CURRENT` sang `/srv/bay/PREVIOUS` (nếu chạy lại đúng SHA hiện tại thì giữ nguyên `PREVIOUS`), đăng nhập GHCR bằng stdin (không lộ token) và kéo image `<sha>`.
 2. Sao lưu nhanh cơ sở dữ liệu trước khi migrate bằng `pg_dump -Fc` vào `/srv/bay/backups/pre-deploy-<sha>.dump` (quyền `600`, tự giữ 5 bản gần nhất).
