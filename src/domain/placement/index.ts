@@ -21,6 +21,7 @@ export {
 export {
   isPlacementCandidateEligible,
   type PlacementAutoCandidate,
+  type PlacementBackgroundVideoAsset,
   type PlacementContentType,
   type PlacementFeatureFlags,
   type PlacementManualItem,

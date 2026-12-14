@@ -69,6 +69,7 @@ export interface Config {
   collections: {
     users: User;
     media: Media;
+    'background-videos': BackgroundVideo;
     locations: Location;
     people: Person;
     courses: Course;
@@ -97,6 +98,7 @@ export interface Config {
   collectionsSelect: {
     users: UsersSelect<false> | UsersSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
+    'background-videos': BackgroundVideosSelect<false> | BackgroundVideosSelect<true>;
     locations: LocationsSelect<false> | LocationsSelect<true>;
     people: PeopleSelect<false> | PeopleSelect<true>;
     courses: CoursesSelect<false> | CoursesSelect<true>;
@@ -250,6 +252,36 @@ export interface Media {
       filename?: string | null;
     };
   };
+}
+/**
+ * Kho video MP4 (H.264, tối đa 15 MB và 35 giây, không tiếng) dùng riêng cho video nền tự chạy khu vực Hero trang chủ.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "background-videos".
+ */
+export interface BackgroundVideo {
+  id: number;
+  /**
+   * Tên gợi nhớ để biên tập viên chọn khi gắn vào Hero trang chủ (ví dụ: Showreel bay FPV 2026 - Máy tính).
+   */
+  title: string;
+  /**
+   * Mô tả ngắn nội dung cảnh quay bằng tiếng Việt phục vụ người dùng sử dụng trình đọc màn hình (bắt buộc).
+   */
+  alt: string;
+  /**
+   * Tự động đọc từ hộp mvhd của tệp MP4 khi tải lên (tối đa 35 giây, không sửa tay).
+   */
+  durationSeconds?: number | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
 }
 /**
  * Quản lý các cơ sở, sân bay thực hành và địa điểm tổ chức lớp học.
@@ -1586,6 +1618,14 @@ export interface PlacementItem {
    */
   endAt?: string | null;
   /**
+   * Bắt buộc nếu muốn bật video nền tự chạy trên trang chủ (MP4 H.264 ≤ 15 MB, ≤ 35 giây). Xóa lựa chọn để tắt video và quay về ảnh poster.
+   */
+  backgroundVideo?: (number | null) | BackgroundVideo;
+  /**
+   * Phiên bản nhẹ dành riêng cho màn hình nhỏ hơn 768px (khuyến nghị 960×540 hoặc 540×960, ~900 kbps). Nếu để trống, điện thoại sẽ tự dùng bản máy tính.
+   */
+  backgroundVideoMobile?: (number | null) | BackgroundVideo;
+  /**
    * Ghi chú cho đội biên tập về chiến dịch hoặc lý do ghim mục này (tùy chọn).
    */
   note?: string | null;
@@ -1982,6 +2022,10 @@ export interface PayloadLockedDocument {
         value: number | Media;
       } | null)
     | ({
+        relationTo: 'background-videos';
+        value: number | BackgroundVideo;
+      } | null)
+    | ({
         relationTo: 'locations';
         value: number | Location;
       } | null)
@@ -2176,6 +2220,24 @@ export interface MediaSelect<T extends boolean = true> {
               filename?: T;
             };
       };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "background-videos_select".
+ */
+export interface BackgroundVideosSelect<T extends boolean = true> {
+  title?: T;
+  alt?: T;
+  durationSeconds?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2581,6 +2643,8 @@ export interface PlacementItemsSelect<T extends boolean = true> {
   enabled?: T;
   startAt?: T;
   endAt?: T;
+  backgroundVideo?: T;
+  backgroundVideoMobile?: T;
   note?: T;
   updatedAt?: T;
   createdAt?: T;

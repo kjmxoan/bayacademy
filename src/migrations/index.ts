@@ -25,6 +25,7 @@ import * as migration_20261209_144003_add_site_settings_seo from './20261209_144
 import * as migration_20261209_151127_add_courses_level_and_duration from './20261209_151127_add_courses_level_and_duration';
 import * as migration_20261210_014240_add_privacy_audit_logs_and_data_rights from './20261210_014240_add_privacy_audit_logs_and_data_rights';
 import * as migration_20261214_085805_add_site_settings_branding from './20261214_085805_add_site_settings_branding';
+import * as migration_20261214_101857_add_background_videos_and_hero_video from './20261214_101857_add_background_videos_and_hero_video';
 
 export const migrations = [
   {
@@ -160,6 +161,11 @@ export const migrations = [
   {
     up: migration_20261214_085805_add_site_settings_branding.up,
     down: migration_20261214_085805_add_site_settings_branding.down,
-    name: '20261214_085805_add_site_settings_branding'
+    name: '20261214_085805_add_site_settings_branding',
+  },
+  {
+    up: migration_20261214_101857_add_background_videos_and_hero_video.up,
+    down: migration_20261214_101857_add_background_videos_and_hero_video.down,
+    name: '20261214_101857_add_background_videos_and_hero_video'
   },
 ];

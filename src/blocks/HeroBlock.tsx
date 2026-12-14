@@ -63,6 +63,8 @@ export function HeroBlock({
   primaryCtaHref,
   poster,
   clipUrl,
+  clipMobileUrl,
+  clipAlt,
   showreelLabel,
   showreelVideo,
 }: HeroBlockProps) {
@@ -82,6 +84,8 @@ export function HeroBlock({
         <HeroShowreelBackground
           poster={poster}
           clipUrl={clipUrl}
+          clipMobileUrl={clipMobileUrl ?? null}
+          clipAlt={clipAlt ?? null}
           showreelLabel={showreelLabel}
           fallbackAlt={title}
         />

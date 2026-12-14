@@ -58,6 +58,32 @@ export function shouldAutoplayShowreel(env: ShowreelPlaybackEnvironment): boolea
   return true
 }
 
+export const HERO_MOBILE_VIDEO_BREAKPOINT_PX = 768
+
+/**
+ * UX-04: Selects mobile background video on viewports < 768px if configured;
+ * falls back to desktop video if mobile variant is absent, or null if desktop video is unset.
+ */
+export function selectHeroBackgroundClipUrl(params: {
+  desktopUrl: string | null | undefined
+  mobileUrl?: string | null | undefined
+  viewportWidth: number
+}): string | null {
+  const desktop = cleanString(params.desktopUrl)
+  if (!desktop) {
+    return null
+  }
+  const mobile = cleanString(params.mobileUrl)
+  if (
+    mobile &&
+    Number.isFinite(params.viewportWidth) &&
+    params.viewportWidth < HERO_MOBILE_VIDEO_BREAKPOINT_PX
+  ) {
+    return mobile
+  }
+  return desktop
+}
+
 export const EARLY_SIGNUP_LABEL = 'Đăng ký sớm'
 
 /**
@@ -115,6 +141,8 @@ export interface HeroBlockProps {
   primaryCtaHref: string
   poster: MediaAssetProps | null
   clipUrl: string | null
+  clipMobileUrl?: string | null
+  clipAlt?: string | null
   showreelLabel: string | null
   showreelVideo: VideoFacadeData | null
 }
@@ -265,6 +293,8 @@ export function mapHeroBlockProps(params: {
   showreelSlot: SlotHeadingMeta | null
   showreelItems: readonly ResolvedPlacementItem<Record<string, unknown>>[]
   clipUrl?: string | null
+  clipMobileUrl?: string | null
+  clipAlt?: string | null
 }): HeroBlockProps | null {
   const heroItem = params.heroItems[0] ?? null
   const showreelItem = params.showreelItems[0] ?? null
@@ -313,6 +343,24 @@ export function mapHeroBlockProps(params: {
   const primaryCtaLabel =
     primaryItem?.contentType === 'projects' ? 'Xem dự án nổi bật' : 'Khám phá khóa học'
 
+  // UX-04: Prefer background video configured on home.showreel placement item,
+  // falling back to home.hero placement item, then explicit override props.
+  const backgroundSourceItem = showreelItem?.backgroundVideo?.url
+    ? showreelItem
+    : heroItem?.backgroundVideo?.url
+      ? heroItem
+      : null
+
+  const desktopClipUrl =
+    cleanString(backgroundSourceItem?.backgroundVideo?.url) ?? cleanString(params.clipUrl)
+  const mobileClipUrl = desktopClipUrl
+    ? (cleanString(backgroundSourceItem?.backgroundVideoMobile?.url) ??
+      cleanString(params.clipMobileUrl))
+    : null
+  const clipAlt = desktopClipUrl
+    ? (cleanString(backgroundSourceItem?.backgroundVideo?.alt) ?? cleanString(params.clipAlt))
+    : null
+
   return {
     slotKey: params.heroSlot?.key ?? params.showreelSlot?.key ?? 'home.hero',
     eyebrow: resolveSiteName(params.siteName),
@@ -321,7 +369,9 @@ export function mapHeroBlockProps(params: {
     primaryCtaLabel,
     primaryCtaHref,
     poster,
-    clipUrl: cleanString(params.clipUrl),
+    clipUrl: desktopClipUrl,
+    clipMobileUrl: mobileClipUrl,
+    clipAlt,
     showreelLabel: showreelItem ? cleanString(params.showreelSlot?.title) : null,
     showreelVideo,
   }

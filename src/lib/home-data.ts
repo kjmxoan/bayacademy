@@ -329,7 +329,7 @@ const getCachedHomePageData = unstable_cache(
       videoJsonLdList,
     }
   },
-  ['home-page-data-v2'],
+  ['home-page-data-v3'],
   {
     revalidate: HOME_REVALIDATE_SECONDS,
     tags: [
