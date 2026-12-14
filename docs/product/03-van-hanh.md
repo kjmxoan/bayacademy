@@ -1,6 +1,6 @@
 # 03 — Hướng dẫn vận hành
 
-Cập nhật: 10/12/2026
+Cập nhật: 14/12/2026
 
 Tài liệu mô tả cách vận hành theo thiết kế. Các phần ghi "(E5)", "(E8)" sẽ được bổ sung ảnh chụp màn hình và thao tác chi tiết khi tính năng đó hoàn thành.
 
@@ -158,6 +158,7 @@ Khi bật tính năng này, mỗi lần có **phiếu mới trên website**, **k
 | Mở và theo dõi lớp học | Biên tập viên hoặc admin | Lớp học (phân trang 25 lớp/trang tại DB, mặc định sắp lớp sắp khai giảng gần nhất lên đầu, lớp đã kết thúc xuống cuối; tìm tên lớp, lọc khóa/địa điểm/tiến độ, có cột **Sĩ số** `đã giữ/sức chứa` và link **"Xem dạng bảng đầy đủ"** khi cần chọn nhiều/xóa hàng loạt) → Tạo mới → chọn khóa, địa điểm, ngày, sức chứa, học phí → Xuất bản |
 | Cập nhật trình độ & thời lượng khóa học | Biên tập viên hoặc admin | Khóa học → chọn khóa → điền **Trình độ** (`Cơ bản` / `Trung cấp` / `Nâng cao`) và **Thời lượng** (ví dụ `"3 ngày"`) để hiện trên thẻ học phí và bộ lọc `/courses` |
 | Đổi nội dung trang chủ | Biên tập viên | Hiển thị → chọn khối → thêm, bỏ, sắp xếp nội dung, đặt ngày bắt đầu và kết thúc |
+| Đổi video nền tự chạy Hero trang chủ | Biên tập viên hoặc admin | Nội dung → **Thư viện video nền** (tải MP4 H.264 ≤ 15 MB, ≤ 35 giây, không tiếng) → Hiển thị → **Mục hiển thị (Placement Items)** của vị trí `home.showreel` → chọn **Video nền Hero (bản máy tính)** và tùy chọn bản điện thoại |
 | Đăng video dự án | Biên tập viên | Đăng video lên YouTube BAY trước → Dự án thực tế → Tạo mới → dán link YouTube, chọn ảnh bìa |
 | Đăng câu chuyện học viên | Biên tập viên | Phải có đồng ý của học viên (tin nhắn hoặc văn bản) trước → Câu chuyện học viên → tick "Đã có đồng ý" |
 | Đổi hotline, Zalo, Fanpage, tài khoản ngân hàng, số liệu uy tín, cấu hình SEO mặc định | Admin | Cài đặt hệ thống (Zalo, Hotline và Fanpage tự hiện trên thanh liên hệ dưới đáy điện thoại; mục nào để trống tự ẩn) |
@@ -176,7 +177,28 @@ Khi bật tính năng này, mỗi lần có **phiếu mới trên website**, **k
 - **Sơ đồ trang (`/sitemap.xml`) và `robots.txt` (E7-02):** Sơ đồ trang tự động cập nhật ngay khi xuất bản/ẩn khóa học, đổi lịch lớp học đã xuất bản, đăng dự án/bài viết/dịch vụ/trang tĩnh hoặc đổi đường dẫn tạo chuyển hướng 301 (không bao giờ đưa bản nháp, đường dẫn cũ hay khu vực quản trị vào sitemap). Khi triển khai website chính thức trên máy chủ thật, cần đặt `SITE_ENV=production` trong `.env` để mở `/robots.txt` cho Google thu thập (chặn `/admin`, `/api`, `/preview` và khai báo `Sitemap: https://bayacademy.com.vn/sitemap.xml`); các bản chạy thử (`SITE_ENV=local` / `staging` / `preview` hoặc để trống) tự động chặn toàn bộ công cụ tìm kiếm.
 - **Dữ liệu cấu trúc Video (`VideoObject` — E7-05):** Khi Biên tập viên thêm video YouTube hoặc Vimeo vào Dự án thực tế, Khóa học, Câu chuyện học viên hoặc Bài viết, hãy điền đầy đủ **Tiêu đề video**, mô tả/tóm tắt và **Ảnh đại diện video (Poster)** (bắt buộc với Vimeo; YouTube có ảnh chuẩn dự phòng) để hệ thống tự phát thẻ `VideoObject` chuẩn cho Google. Video thiếu thông tin bắt buộc sẽ tự bỏ qua khỏi JSON-LD để không gây lỗi SEO.
 
-**Quy tắc về video:** không tải video dài lên trang quản trị. Video luôn đăng lên YouTube rồi dán link. Chỉ clip nền trang chủ (dưới 15 giây, dưới 3 MB) được tải trực tiếp.
+**Quy tắc về video & hướng dẫn xuất/gắn Video nền tự chạy Hero trang chủ (UX-04):**
+
+- Video dự án, khóa học, câu chuyện học viên và bài viết (có tiếng, thời lượng dài) luôn đăng lên **YouTube/Vimeo** rồi dán đường dẫn — không tải trực tiếp vào Thư viện ảnh.
+- Riêng **Video nền tự chạy không tiếng cho Hero trang chủ** được tải vào mục riêng **Nội dung → Thư viện video nền** (chỉ nhận định dạng **MP4 chuẩn H.264**, **tối đa 15 MB** và **tối đa 35 giây**; hệ thống tự đọc thời lượng và kích thước ảnh video, tự từ chối tệp vượt ngưỡng hoặc lỗi định dạng).
+- **Cách nén và xuất video chuẩn bằng HandBrake (phần mềm miễn phí tại `handbrake.fr`):**
+  1. Mở HandBrake → kéo thả đoạn video gốc (đã cắt gọn trong vòng **≤ 35 giây**, khuyến nghị 15–30 giây) vào cửa sổ.
+  2. Tab **Summary**: Format chọn **`MP4`**, tick bắt buộc vào **`Web Optimized`** *(bật faststart để trình duyệt phát ngay và máy chủ đọc được thời lượng)*.
+  3. Tab **Dimensions**:
+     - *Bản máy tính (Desktop):* đặt kích thước **`1280×720`** (tỷ lệ 16:9).
+     - *Bản điện thoại (Mobile — tùy chọn, dùng cho màn hình `< 768px`):* đặt **`960×540`** (ngang) hoặc **`540×960`** (dọc).
+  4. Tab **Video**:
+     - Video Encoder chọn **`H.264 (x264)`**.
+     - Framerate (FPS) chọn **`30`** (chọn *Constant Framerate*).
+     - Chọn **`Avg Bitrate (kbps)`**: nhập khoảng **`1600`** cho bản máy tính, hoặc khoảng **`900`** cho bản điện thoại *(bật thêm 2-Pass Encoding nếu muốn hình đẹp hơn)*.
+  5. Tab **Audio**: bấm nút xóa toàn bộ track âm thanh *(**bỏ âm thanh** hoàn toàn để giảm dung lượng, vì video nền luôn chạy không tiếng)*.
+  6. Bấm **Start Encode**. Kết quả tham khảo cho đoạn dài 30 giây: bản máy tính khoảng **~6 MB**, bản điện thoại khoảng **~3,5 MB** (rất nhẹ và tải mượt qua Cloudflare).
+- **Cách gắn video nền vào Hero trang chủ:**
+  1. Vào **Nội dung → Thư viện video nền → Tạo mới**, tải lên tệp MP4 bản máy tính, điền **Tiêu đề video nền** và **Mô tả ngắn (trình đọc màn hình)** (bắt buộc) → bấm **Lưu** (lặp lại cho bản điện thoại nếu có).
+  2. Vào **Hiển thị → Mục hiển thị (Placement Items)**, mở mục đang gắn vào vị trí **`home.showreel`** *(hoặc `home.hero` nếu không dùng mục showreel)*.
+  3. Mở khung **"Video nền tự chạy Hero"**: chọn **Video nền Hero (bản máy tính)** (bắt buộc để bật video) và tùy chọn **Video nền Hero cho điện thoại** → bấm **Lưu**.
+  4. Trang chủ tự làm mới ngay: ảnh bìa (poster) luôn hiện trước để đảm bảo tốc độ, sau khi trang tải xong video nền mới tự gắn nguồn và chạy mượt không tiếng, tự dừng khi cuộn xuống dưới và tự tắt khi người xem bật giảm chuyển động/tiết kiệm dữ liệu/mạng 2G; nhãn **"Showreel"** và nút **"Xem showreel"** (mở video YouTube/Vimeo có tiếng) vẫn hoạt động nguyên vẹn.
+- **Cách tắt video nền (quay về ảnh poster tĩnh):** Mở lại mục hiển thị **`home.showreel`** (hoặc `home.hero`), bấm dấu **×** xóa lựa chọn ở cả **Video nền Hero (bản máy tính)** và **Video nền Hero cho điện thoại** → bấm **Lưu**. Website lập tức quay về hiển thị ảnh bìa tĩnh (poster) như ban đầu.
 
 **Quy tắc về đường dẫn:** sau khi xuất bản, đường dẫn khóa học, dự án, bài viết, giảng viên, địa điểm bị khóa để không mất link đã chia sẻ và thứ hạng Google. Nếu bắt buộc đổi, chỉ quản trị viên được phép bật xác nhận đổi đường dẫn; hệ thống sẽ tự tạo chuyển hướng 301 từ link cũ sang link mới và chặn vòng lặp.
 
@@ -310,3 +332,4 @@ Khi khách hàng liên hệ qua Hotline/Email yêu cầu xem, trích xuất, ẩ
 | 10/12/2026 | Bổ sung hướng dẫn theo dõi trang quản trị **Tích hợp & Tình trạng hệ thống** dành riêng cho Quản trị viên (4 thẻ tổng quan, cảnh báo việc cần làm, nút gửi tin thử Telegram 1 lần/phút, kiểm tra kết nối không lộ số tài khoản hay khóa bí mật), cơ chế giám sát máy chủ mỗi 15 phút chống lặp cảnh báo và giám sát website từ bên ngoài mỗi 5 phút (E8-03) |
 | 10/12/2026 | Bổ sung quy trình kiểm tra trước ngày ra mắt theo 4 mốc thời gian (`docs/07-launch-checklist.md`), khối **Sẵn sàng ra mắt** trên trang Tình trạng hệ thống (chỉ Quản trị viên), công cụ kiểm tra máy chủ chỉ đọc, kiểm tra nhanh website từ bên ngoài và cơ chế đếm số lần khởi động lại tăng mới giữa 2 kỳ kiểm tra máy chủ (E8-04) |
 | 14/12/2026 | Bổ sung hướng dẫn đổi Logo nền sáng, Logo nền tối và Favicon (kích thước khuyến nghị 240–400 × 64–96 px cho logo và hình vuông tối thiểu 512×512 px cho favicon, nền trong suốt, tối đa 1 MB) trong Cài đặt hệ thống cùng ghi chú thương hiệu trang quản trị và ảnh đại diện chữ cái đầu không phụ thuộc Gravatar (UX-03) |
+| 14/12/2026 | Bổ sung hướng dẫn xuất video nền Hero bằng HandBrake (MP4 H.264, `1280×720` 30 fps ~1600 kbps / mobile `960×540` hoặc `540×960` ~900 kbps, bỏ âm thanh, bật Web Optimized — khoảng 6 MB và 3,5 MB cho 30 giây), cách tải lên **Thư viện video nền**, gắn vào mục hiển thị `home.showreel` và cách tắt quay về ảnh poster tĩnh (UX-04) |

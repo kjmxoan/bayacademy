@@ -40,6 +40,7 @@ export type RevalidationEntity =
   | 'vocabularies'
   | 'locations'
   | 'media'
+  | 'background-videos'
   | 'site-settings'
   | 'navigation'
   | 'waitlist'
@@ -189,6 +190,9 @@ export function getRevalidationTargets(
       paths.push({ path: '/projects' })
       paths.push({ path: '/blog' })
       paths.push({ path: '/blog/[slug]', type: 'page' })
+      break
+    case 'background-videos':
+      tags.add(CACHE_TAGS.placement)
       break
     case 'site-settings':
       tags.add(CACHE_TAGS.layout)

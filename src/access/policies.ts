@@ -1,3 +1,5 @@
+import type { AccessArgs } from 'payload'
+
 import {
   activeOrStaff,
   anyone,
@@ -14,6 +16,7 @@ import {
   publishedOrStaff,
   visibleOrStaff,
 } from './predicates'
+import { isStaffUser } from './roles'
 
 /** Access presets aligned with docs/05-roles-permissions.md */
 export const contentAccess = {
@@ -35,6 +38,18 @@ export const mediaAccess = {
   create: isEditorOrAdmin,
   update: isEditorOrAdmin,
   delete: isAdmin,
+}
+
+/**
+ * UX-04 — Background videos (separate from image `media`):
+ * Admin & Editor: CRUD; Consultant: read-only; Public: read static video file via URL only.
+ */
+export const backgroundVideoAccess = {
+  read: ({ isReadingStaticFile, req }: AccessArgs) =>
+    isReadingStaticFile === true || isStaffUser(req.user),
+  create: isEditorOrAdmin,
+  update: isEditorOrAdmin,
+  delete: isEditorOrAdmin,
 }
 
 export const taxonomyAccess = {

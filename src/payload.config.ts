@@ -10,6 +10,7 @@ import { fileURLToPath } from 'url'
 
 import { redirectAccess } from './access'
 import { ADMIN_GROUPS } from './collections/admin-groups'
+import { BackgroundVideos } from './collections/BackgroundVideos'
 import { Classes } from './collections/Classes'
 import { Courses } from './collections/Courses'
 import { Locations } from './collections/Locations'
@@ -38,6 +39,7 @@ import {
   createRedirectCacheInvalidateAfterChangeHook,
   createRedirectCacheInvalidateAfterDeleteHook,
 } from './hooks/redirects'
+import { MAX_BACKGROUND_VIDEO_FILE_SIZE_BYTES } from './lib/mp4-metadata'
 import { resolvePayloadRuntimeEnv } from './lib/payload-env'
 import {
   buildContentCanonicalUrl,
@@ -132,6 +134,7 @@ export default buildConfig({
   collections: [
     Users,
     Media,
+    BackgroundVideos,
     Locations,
     People,
     Courses,
@@ -156,7 +159,7 @@ export default buildConfig({
   secret,
   upload: {
     limits: {
-      fileSize: MAX_MEDIA_FILE_SIZE_BYTES,
+      fileSize: Math.max(MAX_MEDIA_FILE_SIZE_BYTES, MAX_BACKGROUND_VIDEO_FILE_SIZE_BYTES),
     },
   },
   typescript: {

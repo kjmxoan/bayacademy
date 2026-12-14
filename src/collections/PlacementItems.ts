@@ -115,7 +115,32 @@ export const PlacementItems: CollectionConfig = {
           }
         }
 
-        // Validate content relationTo against slot.allowedTypes
+        const effectiveBackgroundVideo =
+          data.backgroundVideo !== undefined
+            ? data.backgroundVideo
+            : originalRecord?.backgroundVideo
+        const effectiveBackgroundVideoMobile =
+          data.backgroundVideoMobile !== undefined
+            ? data.backgroundVideoMobile
+            : originalRecord?.backgroundVideoMobile
+        const bgVideoId = extractRelationId(effectiveBackgroundVideo)
+        const bgVideoMobileId = extractRelationId(effectiveBackgroundVideoMobile)
+
+        if (bgVideoMobileId !== undefined && bgVideoId === undefined) {
+          throw new ValidationError({
+            collection: collection.slug,
+            errors: [
+              {
+                message:
+                  'Vui lòng chọn Video nền Hero (bản máy tính) trước khi chọn video bản điện thoại.',
+                path: 'backgroundVideo',
+              },
+            ],
+            req,
+          })
+        }
+
+        // Validate content relationTo against slot.allowedTypes and hero-only background videos
         const effectiveSlot = data.slot !== undefined ? data.slot : originalRecord?.slot
         const effectiveContent = data.content !== undefined ? data.content : originalRecord?.content
         const slotId = extractRelationId(effectiveSlot)
@@ -126,7 +151,12 @@ export const PlacementItems: CollectionConfig = {
             ? (effectiveContent as { relationTo?: unknown }).relationTo
             : undefined
 
-        if (slotId !== undefined && typeof contentType === 'string') {
+        if (
+          slotId !== undefined &&
+          (typeof contentType === 'string' ||
+            bgVideoId !== undefined ||
+            bgVideoMobileId !== undefined)
+        ) {
           const slotDoc = await req.payload
             .findByID({
               collection: 'slots',
@@ -137,7 +167,7 @@ export const PlacementItems: CollectionConfig = {
             })
             .catch(() => null)
 
-          if (slotDoc && Array.isArray(slotDoc.allowedTypes)) {
+          if (slotDoc && typeof contentType === 'string' && Array.isArray(slotDoc.allowedTypes)) {
             const allowed: readonly string[] = slotDoc.allowedTypes
             if (!allowed.includes(contentType)) {
               throw new ValidationError({
@@ -151,6 +181,25 @@ export const PlacementItems: CollectionConfig = {
                 req,
               })
             }
+          }
+
+          if (
+            slotDoc &&
+            (bgVideoId !== undefined || bgVideoMobileId !== undefined) &&
+            slotDoc.key !== 'home.showreel' &&
+            slotDoc.key !== 'home.hero'
+          ) {
+            throw new ValidationError({
+              collection: collection.slug,
+              errors: [
+                {
+                  message:
+                    'Video nền tự chạy chỉ áp dụng cho mục hiển thị thuộc vị trí home.showreel hoặc home.hero.',
+                  path: 'backgroundVideo',
+                },
+              ],
+              req,
+            })
           }
         }
 
@@ -234,6 +283,37 @@ export const PlacementItems: CollectionConfig = {
         description:
           'Để trống để không tự hết hạn. Sau mốc này (giờ VN) mục tự động ngừng hiển thị (BR-PLC-01).',
       },
+    },
+    {
+      type: 'collapsible',
+      label: 'Video nền tự chạy Hero (chỉ dùng cho vị trí home.showreel / home.hero)',
+      admin: {
+        initCollapsed: true,
+        description:
+          'Gắn video MP4 ngắn không tiếng chạy nền cho Hero trang chủ. Bỏ trống để hiển thị ảnh bìa tĩnh (poster).',
+      },
+      fields: [
+        {
+          name: 'backgroundVideo',
+          type: 'relationship',
+          relationTo: 'background-videos',
+          label: 'Video nền Hero (bản máy tính)',
+          admin: {
+            description:
+              'Bắt buộc nếu muốn bật video nền tự chạy trên trang chủ (MP4 H.264 ≤ 15 MB, ≤ 35 giây). Xóa lựa chọn để tắt video và quay về ảnh poster.',
+          },
+        },
+        {
+          name: 'backgroundVideoMobile',
+          type: 'relationship',
+          relationTo: 'background-videos',
+          label: 'Video nền Hero cho điện thoại (tùy chọn)',
+          admin: {
+            description:
+              'Phiên bản nhẹ dành riêng cho màn hình nhỏ hơn 768px (khuyến nghị 960×540 hoặc 540×960, ~900 kbps). Nếu để trống, điện thoại sẽ tự dùng bản máy tính.',
+          },
+        },
+      ],
     },
     {
       name: 'note',

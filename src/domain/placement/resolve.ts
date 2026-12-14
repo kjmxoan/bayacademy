@@ -26,6 +26,14 @@ export interface PlacementSlotConfig {
   limit: number
 }
 
+export interface PlacementBackgroundVideoAsset {
+  url: string
+  alt: string
+  width?: number | null
+  height?: number | null
+  durationSeconds?: number | null
+}
+
 export interface PlacementManualItem<TData = unknown> {
   id?: number | string
   contentType: PlacementContentType
@@ -36,6 +44,8 @@ export interface PlacementManualItem<TData = unknown> {
   startAt?: DateInput | null
   endAt?: DateInput | null
   createdAt?: DateInput | null
+  backgroundVideo?: PlacementBackgroundVideoAsset | null
+  backgroundVideoMobile?: PlacementBackgroundVideoAsset | null
   data: TData
 }
 
@@ -51,6 +61,8 @@ export interface ResolvedPlacementItem<TData = unknown> {
   placementItemId?: number | string
   contentType: PlacementContentType
   contentId: number | string
+  backgroundVideo?: PlacementBackgroundVideoAsset | null
+  backgroundVideoMobile?: PlacementBackgroundVideoAsset | null
   data: TData
 }
 
@@ -183,6 +195,10 @@ export function resolveSlot<TData = unknown>(
         ...(item.id !== undefined ? { placementItemId: item.id } : {}),
         contentType: item.contentType,
         contentId: item.contentId,
+        ...(item.backgroundVideo ? { backgroundVideo: item.backgroundVideo } : {}),
+        ...(item.backgroundVideoMobile
+          ? { backgroundVideoMobile: item.backgroundVideoMobile }
+          : {}),
         data: item.data,
       })
     }

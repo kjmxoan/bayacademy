@@ -8,6 +8,7 @@ import {
 } from '@/domain/class'
 import {
   type PlacementAutoCandidate,
+  type PlacementBackgroundVideoAsset,
   type PlacementContentType,
   type PlacementManualItem,
   type ResolvedPlacementItem,
@@ -47,6 +48,25 @@ const TAXONOMY_FILTERABLE_COLLECTIONS = new Set<string>([
   'projects',
   'services',
 ])
+
+function extractPlacementBackgroundVideo(raw: unknown): PlacementBackgroundVideoAsset | null {
+  if (!raw || typeof raw !== 'object') {
+    return null
+  }
+  const doc = raw as Record<string, unknown>
+  const url = typeof doc.url === 'string' ? doc.url.trim() : ''
+  if (!url) {
+    return null
+  }
+  const alt = typeof doc.alt === 'string' ? doc.alt.trim() : ''
+  return {
+    url,
+    alt,
+    width: typeof doc.width === 'number' ? doc.width : null,
+    height: typeof doc.height === 'number' ? doc.height : null,
+    durationSeconds: typeof doc.durationSeconds === 'number' ? doc.durationSeconds : null,
+  }
+}
 
 function isConcreteCollection(value: string): value is ConcreteContentCollection {
   return CONCRETE_COLLECTIONS.has(value)
@@ -179,6 +199,11 @@ export async function resolveSlotFromDb<TData = Record<string, unknown>>(
         }
       }
 
+      const backgroundVideo = extractPlacementBackgroundVideo(rawItem.backgroundVideo)
+      const backgroundVideoMobile = backgroundVideo
+        ? extractPlacementBackgroundVideo(rawItem.backgroundVideoMobile)
+        : null
+
       manualItems.push({
         id: rawItem.id,
         contentType,
@@ -189,6 +214,8 @@ export async function resolveSlotFromDb<TData = Record<string, unknown>>(
         startAt: rawItem.startAt,
         endAt: rawItem.endAt,
         createdAt: rawItem.createdAt,
+        backgroundVideo,
+        backgroundVideoMobile,
         data: docRecord as TData,
       })
     }
