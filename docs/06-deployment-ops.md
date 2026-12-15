@@ -137,8 +137,20 @@ Ngay cả khi kho mã nguồn là **Public**, gói image production trên GHCR v
    - Bước **Deploy to Production** sẽ chuyển sang trạng thái chờ duyệt (màu vàng). Bấm **Review deployments** → tick chọn **`production`** → bấm **Approve and deploy**.
 4. **Kiểm tra sau khi deploy xong:**
    - Mở trình duyệt truy cập `https://bayacademy.com.vn/api/health`: phải trả HTTP `200` với `status: "ok"`, `db: "ok"`, `sha` khớp đúng mã commit vừa chạy và `buildTime` hợp lệ.
-   - Mở trang chủ `https://bayacademy.com.vn/` và trang quản trị `https://bayacademy.com.vn/admin` để xác nhận hoạt động bình thường.
+   - Mở trang chủ `https://bayacademy.com.vn/` và trang quản trị `https://bayacademy.com.vn/admin` để tạo tài khoản Quản trị viên đầu tiên và xác nhận hoạt động bình thường.
    - Thực hiện ngay **Bước 3** ở trên để chuyển gói GHCR `bay-academy` sang chế độ **Private**.
+
+#### Bước 5 — Nạp nội dung khởi tạo cho máy chủ mới (chỉ Quản trị viên — OPS-01)
+
+Image production chạy Next.js `standalone` (tối giản, không cài `tsx` nên không chạy được lệnh `pnpm seed` trên máy chủ). Sau khi tạo tài khoản Quản trị viên đầu tiên trên cơ sở dữ liệu trống, Quản trị viên có thể nạp nhanh bộ khung nội dung học viện ngay trên giao diện quản trị để biên tập viên chỉnh sửa thay thế:
+
+1. Đăng nhập tài khoản **Quản trị viên (Admin)** tại `https://bayacademy.com.vn/admin`.
+2. Ở thanh điều hướng bên trái, mục **Hệ thống**, chọn **Nạp nội dung khởi tạo** (`/admin/noi-dung-khoi-tao`). *(Trang và API `POST /api/admin/starter-content` chỉ mở cho Quản trị viên; Tư vấn viên, Biên tập viên và khách chưa đăng nhập bị chặn `401`/`403` và kiểm tra bảo vệ same-origin/CSRF.)*
+3. Bấm **Xem trước** (`dryRun`) để xem số lượng bản ghi dự kiến tạo cho từng loại (không ghi vào cơ sở dữ liệu):
+   - **Sẽ tạo:** 7 ảnh mẫu PNG lưu trực tiếp vào volume `media`, 3 địa điểm thực hành, 4 giảng viên, 2 bộ danh mục & 16 nhóm phân loại, 8 khóa học, 5 lớp khai giảng (ngày khai giảng tính tương đối từ ngày chạy, luôn ở tương lai), 3 dự án thực tế, 2 câu chuyện học viên, 3 bài viết, 5 trang tĩnh (4 điểm giá trị *Vì sao chọn BAY* + *Chính sách bảo mật*), 12 vị trí hiển thị, 9 mục hiển thị trang chủ (Hero, Showreel, Hot Trend, Vì sao chọn BAY), cùng **Cài đặt hệ thống** và **Menu điều hướng**.
+   - **Tuyệt đối không tạo:** tài khoản người dùng (`users`), phiếu đăng ký (`registrations`), nhật ký chăm sóc (`registration-activities`) và khoản thu (`payments`).
+4. Bấm **Nạp nội dung khởi tạo** và xác nhận trong hộp thoại. Toàn bộ dữ liệu chạy trong **1 giao dịch duy nhất** (lỗi giữa chừng sẽ tự hoàn tác sạch và xóa ảnh tạm đã ghi), ghi **Nhật ký hệ thống** (`/admin/collections/system-audit-logs`: ai chạy, lúc nào, số bản ghi tạo ra — không ghi bí mật môi trường), và chỉ chạy được khi cơ sở dữ liệu còn trống nội dung (`0` khóa học, `0` lớp học, `0` giảng viên; chạy lại lần hai bị chặn `409 Conflict`).
+5. **Bắt buộc trước ngày ra mắt:** Mọi mục khởi tạo đều giữ nhãn **`[Mẫu]`** hoặc **`[Dữ liệu mẫu]`** để khối **Sẵn sàng ra mắt** tại `/admin/tinh-trang-he-thong` tự động phát hiện. Trước khi mở công khai website (`SITE_ENV=production`), biên tập viên và quản trị viên phải **thay thế toàn bộ nội dung `[Mẫu]` / `[Dữ liệu mẫu]` bằng thông tin thật của BAY Academy** (khóa học, lớp học, giảng viên, địa điểm, dự án, câu chuyện học viên, bài viết, thông tin liên hệ/chuyển khoản và rà soát Chính sách bảo mật) cho tới khi mục *Dữ liệu mẫu & thử nghiệm* chuyển sang trạng thái **Đạt (xanh)**.
 
 #### Script triển khai tự động trên máy chủ (`deploy/deploy.sh <sha>`)
 
