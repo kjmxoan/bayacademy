@@ -1224,6 +1224,7 @@ async function seedStarterContentInternal(
         manuallyClosed: spec.manuallyClosed,
         postponed: spec.postponed,
         postponedNote: spec.postponedNote,
+        publishStatus: 'published',
         _status: 'published',
       },
       overrideAccess: true,
