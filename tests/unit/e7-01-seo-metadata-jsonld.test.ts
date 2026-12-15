@@ -206,6 +206,7 @@ describe('E7-01 — Dynamic SEO Metadata, Open Graph, Robots & JSON-LD (AC-SEO-0
     })
 
     it('builds complete Next.js Metadata with OG, Twitter card, dynamic siteName, and robots noindex flags', () => {
+      const prodEnv = { SITE_ENV: 'production' }
       const normalMeta = buildPublicPageMetadata({
         pageTitle: 'Khóa FPV Cơ Bản',
         summary: 'Học bay FPV từ cơ bản đến thực chiến.',
@@ -213,6 +214,7 @@ describe('E7-01 — Dynamic SEO Metadata, Open Graph, Robots & JSON-LD (AC-SEO-0
         siteSeo: SAMPLE_SITE_SEO,
         siteUrl: 'https://skypro.vn',
         coverImage: { url: '/api/media/file/fpv-hero.webp', alt: 'FPV Hero' },
+        env: prodEnv,
       })
 
       expect(normalMeta.title).toEqual({ absolute: 'Khóa FPV Cơ Bản | Học Viện Bay SkyPro' })
@@ -250,6 +252,7 @@ describe('E7-01 — Dynamic SEO Metadata, Open Graph, Robots & JSON-LD (AC-SEO-0
         siteUrl: 'https://skypro.vn',
         noindex: true,
         nofollow: true,
+        env: prodEnv,
       })
       expect(draftMeta.robots).toEqual({ index: false, follow: false })
 
@@ -261,6 +264,7 @@ describe('E7-01 — Dynamic SEO Metadata, Open Graph, Robots & JSON-LD (AC-SEO-0
         siteUrl: 'https://skypro.vn',
         noindex: true,
         nofollow: false,
+        env: prodEnv,
       })
       expect(filteredMeta.alternates?.canonical).toBe('https://skypro.vn/courses/')
       expect(filteredMeta.robots).toEqual({ index: false, follow: true })

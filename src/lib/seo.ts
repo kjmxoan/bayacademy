@@ -1,5 +1,7 @@
 import type { Metadata } from 'next'
 
+import { resolvePublicRobotsMetadata } from '@/lib/site-env'
+
 export const DEFAULT_SITE_NAME = 'BAY Academy'
 /** Backward-compatible alias for the fallback site name when `site-settings.siteName` is blank. */
 export const SITE_TITLE_SUFFIX = DEFAULT_SITE_NAME
@@ -74,6 +76,7 @@ export interface BuildPublicPageMetadataInput {
   coverImage?: OgImageCandidate | null
   noindex?: boolean
   nofollow?: boolean
+  env?: Record<string, string | undefined>
 }
 
 export function extractRelationId(value: unknown): number | string | undefined {
@@ -311,6 +314,12 @@ export function buildPublicPageMetadata(input: BuildPublicPageMetadataInput): Me
     siteUrl,
   })
 
+  const robots = resolvePublicRobotsMetadata({
+    noindex: input.noindex,
+    nofollow: input.nofollow,
+    env: input.env,
+  })
+
   return {
     title: {
       absolute: title,
@@ -319,14 +328,7 @@ export function buildPublicPageMetadata(input: BuildPublicPageMetadataInput): Me
     alternates: {
       canonical,
     },
-    ...(input.noindex
-      ? {
-          robots: {
-            index: false,
-            follow: input.nofollow ? false : true,
-          },
-        }
-      : {}),
+    ...(robots ? { robots } : {}),
     openGraph: {
       title,
       description,

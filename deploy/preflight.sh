@@ -10,16 +10,19 @@ set -euo pipefail
 #   /srv/bay/deploy/preflight.sh --launch   # launch-day mode (SITE_ENV=production REQUIRED)
 
 MODE="staging"
+ROBOTS_MODE_OVERRIDE=""
 
 usage() {
   cat <<'EOF'
 Cách dùng:
-  deploy/preflight.sh [--launch]
+  deploy/preflight.sh [--launch] [--expect-indexing | --expect-noindex]
 
 Tùy chọn:
-  --launch    Chế độ ngày ra mắt (bắt buộc SITE_ENV=production và toàn bộ mục bắt buộc ĐẠT).
-              Mặc định là chế độ staging (SITE_ENV chưa là production chỉ báo CẢNH BÁO).
-  -h, --help  Hiển thị hướng dẫn này.
+  --launch            Chế độ ngày ra mắt (bắt buộc SITE_ENV=production, không có X-Robots-Tag noindex và toàn bộ mục bắt buộc ĐẠT).
+                      Mặc định là chế độ staging (SITE_ENV chưa là production chỉ báo CẢNH BÁO và kiểm tra có X-Robots-Tag: noindex, nofollow).
+  --expect-indexing   Ép kiểm tra header X-Robots-Tag theo chế độ cho phép lập chỉ mục.
+  --expect-noindex    Ép kiểm tra header X-Robots-Tag phải có noindex, nofollow.
+  -h, --help          Hiển thị hướng dẫn này.
 EOF
 }
 
@@ -27,6 +30,14 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --launch)
       MODE="launch"
+      shift
+      ;;
+    --expect-indexing)
+      ROBOTS_MODE_OVERRIDE="indexing"
+      shift
+      ;;
+    --expect-noindex)
+      ROBOTS_MODE_OVERRIDE="noindex"
       shift
       ;;
     -h|--help)
@@ -55,6 +66,8 @@ PROC_SWAPS_FILE="${PROC_SWAPS_FILE:-/proc/swaps}"
 BACKUP_MAX_AGE_HOURS="${BACKUP_MAX_AGE_HOURS:-26}"
 SYSTEM_MAX_AGE_MINUTES="${SYSTEM_MAX_AGE_MINUTES:-30}"
 CERT_MIN_DAYS="${CERT_MIN_DAYS:-30}"
+PREFLIGHT_HTTP_URL="${PREFLIGHT_HTTP_URL:-}"
+PREFLIGHT_CURL_TIMEOUT="${PREFLIGHT_CURL_TIMEOUT:-10}"
 NOW_EPOCH="${NOW_EPOCH:-$(date +%s)}"
 
 PASS_COUNT=0
@@ -486,8 +499,8 @@ check_server_hardening_section() {
     local sshd_out=""
     if sshd_out="$("$sshd_bin" -T 2>/dev/null)" && [ -n "$sshd_out" ]; then
       local pw_auth root_login
-      pw_auth="$(printf '%s\n' "$sshd_out" | awk 'tolower($1)=="passwordauthentication" {print tolower($2); exit}')"
-      root_login="$(printf '%s\n' "$sshd_out" | awk 'tolower($1)=="permitrootlogin" {print tolower($2); exit}')"
+      pw_auth="$(printf '%s\n' "$sshd_out" | awk '{ sub(/\r$/, "") } tolower($1)=="passwordauthentication" {print tolower($2); exit}' | tr -d '\r')"
+      root_login="$(printf '%s\n' "$sshd_out" | awk '{ sub(/\r$/, "") } tolower($1)=="permitrootlogin" {print tolower($2); exit}' | tr -d '\r')"
       if [ "$pw_auth" = "no" ] && [ "$root_login" = "no" ]; then
         record_pass "Bảo mật SSH (tắt mật khẩu & root)" "PasswordAuthentication=no và PermitRootLogin=no"
       else
@@ -537,6 +550,94 @@ check_server_hardening_section() {
   fi
 }
 
+extract_http_header() {
+  local raw_headers="$1"
+  local header_name="$2"
+  printf '%s\n' "$raw_headers" | tr -d '\r' | awk -v target="$(printf '%s' "$header_name" | tr '[:upper:]' '[:lower:]')" '
+    BEGIN { FS=":" }
+    {
+      sub(/\r$/, "", $0)
+      k = tolower($1)
+      gsub(/^[[:space:]]+|[[:space:]]+$/, "", k)
+      if (k == target) {
+        val = substr($0, index($0, ":") + 1)
+        gsub(/^[[:space:]]+|[[:space:]]+$/, "", val)
+        print val
+        exit
+      }
+    }
+  ' 2>/dev/null | tr -d '\r' || true
+}
+
+check_robots_header_section() {
+  local site_env=""
+  site_env="$(printf '%s' "${ENV_MAP[SITE_ENV]:-}" | tr '[:upper:]' '[:lower:]' | tr -d '[:space:]')"
+
+  local expected_mode=""
+  if [ -n "$ROBOTS_MODE_OVERRIDE" ]; then
+    expected_mode="$ROBOTS_MODE_OVERRIDE"
+  elif [ "$MODE" = "launch" ] || [ "$site_env" = "production" ]; then
+    expected_mode="indexing"
+  else
+    expected_mode="noindex"
+  fi
+
+  local check_url="${PREFLIGHT_HTTP_URL}"
+  if [ -z "$check_url" ]; then
+    check_url="${ENV_MAP[NEXT_PUBLIC_SITE_URL]:-}"
+  fi
+  check_url="${check_url%/}"
+
+  if [ -z "$check_url" ] || contains_placeholder "$check_url" || [[ ! "$check_url" =~ ^https?://[^/]+ ]]; then
+    if [ "$MODE" = "launch" ]; then
+      record_fail "Header X-Robots-Tag (${expected_mode})" "không có URL công khai hợp lệ để kiểm tra header"
+    else
+      record_warn "Header X-Robots-Tag (${expected_mode})" "chưa có URL công khai hợp lệ để kiểm tra header"
+    fi
+    return 0
+  fi
+
+  if ! command -v curl >/dev/null 2>&1; then
+    if [ "$MODE" = "launch" ]; then
+      record_fail "Header X-Robots-Tag (${expected_mode})" "chưa cài curl để kiểm tra HTTP header"
+    else
+      record_warn "Header X-Robots-Tag (${expected_mode})" "chưa cài curl để kiểm tra HTTP header"
+    fi
+    return 0
+  fi
+
+  local probe_headers=""
+  local probe_code=""
+  probe_headers="$(curl -sS --max-time "$PREFLIGHT_CURL_TIMEOUT" -D - -o /dev/null "${check_url}/" 2>/dev/null || true)"
+  probe_code="$(printf '%s\n' "$probe_headers" | awk '{ sub(/\r$/, "") } /^HTTP\// { code=$2 } END { print code }' 2>/dev/null | tr -d '\r[:space:]' || true)"
+
+  if [ "$probe_code" != "200" ]; then
+    if [ "$MODE" = "launch" ]; then
+      record_fail "Header X-Robots-Tag (${expected_mode})" "không nhận được HTTP 200 từ ${check_url}/ (nhận: ${probe_code:-không kết nối được})"
+    else
+      record_warn "Header X-Robots-Tag (${expected_mode})" "chưa kết nối được tới ${check_url}/ (HTTP ${probe_code:-000}); hãy kiểm tra lại sau khi bật dịch vụ"
+    fi
+    return 0
+  fi
+
+  local x_robots
+  x_robots="$(extract_http_header "$probe_headers" "x-robots-tag" | tr '[:upper:]' '[:lower:]')"
+
+  if [ "$expected_mode" = "indexing" ]; then
+    if [[ "$x_robots" == *"noindex"* ]]; then
+      record_fail "Header X-Robots-Tag (indexing)" "website vẫn đang trả X-Robots-Tag: ${x_robots} — hãy khởi động lại app sau khi đổi SITE_ENV=production"
+    else
+      record_pass "Header X-Robots-Tag (indexing)" "HTTP 200, không chặn lập chỉ mục (${x_robots:-không đặt})"
+    fi
+  else
+    if [[ "$x_robots" == *"noindex"* ]] && [[ "$x_robots" == *"nofollow"* ]]; then
+      record_pass "Header X-Robots-Tag (noindex)" "HTTP 200, đang chặn lập chỉ mục (${x_robots})"
+    else
+      record_fail "Header X-Robots-Tag (noindex)" "kỳ vọng X-Robots-Tag chứa 'noindex' và 'nofollow', nhận '${x_robots:-thiếu}'"
+    fi
+  fi
+}
+
 print_report() {
   local mode_label="CHẾ ĐỘ STAGING (mặc định)"
   if [ "$MODE" = "launch" ]; then
@@ -570,6 +671,7 @@ main() {
   check_schedules_section
   check_status_files_section
   check_server_hardening_section
+  check_robots_header_section
   print_report
 
   if [ "$FAIL_COUNT" -gt 0 ]; then

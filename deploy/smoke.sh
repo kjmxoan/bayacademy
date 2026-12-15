@@ -18,8 +18,8 @@ Ví dụ:
   deploy/smoke.sh https://bayacademy.com.vn --expect-noindex
 
 Tùy chọn:
-  --expect-indexing   Kỳ vọng SITE_ENV=production (robots.txt cho phép crawl + có Sitemap, sitemap.xml 200).
-  --expect-noindex    Kỳ vọng chế độ staging/chưa ra mắt (robots.txt chặn toàn bộ Disallow: /).
+  --expect-indexing   Kỳ vọng SITE_ENV=production (robots.txt cho phép crawl + có Sitemap, không có X-Robots-Tag noindex, sitemap.xml 200 có URL).
+  --expect-noindex    Kỳ vọng chế độ staging/chưa ra mắt (robots.txt chặn Disallow: /, header X-Robots-Tag: noindex, nofollow, sitemap.xml 404 hoặc rỗng).
   -h, --help          Hiển thị hướng dẫn này.
 EOF
 }
@@ -119,13 +119,13 @@ fetch_url() {
   local body_file="$3"
   local code
   code="$(curl -sS --max-time "$CURL_TIMEOUT" -D "$hdr_file" -o "$body_file" -w '%{http_code}' "$url" 2>/dev/null || printf '000')"
-  printf '%s' "$code"
+  printf '%s' "$code" | tr -d '\r[:space:]'
 }
 
 get_header_value() {
   local hdr_file="$1"
   local header_name="$2"
-  awk -v target="$(printf '%s' "$header_name" | tr '[:upper:]' '[:lower:]')" '
+  tr -d '\r' < "$hdr_file" 2>/dev/null | awk -v target="$(printf '%s' "$header_name" | tr '[:upper:]' '[:lower:]')" '
     BEGIN { FS=":" }
     {
       sub(/\r$/, "", $0)
@@ -138,7 +138,7 @@ get_header_value() {
         exit
       }
     }
-  ' "$hdr_file" 2>/dev/null || true
+  ' 2>/dev/null | tr -d '\r' || true
 }
 
 # 1. Homepage 200 + 7. Security headers matching Caddyfile
@@ -178,7 +178,7 @@ fi
 HEALTH_HDR="${TMP_DIR}/health.hdr"
 HEALTH_BODY="${TMP_DIR}/health.body"
 HEALTH_CODE="$(fetch_url "${BASE_URL}/api/health" "$HEALTH_HDR" "$HEALTH_BODY")"
-HEALTH_TEXT="$(cat "$HEALTH_BODY" 2>/dev/null || true)"
+HEALTH_TEXT="$(tr -d '\r' < "$HEALTH_BODY" 2>/dev/null || true)"
 if [ "$HEALTH_CODE" = "200" ] && grep -Eq '"status"[[:space:]]*:[[:space:]]*"ok"' <<< "$HEALTH_TEXT" && grep -Eq '"db"[[:space:]]*:[[:space:]]*"ok"' <<< "$HEALTH_TEXT"; then
   record_pass "Sức khỏe hệ thống (/api/health)" "HTTP 200, status=ok, db=ok"
 else
@@ -219,27 +219,47 @@ else
   fi
 fi
 
-# 6. /sitemap.xml (required 200 when indexing) + extract one course page URL
+# 5b. X-Robots-Tag header on homepage matches mode (--expect-indexing / --expect-noindex)
+H_X_ROBOTS="$(get_header_value "$HOME_HDR" "x-robots-tag" | tr '[:upper:]' '[:lower:]')"
+if [ "$ROBOTS_MODE" = "indexing" ]; then
+  if [[ "$H_X_ROBOTS" == *"noindex"* ]]; then
+    record_fail "Header X-Robots-Tag (indexing)" "không được chứa noindex ở chế độ indexing (nhận: ${H_X_ROBOTS})"
+  else
+    record_pass "Header X-Robots-Tag (indexing)" "cho phép lập chỉ mục (${H_X_ROBOTS:-không đặt X-Robots-Tag})"
+  fi
+else
+  if [[ "$H_X_ROBOTS" == *"noindex"* ]] && [[ "$H_X_ROBOTS" == *"nofollow"* ]]; then
+    record_pass "Header X-Robots-Tag (noindex)" "đang chặn lập chỉ mục (${H_X_ROBOTS})"
+  else
+    record_fail "Header X-Robots-Tag (noindex)" "kỳ vọng chứa 'noindex' và 'nofollow', nhận '${H_X_ROBOTS:-thiếu}'"
+  fi
+fi
+
+# 6. /sitemap.xml (required 200 with URLs when indexing; 404 or empty urlset when noindex) + extract one course page URL
 SITEMAP_HDR="${TMP_DIR}/sitemap.hdr"
 SITEMAP_BODY="${TMP_DIR}/sitemap.body"
 SITEMAP_CODE="$(fetch_url "${BASE_URL}/sitemap.xml" "$SITEMAP_HDR" "$SITEMAP_BODY")"
-SITEMAP_TEXT="$(cat "$SITEMAP_BODY" 2>/dev/null || true)"
+SITEMAP_TEXT="$(tr -d '\r' < "$SITEMAP_BODY" 2>/dev/null || true)"
 SITEMAP_VALID=0
+SITEMAP_LOC_COUNT=0
 if [ "$SITEMAP_CODE" = "200" ] && grep -q '<urlset' <<< "$SITEMAP_TEXT"; then
   SITEMAP_VALID=1
+  SITEMAP_LOC_COUNT="$({ grep -Eo '<loc>[^<]+</loc>' <<< "$SITEMAP_TEXT" || true; } | wc -l | tr -d '\r[:space:]')"
 fi
 
 if [ "$ROBOTS_MODE" = "indexing" ]; then
-  if [ "$SITEMAP_VALID" -eq 1 ]; then
-    record_pass "Sơ đồ trang (/sitemap.xml)" "HTTP 200, định dạng XML urlset hợp lệ"
+  if [ "$SITEMAP_VALID" -eq 1 ] && [ "$SITEMAP_LOC_COUNT" -gt 0 ]; then
+    record_pass "Sơ đồ trang (/sitemap.xml)" "HTTP 200, định dạng XML urlset hợp lệ (${SITEMAP_LOC_COUNT} URL)"
   else
-    record_fail "Sơ đồ trang (/sitemap.xml)" "kỳ vọng HTTP 200 với XML <urlset>, nhận HTTP ${SITEMAP_CODE}"
+    record_fail "Sơ đồ trang (/sitemap.xml)" "kỳ vọng HTTP 200 với XML <urlset> có URL, nhận HTTP ${SITEMAP_CODE} (${SITEMAP_LOC_COUNT} URL)"
   fi
 else
-  if [ "$SITEMAP_VALID" -eq 1 ]; then
-    record_pass "Sơ đồ trang (/sitemap.xml)" "HTTP 200 (chế độ noindex — không khai báo trong robots.txt)"
+  if [ "$SITEMAP_CODE" = "404" ]; then
+    record_pass "Sơ đồ trang (/sitemap.xml)" "HTTP 404 (đã ẩn sitemap ở chế độ noindex)"
+  elif [ "$SITEMAP_VALID" -eq 1 ] && [ "$SITEMAP_LOC_COUNT" -eq 0 ]; then
+    record_pass "Sơ đồ trang (/sitemap.xml)" "HTTP 200, sitemap rỗng (0 URL) ở chế độ noindex"
   else
-    record_pass "Sơ đồ trang (/sitemap.xml)" "bỏ qua kiểm tra bắt buộc ở chế độ noindex (HTTP ${SITEMAP_CODE})"
+    record_fail "Sơ đồ trang (/sitemap.xml)" "chế độ noindex yêu cầu 404 hoặc sitemap rỗng (0 URL), nhận HTTP ${SITEMAP_CODE} (${SITEMAP_LOC_COUNT} URL)"
   fi
 fi
 

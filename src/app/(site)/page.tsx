@@ -19,7 +19,10 @@ import { buildPublicPageMetadata } from '@/lib/seo'
 import { loadSiteLayoutProps } from '@/lib/site-layout'
 import { loadSiteSeoSettings } from '@/lib/site-seo'
 
-export const revalidate = 300
+// Runtime-rendered on origin (so Docker/CI `next build` without PostgreSQL or SITE_ENV never
+// prerenders an empty fallback homepage), while backed by `unstable_cache` (tags + immediate
+// `revalidatePublicCache`) and served to Cloudflare with short-term `Cache-Control` via `src/proxy.ts`.
+export const revalidate = 60
 
 export async function generateMetadata(): Promise<Metadata> {
   await connection()

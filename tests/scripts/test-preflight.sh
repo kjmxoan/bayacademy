@@ -26,6 +26,16 @@ assert_contains() {
   fi
 }
 
+assert_matches() {
+  local haystack="$1"
+  local pattern="$2"
+  local label="$3"
+  if ! grep -Eq "$pattern" <<< "$haystack"; then
+    printf 'FAIL [%s]: expected output to match regex %q\n--- OUTPUT ---\n%s\n' "$label" "$pattern" "$haystack" >&2
+    exit 1
+  fi
+}
+
 assert_not_contains() {
   local haystack="$1"
   local needle="$2"
@@ -209,6 +219,24 @@ printf 'passwordauthentication %s\n' "${STUB_SSH_PW:-no}"
 printf 'permitrootlogin %s\n' "${STUB_SSH_ROOT:-no}"
 SSHD_STUB
   chmod +x "${dir}/bin/sshd"
+
+  local default_x_robots=""
+  if [ "$site_env" != "production" ]; then
+    default_x_robots="noindex, nofollow"
+  fi
+  cat > "${dir}/bin/curl" <<CURL_STUB
+#!/usr/bin/env bash
+set -euo pipefail
+code="\${STUB_HTTP_CODE:-200}"
+printf 'HTTP/2 %s\r\n' "\$code"
+printf 'Content-Type: text/html; charset=utf-8\r\n'
+x_robots="\${STUB_X_ROBOTS_TAG-${default_x_robots}}"
+if [ -n "\$x_robots" ]; then
+  printf 'X-Robots-Tag: %s\r\n' "\$x_robots"
+fi
+printf '\r\n'
+CURL_STUB
+  chmod +x "${dir}/bin/curl"
 }
 
 assert_no_secrets_leaked() {
@@ -240,6 +268,7 @@ t1_out="$(
     bash "$PREFLIGHT_SCRIPT" --launch 2>&1
 )" || t1_rc=$?
 assert_eq "$t1_rc" "0" "t1-exit-0"
+assert_matches "$t1_out" '^ĐẠT[[:space:]]+\|[[:space:]]+Header X-Robots-Tag \(indexing\)' "t1-x-robots-pass"
 assert_contains "$t1_out" "KẾT QUẢ: ĐẠT" "t1-pass-summary"
 assert_contains "$t1_out" "CHƯA ĐẠT: 0" "t1-zero-fail"
 assert_no_secrets_leaked "$t1_out" "t1"
@@ -260,6 +289,7 @@ t2_out="$(
     bash "$PREFLIGHT_SCRIPT" 2>&1
 )" || t2_rc=$?
 assert_eq "$t2_rc" "0" "t2-staging-exit-0"
+assert_matches "$t2_out" '^ĐẠT[[:space:]]+\|[[:space:]]+Header X-Robots-Tag \(noindex\)' "t2-x-robots-noindex-pass"
 assert_contains "$t2_out" "CẢNH BÁO" "t2-has-warn"
 assert_contains "$t2_out" "cần kiểm tra bằng sudo" "t2-ssh-sudo-hint"
 assert_no_secrets_leaked "$t2_out" "t2"
@@ -377,5 +407,41 @@ assert_eq "$t5_rc" "0" "t5-systemd-timers-exit-0"
 assert_contains "$t5_out" "bay-backup.timer" "t5-backup-timer"
 assert_contains "$t5_out" "bay-healthwatch.timer" "t5-hw-timer"
 pass "Active systemd timers satisfy backup.sh and healthwatch.sh schedule checks"
+
+# Test 6: X-Robots-Tag verification fails when staging is missing noindex, or when launch still serves noindex
+t6a="${TMP_ROOT}/t6a"
+create_healthy_fixture "$t6a" "staging"
+t6a_rc=0
+t6a_out="$(
+  PATH="${t6a}/bin:${PATH}" \
+    STUB_X_ROBOTS_TAG="" \
+    DEPLOY_DIR="${t6a}/srv" \
+    LOGROTATE_FILE="${t6a}/etc/logrotate.d/bay-academy" \
+    DOCKER_DAEMON_JSON="${t6a}/etc/docker/daemon.json" \
+    PROC_SWAPS_FILE="${t6a}/swaps" \
+    NOW_EPOCH="$BASE_EPOCH" \
+    bash "$PREFLIGHT_SCRIPT" 2>&1
+)" || t6a_rc=$?
+assert_eq "$t6a_rc" "1" "t6a-staging-missing-x-robots-fails"
+assert_contains "$t6a_out" "Header X-Robots-Tag (noindex)" "t6a-x-robots-label"
+assert_contains "$t6a_out" "kỳ vọng X-Robots-Tag chứa 'noindex' và 'nofollow'" "t6a-x-robots-msg"
+
+t6b="${TMP_ROOT}/t6b"
+create_healthy_fixture "$t6b" "production"
+t6b_rc=0
+t6b_out="$(
+  PATH="${t6b}/bin:${PATH}" \
+    STUB_X_ROBOTS_TAG="noindex, nofollow" \
+    DEPLOY_DIR="${t6b}/srv" \
+    LOGROTATE_FILE="${t6b}/etc/logrotate.d/bay-academy" \
+    DOCKER_DAEMON_JSON="${t6b}/etc/docker/daemon.json" \
+    PROC_SWAPS_FILE="${t6b}/swaps" \
+    NOW_EPOCH="$BASE_EPOCH" \
+    bash "$PREFLIGHT_SCRIPT" --launch 2>&1
+)" || t6b_rc=$?
+assert_eq "$t6b_rc" "1" "t6b-launch-stale-noindex-fails"
+assert_contains "$t6b_out" "Header X-Robots-Tag (indexing)" "t6b-x-robots-label"
+assert_contains "$t6b_out" "vẫn đang trả X-Robots-Tag" "t6b-x-robots-msg"
+pass "preflight.sh enforces X-Robots-Tag in both staging (noindex) and --launch (indexing) modes"
 
 printf '\nAll %d preflight script tests passed!\n' "$PASS_COUNT"
