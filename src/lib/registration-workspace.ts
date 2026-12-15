@@ -152,6 +152,8 @@ export interface RegistrationDetailWorkspaceData {
   nextFollowUpAtInput: string | null
   lastActivityAtLabel: string
   needsRefundOrTransfer: boolean
+  certificateNumber: string | null
+  isAdmin: boolean
   zaloMessage: string
   canAddQuickNote: boolean
   needsClaim: boolean
@@ -889,6 +891,12 @@ export async function getRegistrationDetailWorkspace(
       : null,
     lastActivityAtLabel: formatVnDateTime(registration.lastActivityAt || registration.createdAt),
     needsRefundOrTransfer: registration.needsRefundOrTransfer === true,
+    certificateNumber:
+      typeof registration.certificateNumber === 'string' &&
+      registration.certificateNumber.trim().length > 0
+        ? registration.certificateNumber.trim()
+        : null,
+    isAdmin,
     zaloMessage,
     canAddQuickNote,
     needsClaim,

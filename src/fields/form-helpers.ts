@@ -66,6 +66,24 @@ export function createTabHintField(params: {
   }
 }
 
+/**
+ * OPS-02: Shared UI-only "Học viên của lớp" panel rendered inside Tab 1 of Class edit form.
+ * Never creates database columns; enforces RBAC server-side inside ClassStudentsField.
+ */
+export function createClassStudentsPanelField(): UIField {
+  return {
+    name: 'classStudentsPanel',
+    type: 'ui',
+    label: 'Học viên của lớp',
+    admin: {
+      disableListColumn: true,
+      components: {
+        Field: './components/admin/ClassStudentsField#ClassStudentsField',
+      },
+    },
+  }
+}
+
 export const VIEW_ON_WEB_EDIT_COMPONENTS = {
   PreviewButton: './components/admin/ViewOnWebButton#ViewOnWebButton',
 } as const

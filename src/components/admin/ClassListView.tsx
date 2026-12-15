@@ -15,14 +15,14 @@ import { formatVnd } from '@/lib/money'
 const PHASE_FILTER_OPTIONS: ReadonlyArray<{ key: ClassListPhase; label: string }> = [
   { key: 'all', label: 'Tất cả' },
   { key: 'upcoming', label: 'Sắp khai giảng' },
-  { key: 'ongoing', label: 'Đang diễn ra' },
+  { key: 'ongoing', label: 'Đang đào tạo' },
   { key: 'finished', label: 'Đã kết thúc' },
   { key: 'cancelled', label: 'Đã hủy' },
 ]
 
 const PROGRESS_LABELS: Record<'upcoming' | 'ongoing' | 'finished', string> = {
   upcoming: 'Sắp khai giảng',
-  ongoing: 'Đang diễn ra',
+  ongoing: 'Đang đào tạo',
   finished: 'Đã kết thúc',
 }
 
@@ -102,6 +102,7 @@ export async function ClassListView(props: ListViewServerProps) {
       user,
       filters: {
         phase: filters.phase,
+        uncompleted: filters.uncompleted,
         courseId: filters.courseId,
         locationId: filters.locationId,
         q: filters.q,
@@ -118,10 +119,11 @@ export async function ClassListView(props: ListViewServerProps) {
   const createHref = newDocumentURL || '/admin/collections/classes/create'
   const hasActiveFilters =
     filters.phase !== 'all' ||
+    filters.uncompleted === true ||
     filters.courseId !== undefined ||
     filters.locationId !== undefined ||
     Boolean(filters.q)
-  const formResetKey = `${filters.phase}-${filters.courseId ?? ''}-${filters.locationId ?? ''}-${filters.q ?? ''}`
+  const formResetKey = `${filters.phase}-${filters.uncompleted ? '1' : '0'}-${filters.courseId ?? ''}-${filters.locationId ?? ''}-${filters.q ?? ''}`
 
   const rangeStart = data.totalDocs === 0 ? 0 : (data.page - 1) * data.limit + 1
   const rangeEnd = Math.min(data.totalDocs, data.page * data.limit)
@@ -129,6 +131,7 @@ export async function ClassListView(props: ListViewServerProps) {
   const prevPageHref = data.hasPrevPage
     ? buildClassListHref({
         phase: filters.phase,
+        uncompleted: filters.uncompleted,
         courseId: filters.courseId,
         locationId: filters.locationId,
         q: filters.q,
@@ -139,6 +142,7 @@ export async function ClassListView(props: ListViewServerProps) {
   const nextPageHref = data.hasNextPage
     ? buildClassListHref({
         phase: filters.phase,
+        uncompleted: filters.uncompleted,
         courseId: filters.courseId,
         locationId: filters.locationId,
         q: filters.q,
@@ -220,6 +224,9 @@ export async function ClassListView(props: ListViewServerProps) {
           {filters.phase !== 'all' ? (
             <input type="hidden" name="phase" value={filters.phase} />
           ) : null}
+          {filters.uncompleted === true && filters.phase === 'finished' ? (
+            <input type="hidden" name="uncompleted" value="1" />
+          ) : null}
 
           <div className="bay-cls-filter-field bay-cls-filter-field--search">
             <label htmlFor="bay-cls-search-input" className="bay-reg-field-label">
@@ -297,6 +304,27 @@ export async function ClassListView(props: ListViewServerProps) {
           </div>
         </form>
 
+        {data.onlyUncompleted ? (
+          <div className="bay-cls-full-banner" data-testid="classes-uncompleted-banner">
+            <span>
+              Đang lọc: <strong>Lớp đã kết thúc chưa chốt hoàn thành</strong> (vẫn còn học viên ở
+              trạng thái Đã thanh toán).
+            </span>
+            <Link
+              href={buildClassListHref({
+                phase: 'finished',
+                courseId: filters.courseId,
+                locationId: filters.locationId,
+                q: filters.q,
+              })}
+              className="bay-reg-btn bay-reg-btn--sm"
+              data-testid="classes-uncompleted-clear-link"
+            >
+              Xem tất cả lớp đã kết thúc
+            </Link>
+          </div>
+        ) : null}
+
         {data.rows.length === 0 ? (
           <div className="bay-empty-state" data-testid="classes-empty">
             <div className="bay-empty-state__icon" aria-hidden="true">
@@ -331,7 +359,7 @@ export async function ClassListView(props: ListViewServerProps) {
                   <th>Khóa học</th>
                   <th>Địa điểm</th>
                   <th>Khai giảng</th>
-                  <th>Sĩ số</th>
+                  <th>Học viên</th>
                   <th>Học phí</th>
                   <th>Trạng thái</th>
                   <th>Thao tác</th>
@@ -372,33 +400,58 @@ export async function ClassListView(props: ListViewServerProps) {
                         </span>
                       </div>
                     </td>
-                    <td data-label="Sĩ số">
-                      <div
-                        className="bay-cls-occupancy"
-                        data-testid="class-occupancy-bar"
-                        aria-label={`Đã giữ ${row.seatsTaken} trên ${row.capacity} chỗ`}
-                      >
-                        <div className="bay-cls-occupancy-head">
-                          <strong>
-                            {row.seatsTaken}/{row.capacity}
-                          </strong>
-                          <span className="bay-reg-muted">
-                            {row.seatsLeft > 0 ? `Còn ${row.seatsLeft}` : 'Đủ chỗ'}
-                          </span>
-                        </div>
+                    <td data-label="Học viên">
+                      {row.canViewStudents ? (
                         <div
-                          className="bay-cls-occupancy-track"
-                          role="progressbar"
-                          aria-valuenow={row.seatsTaken}
-                          aria-valuemin={0}
-                          aria-valuemax={row.capacity}
+                          className="bay-cls-occupancy"
+                          data-testid="class-occupancy-bar"
+                          aria-label={`Đã thanh toán ${row.paidCount} trên ${row.capacity} chỗ, đang giữ chỗ ${row.heldCount}`}
                         >
+                          <div className="bay-cls-occupancy-head">
+                            <strong data-testid={`class-paid-ratio-${row.id}`}>
+                              {row.paidCount}/{row.capacity} đã TT
+                            </strong>
+                            <span
+                              className="bay-reg-muted"
+                              data-testid={`class-held-count-${row.id}`}
+                            >
+                              Giữ chỗ: {row.heldCount}
+                            </span>
+                          </div>
                           <div
-                            className={`bay-cls-occupancy-fill bay-cls-occupancy-fill--${row.occupancyTone}`}
-                            style={{ width: `${row.occupancyPct}%` }}
-                          />
+                            className="bay-cls-occupancy-track"
+                            role="progressbar"
+                            aria-valuenow={row.seatsTaken}
+                            aria-valuemin={0}
+                            aria-valuemax={row.capacity}
+                          >
+                            <div
+                              className={`bay-cls-occupancy-fill bay-cls-occupancy-fill--${row.occupancyTone}`}
+                              style={{ width: `${row.occupancyPct}%` }}
+                            />
+                          </div>
+                          {row.completedCount > 0 ||
+                          (row.phase === 'finished' && row.paidCount > 0) ? (
+                            <div className="bay-cls-students-meta">
+                              {row.completedCount > 0 ? (
+                                <span className="bay-reg-muted">
+                                  Hoàn thành: {row.completedCount}
+                                </span>
+                              ) : null}
+                              {row.phase === 'finished' && row.paidCount > 0 ? (
+                                <span className="bay-cls-pending-tag">Chưa chốt</span>
+                              ) : null}
+                            </div>
+                          ) : null}
                         </div>
-                      </div>
+                      ) : (
+                        <span
+                          className="bay-reg-muted"
+                          data-testid={`class-students-hidden-${row.id}`}
+                        >
+                          —
+                        </span>
+                      )}
                     </td>
                     <td data-label="Học phí" style={{ whiteSpace: 'nowrap' }}>
                       {formatVnd(row.priceVnd)}

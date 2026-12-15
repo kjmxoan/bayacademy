@@ -6,6 +6,7 @@ import { type DateInput, toUtcIso } from '@/lib/time'
 
 export const SYSTEM_AUDIT_ACTION_OPTIONS = [
   { label: 'Nạp nội dung khởi tạo', value: 'starter_content_seed' },
+  { label: 'Chốt hoàn thành lớp học', value: 'class_complete' },
 ] as const
 
 export type SystemAuditAction = (typeof SYSTEM_AUDIT_ACTION_OPTIONS)[number]['value']

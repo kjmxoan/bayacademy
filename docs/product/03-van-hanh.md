@@ -114,6 +114,22 @@ stateDiagram-v2
   - *Quy trình thao tác:* Trên trang sửa lớp trong quản trị, Quản trị viên bấm nút **"Hủy lớp"** ở cột phải để mở hộp thoại xác nhận hiển thị đầy đủ danh sách các phiếu `Đã giữ chỗ` và `Đã thanh toán` bị ảnh hưởng (mã phiếu, họ tên học viên, trạng thái, người phụ trách — không hiển thị số điện thoại), nhập **lý do hủy lớp bắt buộc** rồi bấm **"Xác nhận hủy lớp"**.
   - *Xử lý tự động trong 1 giao dịch an toàn:* Lớp chuyển sang `Đã hủy`, ẩn khỏi lịch khai giảng công khai (trang chủ, `/courses/`, trang khóa học) và ngừng nhận đăng ký mới hoặc giữ chỗ mới; mỗi phiếu `Đã giữ chỗ` tự động chuyển về `Đã liên hệ`, xóa liên kết lớp/thời điểm giữ chỗ và ghi 1 nhật ký `"Lớp bị hủy: <lý do>"` để tư vấn viên gọi chuyển lịch; mỗi phiếu `Đã thanh toán` được giữ nguyên trạng thái `Đã thanh toán` và tự động bật cờ **"Cần xử lý hoàn tiền / chuyển lớp"** (có thể lọc ngay trong danh sách phiếu đăng ký và sẽ hiện trong khối cảnh báo Dashboard ở E5-09). Nếu có sự cố giữa chừng, toàn bộ giao dịch được hoàn tác để không lệch dữ liệu.
 
+### Theo dõi lớp đang đào tạo & chốt hoàn thành khóa (OPS-02)
+
+1. **Theo dõi nhanh từ Bảng điều khiển (`/admin`):**
+   - Thẻ **"Lớp đang đào tạo"** hiển thị số lớp đang học trong ngày hiện tại theo giờ Việt Nam; bấm vào mở thẳng Danh sách lớp lọc theo **Đang đào tạo**.
+   - Thẻ **"Lớp đã kết thúc chưa chốt"** (hiển thị với Quản trị viên và Tư vấn viên) đếm số lớp đã qua ngày kết thúc nhưng vẫn còn học viên ở trạng thái **Đã thanh toán** chưa chốt hoàn thành; bấm vào mở thẳng danh sách các lớp cần xử lý.
+2. **Xem danh sách học viên của từng lớp:**
+   - Vào **Khóa học & Lớp → Lớp học**, lọc nhanh theo **Tất cả / Sắp khai giảng / Đang đào tạo / Đã kết thúc / Đã hủy** và xem cột **Học viên** (`số đã thanh toán / sức chứa`, kèm số đang giữ chỗ).
+   - Mở một lớp học → ở tab **Thông tin chính**, xem khung **"Học viên của lớp"** gồm mã phiếu, họ tên, SĐT che bớt (`090****111`), trạng thái, ngày thanh toán và số chứng chỉ. Bấm vào bất kỳ dòng nào để mở thẳng phiếu đăng ký. (Biên tập viên không thấy khung này; Tư vấn viên chỉ thấy các phiếu thuộc phạm vi phụ trách.)
+3. **Chốt hoàn thành cả lớp (chỉ Quản trị viên):**
+   - Nút **"Chốt hoàn thành cả lớp"** chỉ xuất hiện khi lớp có trạng thái tiến độ **Đã kết thúc** (theo ngày Việt Nam) và chưa bị hủy.
+   - Bấm nút để mở hộp xác nhận nêu rõ số học viên **Đã thanh toán** sẽ chuyển sang **Hoàn thành khóa học** và số phiếu khác được bỏ qua.
+   - Hệ thống khóa chống bấm 2 lần, xử lý tuần tự từng phiếu (phiếu gặp lỗi được báo riêng mà không làm dừng cả lớp), ghi lịch sử chuyển trạng thái cho từng học viên kèm **Nhật ký hệ thống**.
+4. **Cấp và quản lý Số chứng chỉ (chỉ Quản trị viên):**
+   - Mở phiếu đăng ký của học viên → nhập **Số chứng chỉ** ngay trong mục **Khóa học & Lớp đăng ký** trên trang tổng quan phiếu (hoặc ở cột phải màn **Chỉnh sửa đầy đủ**).
+   - Số chứng chỉ là tùy chọn nhưng **không được trùng nhau** giữa các học viên khi đã điền; sau khi lưu sẽ hiển thị ngay trong khung **"Học viên của lớp"**.
+
 ### Cài đặt thông báo phiếu mới qua Telegram (E5-11)
 
 Khi bật tính năng này, mỗi lần có **phiếu mới trên website**, **khách gửi lại biểu mẫu**, hoặc **nhân viên tạo phiếu thủ công**, hệ thống sẽ tự động nhắn một tin ngắn gọn vào nhóm Telegram của đội tư vấn (kèm mã phiếu, khóa học, lớp/nguyện vọng, nguồn và nút bấm mở thẳng phiếu trong trang quản trị).
@@ -347,3 +363,4 @@ Khi khách hàng liên hệ qua Hotline/Email yêu cầu xem, trích xuất, ẩ
 | 15/12/2026 | Bổ sung hướng dẫn **Nạp nội dung khởi tạo** trên máy chủ production trống tại **Nâng cao → Nạp nội dung khởi tạo** (`/admin/noi-dung-khoi-tao`, chỉ Quản trị viên): chế độ Xem trước, xác nhận 1 lần chạy trong giao dịch an toàn, tuyệt đối không tạo người dùng hay phiếu/khoản thu thử nghiệm, ghi Nhật ký hệ thống và nhắc thay thế toàn bộ nhãn `[Mẫu]` / `[Dữ liệu mẫu]` trước ngày ra mắt (OPS-01) |
 | 15/12/2026 | Cập nhật hướng dẫn vận hành trang quản trị sau nâng cấp UX-06: menu gom theo 5 nhóm tần suất sử dụng (**Tuyển sinh → Khóa học & Lớp → Nội dung website → Cài đặt → Nâng cao** mặc định thu gọn; ẩn nhóm Nâng cao với Tư vấn viên), Bảng điều khiển đưa **Việc cần làm hôm nay**, hàng nút **Thao tác nhanh** và ô **Bắt đầu sử dụng** (ẩn/hiện được) lên đầu, định dạng tiền `24.000.000 ₫` và ngày giờ `dd/MM/yyyy HH:mm` giờ Việt Nam, nhãn **Bật/Tắt**, ẩn tab API và giao diện nền sáng mặc định |
 | 15/12/2026 | Làm gọn biểu mẫu nhập liệu quản trị cho 6 loại nội dung chính (Khóa học, Lớp học, Dự án, Bài viết, Dịch vụ, Trang tĩnh — UX-07): chia 4 tab (**Thông tin chính · Nội dung chi tiết · Hiển thị & SEO · Nâng cao**), đưa Trạng thái xuất bản / Ngày cập nhật / Đường dẫn sang cột phải kèm cảnh báo khi đổi đường dẫn đã xuất bản, gom cặp trường ngắn theo hàng ngang, bổ sung nút **"Xem trên web"** ở đầu biểu mẫu (tự phân biệt trang công khai và bản xem trước nháp, tự ẩn khi chưa lưu) |
+| 15/12/2026 | Bổ sung quy trình theo dõi lớp đang đào tạo và chốt hoàn thành khóa (OPS-02): dùng 2 thẻ **"Lớp đang đào tạo"** và **"Lớp đã kết thúc chưa chốt"** trên Bảng điều khiển hoặc bộ lọc tiến độ trên Danh sách lớp học (kèm cột **Học viên** `đã TT/sức chứa` và số giữ chỗ); mở tab **Thông tin chính** của lớp để xem danh sách **Học viên của lớp** (SĐT che dạng `090****111`, bấm dòng mở phiếu) và bấm **"Chốt hoàn thành cả lớp"** (chỉ Quản trị viên, khi lớp đã kết thúc) để chuyển hàng loạt phiếu `Đã thanh toán → Hoàn thành khóa học`, sau đó Quản trị viên có thể nhập **Số chứng chỉ** duy nhất ngay trên màn chi tiết phiếu hoặc cột phải biểu mẫu đầy đủ |

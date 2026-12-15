@@ -174,6 +174,10 @@ export interface UserAuthOperations {
 export interface Registration {
   id: number;
   /**
+   * Số chứng chỉ cấp sau khi hoàn thành khóa học (duy nhất khi có giá trị, chỉ Quản trị viên sửa).
+   */
+  certificateNumber?: string | null;
+  /**
    * Mã phiếu duy nhất dạng BAY-YYMM-XXXX (tự tạo khi lưu phiếu, dùng làm nội dung chuyển khoản học phí).
    */
   code: string;
@@ -1879,7 +1883,7 @@ export interface SystemAuditLog {
   /**
    * Thao tác quản trị hệ thống đã được thực hiện.
    */
-  action: 'starter_content_seed';
+  action: 'starter_content_seed' | 'class_complete';
   /**
    * Tài khoản Quản trị viên đã kích hoạt thao tác này.
    */
@@ -2201,6 +2205,7 @@ export interface PayloadMigration {
  * via the `definition` "registrations_select".
  */
 export interface RegistrationsSelect<T extends boolean = true> {
+  certificateNumber?: T;
   code?: T;
   type?: T;
   status?: T;

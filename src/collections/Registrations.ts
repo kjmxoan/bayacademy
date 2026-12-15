@@ -329,6 +329,29 @@ export const Registrations: CollectionConfig = {
           }
         }
 
+        if (data.certificateNumber !== undefined) {
+          if (data.certificateNumber === null) {
+            data.certificateNumber = null
+          } else if (typeof data.certificateNumber === 'string') {
+            const trimmedCert = data.certificateNumber.trim()
+            if (trimmedCert.length === 0) {
+              data.certificateNumber = null
+            } else if (trimmedCert.length > 64) {
+              errors.push({
+                message: 'Số chứng chỉ tối đa 64 ký tự.',
+                path: 'certificateNumber',
+              })
+            } else {
+              data.certificateNumber = trimmedCert
+            }
+          } else {
+            errors.push({
+              message: 'Số chứng chỉ không hợp lệ.',
+              path: 'certificateNumber',
+            })
+          }
+        }
+
         const dateFields = [
           'consentAt',
           'lastActivityAt',
@@ -458,6 +481,22 @@ export const Registrations: CollectionConfig = {
         components: {
           Field: './components/admin/RegistrationTransitionField#RegistrationTransitionField',
         },
+      },
+    },
+    {
+      name: 'certificateNumber',
+      type: 'text',
+      label: 'Số chứng chỉ',
+      unique: true,
+      index: true,
+      access: {
+        create: isAdminField,
+        update: isAdminField,
+      },
+      admin: {
+        position: 'sidebar',
+        description:
+          'Số chứng chỉ cấp sau khi hoàn thành khóa học (duy nhất khi có giá trị, chỉ Quản trị viên sửa).',
       },
     },
     {
