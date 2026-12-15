@@ -156,7 +156,7 @@ export const DEFAULT_SLOT_DEFINITIONS: readonly DefaultSlotDefinition[] = [
   },
   {
     key: 'home.store',
-    label: 'Trang chủ — BAY Store (GĐ2)',
+    label: 'Trang chủ — BAY Store',
     enabled: true,
     mode: 'manual',
     allowedTypes: ['products'],

@@ -1,7 +1,7 @@
 import { APIError, type CollectionConfig, ValidationError } from 'payload'
 
 import { taxonomyAccess } from '@/access'
-import { ADMIN_GROUPS } from '@/collections/admin-groups'
+import { ADMIN_GROUPS, hideUnlessEditorOrAdmin } from '@/collections/admin-groups'
 import {
   detectParentCycle,
   formatTermHasChildrenError,
@@ -35,10 +35,11 @@ export const Terms: CollectionConfig = {
   },
   admin: {
     useAsTitle: 'name',
-    defaultColumns: ['name', 'vocabulary', 'parent', 'slug', 'order', 'visible'],
-    group: ADMIN_GROUPS.TAXONOMY,
+    defaultColumns: ['name', 'vocabulary', 'parent', 'order', 'visible'],
+    group: ADMIN_GROUPS.ADVANCED,
+    hidden: hideUnlessEditorOrAdmin,
     description:
-      'Quản lý các mục phân loại dạng cây theo từng bộ phân loại. Không xóa mục đang được nội dung dùng — hãy tắt Hiển thị để ẩn (BR-TAX-02).',
+      'Quản lý các mục phân loại dạng cây theo từng bộ phân loại. Không xóa mục đang được nội dung dùng — hãy tắt Hiển thị để ẩn.',
   },
   access: taxonomyAccess,
   hooks: {
@@ -331,12 +332,12 @@ export const Terms: CollectionConfig = {
     {
       name: 'slug',
       type: 'text',
-      label: 'Đường dẫn (Slug)',
+      label: 'Đường dẫn',
       required: true,
       index: true,
       admin: {
         description:
-          'Duy nhất trong cùng bộ phân loại. Tự sinh từ tên khi tạo mới; tự khóa sau khi có nội dung sử dụng.',
+          'Duy nhất trong cùng bộ phân loại. Tự tạo từ tên khi tạo mới; tự khóa sau khi có nội dung sử dụng.',
       },
     },
     createSlugLockedField(),
@@ -383,7 +384,7 @@ export const Terms: CollectionConfig = {
     {
       name: 'icon',
       type: 'text',
-      label: 'Biểu tượng (Icon)',
+      label: 'Biểu tượng',
       admin: {
         description: 'Tên biểu tượng giao diện tùy chọn (ví dụ: compass, drone, video).',
       },

@@ -1,7 +1,7 @@
 import { type CollectionConfig, Forbidden, ValidationError } from 'payload'
 
 import { isAdminUser, nobodyField, registrationActivityAccess } from '@/access'
-import { ADMIN_GROUPS } from '@/collections/admin-groups'
+import { ADMIN_GROUPS, hideUnlessAdmin } from '@/collections/admin-groups'
 import { REGISTRATION_STATUS_OPTIONS } from '@/collections/Registrations'
 import { extractRelationId } from '@/lib/seo'
 import { type DateInput, toUtcIso } from '@/lib/time'
@@ -28,7 +28,8 @@ export const RegistrationActivities: CollectionConfig = {
   admin: {
     useAsTitle: 'kind',
     defaultColumns: ['registration', 'kind', 'fromStatus', 'toStatus', 'actor', 'at'],
-    group: ADMIN_GROUPS.COMMERCE_CRM,
+    group: ADMIN_GROUPS.ADVANCED,
+    hidden: hideUnlessAdmin,
     description:
       'Lịch sử mọi thao tác trên phiếu đăng ký (chỉ thêm mới, không cho phép sửa hoặc xóa để bảo toàn dấu vết).',
   },
@@ -183,10 +184,10 @@ export const RegistrationActivities: CollectionConfig = {
         readOnly: true,
         date: {
           pickerAppearance: 'dayAndTime',
-          displayFormat: 'HH:mm dd/MM/yyyy',
+          displayFormat: 'dd/MM/yyyy HH:mm',
         },
         description:
-          'Lưu theo chuẩn UTC. Hệ thống luôn tự ghi thời điểm hiện tại khi nhân sự thêm nhật ký.',
+          'Hệ thống luôn tự ghi thời điểm hiện tại theo giờ Việt Nam khi nhân sự thêm nhật ký.',
       },
     },
   ],

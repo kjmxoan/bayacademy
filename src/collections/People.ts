@@ -16,7 +16,7 @@ import {
 export const PERSON_KIND_OPTIONS = [
   { label: 'Giảng viên', value: 'instructor' },
   { label: 'Nhân sự', value: 'staff' },
-  { label: 'Phi công / Pilot', value: 'pilot' },
+  { label: 'Phi công', value: 'pilot' },
   { label: 'Chuyên gia', value: 'expert' },
   { label: 'Cựu học viên', value: 'alumni' },
 ]
@@ -24,13 +24,13 @@ export const PERSON_KIND_OPTIONS = [
 export const People: CollectionConfig = {
   slug: 'people',
   labels: {
-    singular: 'Nhân sự',
-    plural: 'Đội ngũ & Nhân sự',
+    singular: 'Thành viên đội ngũ',
+    plural: 'Đội ngũ',
   },
   admin: {
     useAsTitle: 'name',
     defaultColumns: ['name', 'roleTitle', 'kind', '_status'],
-    group: ADMIN_GROUPS.CONTENT,
+    group: ADMIN_GROUPS.COURSES_CLASSES,
     description: 'Hồ sơ giảng viên, phi công, chuyên gia, nhân sự và cựu học viên tiêu biểu.',
   },
   versions: {
@@ -64,13 +64,13 @@ export const People: CollectionConfig = {
     {
       name: 'slug',
       type: 'text',
-      label: 'Đường dẫn (Slug)',
+      label: 'Đường dẫn',
       required: true,
       unique: true,
       index: true,
       admin: {
         description:
-          'URL công khai /team/{slug}/. Tự sinh lần đầu; không được sửa sau khi đã xuất bản.',
+          'Đường dẫn công khai trên website (/team/...). Tự tạo lần đầu; không nên sửa sau khi đã xuất bản.',
       },
     },
     createSlugLockedField(),
@@ -89,7 +89,7 @@ export const People: CollectionConfig = {
       relationTo: 'media',
       label: 'Ảnh đại diện',
       admin: {
-        description: 'Ảnh chân dung chọn từ Thư viện media (bắt buộc có mô tả alt).',
+        description: 'Ảnh chân dung chọn từ Thư viện media (bắt buộc có mô tả ảnh).',
       },
     },
     {

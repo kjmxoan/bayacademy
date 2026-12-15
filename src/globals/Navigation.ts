@@ -1,21 +1,21 @@
 import { type Field, type GlobalConfig, ValidationError } from 'payload'
 
 import { navigationGlobalAccess } from '@/access'
-import { ADMIN_GROUPS } from '@/collections/admin-groups'
+import { ADMIN_GROUPS, hideUnlessEditorOrAdmin } from '@/collections/admin-groups'
 import { isSafeNavigationUrl } from '@/domain/navigation'
 import { createGlobalRevalidateAfterChangeHook } from '@/hooks/revalidate'
 
 const NAVIGATION_LINK_TYPE_OPTIONS = [
-  { label: 'Mục phân loại (Term)', value: 'term' },
+  { label: 'Phân loại', value: 'term' },
   { label: 'Nội dung (Khóa học / Dự án / Bài viết...)', value: 'content' },
   { label: 'Trang tĩnh', value: 'page' },
-  { label: 'Đường dẫn tùy chỉnh / URL ngoài', value: 'url' },
+  { label: 'Đường dẫn tùy chỉnh / liên kết ngoài', value: 'url' },
 ]
 
 const NAVIGATION_FEATURE_FLAG_OPTIONS = [
-  { label: 'BAY Store (store)', value: 'store' },
-  { label: 'Tài khoản học viên (accounts)', value: 'accounts' },
-  { label: 'Thanh toán trực tuyến (onlinePayment)', value: 'onlinePayment' },
+  { label: 'BAY Store', value: 'store' },
+  { label: 'Tài khoản học viên', value: 'accounts' },
+  { label: 'Thanh toán trực tuyến', value: 'onlinePayment' },
 ]
 
 const NAVIGATION_CONTENT_COLLECTIONS = [
@@ -35,7 +35,7 @@ function createMenuItemFields(options: { includeChildren: boolean }): Field[] {
       label: 'Nhãn hiển thị',
       required: true,
       admin: {
-        description: 'Tên mục menu hiển thị cho khách truy cập (không hard-code trong giao diện).',
+        description: 'Tên mục menu hiển thị cho khách truy cập trên website.',
       },
     },
     {
@@ -47,7 +47,7 @@ function createMenuItemFields(options: { includeChildren: boolean }): Field[] {
       options: NAVIGATION_LINK_TYPE_OPTIONS,
       admin: {
         description:
-          'Chọn kiểu đích đến. Mục trỏ tới nội dung chưa xuất bản hoặc term bị ẩn sẽ tự động ẩn trên website.',
+          'Chọn kiểu đích đến. Mục trỏ tới nội dung chưa xuất bản hoặc phân loại đang tắt sẽ tự động ẩn trên website.',
       },
     },
     {
@@ -128,7 +128,7 @@ function createMenuItemFields(options: { includeChildren: boolean }): Field[] {
       type: 'array',
       label: 'Mục menu con (cấp 2)',
       admin: {
-        description: 'Danh sách mục con xổ xuống dưới mục này (tối đa 2 cấp theo BR-NAV-01).',
+        description: 'Danh sách mục con xổ xuống dưới mục này (tối đa 2 cấp).',
       },
       fields: createMenuItemFields({ includeChildren: false }),
     })
@@ -191,9 +191,10 @@ export const Navigation: GlobalConfig = {
   slug: 'navigation',
   label: 'Menu điều hướng',
   admin: {
-    group: ADMIN_GROUPS.NAVIGATION,
+    group: ADMIN_GROUPS.SETTINGS,
+    hidden: hideUnlessEditorOrAdmin,
     description:
-      'Cấu hình động menu đầu trang (tối đa 2 cấp) và các cột liên kết chân trang. Mục hỏng hoặc cờ tính năng đang tắt sẽ tự ẩn (BR-NAV-01, BR-NAV-02).',
+      'Sắp xếp menu đầu trang (tối đa 2 cấp) và các cột liên kết ở chân trang. Mục không hợp lệ hoặc tính năng đang tắt sẽ tự ẩn.',
   },
   access: navigationGlobalAccess,
   hooks: {
@@ -236,7 +237,7 @@ export const Navigation: GlobalConfig = {
     {
       name: 'header',
       type: 'array',
-      label: 'Menu đầu trang (Header)',
+      label: 'Menu đầu trang',
       admin: {
         description:
           'Kéo thả để sắp xếp thứ tự mục menu đầu trang. Hỗ trợ tối đa 2 cấp (mục chính và mục con).',
@@ -246,7 +247,7 @@ export const Navigation: GlobalConfig = {
     {
       name: 'footer',
       type: 'array',
-      label: 'Các cột menu chân trang (Footer)',
+      label: 'Các cột menu chân trang',
       admin: {
         description:
           'Tổ chức các cột liên kết ở chân trang. Cột bị ẩn hoặc không còn liên kết hợp lệ sẽ tự động ẩn.',

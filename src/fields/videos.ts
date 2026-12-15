@@ -27,8 +27,7 @@ export function createVideosField(): ArrayField {
     type: 'array',
     label: 'Danh sách video nhúng',
     admin: {
-      description:
-        'Nhúng video YouTube hoặc Vimeo (không tải file video dài lên máy chủ theo BR-VID-01).',
+      description: 'Nhúng video YouTube hoặc Vimeo để phát mượt mà mà không làm nặng trang web.',
     },
     hooks: {
       beforeValidate: [
@@ -94,7 +93,7 @@ export function createVideosField(): ArrayField {
         defaultValue: 'youtube',
         options: VIDEO_PROVIDER_OPTIONS,
         admin: {
-          description: 'Chỉ chấp nhận YouTube hoặc Vimeo (BR-VID-01).',
+          description: 'Chỉ chấp nhận liên kết từ YouTube hoặc Vimeo.',
         },
       },
       {
@@ -129,10 +128,10 @@ export function createVideosField(): ArrayField {
         name: 'poster',
         type: 'upload',
         relationTo: 'media',
-        label: 'Ảnh đại diện video (Poster)',
+        label: 'Ảnh đại diện video',
         admin: {
           description:
-            'Ảnh tĩnh hiển thị trước khi bấm phát (façade click-to-play theo BR-VID-02, có alt tiếng Việt).',
+            'Ảnh tĩnh hiển thị trước khi khách bấm phát video (cần có mô tả ảnh tiếng Việt).',
         },
       },
       {

@@ -168,17 +168,22 @@ function auditFields(fields: Field[], prefix: string, violations: FieldViolation
   }
 }
 
-describe('E1-05 — Vietnamese Admin UI localization, 5-layer menu groups, and field labels/descriptions', () => {
-  it('defines the 5 architectural layers plus System in Vietnamese ADMIN_GROUPS', () => {
+describe('E1-05 / UX-06 — Vietnamese Admin UI localization, 5 usage-frequency menu groups, and field labels/descriptions', () => {
+  it('defines the 5 usage-frequency Vietnamese ADMIN_GROUPS in order', () => {
     expect(ADMIN_GROUPS).toEqual({
-      CONTENT: 'Nội dung',
-      TAXONOMY: 'Phân loại',
-      PLACEMENT: 'Hiển thị',
-      NAVIGATION: 'Điều hướng',
-      COMMERCE_CRM: 'Đăng ký & CRM',
-      SYSTEM: 'Hệ thống',
+      ENROLLMENT: 'Tuyển sinh',
+      COURSES_CLASSES: 'Khóa học & Lớp',
+      WEBSITE_CONTENT: 'Nội dung website',
+      SETTINGS: 'Cài đặt',
+      ADVANCED: 'Nâng cao',
     })
-    expect(ADMIN_GROUP_LIST).toHaveLength(6)
+    expect(ADMIN_GROUP_LIST).toEqual([
+      'Tuyển sinh',
+      'Khóa học & Lớp',
+      'Nội dung website',
+      'Cài đặt',
+      'Nâng cao',
+    ])
   })
 
   it('configures Payload Admin i18n with Vietnamese as default language', async () => {

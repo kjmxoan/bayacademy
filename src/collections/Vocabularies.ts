@@ -1,7 +1,7 @@
 import { APIError, type CollectionConfig, ValidationError } from 'payload'
 
 import { taxonomyAccess } from '@/access'
-import { ADMIN_GROUPS } from '@/collections/admin-groups'
+import { ADMIN_GROUPS, hideUnlessEditorOrAdmin } from '@/collections/admin-groups'
 import {
   createRevalidateAfterChangeHook,
   createRevalidateAfterDeleteHook,
@@ -13,7 +13,7 @@ export const VOCABULARY_APPLIES_TO_OPTIONS = [
   { label: 'Bài viết', value: 'posts' },
   { label: 'Dự án thực tế', value: 'projects' },
   { label: 'Dịch vụ', value: 'services' },
-  { label: 'Sản phẩm (GĐ2)', value: 'products' },
+  { label: 'Sản phẩm BAY Store', value: 'products' },
 ]
 
 export const Vocabularies: CollectionConfig = {
@@ -24,10 +24,11 @@ export const Vocabularies: CollectionConfig = {
   },
   admin: {
     useAsTitle: 'name',
-    defaultColumns: ['name', 'key', 'appliesTo', 'hierarchical', 'multiple', 'visible'],
-    group: ADMIN_GROUPS.TAXONOMY,
+    defaultColumns: ['name', 'appliesTo', 'hierarchical', 'multiple', 'visible'],
+    group: ADMIN_GROUPS.ADVANCED,
+    hidden: hideUnlessEditorOrAdmin,
     description:
-      'Định nghĩa các bộ phân loại động (Lĩnh vực, Đối tượng, Loại job...) áp dụng cho nội dung.',
+      'Định nghĩa các bộ phân loại động (Lĩnh vực, Đối tượng, Loại dự án...) áp dụng cho nội dung.',
   },
   access: taxonomyAccess,
   hooks: {
@@ -110,13 +111,13 @@ export const Vocabularies: CollectionConfig = {
     {
       name: 'key',
       type: 'text',
-      label: 'Mã bộ phân loại (Key)',
+      label: 'Mã bộ phân loại',
       required: true,
       unique: true,
       index: true,
       admin: {
         description:
-          'Mã duy nhất dùng làm tham số lọc URL (ví dụ: linh-vuc → /courses/?linh-vuc=fpv). Tự sinh nếu để trống.',
+          'Mã duy nhất dùng cho bộ lọc trên website (ví dụ: linh-vuc). Tự tạo từ tên nếu để trống.',
       },
     },
     {
@@ -148,8 +149,7 @@ export const Vocabularies: CollectionConfig = {
       required: true,
       defaultValue: true,
       admin: {
-        description:
-          'Tắt nếu mỗi nội dung chỉ được chọn tối đa 1 mục thuộc bộ phân loại này (BR-TAX-01).',
+        description: 'Tắt nếu mỗi nội dung chỉ được chọn tối đa 1 mục thuộc bộ phân loại này.',
       },
     },
     {

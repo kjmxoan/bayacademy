@@ -1,7 +1,7 @@
 import { type CollectionConfig, ValidationError } from 'payload'
 
 import { nobodyField, privacyAuditLogAccess } from '@/access'
-import { ADMIN_GROUPS } from '@/collections/admin-groups'
+import { ADMIN_GROUPS, hideUnlessAdmin } from '@/collections/admin-groups'
 import {
   isMaskedAuditPhone,
   PRIVACY_AUDIT_ACTION_OPTIONS,
@@ -22,9 +22,10 @@ export const PrivacyAuditLogs: CollectionConfig = {
   admin: {
     useAsTitle: 'maskedPhone',
     defaultColumns: ['action', 'maskedPhone', 'actor', 'affectedTotal', 'reason', 'at'],
-    group: ADMIN_GROUPS.SYSTEM,
+    group: ADMIN_GROUPS.ADVANCED,
+    hidden: hideUnlessAdmin,
     description:
-      'Nhật ký kiểm toán bất biến cho mọi thao tác tra cứu, xuất, ẩn danh và xóa dữ liệu cá nhân theo SĐT (BR-PRV-02). Chỉ Quản trị viên được xem; không thể tạo tay, sửa hoặc xóa qua API.',
+      'Nhật ký bất biến cho mọi thao tác tra cứu, xuất, ẩn danh và xóa dữ liệu cá nhân theo SĐT. Chỉ Quản trị viên được xem; không thể tạo tay, sửa hoặc xóa.',
   },
   defaultSort: '-at',
   access: privacyAuditLogAccess,
@@ -128,9 +129,9 @@ export const PrivacyAuditLogs: CollectionConfig = {
         readOnly: true,
         date: {
           pickerAppearance: 'dayAndTime',
-          displayFormat: 'HH:mm dd/MM/yyyy',
+          displayFormat: 'dd/MM/yyyy HH:mm',
         },
-        description: 'Thời điểm ghi nhận thao tác (lưu UTC, hiển thị giờ Việt Nam).',
+        description: 'Thời điểm ghi nhận thao tác theo giờ Việt Nam.',
       },
     },
     {

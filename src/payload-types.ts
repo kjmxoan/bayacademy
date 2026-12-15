@@ -67,28 +67,28 @@ export interface Config {
   };
   blocks: {};
   collections: {
-    users: User;
-    media: Media;
-    'background-videos': BackgroundVideo;
-    locations: Location;
-    people: Person;
+    registrations: Registration;
+    payments: Payment;
     courses: Course;
     classes: Class;
+    locations: Location;
+    people: Person;
     posts: Post;
     projects: Project;
     'student-stories': StudentStory;
     testimonials: Testimonial;
     services: Service;
     pages: Page;
+    media: Media;
+    'background-videos': BackgroundVideo;
     vocabularies: Vocabulary;
     terms: Term;
     slots: Slot;
     'placement-items': PlacementItem;
-    registrations: Registration;
     'registration-activities': RegistrationActivity;
-    payments: Payment;
-    'privacy-audit-logs': PrivacyAuditLog;
     'system-audit-logs': SystemAuditLog;
+    'privacy-audit-logs': PrivacyAuditLog;
+    users: User;
     redirects: Redirect;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
@@ -97,28 +97,28 @@ export interface Config {
   };
   collectionsJoins: {};
   collectionsSelect: {
-    users: UsersSelect<false> | UsersSelect<true>;
-    media: MediaSelect<false> | MediaSelect<true>;
-    'background-videos': BackgroundVideosSelect<false> | BackgroundVideosSelect<true>;
-    locations: LocationsSelect<false> | LocationsSelect<true>;
-    people: PeopleSelect<false> | PeopleSelect<true>;
+    registrations: RegistrationsSelect<false> | RegistrationsSelect<true>;
+    payments: PaymentsSelect<false> | PaymentsSelect<true>;
     courses: CoursesSelect<false> | CoursesSelect<true>;
     classes: ClassesSelect<false> | ClassesSelect<true>;
+    locations: LocationsSelect<false> | LocationsSelect<true>;
+    people: PeopleSelect<false> | PeopleSelect<true>;
     posts: PostsSelect<false> | PostsSelect<true>;
     projects: ProjectsSelect<false> | ProjectsSelect<true>;
     'student-stories': StudentStoriesSelect<false> | StudentStoriesSelect<true>;
     testimonials: TestimonialsSelect<false> | TestimonialsSelect<true>;
     services: ServicesSelect<false> | ServicesSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
+    media: MediaSelect<false> | MediaSelect<true>;
+    'background-videos': BackgroundVideosSelect<false> | BackgroundVideosSelect<true>;
     vocabularies: VocabulariesSelect<false> | VocabulariesSelect<true>;
     terms: TermsSelect<false> | TermsSelect<true>;
     slots: SlotsSelect<false> | SlotsSelect<true>;
     'placement-items': PlacementItemsSelect<false> | PlacementItemsSelect<true>;
-    registrations: RegistrationsSelect<false> | RegistrationsSelect<true>;
     'registration-activities': RegistrationActivitiesSelect<false> | RegistrationActivitiesSelect<true>;
-    payments: PaymentsSelect<false> | PaymentsSelect<true>;
-    'privacy-audit-logs': PrivacyAuditLogsSelect<false> | PrivacyAuditLogsSelect<true>;
     'system-audit-logs': SystemAuditLogsSelect<false> | SystemAuditLogsSelect<true>;
+    'privacy-audit-logs': PrivacyAuditLogsSelect<false> | PrivacyAuditLogsSelect<true>;
+    users: UsersSelect<false> | UsersSelect<true>;
     redirects: RedirectsSelect<false> | RedirectsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -166,221 +166,144 @@ export interface UserAuthOperations {
   };
 }
 /**
- * Quản lý tài khoản nhân sự đăng nhập trang quản trị và phân quyền theo vai trò.
+ * Quản lý phiếu đăng ký học và danh sách chờ. Chỉ Quản trị viên và Tư vấn viên được phép truy cập.
  *
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "users".
+ * via the `definition` "registrations".
  */
-export interface User {
+export interface Registration {
   id: number;
   /**
-   * Tên hiển thị của nhân sự trong hệ thống quản trị và nhật ký xử lý phiếu.
+   * Mã phiếu duy nhất dạng BAY-YYMM-XXXX (tự tạo khi lưu phiếu, dùng làm nội dung chuyển khoản học phí).
    */
-  name: string;
+  code: string;
   /**
-   * Một người dùng có thể có nhiều vai trò theo ma trận quyền.
+   * Phân loại khách chọn lớp cụ thể, đăng ký chờ đợt sau hoặc đăng ký sớm.
    */
-  roles: ('admin' | 'consultant' | 'editor')[];
+  type: 'class' | 'waitlist' | 'early_bird';
   /**
-   * Tắt để khóa quyền đăng nhập và thao tác mà không xóa lịch sử.
+   * Trạng thái xử lý hiện tại của phiếu. Chỉ thay đổi qua các nút chuyển trạng thái hợp lệ ở màn hình chi tiết.
    */
-  active: boolean;
-  updatedAt: string;
-  createdAt: string;
-  email: string;
-  resetPasswordToken?: string | null;
-  resetPasswordExpiration?: string | null;
-  salt?: string | null;
-  hash?: string | null;
-  resetPasswordRequestedAt?: string | null;
-  loginAttempts?: number | null;
-  lockUntil?: string | null;
-  sessions?:
-    | {
-        id: string;
-        createdAt?: string | null;
-        expiresAt: string;
-      }[]
-    | null;
-  password?: string | null;
-  collection: 'users';
-}
-/**
- * Thư viện hình ảnh dùng chung cho khóa học, bài viết, giảng viên và trang tĩnh.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "media".
- */
-export interface Media {
-  id: number;
+  status: 'NEW' | 'CONTACTED' | 'WAITING' | 'HELD' | 'PAID' | 'COMPLETED' | 'CANCELLED';
   /**
-   * Mô tả ngắn nội dung ảnh bằng tiếng Việt (bắt buộc cho SEO và truy cập).
+   * Họ tên học viên hoặc người đăng ký (từ 2 đến 80 ký tự).
    */
-  alt: string;
-  updatedAt: string;
-  createdAt: string;
-  url?: string | null;
-  thumbnailURL?: string | null;
-  filename?: string | null;
-  mimeType?: string | null;
-  filesize?: number | null;
-  width?: number | null;
-  height?: number | null;
-  focalX?: number | null;
-  focalY?: number | null;
-  sizes?: {
-    thumbnail?: {
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-      mimeType?: string | null;
-      filesize?: number | null;
-      filename?: string | null;
-    };
-    card?: {
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-      mimeType?: string | null;
-      filesize?: number | null;
-      filename?: string | null;
-    };
-    hero?: {
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-      mimeType?: string | null;
-      filesize?: number | null;
-      filename?: string | null;
-    };
+  fullName: string;
+  /**
+   * Số điện thoại di động Việt Nam, tự chuẩn hóa về dạng 0xxxxxxxxx.
+   */
+  phone: string;
+  /**
+   * Địa chỉ email của khách hàng (tùy chọn).
+   */
+  email?: string | null;
+  /**
+   * Số hoặc tên tài khoản Zalo dùng để tư vấn viên liên hệ (nếu khác SĐT chính).
+   */
+  zalo?: string | null;
+  /**
+   * Khóa học mà khách hàng đăng ký hoặc chờ mở lớp.
+   */
+  course: number | Course;
+  /**
+   * Đợt lớp khách chọn hoặc đang giữ chỗ (có thể để trống với phiếu chờ).
+   */
+  class?: (number | null) | Class;
+  /**
+   * Khu vực/sân bay khách mong muốn học (dùng để gom nhóm lớp chờ).
+   */
+  preferredLocation?: (number | null) | Location;
+  /**
+   * Tháng khách mong muốn tham gia, định dạng YYYY-MM (để trống nếu linh hoạt).
+   */
+  preferredMonth?: string | null;
+  /**
+   * Khung thời gian học thuận tiện của khách hàng (cuối tuần, ngày thường, linh hoạt).
+   */
+  preferredSlot?: ('weekend' | 'weekday' | 'flexible') | null;
+  /**
+   * Nhân sự phụ trách chăm sóc phiếu. Dùng khu "Phân công phụ trách" để Nhận phiếu, Trả phiếu hoặc Chuyển phiếu kèm lịch sử.
+   */
+  assignedTo?: (number | null) | User;
+  /**
+   * Kênh khách hàng để lại thông tin đăng ký (website, gọi điện, Zalo, nhập tay).
+   */
+  source: 'web' | 'phone' | 'zalo' | 'facebook' | 'manual' | 'walk_in' | 'other';
+  /**
+   * Thông tin nguồn chiến dịch tiếp thị khi khách gửi form từ website.
+   */
+  utm?: {
+    /**
+     * Ví dụ: facebook, google, youtube.
+     */
+    source?: string | null;
+    /**
+     * Ví dụ: cpc, social, referral.
+     */
+    medium?: string | null;
+    /**
+     * Tên chiến dịch quảng cáo hoặc chương trình tuyển sinh.
+     */
+    campaign?: string | null;
   };
-}
-/**
- * Kho video MP4 (H.264, tối đa 15 MB và 35 giây, không tiếng) dùng riêng cho video nền tự chạy khu vực Hero trang chủ.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "background-videos".
- */
-export interface BackgroundVideo {
-  id: number;
   /**
-   * Tên gợi nhớ để biên tập viên chọn khi gắn vào Hero trang chủ (ví dụ: Showreel bay FPV 2026 - Máy tính).
+   * Bắt buộc xác nhận trước khi tiếp nhận thông tin cá nhân của khách hàng.
    */
-  title: string;
+  consentConfirmed: boolean;
   /**
-   * Mô tả ngắn nội dung cảnh quay bằng tiếng Việt phục vụ người dùng sử dụng trình đọc màn hình (bắt buộc).
+   * Thời điểm khách đồng ý (theo giờ Việt Nam). Tự ghi nhận thời điểm hiện tại nếu để trống khi tạo phiếu.
    */
-  alt: string;
+  consentAt: string;
   /**
-   * Tự động đọc từ hộp mvhd của tệp MP4 khi tải lên (tối đa 35 giây, không sửa tay).
+   * Yêu cầu hoặc câu hỏi do khách hàng cung cấp (tối đa 1.000 ký tự).
    */
-  durationSeconds?: number | null;
+  note?: string | null;
+  /**
+   * Ghi chú riêng của tư vấn viên và quản trị viên trong quá trình chăm sóc khách.
+   */
+  internalNote?: string | null;
+  /**
+   * Thời điểm tương tác mới nhất (gửi biểu mẫu, gọi tư vấn, đổi trạng thái). Danh sách phiếu mặc định sắp xếp mới nhất trước.
+   */
+  lastActivityAt: string;
+  /**
+   * Thời điểm cần gọi lại tư vấn khách hàng (dùng cho nhắc việc trên Bảng điều khiển).
+   */
+  nextFollowUpAt?: string | null;
+  /**
+   * Số tiền học phí nguyên VNĐ (tự lấy theo lớp lúc giữ chỗ; chỉ Quản trị viên được điều chỉnh).
+   */
+  amountDueVnd?: number | null;
+  /**
+   * Tự động ghi nhận khi phiếu chuyển sang trạng thái Đã giữ chỗ.
+   */
+  heldAt?: string | null;
+  /**
+   * Tự động ghi nhận khi phiếu chuyển sang trạng thái Đã thanh toán.
+   */
+  paidAt?: string | null;
+  /**
+   * Tự động đánh dấu khi lớp của phiếu Đã thanh toán bị hủy. Dùng để hiển thị trong danh sách cảnh báo "Cần xử lý hoàn tiền/chuyển lớp"; chỉ Quản trị viên được bỏ đánh dấu sau khi đã xử lý.
+   */
+  needsRefundOrTransfer?: boolean | null;
+  /**
+   * Tự động ghi nhận khi phiếu chuyển sang trạng thái Đã hủy.
+   */
+  cancelledAt?: string | null;
+  /**
+   * Phân loại nguyên nhân hủy phiếu phục vụ thống kê tuyển sinh.
+   */
+  cancelReasonType?: ('spam' | 'no_longer_interested' | 'schedule_conflict' | 'refunded' | 'other') | null;
+  /**
+   * Mô tả cụ thể lý do hủy phiếu hoặc ghi chú xử lý hoàn tiền.
+   */
+  cancelReason?: string | null;
+  /**
+   * Tự động ghi nhận khi Quản trị viên ẩn danh thông tin cá nhân của phiếu.
+   */
+  anonymizedAt?: string | null;
   updatedAt: string;
   createdAt: string;
-  url?: string | null;
-  thumbnailURL?: string | null;
-  filename?: string | null;
-  mimeType?: string | null;
-  filesize?: number | null;
-  width?: number | null;
-  height?: number | null;
-}
-/**
- * Quản lý các cơ sở, sân bay thực hành và địa điểm tổ chức lớp học.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "locations".
- */
-export interface Location {
-  id: number;
-  /**
-   * Tên gọi dễ nhận biết của cơ sở hoặc sân bay thực hành (ví dụ: Sân bay Hòa Lạc).
-   */
-  name: string;
-  /**
-   * Tự động sinh từ tên khi tạo mới. Không thể thay đổi sau khi địa điểm đang hoạt động.
-   */
-  slug: string;
-  /**
-   * Tự động bật sau khi xuất bản hoặc kích hoạt lần đầu để cố định URL.
-   */
-  slugLocked?: boolean | null;
-  /**
-   * Tỉnh hoặc thành phố nơi đặt địa điểm đào tạo (ví dụ: Hà Nội, TP. Hồ Chí Minh).
-   */
-  city: string;
-  /**
-   * Địa chỉ cụ thể gửi cho học viên trước ngày khai giảng.
-   */
-  address?: string | null;
-  /**
-   * Đường dẫn Google Maps (http:// hoặc https://) giúp học viên tra cứu chỉ đường.
-   */
-  mapUrl?: string | null;
-  /**
-   * Tắt để ẩn địa điểm khỏi website công khai mà không ảnh hưởng dữ liệu cũ.
-   */
-  active: boolean;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Hồ sơ giảng viên, phi công, chuyên gia, nhân sự và cựu học viên tiêu biểu.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "people".
- */
-export interface Person {
-  id: number;
-  /**
-   * Họ và tên đầy đủ hiển thị trên trang đội ngũ và trang khóa học.
-   */
-  name: string;
-  /**
-   * URL công khai /team/{slug}/. Tự sinh lần đầu; không được sửa sau khi đã xuất bản.
-   */
-  slug: string;
-  /**
-   * Tự động bật sau khi xuất bản hoặc kích hoạt lần đầu để cố định URL.
-   */
-  slugLocked?: boolean | null;
-  /**
-   * Chỉ quản trị viên mới thấy và bật được. Đánh dấu khi bắt buộc đổi slug đã xuất bản; hệ thống sẽ tự tạo chuyển hướng 301 từ URL cũ sang URL mới rồi tự tắt lại.
-   */
-  allowSlugChange?: boolean | null;
-  /**
-   * Ví dụ: Giảng viên trưởng FPV, Phi công UAV thương mại.
-   */
-  roleTitle?: string | null;
-  /**
-   * Ảnh chân dung chọn từ Thư viện media (bắt buộc có mô tả alt).
-   */
-  avatar?: (number | null) | Media;
-  /**
-   * Kinh nghiệm bay, chứng chỉ chuyên môn và thành tích nổi bật.
-   */
-  bio?: {
-    root: {
-      type: string;
-      children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-      indent: number;
-      version: number;
-    };
-    [k: string]: unknown;
-  } | null;
-  /**
-   * Có thể chọn nhiều vai trò (ví dụ vừa là Giảng viên vừa là Phi công).
-   */
-  kind: ('instructor' | 'staff' | 'pilot' | 'expert' | 'alumni')[];
-  updatedAt: string;
-  createdAt: string;
-  _status?: ('draft' | 'published') | null;
 }
 /**
  * Danh mục khóa học đào tạo UAV, Flycam, FPV và Dù lượn của BAY Academy.
@@ -395,7 +318,7 @@ export interface Course {
    */
   title: string;
   /**
-   * URL công khai /courses/{slug}/. Tự sinh lần đầu; không được sửa sau khi đã xuất bản.
+   * Đường dẫn công khai trên website (/courses/...). Tự tạo lần đầu từ tên khóa học; không nên đổi sau khi đã xuất bản.
    */
   slug: string;
   /**
@@ -403,7 +326,7 @@ export interface Course {
    */
   slugLocked?: boolean | null;
   /**
-   * Chỉ quản trị viên mới thấy và bật được. Đánh dấu khi bắt buộc đổi slug đã xuất bản; hệ thống sẽ tự tạo chuyển hướng 301 từ URL cũ sang URL mới rồi tự tắt lại.
+   * Chỉ quản trị viên mới thấy và bật được. Đánh dấu khi bắt buộc đổi đường dẫn đã xuất bản; hệ thống sẽ tự tạo chuyển hướng 301 từ địa chỉ cũ sang địa chỉ mới rồi tự tắt lại.
    */
   allowSlugChange?: boolean | null;
   /**
@@ -521,7 +444,7 @@ export interface Course {
    */
   instructors?: (number | Person)[] | null;
   /**
-   * Số nguyên VND không âm. Dùng hiển thị khi chưa có lớp đang tuyển sinh.
+   * Nhập số tiền VNĐ (ví dụ: 7500000). Dùng hiển thị khi chưa có lớp đang tuyển sinh.
    */
   referencePriceVnd?: number | null;
   /**
@@ -553,16 +476,16 @@ export interface Course {
    */
   availableLocations?: (number | Location)[] | null;
   /**
-   * Chọn các mục phân loại áp dụng cho nội dung này. Bộ phân loại đơn trị (multiple = false) chỉ cho phép chọn tối đa 1 mục.
+   * Chọn các mục phân loại áp dụng cho nội dung này. Với bộ phân loại chỉ cho chọn một mục, hệ thống sẽ kiểm tra khi lưu.
    */
   terms?: (number | Term)[] | null;
   /**
-   * Nhúng video YouTube hoặc Vimeo (không tải file video dài lên máy chủ theo BR-VID-01).
+   * Nhúng video YouTube hoặc Vimeo để phát mượt mà mà không làm nặng trang web.
    */
   videos?:
     | {
         /**
-         * Chỉ chấp nhận YouTube hoặc Vimeo (BR-VID-01).
+         * Chỉ chấp nhận liên kết từ YouTube hoặc Vimeo.
          */
         provider: 'youtube' | 'vimeo';
         /**
@@ -578,7 +501,7 @@ export interface Course {
          */
         title: string;
         /**
-         * Ảnh tĩnh hiển thị trước khi bấm phát (façade click-to-play theo BR-VID-02, có alt tiếng Việt).
+         * Ảnh tĩnh hiển thị trước khi khách bấm phát video (cần có mô tả ảnh tiếng Việt).
          */
         poster?: (number | null) | Media;
         /**
@@ -601,15 +524,15 @@ export interface Course {
    */
   meta?: {
     /**
-     * Tiêu đề hiển thị trên Google. Để trống sẽ tự suy ra từ tên nội dung (khuyến nghị 50–60 ký tự).
+     * Tiêu đề hiển thị trên kết quả tìm kiếm Google. Để trống sẽ tự lấy theo tên nội dung (khuyến nghị 50–60 ký tự).
      */
     title?: string | null;
     /**
-     * Đoạn mô tả hiển thị trên kết quả tìm kiếm. Để trống sẽ tự suy ra từ mô tả ngắn (khuyến nghị 120–160 ký tự).
+     * Đoạn mô tả hiển thị trên kết quả tìm kiếm. Để trống sẽ tự lấy từ mô tả ngắn (khuyến nghị 120–160 ký tự).
      */
     description?: string | null;
     /**
-     * Ảnh hiển thị khi chia sẻ liên kết lên Facebook/Zalo. Để trống sẽ tự dùng ảnh bìa.
+     * Ảnh hiển thị khi chia sẻ liên kết lên Facebook hoặc Zalo. Để trống sẽ tự dùng ảnh bìa.
      */
     image?: (number | null) | Media;
   };
@@ -618,7 +541,154 @@ export interface Course {
   _status?: ('draft' | 'published') | null;
 }
 /**
- * Quản lý các mục phân loại dạng cây theo từng bộ phân loại. Không xóa mục đang được nội dung dùng — hãy tắt Hiển thị để ẩn (BR-TAX-02).
+ * Thư viện hình ảnh dùng chung cho khóa học, bài viết, giảng viên và trang tĩnh.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "media".
+ */
+export interface Media {
+  id: number;
+  /**
+   * Mô tả ngắn nội dung ảnh bằng tiếng Việt (bắt buộc để hỗ trợ tìm kiếm và đọc màn hình).
+   */
+  alt: string;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+  sizes?: {
+    thumbnail?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    card?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    hero?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+  };
+}
+/**
+ * Hồ sơ giảng viên, phi công, chuyên gia, nhân sự và cựu học viên tiêu biểu.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "people".
+ */
+export interface Person {
+  id: number;
+  /**
+   * Họ và tên đầy đủ hiển thị trên trang đội ngũ và trang khóa học.
+   */
+  name: string;
+  /**
+   * Đường dẫn công khai trên website (/team/...). Tự tạo lần đầu; không nên sửa sau khi đã xuất bản.
+   */
+  slug: string;
+  /**
+   * Tự động bật sau khi xuất bản hoặc kích hoạt lần đầu để cố định URL.
+   */
+  slugLocked?: boolean | null;
+  /**
+   * Chỉ quản trị viên mới thấy và bật được. Đánh dấu khi bắt buộc đổi đường dẫn đã xuất bản; hệ thống sẽ tự tạo chuyển hướng 301 từ địa chỉ cũ sang địa chỉ mới rồi tự tắt lại.
+   */
+  allowSlugChange?: boolean | null;
+  /**
+   * Ví dụ: Giảng viên trưởng FPV, Phi công UAV thương mại.
+   */
+  roleTitle?: string | null;
+  /**
+   * Ảnh chân dung chọn từ Thư viện media (bắt buộc có mô tả ảnh).
+   */
+  avatar?: (number | null) | Media;
+  /**
+   * Kinh nghiệm bay, chứng chỉ chuyên môn và thành tích nổi bật.
+   */
+  bio?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Có thể chọn nhiều vai trò (ví dụ vừa là Giảng viên vừa là Phi công).
+   */
+  kind: ('instructor' | 'staff' | 'pilot' | 'expert' | 'alumni')[];
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * Quản lý các cơ sở, sân bay thực hành và địa điểm tổ chức lớp học.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "locations".
+ */
+export interface Location {
+  id: number;
+  /**
+   * Tên gọi dễ nhận biết của cơ sở hoặc sân bay thực hành (ví dụ: Sân bay Hòa Lạc).
+   */
+  name: string;
+  /**
+   * Tự động tạo từ tên địa điểm khi tạo mới. Không thể thay đổi sau khi địa điểm đang hoạt động.
+   */
+  slug: string;
+  /**
+   * Tự động bật sau khi xuất bản hoặc kích hoạt lần đầu để cố định URL.
+   */
+  slugLocked?: boolean | null;
+  /**
+   * Tỉnh hoặc thành phố nơi đặt địa điểm đào tạo (ví dụ: Hà Nội, TP. Hồ Chí Minh).
+   */
+  city: string;
+  /**
+   * Địa chỉ cụ thể gửi cho học viên trước ngày khai giảng.
+   */
+  address?: string | null;
+  /**
+   * Đường dẫn Google Maps (http:// hoặc https://) giúp học viên tra cứu chỉ đường.
+   */
+  mapUrl?: string | null;
+  /**
+   * Tắt để ẩn địa điểm khỏi website công khai mà không ảnh hưởng dữ liệu cũ.
+   */
+  active: boolean;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Quản lý các mục phân loại dạng cây theo từng bộ phân loại. Không xóa mục đang được nội dung dùng — hãy tắt Hiển thị để ẩn.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "terms".
@@ -634,7 +704,7 @@ export interface Term {
    */
   name: string;
   /**
-   * Duy nhất trong cùng bộ phân loại. Tự sinh từ tên khi tạo mới; tự khóa sau khi có nội dung sử dụng.
+   * Duy nhất trong cùng bộ phân loại. Tự tạo từ tên khi tạo mới; tự khóa sau khi có nội dung sử dụng.
    */
   slug: string;
   /**
@@ -665,7 +735,7 @@ export interface Term {
   createdAt: string;
 }
 /**
- * Định nghĩa các bộ phân loại động (Lĩnh vực, Đối tượng, Loại job...) áp dụng cho nội dung.
+ * Định nghĩa các bộ phân loại động (Lĩnh vực, Đối tượng, Loại dự án...) áp dụng cho nội dung.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "vocabularies".
@@ -677,7 +747,7 @@ export interface Vocabulary {
    */
   name: string;
   /**
-   * Mã duy nhất dùng làm tham số lọc URL (ví dụ: linh-vuc → /courses/?linh-vuc=fpv). Tự sinh nếu để trống.
+   * Mã duy nhất dùng cho bộ lọc trên website (ví dụ: linh-vuc). Tự tạo từ tên nếu để trống.
    */
   key: string;
   /**
@@ -689,7 +759,7 @@ export interface Vocabulary {
    */
   hierarchical: boolean;
   /**
-   * Tắt nếu mỗi nội dung chỉ được chọn tối đa 1 mục thuộc bộ phân loại này (BR-TAX-01).
+   * Tắt nếu mỗi nội dung chỉ được chọn tối đa 1 mục thuộc bộ phân loại này.
    */
   multiple: boolean;
   /**
@@ -720,7 +790,7 @@ export interface Class {
    */
   location: number | Location;
   /**
-   * Lưu UTC; ranh giới ngày tính theo giờ Việt Nam (Asia/Ho_Chi_Minh).
+   * Ngày khai giảng theo giờ Việt Nam.
    */
   startDate: string;
   /**
@@ -740,7 +810,7 @@ export interface Class {
    */
   capacity: number;
   /**
-   * Số nguyên VND không âm (ví dụ: 7500000).
+   * Nhập số tiền nguyên VNĐ không âm (ví dụ: 7500000).
    */
   priceVnd: number;
   /**
@@ -760,19 +830,19 @@ export interface Class {
    */
   postponedNote?: string | null;
   /**
-   * Trạng thái hiển thị theo BR-CLS-01 (để trống sẽ tự đồng bộ theo trạng thái xuất bản). Để hủy lớp đang có học viên giữ chỗ hoặc đã thanh toán, Quản trị viên phải xác nhận qua nút "Hủy lớp" ở cột phải (BR-CLS-06).
+   * Trạng thái hiển thị trên website (để trống sẽ tự đồng bộ theo trạng thái xuất bản). Để hủy lớp đang có học viên giữ chỗ hoặc đã thanh toán, Quản trị viên cần xác nhận qua nút "Hủy lớp" ở cột phải.
    */
   publishStatus?: ('draft' | 'published' | 'hidden' | 'cancelled') | null;
   /**
-   * Tự động ghi nhận (UTC) khi Quản trị viên xác nhận hủy lớp.
+   * Tự động ghi nhận khi Quản trị viên xác nhận hủy lớp.
    */
   cancelledAt?: string | null;
   /**
-   * Lý do hủy lớp do Quản trị viên ghi nhận khi xác nhận hủy lớp (BR-CLS-06).
+   * Lý do hủy lớp do Quản trị viên ghi nhận khi xác nhận hủy lớp.
    */
   cancelReason?: string | null;
   /**
-   * Chỉ hệ thống ghi nhận khi Quản trị viên tạo lớp từ khối "Đủ ngưỡng mở lớp" trên Dashboard (BR-WL-03).
+   * Tự động ghi nhận khi Quản trị viên tạo lớp từ khối "Đủ ngưỡng mở lớp" trên Bảng điều khiển.
    */
   waitlistOrigin?: {
     /**
@@ -784,7 +854,7 @@ export interface Class {
      */
     fromUnspecifiedLocation?: boolean | null;
     /**
-     * Lưu UTC; tự ghi khi lớp được tạo từ khối Đủ ngưỡng mở lớp.
+     * Tự động ghi nhận khi lớp được tạo từ khối Đủ ngưỡng mở lớp.
      */
     createdFromGroupAt?: string | null;
   };
@@ -797,7 +867,102 @@ export interface Class {
   _status?: ('draft' | 'published') | null;
 }
 /**
- * Quản lý bài viết blog, kiến thức bay UAV và tin tức của BAY Academy.
+ * Quản lý tài khoản nhân sự đăng nhập trang quản trị và phân quyền theo vai trò.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "users".
+ */
+export interface User {
+  id: number;
+  /**
+   * Tên hiển thị của nhân sự trong hệ thống quản trị và nhật ký xử lý phiếu.
+   */
+  name: string;
+  /**
+   * Một người dùng có thể có nhiều vai trò theo ma trận quyền.
+   */
+  roles: ('admin' | 'consultant' | 'editor')[];
+  /**
+   * Tắt để khóa quyền đăng nhập và thao tác mà không xóa lịch sử.
+   */
+  active: boolean;
+  updatedAt: string;
+  createdAt: string;
+  email: string;
+  resetPasswordToken?: string | null;
+  resetPasswordExpiration?: string | null;
+  salt?: string | null;
+  hash?: string | null;
+  resetPasswordRequestedAt?: string | null;
+  loginAttempts?: number | null;
+  lockUntil?: string | null;
+  sessions?:
+    | {
+        id: string;
+        createdAt?: string | null;
+        expiresAt: string;
+      }[]
+    | null;
+  password?: string | null;
+  collection: 'users';
+}
+/**
+ * Ghi nhận từng khoản thu học phí theo phiếu đăng ký. Không cho phép xóa; Quản trị viên chỉ có thể hủy kèm lý do.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payments".
+ */
+export interface Payment {
+  id: number;
+  /**
+   * Phiếu đăng ký tương ứng với khoản thu học phí này.
+   */
+  registration: number | Registration;
+  /**
+   * Số tiền nguyên dương tính bằng VNĐ (không nhập số thập phân).
+   */
+  amountVnd: number;
+  /**
+   * Hình thức khách hàng nộp học phí (chuyển khoản ngân hàng hoặc tiền mặt).
+   */
+  method: 'bank_transfer' | 'cash';
+  /**
+   * Ngày giờ tiền vào tài khoản hoặc thu tiền mặt theo giờ Việt Nam.
+   */
+  paidAt: string;
+  /**
+   * Mã tham chiếu sao kê ngân hàng (tùy chọn, giúp đối soát nhanh).
+   */
+  bankRef?: string | null;
+  /**
+   * Ảnh chụp màn hình chuyển khoản hoặc phiếu thu có chữ ký (tùy chọn).
+   */
+  receiptImage?: (number | null) | Media;
+  /**
+   * Tự động ghi nhận tài khoản đã nhập khoản thu này (không thể chỉnh sửa).
+   */
+  recordedBy?: (number | null) | User;
+  /**
+   * Thông tin bổ sung (ví dụ: đặt cọc đợt 1, đóng phần còn lại).
+   */
+  note?: string | null;
+  /**
+   * Khoản thu không thể xóa để bảo toàn sổ sách; chỉ Quản trị viên được chuyển sang Đã hủy kèm lý do.
+   */
+  status: 'recorded' | 'cancelled';
+  /**
+   * Tự động điền khi Quản trị viên hủy khoản thu.
+   */
+  cancelledAt?: string | null;
+  /**
+   * Bắt buộc nhập rõ nguyên nhân khi chuyển khoản thu sang trạng thái Đã hủy.
+   */
+  cancelReason?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Quản lý bài viết, kiến thức bay UAV và tin tức của BAY Academy.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "posts".
@@ -809,7 +974,7 @@ export interface Post {
    */
   title: string;
   /**
-   * URL công khai /blog/{slug}/. Tự sinh từ tiêu đề; khóa vĩnh viễn sau lần đầu xuất bản.
+   * Đường dẫn công khai trên website (/blog/...). Tự tạo từ tiêu đề; khóa sau lần đầu xuất bản.
    */
   slug: string;
   /**
@@ -817,7 +982,7 @@ export interface Post {
    */
   slugLocked?: boolean | null;
   /**
-   * Chỉ quản trị viên mới thấy và bật được. Đánh dấu khi bắt buộc đổi slug đã xuất bản; hệ thống sẽ tự tạo chuyển hướng 301 từ URL cũ sang URL mới rồi tự tắt lại.
+   * Chỉ quản trị viên mới thấy và bật được. Đánh dấu khi bắt buộc đổi đường dẫn đã xuất bản; hệ thống sẽ tự tạo chuyển hướng 301 từ địa chỉ cũ sang địa chỉ mới rồi tự tắt lại.
    */
   allowSlugChange?: boolean | null;
   /**
@@ -847,12 +1012,12 @@ export interface Post {
     [k: string]: unknown;
   } | null;
   /**
-   * Nhúng video YouTube hoặc Vimeo (không tải file video dài lên máy chủ theo BR-VID-01).
+   * Nhúng video YouTube hoặc Vimeo để phát mượt mà mà không làm nặng trang web.
    */
   videos?:
     | {
         /**
-         * Chỉ chấp nhận YouTube hoặc Vimeo (BR-VID-01).
+         * Chỉ chấp nhận liên kết từ YouTube hoặc Vimeo.
          */
         provider: 'youtube' | 'vimeo';
         /**
@@ -868,7 +1033,7 @@ export interface Post {
          */
         title: string;
         /**
-         * Ảnh tĩnh hiển thị trước khi bấm phát (façade click-to-play theo BR-VID-02, có alt tiếng Việt).
+         * Ảnh tĩnh hiển thị trước khi khách bấm phát video (cần có mô tả ảnh tiếng Việt).
          */
         poster?: (number | null) | Media;
         /**
@@ -887,15 +1052,15 @@ export interface Post {
       }[]
     | null;
   /**
-   * Chọn tác giả từ danh sách Đội ngũ & Nhân sự.
+   * Chọn tác giả từ danh sách Đội ngũ.
    */
   author?: (number | null) | Person;
   /**
-   * Chọn các mục phân loại áp dụng cho nội dung này. Bộ phân loại đơn trị (multiple = false) chỉ cho phép chọn tối đa 1 mục.
+   * Chọn các mục phân loại áp dụng cho nội dung này. Với bộ phân loại chỉ cho chọn một mục, hệ thống sẽ kiểm tra khi lưu.
    */
   terms?: (number | Term)[] | null;
   /**
-   * Lưu theo chuẩn UTC. Tự động điền thời điểm xuất bản lần đầu nếu để trống.
+   * Tự động điền thời điểm xuất bản lần đầu theo giờ Việt Nam nếu để trống.
    */
   publishedAt?: string | null;
   /**
@@ -903,15 +1068,15 @@ export interface Post {
    */
   meta?: {
     /**
-     * Tiêu đề hiển thị trên Google. Để trống sẽ tự suy ra từ tên nội dung (khuyến nghị 50–60 ký tự).
+     * Tiêu đề hiển thị trên kết quả tìm kiếm Google. Để trống sẽ tự lấy theo tên nội dung (khuyến nghị 50–60 ký tự).
      */
     title?: string | null;
     /**
-     * Đoạn mô tả hiển thị trên kết quả tìm kiếm. Để trống sẽ tự suy ra từ mô tả ngắn (khuyến nghị 120–160 ký tự).
+     * Đoạn mô tả hiển thị trên kết quả tìm kiếm. Để trống sẽ tự lấy từ mô tả ngắn (khuyến nghị 120–160 ký tự).
      */
     description?: string | null;
     /**
-     * Ảnh hiển thị khi chia sẻ liên kết lên Facebook/Zalo. Để trống sẽ tự dùng ảnh bìa.
+     * Ảnh hiển thị khi chia sẻ liên kết lên Facebook hoặc Zalo. Để trống sẽ tự dùng ảnh bìa.
      */
     image?: (number | null) | Media;
   };
@@ -920,7 +1085,7 @@ export interface Post {
   _status?: ('draft' | 'published') | null;
 }
 /**
- * Lưu trữ video và hình ảnh các dự án bay thực tế BAY đã triển khai (cinematic, sự kiện, khảo sát, nông nghiệp...).
+ * Lưu trữ video và hình ảnh các dự án bay thực tế BAY đã triển khai (quay phim, sự kiện, khảo sát, nông nghiệp...).
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "projects".
@@ -932,7 +1097,7 @@ export interface Project {
    */
   title: string;
   /**
-   * URL công khai /projects/{slug}/. Tự sinh từ tên dự án; khóa vĩnh viễn sau lần đầu xuất bản.
+   * Đường dẫn công khai trên website (/projects/...). Tự tạo từ tên dự án; khóa sau lần đầu xuất bản.
    */
   slug: string;
   /**
@@ -940,7 +1105,7 @@ export interface Project {
    */
   slugLocked?: boolean | null;
   /**
-   * Chỉ quản trị viên mới thấy và bật được. Đánh dấu khi bắt buộc đổi slug đã xuất bản; hệ thống sẽ tự tạo chuyển hướng 301 từ URL cũ sang URL mới rồi tự tắt lại.
+   * Chỉ quản trị viên mới thấy và bật được. Đánh dấu khi bắt buộc đổi đường dẫn đã xuất bản; hệ thống sẽ tự tạo chuyển hướng 301 từ địa chỉ cũ sang địa chỉ mới rồi tự tắt lại.
    */
   allowSlugChange?: boolean | null;
   /**
@@ -952,7 +1117,7 @@ export interface Project {
    */
   clientName?: string | null;
   /**
-   * Ngày triển khai dự án (lưu UTC, hiển thị theo giờ Việt Nam).
+   * Ngày triển khai dự án theo giờ Việt Nam.
    */
   projectDate?: string | null;
   /**
@@ -960,12 +1125,12 @@ export interface Project {
    */
   cover: number | Media;
   /**
-   * Nhúng video YouTube hoặc Vimeo (không tải file video dài lên máy chủ theo BR-VID-01).
+   * Nhúng video YouTube hoặc Vimeo để phát mượt mà mà không làm nặng trang web.
    */
   videos?:
     | {
         /**
-         * Chỉ chấp nhận YouTube hoặc Vimeo (BR-VID-01).
+         * Chỉ chấp nhận liên kết từ YouTube hoặc Vimeo.
          */
         provider: 'youtube' | 'vimeo';
         /**
@@ -981,7 +1146,7 @@ export interface Project {
          */
         title: string;
         /**
-         * Ảnh tĩnh hiển thị trước khi bấm phát (façade click-to-play theo BR-VID-02, có alt tiếng Việt).
+         * Ảnh tĩnh hiển thị trước khi khách bấm phát video (cần có mô tả ảnh tiếng Việt).
          */
         poster?: (number | null) | Media;
         /**
@@ -1034,7 +1199,7 @@ export interface Project {
     [k: string]: unknown;
   } | null;
   /**
-   * Chọn các mục phân loại áp dụng cho nội dung này. Bộ phân loại đơn trị (multiple = false) chỉ cho phép chọn tối đa 1 mục.
+   * Chọn các mục phân loại áp dụng cho nội dung này. Với bộ phân loại chỉ cho chọn một mục, hệ thống sẽ kiểm tra khi lưu.
    */
   terms?: (number | Term)[] | null;
   /**
@@ -1050,15 +1215,15 @@ export interface Project {
    */
   meta?: {
     /**
-     * Tiêu đề hiển thị trên Google. Để trống sẽ tự suy ra từ tên nội dung (khuyến nghị 50–60 ký tự).
+     * Tiêu đề hiển thị trên kết quả tìm kiếm Google. Để trống sẽ tự lấy theo tên nội dung (khuyến nghị 50–60 ký tự).
      */
     title?: string | null;
     /**
-     * Đoạn mô tả hiển thị trên kết quả tìm kiếm. Để trống sẽ tự suy ra từ mô tả ngắn (khuyến nghị 120–160 ký tự).
+     * Đoạn mô tả hiển thị trên kết quả tìm kiếm. Để trống sẽ tự lấy từ mô tả ngắn (khuyến nghị 120–160 ký tự).
      */
     description?: string | null;
     /**
-     * Ảnh hiển thị khi chia sẻ liên kết lên Facebook/Zalo. Để trống sẽ tự dùng ảnh bìa.
+     * Ảnh hiển thị khi chia sẻ liên kết lên Facebook hoặc Zalo. Để trống sẽ tự dùng ảnh bìa.
      */
     image?: (number | null) | Media;
   };
@@ -1067,7 +1232,7 @@ export interface Project {
   _status?: ('draft' | 'published') | null;
 }
 /**
- * Hành trình học viên đi làm job thực tế sau khóa học. Chỉ xuất bản được khi đã có xác nhận đồng ý của học viên (BR-STY-01).
+ * Hành trình học viên đi làm thực tế sau khóa học. Chỉ xuất bản được khi đã có xác nhận đồng ý của học viên.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "student-stories".
@@ -1079,7 +1244,7 @@ export interface StudentStory {
    */
   title: string;
   /**
-   * Đường dẫn định danh duy nhất. Tự sinh từ tiêu đề; khóa vĩnh viễn sau lần đầu xuất bản.
+   * Đường dẫn định danh duy nhất. Tự tạo từ tiêu đề; khóa sau lần đầu xuất bản.
    */
   slug: string;
   /**
@@ -1087,7 +1252,7 @@ export interface StudentStory {
    */
   slugLocked?: boolean | null;
   /**
-   * Chỉ quản trị viên mới thấy và bật được. Đánh dấu khi bắt buộc đổi slug đã xuất bản; hệ thống sẽ tự tạo chuyển hướng 301 từ URL cũ sang URL mới rồi tự tắt lại.
+   * Chỉ quản trị viên mới thấy và bật được. Đánh dấu khi bắt buộc đổi đường dẫn đã xuất bản; hệ thống sẽ tự tạo chuyển hướng 301 từ địa chỉ cũ sang địa chỉ mới rồi tự tắt lại.
    */
   allowSlugChange?: boolean | null;
   /**
@@ -1095,19 +1260,19 @@ export interface StudentStory {
    */
   studentName: string;
   /**
-   * Tùy chọn lưu SĐT nội bộ để liên kết xử lý yêu cầu gỡ/xóa dữ liệu theo BR-STY-01 và BR-PRV-02. Tuyệt đối không hiển thị công khai.
+   * Tùy chọn lưu SĐT nội bộ để liên kết xử lý khi học viên yêu cầu gỡ hoặc xóa dữ liệu. Tuyệt đối không hiển thị công khai.
    */
   studentPhone?: string | null;
   /**
-   * Tùy chọn liên kết tới hồ sơ chi tiết trong Đội ngũ & Nhân sự.
+   * Tùy chọn liên kết tới hồ sơ chi tiết trong mục Đội ngũ.
    */
   student?: (number | null) | Person;
   /**
-   * Chọn từ Thư viện media (bắt buộc có alt tiếng Việt; dùng làm ảnh OG mặc định).
+   * Chọn từ Thư viện media (bắt buộc có mô tả ảnh; dùng làm ảnh mặc định khi chia sẻ lên mạng xã hội).
    */
   avatar?: (number | null) | Media;
   /**
-   * Khóa học gốc để tự động hiển thị câu chuyện này trên trang khóa học (course.stories).
+   * Khóa học gốc để tự động hiển thị câu chuyện này trên trang khóa học tương ứng.
    */
   course: number | Course;
   /**
@@ -1141,12 +1306,12 @@ export interface StudentStory {
     [k: string]: unknown;
   } | null;
   /**
-   * Nhúng video YouTube hoặc Vimeo (không tải file video dài lên máy chủ theo BR-VID-01).
+   * Nhúng video YouTube hoặc Vimeo để phát mượt mà mà không làm nặng trang web.
    */
   videos?:
     | {
         /**
-         * Chỉ chấp nhận YouTube hoặc Vimeo (BR-VID-01).
+         * Chỉ chấp nhận liên kết từ YouTube hoặc Vimeo.
          */
         provider: 'youtube' | 'vimeo';
         /**
@@ -1162,7 +1327,7 @@ export interface StudentStory {
          */
         title: string;
         /**
-         * Ảnh tĩnh hiển thị trước khi bấm phát (façade click-to-play theo BR-VID-02, có alt tiếng Việt).
+         * Ảnh tĩnh hiển thị trước khi khách bấm phát video (cần có mô tả ảnh tiếng Việt).
          */
         poster?: (number | null) | Media;
         /**
@@ -1197,7 +1362,7 @@ export interface StudentStory {
       }[]
     | null;
   /**
-   * Bắt buộc bật trước khi xuất bản (BR-STY-01). Nếu chưa có xác nhận chỉ được lưu bản nháp.
+   * Bắt buộc bật trước khi xuất bản. Nếu chưa có xác nhận đồng ý chỉ được lưu bản nháp.
    */
   consentConfirmed?: boolean | null;
   /**
@@ -1205,7 +1370,7 @@ export interface StudentStory {
    */
   consentNote?: string | null;
   /**
-   * Lưu UTC. Tự điền thời điểm xuất bản lần đầu nếu để trống.
+   * Tự động điền thời điểm xuất bản lần đầu theo giờ Việt Nam nếu để trống.
    */
   publishedAt?: string | null;
   /**
@@ -1213,15 +1378,15 @@ export interface StudentStory {
    */
   meta?: {
     /**
-     * Tiêu đề hiển thị trên Google. Để trống sẽ tự suy ra từ tên nội dung (khuyến nghị 50–60 ký tự).
+     * Tiêu đề hiển thị trên kết quả tìm kiếm Google. Để trống sẽ tự lấy theo tên nội dung (khuyến nghị 50–60 ký tự).
      */
     title?: string | null;
     /**
-     * Đoạn mô tả hiển thị trên kết quả tìm kiếm. Để trống sẽ tự suy ra từ mô tả ngắn (khuyến nghị 120–160 ký tự).
+     * Đoạn mô tả hiển thị trên kết quả tìm kiếm. Để trống sẽ tự lấy từ mô tả ngắn (khuyến nghị 120–160 ký tự).
      */
     description?: string | null;
     /**
-     * Ảnh hiển thị khi chia sẻ liên kết lên Facebook/Zalo. Để trống sẽ tự dùng ảnh bìa.
+     * Ảnh hiển thị khi chia sẻ liên kết lên Facebook hoặc Zalo. Để trống sẽ tự dùng ảnh bìa.
      */
     image?: (number | null) | Media;
   };
@@ -1246,7 +1411,7 @@ export interface Testimonial {
    */
   authorName: string;
   /**
-   * Tùy chọn liên kết tới hồ sơ chi tiết trong Đội ngũ & Nhân sự.
+   * Tùy chọn liên kết tới hồ sơ chi tiết trong mục Đội ngũ.
    */
   author?: (number | null) | Person;
   /**
@@ -1266,12 +1431,12 @@ export interface Testimonial {
    */
   photo?: (number | null) | Media;
   /**
-   * Nhúng video YouTube hoặc Vimeo (không tải file video dài lên máy chủ theo BR-VID-01).
+   * Nhúng video YouTube hoặc Vimeo để phát mượt mà mà không làm nặng trang web.
    */
   videos?:
     | {
         /**
-         * Chỉ chấp nhận YouTube hoặc Vimeo (BR-VID-01).
+         * Chỉ chấp nhận liên kết từ YouTube hoặc Vimeo.
          */
         provider: 'youtube' | 'vimeo';
         /**
@@ -1287,7 +1452,7 @@ export interface Testimonial {
          */
         title: string;
         /**
-         * Ảnh tĩnh hiển thị trước khi bấm phát (façade click-to-play theo BR-VID-02, có alt tiếng Việt).
+         * Ảnh tĩnh hiển thị trước khi khách bấm phát video (cần có mô tả ảnh tiếng Việt).
          */
         poster?: (number | null) | Media;
         /**
@@ -1314,7 +1479,7 @@ export interface Testimonial {
   _status?: ('draft' | 'published') | null;
 }
 /**
- * Quản lý các dịch vụ của BAY Academy (xin giấy phép bay, cung cấp pilot, quay phim UAV...).
+ * Quản lý các dịch vụ của BAY Academy (xin giấy phép bay, cung cấp phi công, quay phim UAV...).
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "services".
@@ -1326,7 +1491,7 @@ export interface Service {
    */
   title: string;
   /**
-   * URL công khai /service/{slug}/. Tự sinh từ tên dịch vụ; khóa vĩnh viễn sau lần đầu xuất bản.
+   * Đường dẫn công khai trên website (/service/...). Tự tạo từ tên dịch vụ; khóa sau lần đầu xuất bản.
    */
   slug: string;
   /**
@@ -1334,7 +1499,7 @@ export interface Service {
    */
   slugLocked?: boolean | null;
   /**
-   * Chỉ quản trị viên mới thấy và bật được. Đánh dấu khi bắt buộc đổi slug đã xuất bản; hệ thống sẽ tự tạo chuyển hướng 301 từ URL cũ sang URL mới rồi tự tắt lại.
+   * Chỉ quản trị viên mới thấy và bật được. Đánh dấu khi bắt buộc đổi đường dẫn đã xuất bản; hệ thống sẽ tự tạo chuyển hướng 301 từ địa chỉ cũ sang địa chỉ mới rồi tự tắt lại.
    */
   allowSlugChange?: boolean | null;
   /**
@@ -1368,7 +1533,7 @@ export interface Service {
    */
   ctaType: 'contact' | 'form';
   /**
-   * Chọn các mục phân loại áp dụng cho nội dung này. Bộ phân loại đơn trị (multiple = false) chỉ cho phép chọn tối đa 1 mục.
+   * Chọn các mục phân loại áp dụng cho nội dung này. Với bộ phân loại chỉ cho chọn một mục, hệ thống sẽ kiểm tra khi lưu.
    */
   terms?: (number | Term)[] | null;
   /**
@@ -1376,15 +1541,15 @@ export interface Service {
    */
   meta?: {
     /**
-     * Tiêu đề hiển thị trên Google. Để trống sẽ tự suy ra từ tên nội dung (khuyến nghị 50–60 ký tự).
+     * Tiêu đề hiển thị trên kết quả tìm kiếm Google. Để trống sẽ tự lấy theo tên nội dung (khuyến nghị 50–60 ký tự).
      */
     title?: string | null;
     /**
-     * Đoạn mô tả hiển thị trên kết quả tìm kiếm. Để trống sẽ tự suy ra từ mô tả ngắn (khuyến nghị 120–160 ký tự).
+     * Đoạn mô tả hiển thị trên kết quả tìm kiếm. Để trống sẽ tự lấy từ mô tả ngắn (khuyến nghị 120–160 ký tự).
      */
     description?: string | null;
     /**
-     * Ảnh hiển thị khi chia sẻ liên kết lên Facebook/Zalo. Để trống sẽ tự dùng ảnh bìa.
+     * Ảnh hiển thị khi chia sẻ liên kết lên Facebook hoặc Zalo. Để trống sẽ tự dùng ảnh bìa.
      */
     image?: (number | null) | Media;
   };
@@ -1393,7 +1558,7 @@ export interface Service {
   _status?: ('draft' | 'published') | null;
 }
 /**
- * Quản lý các trang độc lập (Giới thiệu, Chính sách bảo mật, Điều khoản...) tại /p/{slug}/.
+ * Quản lý các trang độc lập như Giới thiệu, Chính sách bảo mật, Điều khoản sử dụng.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "pages".
@@ -1405,7 +1570,7 @@ export interface Page {
    */
   title: string;
   /**
-   * URL công khai /p/{slug}/. Tự sinh từ tiêu đề; khóa vĩnh viễn sau lần đầu xuất bản.
+   * Đường dẫn công khai trên website (/p/...). Tự tạo từ tiêu đề; khóa sau lần đầu xuất bản.
    */
   slug: string;
   /**
@@ -1413,7 +1578,7 @@ export interface Page {
    */
   slugLocked?: boolean | null;
   /**
-   * Chỉ quản trị viên mới thấy và bật được. Đánh dấu khi bắt buộc đổi slug đã xuất bản; hệ thống sẽ tự tạo chuyển hướng 301 từ URL cũ sang URL mới rồi tự tắt lại.
+   * Chỉ quản trị viên mới thấy và bật được. Đánh dấu khi bắt buộc đổi đường dẫn đã xuất bản; hệ thống sẽ tự tạo chuyển hướng 301 từ địa chỉ cũ sang địa chỉ mới rồi tự tắt lại.
    */
   allowSlugChange?: boolean | null;
   /**
@@ -1421,7 +1586,7 @@ export interface Page {
    */
   summary?: string | null;
   /**
-   * Nội dung chi tiết của trang tĩnh (các slot hiển thị động sẽ gắn thêm ở E3).
+   * Nội dung chi tiết hiển thị trên trang tĩnh.
    */
   body?: {
     root: {
@@ -1443,15 +1608,15 @@ export interface Page {
    */
   meta?: {
     /**
-     * Tiêu đề hiển thị trên Google. Để trống sẽ tự suy ra từ tên nội dung (khuyến nghị 50–60 ký tự).
+     * Tiêu đề hiển thị trên kết quả tìm kiếm Google. Để trống sẽ tự lấy theo tên nội dung (khuyến nghị 50–60 ký tự).
      */
     title?: string | null;
     /**
-     * Đoạn mô tả hiển thị trên kết quả tìm kiếm. Để trống sẽ tự suy ra từ mô tả ngắn (khuyến nghị 120–160 ký tự).
+     * Đoạn mô tả hiển thị trên kết quả tìm kiếm. Để trống sẽ tự lấy từ mô tả ngắn (khuyến nghị 120–160 ký tự).
      */
     description?: string | null;
     /**
-     * Ảnh hiển thị khi chia sẻ liên kết lên Facebook/Zalo. Để trống sẽ tự dùng ảnh bìa.
+     * Ảnh hiển thị khi chia sẻ liên kết lên Facebook hoặc Zalo. Để trống sẽ tự dùng ảnh bìa.
      */
     image?: (number | null) | Media;
   };
@@ -1460,7 +1625,37 @@ export interface Page {
   _status?: ('draft' | 'published') | null;
 }
 /**
- * Quản lý các vị trí hiển thị động trên trang chủ và trang khóa học (BR-PLC-01 → BR-PLC-05).
+ * Kho video MP4 không tiếng (tối đa 15 MB và 35 giây) dùng làm video nền chuyển động ở đầu trang chủ.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "background-videos".
+ */
+export interface BackgroundVideo {
+  id: number;
+  /**
+   * Tên gợi nhớ để biên tập viên chọn khi gắn vào Hero trang chủ (ví dụ: Showreel bay FPV 2026 - Máy tính).
+   */
+  title: string;
+  /**
+   * Mô tả ngắn nội dung cảnh quay bằng tiếng Việt phục vụ người dùng sử dụng trình đọc màn hình (bắt buộc).
+   */
+  alt: string;
+  /**
+   * Tự động đọc thời lượng từ tệp video MP4 khi tải lên (tối đa 35 giây, không sửa tay).
+   */
+  durationSeconds?: number | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+}
+/**
+ * Quản lý các khu vực hiển thị nội dung trên trang chủ và trang khóa học.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "slots".
@@ -1468,7 +1663,7 @@ export interface Page {
 export interface Slot {
   id: number;
   /**
-   * Mã định danh duy nhất dùng để gắn với khối giao diện (ví dụ: home.hot_trend, course.stories).
+   * Mã định danh duy nhất dùng để gắn với khu vực trên website (ví dụ: home.hot_trend, course.stories).
    */
   key: string;
   /**
@@ -1476,15 +1671,15 @@ export interface Slot {
    */
   label: string;
   /**
-   * Tắt để ẩn toàn bộ khối này trên website công khai (BR-PLC-03).
+   * Tắt để ẩn toàn bộ khối này trên website công khai.
    */
   enabled: boolean;
   /**
-   * Thủ công: chỉ lấy mục đặt tay. Tự động: lấy theo quy tắc. Kết hợp: lấy mục đặt tay trước rồi bù tự động (BR-PLC-02).
+   * Chọn tay: chỉ lấy các mục bạn gắn vào khối. Tự động: lấy theo quy tắc bên dưới. Kết hợp: ưu tiên mục chọn tay trước rồi tự động bù thêm cho đủ số lượng.
    */
   mode: 'manual' | 'auto' | 'mixed';
   /**
-   * Chỉ các loại nội dung được chọn mới hợp lệ khi gắn vào vị trí này (BR-PLC-01).
+   * Chỉ các loại nội dung được chọn mới hợp lệ khi gắn vào khối hiển thị này.
    */
   allowedTypes: (
     | 'courses'
@@ -1537,7 +1732,7 @@ export interface Slot {
     sortBy?: ('newest' | 'startDateAsc' | 'titleAsc') | null;
   };
   /**
-   * Mặc định tự ẩn khối để không tạo khung trống trên trang công khai (BR-PLC-03).
+   * Mặc định tự ẩn khối để không tạo khung trống trên trang công khai.
    */
   emptyBehavior: 'hide';
   /**
@@ -1552,7 +1747,7 @@ export interface Slot {
   createdAt: string;
 }
 /**
- * Gắn nội dung vào một vị trí hiển thị kèm thứ tự và khung thời gian hẹn giờ (nhập giờ Việt Nam, lưu UTC theo BR-PLC-01).
+ * Gắn nội dung vào một khối hiển thị kèm thứ tự ưu tiên và khung thời gian hẹn giờ theo giờ Việt Nam.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "placement-items".
@@ -1560,11 +1755,11 @@ export interface Slot {
 export interface PlacementItem {
   id: number;
   /**
-   * Chọn vị trí trên trang chủ hoặc trang khóa học muốn gắn nội dung này vào.
+   * Chọn khối hiển thị trên trang chủ hoặc trang khóa học muốn gắn nội dung này vào.
    */
   slot: number | Slot;
   /**
-   * Chọn 1 bản ghi gốc (khóa học, lớp học, dự án, câu chuyện, bài viết...). Một nội dung có thể xuất hiện ở nhiều vị trí khác nhau.
+   * Chọn 1 bản ghi gốc (khóa học, lớp học, dự án, câu chuyện, bài viết...). Một nội dung có thể xuất hiện ở nhiều khối hiển thị khác nhau.
    */
   content:
     | {
@@ -1604,19 +1799,19 @@ export interface PlacementItem {
         value: number | Page;
       };
   /**
-   * Số nhỏ hơn đứng trước; cùng thứ tự thì mục tạo mới hơn đứng trước (BR-PLC-02).
+   * Số nhỏ hơn đứng trước; cùng thứ tự thì mục tạo mới hơn đứng trước.
    */
   order: number;
   /**
-   * Tắt để tạm ẩn mục này khỏi vị trí hiển thị mà không cần xóa cấu hình thứ tự hay lịch hẹn giờ (BR-PLC-01, BR-PLC-05).
+   * Tắt để tạm ẩn nội dung này khỏi khối hiển thị mà không cần xóa thứ tự hay lịch hẹn giờ.
    */
   enabled: boolean;
   /**
-   * Để trống để hiển thị ngay. Nhập theo giờ Việt Nam (Asia/Ho_Chi_Minh), hệ thống tự chuẩn hóa và lưu UTC.
+   * Để trống để hiển thị ngay. Nhập theo giờ Việt Nam.
    */
   startAt?: string | null;
   /**
-   * Để trống để không tự hết hạn. Sau mốc này (giờ VN) mục tự động ngừng hiển thị (BR-PLC-01).
+   * Để trống để không tự hết hạn. Sau mốc này (giờ VN) mục tự động ngừng hiển thị.
    */
   endAt?: string | null;
   /**
@@ -1631,146 +1826,6 @@ export interface PlacementItem {
    * Ghi chú cho đội biên tập về chiến dịch hoặc lý do ghim mục này (tùy chọn).
    */
   note?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Quản lý phiếu đăng ký học và danh sách chờ (BR-REG-01 → BR-REG-10). Chỉ Quản trị viên và Tư vấn viên được phép truy cập.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "registrations".
- */
-export interface Registration {
-  id: number;
-  /**
-   * Mã phiếu duy nhất dạng BAY-YYMM-XXXX (tự sinh khi tạo, dùng làm nội dung chuyển khoản theo BR-REG-03).
-   */
-  code: string;
-  /**
-   * Phân loại khách chọn lớp cụ thể, đăng ký chờ đợt sau hoặc đăng ký sớm.
-   */
-  type: 'class' | 'waitlist' | 'early_bird';
-  /**
-   * Trạng thái xử lý phiếu theo máy trạng thái BR-REG-04. Chỉ đọc trên màn sửa, chỉ đổi qua luồng chuyển trạng thái hợp lệ.
-   */
-  status: 'NEW' | 'CONTACTED' | 'WAITING' | 'HELD' | 'PAID' | 'COMPLETED' | 'CANCELLED';
-  /**
-   * Họ tên học viên hoặc người đăng ký (từ 2 đến 80 ký tự).
-   */
-  fullName: string;
-  /**
-   * Số điện thoại di động Việt Nam, tự chuẩn hóa về dạng 0xxxxxxxxx (BR-REG-01).
-   */
-  phone: string;
-  /**
-   * Địa chỉ email của khách hàng (tùy chọn).
-   */
-  email?: string | null;
-  /**
-   * Số hoặc tên tài khoản Zalo dùng để tư vấn viên liên hệ (nếu khác SĐT chính).
-   */
-  zalo?: string | null;
-  /**
-   * Khóa học mà khách hàng đăng ký hoặc chờ mở lớp.
-   */
-  course: number | Course;
-  /**
-   * Đợt lớp khách chọn hoặc đang giữ chỗ (có thể để trống với phiếu chờ).
-   */
-  class?: (number | null) | Class;
-  /**
-   * Khu vực/sân bay khách mong muốn học (dùng để gom nhóm lớp chờ).
-   */
-  preferredLocation?: (number | null) | Location;
-  /**
-   * Tháng khách mong muốn tham gia, định dạng YYYY-MM (để trống nếu linh hoạt).
-   */
-  preferredMonth?: string | null;
-  /**
-   * Khung thời gian học thuận tiện của khách hàng (cuối tuần, ngày thường, linh hoạt).
-   */
-  preferredSlot?: ('weekend' | 'weekday' | 'flexible') | null;
-  /**
-   * Nhân sự phụ trách chăm sóc phiếu. Dùng khu "Phân công phụ trách" để Nhận phiếu, Trả phiếu hoặc Chuyển phiếu kèm nhật ký (BR-REG-07).
-   */
-  assignedTo?: (number | null) | User;
-  /**
-   * Kênh khách hàng để lại thông tin đăng ký (website, gọi điện, Zalo, nhập tay).
-   */
-  source: 'web' | 'phone' | 'zalo' | 'facebook' | 'manual' | 'walk_in' | 'other';
-  /**
-   * Thông tin nguồn chiến dịch tiếp thị khi khách gửi form từ website.
-   */
-  utm?: {
-    /**
-     * Ví dụ: facebook, google, youtube.
-     */
-    source?: string | null;
-    /**
-     * Ví dụ: cpc, social, referral.
-     */
-    medium?: string | null;
-    /**
-     * Tên chiến dịch quảng cáo hoặc chương trình tuyển sinh.
-     */
-    campaign?: string | null;
-  };
-  /**
-   * Bắt buộc xác nhận theo quy định bảo vệ dữ liệu cá nhân (BR-PRV-01).
-   */
-  consentConfirmed: boolean;
-  /**
-   * Lưu theo chuẩn UTC. Tự ghi nhận thời điểm hiện tại nếu để trống khi tạo phiếu.
-   */
-  consentAt: string;
-  /**
-   * Yêu cầu hoặc câu hỏi do khách hàng cung cấp (tối đa 1.000 ký tự).
-   */
-  note?: string | null;
-  /**
-   * Ghi chú riêng của tư vấn viên và quản trị viên trong quá trình chăm sóc khách.
-   */
-  internalNote?: string | null;
-  /**
-   * Thời điểm tương tác mới nhất (gửi biểu mẫu, gửi lại, gọi tư vấn, đổi trạng thái). Danh sách phiếu mặc định sắp xếp giảm dần theo trường này.
-   */
-  lastActivityAt: string;
-  /**
-   * Thời điểm cần gọi lại tư vấn khách hàng (dùng cho nhắc việc trên Dashboard).
-   */
-  nextFollowUpAt?: string | null;
-  /**
-   * Số tiền học phí nguyên VNĐ (tự lấy theo lớp lúc giữ chỗ; chỉ Quản trị viên được điều chỉnh).
-   */
-  amountDueVnd?: number | null;
-  /**
-   * Tự động ghi nhận khi phiếu chuyển sang trạng thái Giữ chỗ (HELD).
-   */
-  heldAt?: string | null;
-  /**
-   * Tự động ghi nhận khi phiếu chuyển sang trạng thái Đã thanh toán (PAID).
-   */
-  paidAt?: string | null;
-  /**
-   * Tự động đánh dấu khi lớp của phiếu Đã thanh toán (PAID) bị hủy (BR-CLS-06). Dùng để lọc và hiện trong danh sách cảnh báo "Cần xử lý hoàn tiền/chuyển lớp"; chỉ Quản trị viên được bỏ đánh dấu sau khi đã xử lý.
-   */
-  needsRefundOrTransfer?: boolean | null;
-  /**
-   * Tự động ghi nhận khi phiếu chuyển sang trạng thái Đã hủy (CANCELLED).
-   */
-  cancelledAt?: string | null;
-  /**
-   * Phân loại nguyên nhân hủy phiếu phục vụ thống kê tuyển sinh.
-   */
-  cancelReasonType?: ('spam' | 'no_longer_interested' | 'schedule_conflict' | 'refunded' | 'other') | null;
-  /**
-   * Mô tả cụ thể lý do hủy phiếu hoặc ghi chú xử lý hoàn tiền.
-   */
-  cancelReason?: string | null;
-  /**
-   * Tự động ghi nhận khi Quản trị viên ẩn danh thông tin cá nhân của phiếu theo BR-PRV-02.
-   */
-  anonymizedAt?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1807,69 +1862,61 @@ export interface RegistrationActivity {
    */
   note: string;
   /**
-   * Lưu theo chuẩn UTC. Hệ thống luôn tự ghi thời điểm hiện tại khi nhân sự thêm nhật ký.
+   * Hệ thống luôn tự ghi thời điểm hiện tại theo giờ Việt Nam khi nhân sự thêm nhật ký.
    */
   at: string;
   updatedAt: string;
   createdAt: string;
 }
 /**
- * Ghi nhận từng khoản thu học phí theo phiếu đăng ký (BR-REG-08). Không cho phép xóa; Quản trị viên chỉ có thể hủy kèm lý do.
+ * Nhật ký bất biến cho các thao tác quản trị hệ thống quan trọng (ví dụ: nạp nội dung khởi tạo). Chỉ Quản trị viên được xem.
  *
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "payments".
+ * via the `definition` "system-audit-logs".
  */
-export interface Payment {
+export interface SystemAuditLog {
   id: number;
   /**
-   * Phiếu đăng ký tương ứng với khoản thu học phí này.
+   * Thao tác quản trị hệ thống đã được thực hiện.
    */
-  registration: number | Registration;
+  action: 'starter_content_seed';
   /**
-   * Số tiền nguyên dương tính bằng VNĐ (không nhập số thập phân).
+   * Tài khoản Quản trị viên đã kích hoạt thao tác này.
    */
-  amountVnd: number;
+  actor?: (number | null) | User;
   /**
-   * Hình thức khách hàng nộp học phí (chuyển khoản ngân hàng hoặc tiền mặt).
+   * Tên hiển thị và email của Quản trị viên tại thời điểm thực hiện thao tác (lưu cố định).
    */
-  method: 'bank_transfer' | 'cash';
+  actorName: string;
   /**
-   * Ngày giờ tiền vào tài khoản hoặc thu tiền mặt (lưu theo chuẩn UTC).
+   * Thời điểm ghi nhận thao tác theo giờ Việt Nam.
    */
-  paidAt: string;
+  at: string;
   /**
-   * Mã tham chiếu sao kê ngân hàng (tùy chọn, giúp đối soát nhanh).
+   * Tổng số bản ghi dữ liệu được tạo mới trong lượt thực hiện này.
    */
-  bankRef?: string | null;
+  totalCreated: number;
   /**
-   * Ảnh chụp màn hình chuyển khoản hoặc phiếu thu có chữ ký (tùy chọn).
+   * Mô tả ngắn kết quả thao tác (tuyệt đối không chứa biến môi trường bí mật).
    */
-  receiptImage?: (number | null) | Media;
+  summary: string;
   /**
-   * Tự động ghi nhận tài khoản đã nhập khoản thu này (không thể chỉnh sửa).
+   * Số lượng bản ghi đã tạo chi tiết cho từng loại dữ liệu.
    */
-  recordedBy?: (number | null) | User;
-  /**
-   * Thông tin bổ sung (ví dụ: đặt cọc đợt 1, đóng phần còn lại).
-   */
-  note?: string | null;
-  /**
-   * Khoản thu không thể xóa để bảo toàn sổ sách; chỉ Quản trị viên được chuyển sang Đã hủy kèm lý do.
-   */
-  status: 'recorded' | 'cancelled';
-  /**
-   * Tự động điền khi Quản trị viên hủy khoản thu.
-   */
-  cancelledAt?: string | null;
-  /**
-   * Bắt buộc nhập rõ nguyên nhân khi chuyển khoản thu sang trạng thái Đã hủy.
-   */
-  cancelReason?: string | null;
+  counts?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   updatedAt: string;
   createdAt: string;
 }
 /**
- * Nhật ký kiểm toán bất biến cho mọi thao tác tra cứu, xuất, ẩn danh và xóa dữ liệu cá nhân theo SĐT (BR-PRV-02). Chỉ Quản trị viên được xem; không thể tạo tay, sửa hoặc xóa qua API.
+ * Nhật ký bất biến cho mọi thao tác tra cứu, xuất, ẩn danh và xóa dữ liệu cá nhân theo SĐT. Chỉ Quản trị viên được xem; không thể tạo tay, sửa hoặc xóa.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "privacy-audit-logs".
@@ -1885,7 +1932,7 @@ export interface PrivacyAuditLog {
    */
   actorName: string;
   /**
-   * Thời điểm ghi nhận thao tác (lưu UTC, hiển thị giờ Việt Nam).
+   * Thời điểm ghi nhận thao tác theo giờ Việt Nam.
    */
   at: string;
   /**
@@ -1928,54 +1975,7 @@ export interface PrivacyAuditLog {
   createdAt: string;
 }
 /**
- * Nhật ký kiểm toán bất biến cho các thao tác quản trị hệ thống quan trọng (ví dụ: nạp nội dung khởi tạo). Chỉ Quản trị viên được xem; không thể tạo tay, sửa hoặc xóa qua API.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "system-audit-logs".
- */
-export interface SystemAuditLog {
-  id: number;
-  /**
-   * Thao tác quản trị hệ thống đã được thực hiện.
-   */
-  action: 'starter_content_seed';
-  /**
-   * Tài khoản Quản trị viên đã kích hoạt thao tác này.
-   */
-  actor?: (number | null) | User;
-  /**
-   * Tên hiển thị và email của Quản trị viên tại thời điểm thực hiện thao tác (lưu cố định).
-   */
-  actorName: string;
-  /**
-   * Thời điểm ghi nhận thao tác (lưu UTC, hiển thị giờ Việt Nam).
-   */
-  at: string;
-  /**
-   * Tổng số bản ghi dữ liệu được tạo mới trong lượt thực hiện này.
-   */
-  totalCreated: number;
-  /**
-   * Mô tả ngắn kết quả thao tác (tuyệt đối không chứa biến môi trường bí mật).
-   */
-  summary: string;
-  /**
-   * Số lượng bản ghi đã tạo chi tiết cho từng loại dữ liệu.
-   */
-  counts?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Quản lý quy tắc chuyển hướng 301/302 (BR-URL-02). Tự động sinh 301 khi quản trị viên đổi đường dẫn nội dung đã xuất bản và tự chặn vòng lặp.
+ * Quản lý quy tắc chuyển hướng 301/302. Tự động tạo chuyển hướng 301 khi đổi đường dẫn nội dung đã xuất bản và tự chặn vòng lặp.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "redirects".
@@ -1991,7 +1991,7 @@ export interface Redirect {
    */
   to?: {
     /**
-     * Ưu tiên chọn "Liên kết nội dung trong CMS" để tự cập nhật nếu nội dung đích tiếp tục đổi đường dẫn.
+     * Ưu tiên chọn "Liên kết nội dung trên website" để tự cập nhật nếu nội dung đích tiếp tục đổi đường dẫn.
      */
     type?: ('reference' | 'custom') | null;
     /**
@@ -2063,24 +2063,12 @@ export interface PayloadLockedDocument {
   id: number;
   document?:
     | ({
-        relationTo: 'users';
-        value: number | User;
+        relationTo: 'registrations';
+        value: number | Registration;
       } | null)
     | ({
-        relationTo: 'media';
-        value: number | Media;
-      } | null)
-    | ({
-        relationTo: 'background-videos';
-        value: number | BackgroundVideo;
-      } | null)
-    | ({
-        relationTo: 'locations';
-        value: number | Location;
-      } | null)
-    | ({
-        relationTo: 'people';
-        value: number | Person;
+        relationTo: 'payments';
+        value: number | Payment;
       } | null)
     | ({
         relationTo: 'courses';
@@ -2089,6 +2077,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'classes';
         value: number | Class;
+      } | null)
+    | ({
+        relationTo: 'locations';
+        value: number | Location;
+      } | null)
+    | ({
+        relationTo: 'people';
+        value: number | Person;
       } | null)
     | ({
         relationTo: 'posts';
@@ -2115,6 +2111,14 @@ export interface PayloadLockedDocument {
         value: number | Page;
       } | null)
     | ({
+        relationTo: 'media';
+        value: number | Media;
+      } | null)
+    | ({
+        relationTo: 'background-videos';
+        value: number | BackgroundVideo;
+      } | null)
+    | ({
         relationTo: 'vocabularies';
         value: number | Vocabulary;
       } | null)
@@ -2131,24 +2135,20 @@ export interface PayloadLockedDocument {
         value: number | PlacementItem;
       } | null)
     | ({
-        relationTo: 'registrations';
-        value: number | Registration;
-      } | null)
-    | ({
         relationTo: 'registration-activities';
         value: number | RegistrationActivity;
       } | null)
     | ({
-        relationTo: 'payments';
-        value: number | Payment;
+        relationTo: 'system-audit-logs';
+        value: number | SystemAuditLog;
       } | null)
     | ({
         relationTo: 'privacy-audit-logs';
         value: number | PrivacyAuditLog;
       } | null)
     | ({
-        relationTo: 'system-audit-logs';
-        value: number | SystemAuditLog;
+        relationTo: 'users';
+        value: number | User;
       } | null)
     | ({
         relationTo: 'redirects';
@@ -2198,131 +2198,65 @@ export interface PayloadMigration {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "users_select".
+ * via the `definition` "registrations_select".
  */
-export interface UsersSelect<T extends boolean = true> {
-  name?: T;
-  roles?: T;
-  active?: T;
-  updatedAt?: T;
-  createdAt?: T;
+export interface RegistrationsSelect<T extends boolean = true> {
+  code?: T;
+  type?: T;
+  status?: T;
+  fullName?: T;
+  phone?: T;
   email?: T;
-  resetPasswordToken?: T;
-  resetPasswordExpiration?: T;
-  salt?: T;
-  hash?: T;
-  resetPasswordRequestedAt?: T;
-  loginAttempts?: T;
-  lockUntil?: T;
-  sessions?:
+  zalo?: T;
+  course?: T;
+  class?: T;
+  preferredLocation?: T;
+  preferredMonth?: T;
+  preferredSlot?: T;
+  assignedTo?: T;
+  source?: T;
+  utm?:
     | T
     | {
-        id?: T;
-        createdAt?: T;
-        expiresAt?: T;
+        source?: T;
+        medium?: T;
+        campaign?: T;
       };
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "media_select".
- */
-export interface MediaSelect<T extends boolean = true> {
-  alt?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  url?: T;
-  thumbnailURL?: T;
-  filename?: T;
-  mimeType?: T;
-  filesize?: T;
-  width?: T;
-  height?: T;
-  focalX?: T;
-  focalY?: T;
-  sizes?:
-    | T
-    | {
-        thumbnail?:
-          | T
-          | {
-              url?: T;
-              width?: T;
-              height?: T;
-              mimeType?: T;
-              filesize?: T;
-              filename?: T;
-            };
-        card?:
-          | T
-          | {
-              url?: T;
-              width?: T;
-              height?: T;
-              mimeType?: T;
-              filesize?: T;
-              filename?: T;
-            };
-        hero?:
-          | T
-          | {
-              url?: T;
-              width?: T;
-              height?: T;
-              mimeType?: T;
-              filesize?: T;
-              filename?: T;
-            };
-      };
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "background-videos_select".
- */
-export interface BackgroundVideosSelect<T extends boolean = true> {
-  title?: T;
-  alt?: T;
-  durationSeconds?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  url?: T;
-  thumbnailURL?: T;
-  filename?: T;
-  mimeType?: T;
-  filesize?: T;
-  width?: T;
-  height?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "locations_select".
- */
-export interface LocationsSelect<T extends boolean = true> {
-  name?: T;
-  slug?: T;
-  slugLocked?: T;
-  city?: T;
-  address?: T;
-  mapUrl?: T;
-  active?: T;
+  consentConfirmed?: T;
+  consentAt?: T;
+  note?: T;
+  internalNote?: T;
+  lastActivityAt?: T;
+  nextFollowUpAt?: T;
+  amountDueVnd?: T;
+  heldAt?: T;
+  paidAt?: T;
+  needsRefundOrTransfer?: T;
+  cancelledAt?: T;
+  cancelReasonType?: T;
+  cancelReason?: T;
+  anonymizedAt?: T;
   updatedAt?: T;
   createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "people_select".
+ * via the `definition` "payments_select".
  */
-export interface PeopleSelect<T extends boolean = true> {
-  name?: T;
-  slug?: T;
-  slugLocked?: T;
-  allowSlugChange?: T;
-  roleTitle?: T;
-  avatar?: T;
-  bio?: T;
-  kind?: T;
+export interface PaymentsSelect<T extends boolean = true> {
+  registration?: T;
+  amountVnd?: T;
+  method?: T;
+  paidAt?: T;
+  bankRef?: T;
+  receiptImage?: T;
+  recordedBy?: T;
+  note?: T;
+  status?: T;
+  cancelledAt?: T;
+  cancelReason?: T;
   updatedAt?: T;
   createdAt?: T;
-  _status?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2409,6 +2343,38 @@ export interface ClassesSelect<T extends boolean = true> {
         createdFromGroupAt?: T;
       };
   waitlistOriginToken?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "locations_select".
+ */
+export interface LocationsSelect<T extends boolean = true> {
+  name?: T;
+  slug?: T;
+  slugLocked?: T;
+  city?: T;
+  address?: T;
+  mapUrl?: T;
+  active?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "people_select".
+ */
+export interface PeopleSelect<T extends boolean = true> {
+  name?: T;
+  slug?: T;
+  slugLocked?: T;
+  allowSlugChange?: T;
+  roleTitle?: T;
+  avatar?: T;
+  bio?: T;
+  kind?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -2631,6 +2597,76 @@ export interface PagesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "media_select".
+ */
+export interface MediaSelect<T extends boolean = true> {
+  alt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
+  sizes?:
+    | T
+    | {
+        thumbnail?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+        card?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+        hero?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+      };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "background-videos_select".
+ */
+export interface BackgroundVideosSelect<T extends boolean = true> {
+  title?: T;
+  alt?: T;
+  durationSeconds?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "vocabularies_select".
  */
 export interface VocabulariesSelect<T extends boolean = true> {
@@ -2704,49 +2740,6 @@ export interface PlacementItemsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "registrations_select".
- */
-export interface RegistrationsSelect<T extends boolean = true> {
-  code?: T;
-  type?: T;
-  status?: T;
-  fullName?: T;
-  phone?: T;
-  email?: T;
-  zalo?: T;
-  course?: T;
-  class?: T;
-  preferredLocation?: T;
-  preferredMonth?: T;
-  preferredSlot?: T;
-  assignedTo?: T;
-  source?: T;
-  utm?:
-    | T
-    | {
-        source?: T;
-        medium?: T;
-        campaign?: T;
-      };
-  consentConfirmed?: T;
-  consentAt?: T;
-  note?: T;
-  internalNote?: T;
-  lastActivityAt?: T;
-  nextFollowUpAt?: T;
-  amountDueVnd?: T;
-  heldAt?: T;
-  paidAt?: T;
-  needsRefundOrTransfer?: T;
-  cancelledAt?: T;
-  cancelReasonType?: T;
-  cancelReason?: T;
-  anonymizedAt?: T;
-  updatedAt?: T;
-  createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "registration-activities_select".
  */
 export interface RegistrationActivitiesSelect<T extends boolean = true> {
@@ -2762,20 +2755,16 @@ export interface RegistrationActivitiesSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "payments_select".
+ * via the `definition` "system-audit-logs_select".
  */
-export interface PaymentsSelect<T extends boolean = true> {
-  registration?: T;
-  amountVnd?: T;
-  method?: T;
-  paidAt?: T;
-  bankRef?: T;
-  receiptImage?: T;
-  recordedBy?: T;
-  note?: T;
-  status?: T;
-  cancelledAt?: T;
-  cancelReason?: T;
+export interface SystemAuditLogsSelect<T extends boolean = true> {
+  action?: T;
+  actor?: T;
+  actorName?: T;
+  at?: T;
+  totalCreated?: T;
+  summary?: T;
+  counts?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -2801,18 +2790,29 @@ export interface PrivacyAuditLogsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "system-audit-logs_select".
+ * via the `definition` "users_select".
  */
-export interface SystemAuditLogsSelect<T extends boolean = true> {
-  action?: T;
-  actor?: T;
-  actorName?: T;
-  at?: T;
-  totalCreated?: T;
-  summary?: T;
-  counts?: T;
+export interface UsersSelect<T extends boolean = true> {
+  name?: T;
+  roles?: T;
+  active?: T;
   updatedAt?: T;
   createdAt?: T;
+  email?: T;
+  resetPasswordToken?: T;
+  resetPasswordExpiration?: T;
+  salt?: T;
+  hash?: T;
+  resetPasswordRequestedAt?: T;
+  loginAttempts?: T;
+  lockUntil?: T;
+  sessions?:
+    | T
+    | {
+        id?: T;
+        createdAt?: T;
+        expiresAt?: T;
+      };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2872,7 +2872,7 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
   createdAt?: T;
 }
 /**
- * Cấu hình chung toàn hệ thống: thông tin liên hệ, tài khoản VietQR, ngưỡng vận hành và cờ tính năng.
+ * Cấu hình chung toàn hệ thống: logo, thông tin liên hệ, tài khoản nhận chuyển khoản và ngưỡng nhắc việc.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "site-settings".
@@ -2904,7 +2904,7 @@ export interface SiteSetting {
      */
     defaultDescription?: string | null;
     /**
-     * Ảnh chia sẻ mạng xã hội mặc định (khuyến nghị 1200×630 px) dùng khi trang không có ảnh SEO hoặc ảnh bìa riêng.
+     * Ảnh mặc định hiển thị khi chia sẻ liên kết lên Facebook, Zalo (khuyến nghị 1200×630 px) nếu trang không có ảnh riêng.
      */
     defaultOgImage?: (number | null) | Media;
   };
@@ -2975,7 +2975,7 @@ export interface SiteSetting {
     accountName?: string | null;
   };
   /**
-   * Chỉ Quản trị viên được sửa. Các mốc số lượng và thời gian phục vụ gom lớp chờ, nhãn sắp đầy và cảnh báo CRM.
+   * Các mốc số lượng và thời gian phục vụ gom lớp chờ, nhãn sắp đầy và nhắc việc tuyển sinh (chỉ Quản trị viên được sửa).
    */
   thresholds: {
     /**
@@ -2987,7 +2987,7 @@ export interface SiteSetting {
      */
     almostFullSeats: number;
     /**
-     * Số giờ tối đa trước khi phiếu trạng thái Mới xuất hiện cảnh báo trên Dashboard.
+     * Số giờ tối đa trước khi phiếu Mới tiếp nhận xuất hiện cảnh báo trên Bảng điều khiển.
      */
     alertNewHours: number;
     /**
@@ -2996,7 +2996,7 @@ export interface SiteSetting {
     alertHeldDays: number;
   };
   /**
-   * Bật hoặc tắt từng phân hệ theo lộ trình giai đoạn (chỉ Quản trị viên thấy).
+   * Bật hoặc tắt từng phân hệ theo lộ trình triển khai (chỉ Quản trị viên thấy).
    */
   features: {
     /**
@@ -3025,7 +3025,7 @@ export interface SiteSetting {
   createdAt?: string | null;
 }
 /**
- * Cấu hình động menu đầu trang (tối đa 2 cấp) và các cột liên kết chân trang. Mục hỏng hoặc cờ tính năng đang tắt sẽ tự ẩn (BR-NAV-01, BR-NAV-02).
+ * Sắp xếp menu đầu trang (tối đa 2 cấp) và các cột liên kết ở chân trang. Mục không hợp lệ hoặc tính năng đang tắt sẽ tự ẩn.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "navigation".
@@ -3038,11 +3038,11 @@ export interface Navigation {
   header?:
     | {
         /**
-         * Tên mục menu hiển thị cho khách truy cập (không hard-code trong giao diện).
+         * Tên mục menu hiển thị cho khách truy cập trên website.
          */
         label: string;
         /**
-         * Chọn kiểu đích đến. Mục trỏ tới nội dung chưa xuất bản hoặc term bị ẩn sẽ tự động ẩn trên website.
+         * Chọn kiểu đích đến. Mục trỏ tới nội dung chưa xuất bản hoặc phân loại đang tắt sẽ tự động ẩn trên website.
          */
         linkType: 'term' | 'content' | 'page' | 'url';
         /**
@@ -3098,16 +3098,16 @@ export interface Navigation {
          */
         featureFlag?: ('store' | 'accounts' | 'onlinePayment') | null;
         /**
-         * Danh sách mục con xổ xuống dưới mục này (tối đa 2 cấp theo BR-NAV-01).
+         * Danh sách mục con xổ xuống dưới mục này (tối đa 2 cấp).
          */
         children?:
           | {
               /**
-               * Tên mục menu hiển thị cho khách truy cập (không hard-code trong giao diện).
+               * Tên mục menu hiển thị cho khách truy cập trên website.
                */
               label: string;
               /**
-               * Chọn kiểu đích đến. Mục trỏ tới nội dung chưa xuất bản hoặc term bị ẩn sẽ tự động ẩn trên website.
+               * Chọn kiểu đích đến. Mục trỏ tới nội dung chưa xuất bản hoặc phân loại đang tắt sẽ tự động ẩn trên website.
                */
               linkType: 'term' | 'content' | 'page' | 'url';
               /**
@@ -3191,11 +3191,11 @@ export interface Navigation {
         items?:
           | {
               /**
-               * Tên mục menu hiển thị cho khách truy cập (không hard-code trong giao diện).
+               * Tên mục menu hiển thị cho khách truy cập trên website.
                */
               label: string;
               /**
-               * Chọn kiểu đích đến. Mục trỏ tới nội dung chưa xuất bản hoặc term bị ẩn sẽ tự động ẩn trên website.
+               * Chọn kiểu đích đến. Mục trỏ tới nội dung chưa xuất bản hoặc phân loại đang tắt sẽ tự động ẩn trên website.
                */
               linkType: 'term' | 'content' | 'page' | 'url';
               /**

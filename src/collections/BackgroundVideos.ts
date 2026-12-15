@@ -63,15 +63,15 @@ function validateRequiredText(label: string) {
 export const BackgroundVideos: CollectionConfig = {
   slug: 'background-videos',
   labels: {
-    singular: 'Video nền trang chủ',
-    plural: 'Thư viện video nền',
+    singular: 'Video nền',
+    plural: 'Video nền',
   },
   admin: {
-    group: ADMIN_GROUPS.CONTENT,
+    group: ADMIN_GROUPS.WEBSITE_CONTENT,
     useAsTitle: 'title',
     defaultColumns: ['title', 'durationSeconds', 'width', 'height', 'filesize', 'updatedAt'],
     description:
-      'Kho video MP4 (H.264, tối đa 15 MB và 35 giây, không tiếng) dùng riêng cho video nền tự chạy khu vực Hero trang chủ.',
+      'Kho video MP4 không tiếng (tối đa 15 MB và 35 giây) dùng làm video nền chuyển động ở đầu trang chủ.',
   },
   access: backgroundVideoAccess,
   hooks: {
@@ -165,7 +165,7 @@ export const BackgroundVideos: CollectionConfig = {
       admin: {
         readOnly: true,
         description:
-          'Tự động đọc từ hộp mvhd của tệp MP4 khi tải lên (tối đa 35 giây, không sửa tay).',
+          'Tự động đọc thời lượng từ tệp video MP4 khi tải lên (tối đa 35 giây, không sửa tay).',
       },
     },
   ],

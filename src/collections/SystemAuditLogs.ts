@@ -1,7 +1,7 @@
 import { type CollectionConfig, ValidationError } from 'payload'
 
 import { nobodyField, systemAuditLogAccess } from '@/access'
-import { ADMIN_GROUPS } from '@/collections/admin-groups'
+import { ADMIN_GROUPS, hideUnlessAdmin } from '@/collections/admin-groups'
 import { type DateInput, toUtcIso } from '@/lib/time'
 
 export const SYSTEM_AUDIT_ACTION_OPTIONS = [
@@ -23,9 +23,10 @@ export const SystemAuditLogs: CollectionConfig = {
   admin: {
     useAsTitle: 'summary',
     defaultColumns: ['action', 'actorName', 'totalCreated', 'at'],
-    group: ADMIN_GROUPS.SYSTEM,
+    group: ADMIN_GROUPS.ADVANCED,
+    hidden: hideUnlessAdmin,
     description:
-      'Nhật ký kiểm toán bất biến cho các thao tác quản trị hệ thống quan trọng (ví dụ: nạp nội dung khởi tạo). Chỉ Quản trị viên được xem; không thể tạo tay, sửa hoặc xóa qua API.',
+      'Nhật ký bất biến cho các thao tác quản trị hệ thống quan trọng (ví dụ: nạp nội dung khởi tạo). Chỉ Quản trị viên được xem.',
   },
   defaultSort: '-at',
   access: systemAuditLogAccess,
@@ -139,9 +140,9 @@ export const SystemAuditLogs: CollectionConfig = {
         readOnly: true,
         date: {
           pickerAppearance: 'dayAndTime',
-          displayFormat: 'HH:mm dd/MM/yyyy',
+          displayFormat: 'dd/MM/yyyy HH:mm',
         },
-        description: 'Thời điểm ghi nhận thao tác (lưu UTC, hiển thị giờ Việt Nam).',
+        description: 'Thời điểm ghi nhận thao tác theo giờ Việt Nam.',
       },
     },
     {

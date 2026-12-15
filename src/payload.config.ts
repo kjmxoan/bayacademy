@@ -9,7 +9,7 @@ import sharp from 'sharp'
 import { fileURLToPath } from 'url'
 
 import { redirectAccess } from './access'
-import { ADMIN_GROUPS } from './collections/admin-groups'
+import { ADMIN_GROUPS, hideUnlessEditorOrAdmin } from './collections/admin-groups'
 import { BackgroundVideos } from './collections/BackgroundVideos'
 import { Classes } from './collections/Classes'
 import { Courses } from './collections/Courses'
@@ -55,9 +55,98 @@ const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
 const { secret, databaseUri } = resolvePayloadRuntimeEnv()
 
+const VND_CELL_PATH = './components/admin/cells/VndCell#VndCell'
+const VN_DATE_CELL_PATH = './components/admin/cells/VnDateCell#VnDateCell'
+const BOOLEAN_BADGE_CELL_PATH = './components/admin/cells/BooleanBadgeCell#BooleanBadgeCell'
+
+function enhanceAdminFieldsForUsability(fields: Field[]): Field[] {
+  return fields.map((field): Field => {
+    if (field.type === 'tabs') {
+      return {
+        ...field,
+        tabs: field.tabs.map((tab) => ({
+          ...tab,
+          fields: enhanceAdminFieldsForUsability(tab.fields),
+        })),
+      }
+    }
+    if (
+      field.type === 'group' ||
+      field.type === 'row' ||
+      field.type === 'collapsible' ||
+      field.type === 'array'
+    ) {
+      return {
+        ...field,
+        fields: enhanceAdminFieldsForUsability(field.fields),
+      }
+    }
+    if (field.type === 'blocks') {
+      return {
+        ...field,
+        blocks: field.blocks.map((block) => ({
+          ...block,
+          fields: enhanceAdminFieldsForUsability(block.fields),
+        })),
+      }
+    }
+    if (field.type === 'checkbox' && !field.admin?.components?.Cell) {
+      return {
+        ...field,
+        admin: {
+          ...field.admin,
+          components: {
+            ...field.admin?.components,
+            Cell: BOOLEAN_BADGE_CELL_PATH,
+          },
+        },
+      }
+    }
+    if (
+      field.type === 'number' &&
+      'name' in field &&
+      field.name.endsWith('Vnd') &&
+      !field.admin?.components?.Cell
+    ) {
+      return {
+        ...field,
+        admin: {
+          ...field.admin,
+          components: {
+            ...field.admin?.components,
+            Cell: VND_CELL_PATH,
+          },
+        },
+      }
+    }
+    if (field.type === 'date' && !field.admin?.components?.Cell) {
+      return {
+        ...field,
+        admin: {
+          ...field.admin,
+          components: {
+            ...field.admin?.components,
+            Cell: VN_DATE_CELL_PATH,
+          },
+        },
+      }
+    }
+    return field
+  })
+}
+
+function hasNamedField(fields: Field[], name: string): boolean {
+  return fields.some((field) => 'name' in field && field.name === name)
+}
+
 export default buildConfig({
   admin: {
     user: Users.slug,
+    theme: 'all',
+    dateFormat: 'dd/MM/yyyy HH:mm',
+    timezones: {
+      defaultTimezone: 'Asia/Ho_Chi_Minh',
+    },
     avatar: {
       Component: './components/admin/AdminUserAvatar#AdminUserAvatar',
     },
@@ -86,22 +175,16 @@ export default buildConfig({
       },
     },
     components: {
+      Nav: './components/admin/AdminNav#AdminNav',
+      providers: ['./components/admin/AdminDefaultThemeProvider#AdminDefaultThemeProvider'],
       graphics: {
         Logo: './components/admin/AdminBrandLogo#AdminBrandLogo',
         Icon: './components/admin/AdminBrandIcon#AdminBrandIcon',
       },
-      beforeDashboard: [
-        './components/admin/CrmDashboardAlerts#CrmDashboardAlerts',
-        './components/admin/DashboardKpiCards#DashboardKpiCards',
-        './components/admin/DashboardWaitlistGroups#DashboardWaitlistGroups',
-      ],
-      beforeNavLinks: [
-        './components/admin/StatsNavLink#StatsNavLink',
-        './components/admin/PrivacyRequestsNavLink#PrivacyRequestsNavLink',
-        './components/admin/SystemStatusNavLink#SystemStatusNavLink',
-        './components/admin/StarterContentNavLink#StarterContentNavLink',
-      ],
       views: {
+        dashboard: {
+          Component: './components/admin/AdminDashboardView#AdminDashboardView',
+        },
         stats: {
           Component: './components/admin/StatsAdminView#StatsAdminView',
           path: '/thong-ke',
@@ -141,28 +224,32 @@ export default buildConfig({
     supportedLanguages: { vi },
   },
   collections: [
-    Users,
-    Media,
-    BackgroundVideos,
-    Locations,
-    People,
+    // Tuyển sinh
+    Registrations,
+    Payments,
+    // Khóa học & Lớp
     Courses,
     Classes,
+    Locations,
+    People,
+    // Nội dung website
     Posts,
     Projects,
     StudentStories,
     Testimonials,
     Services,
     Pages,
+    Media,
+    BackgroundVideos,
+    // Nâng cao (mặc định thu gọn)
     Vocabularies,
     Terms,
     Slots,
     PlacementItems,
-    Registrations,
     RegistrationActivities,
-    Payments,
-    PrivacyAuditLogs,
     SystemAuditLogs,
+    PrivacyAuditLogs,
+    Users,
   ],
   globals: [SiteSettings, Navigation],
   editor: lexicalEditor(),
@@ -206,10 +293,11 @@ export default buildConfig({
           plural: 'Chuyển hướng URL',
         },
         admin: {
-          group: ADMIN_GROUPS.NAVIGATION,
+          group: ADMIN_GROUPS.ADVANCED,
+          hidden: hideUnlessEditorOrAdmin,
           defaultColumns: ['from', 'to.type', 'type', 'updatedAt'],
           description:
-            'Quản lý quy tắc chuyển hướng 301/302 (BR-URL-02). Tự động sinh 301 khi quản trị viên đổi đường dẫn nội dung đã xuất bản và tự chặn vòng lặp.',
+            'Quản lý quy tắc chuyển hướng 301/302. Tự động tạo chuyển hướng 301 khi đổi đường dẫn nội dung đã xuất bản và tự chặn vòng lặp.',
         },
         access: redirectAccess,
         hooks: {
@@ -222,7 +310,7 @@ export default buildConfig({
             if (field.type === 'text' && field.name === 'from') {
               return {
                 ...field,
-                label: 'Đường dẫn nguồn (From)',
+                label: 'Đường dẫn cũ',
                 admin: {
                   ...field.admin,
                   description:
@@ -233,7 +321,7 @@ export default buildConfig({
             if (field.type === 'group' && 'name' in field && field.name === 'to') {
               return {
                 ...field,
-                label: 'Đích chuyển hướng (To)',
+                label: 'Đích chuyển hướng',
                 admin: {
                   ...field.admin,
                   description:
@@ -245,13 +333,13 @@ export default buildConfig({
                       ...subField,
                       label: 'Kiểu liên kết đích',
                       options: [
-                        { label: 'Liên kết nội dung trong CMS', value: 'reference' },
-                        { label: 'Đường dẫn tùy chỉnh (URL)', value: 'custom' },
+                        { label: 'Liên kết nội dung trên website', value: 'reference' },
+                        { label: 'Đường dẫn tùy chỉnh', value: 'custom' },
                       ],
                       admin: {
                         ...subField.admin,
                         description:
-                          'Ưu tiên chọn "Liên kết nội dung trong CMS" để tự cập nhật nếu nội dung đích tiếp tục đổi đường dẫn.',
+                          'Ưu tiên chọn "Liên kết nội dung trên website" để tự cập nhật nếu nội dung đích tiếp tục đổi đường dẫn.',
                       },
                     }
                   }
@@ -292,32 +380,32 @@ export default buildConfig({
           if (field.type === 'text' && field.name === 'title') {
             return {
               ...field,
-              label: 'Tiêu đề SEO (Meta Title)',
+              label: 'Tiêu đề hiển thị trên Google',
               admin: {
                 ...field.admin,
                 description:
-                  'Tiêu đề hiển thị trên Google. Để trống sẽ tự suy ra từ tên nội dung (khuyến nghị 50–60 ký tự).',
+                  'Tiêu đề hiển thị trên kết quả tìm kiếm Google. Để trống sẽ tự lấy theo tên nội dung (khuyến nghị 50–60 ký tự).',
               },
             }
           }
           if (field.type === 'textarea' && field.name === 'description') {
             return {
               ...field,
-              label: 'Mô tả SEO (Meta Description)',
+              label: 'Mô tả hiển thị trên Google',
               admin: {
                 ...field.admin,
                 description:
-                  'Đoạn mô tả hiển thị trên kết quả tìm kiếm. Để trống sẽ tự suy ra từ mô tả ngắn (khuyến nghị 120–160 ký tự).',
+                  'Đoạn mô tả hiển thị trên kết quả tìm kiếm. Để trống sẽ tự lấy từ mô tả ngắn (khuyến nghị 120–160 ký tự).',
               },
             }
           }
           if (field.type === 'upload' && field.name === 'image') {
             return Object.assign({}, field, {
-              label: 'Ảnh chia sẻ (OG Image)',
+              label: 'Ảnh khi chia sẻ lên mạng xã hội',
               admin: {
                 ...field.admin,
                 description:
-                  'Ảnh hiển thị khi chia sẻ liên kết lên Facebook/Zalo. Để trống sẽ tự dùng ảnh bìa.',
+                  'Ảnh hiển thị khi chia sẻ liên kết lên Facebook hoặc Zalo. Để trống sẽ tự dùng ảnh bìa.',
               },
             })
           }
@@ -405,11 +493,62 @@ export default buildConfig({
           }
         })
 
+        const combinedFields = enhanceAdminFieldsForUsability([
+          ...transformedFields,
+          ...hoistedSidebarFields,
+        ])
+
+        const timestampFields: Field[] = []
+        if (collection.timestamps !== false) {
+          if (!hasNamedField(combinedFields, 'updatedAt')) {
+            timestampFields.push({
+              name: 'updatedAt',
+              type: 'date',
+              index: true,
+              label: ({ t }) => t('general:updatedAt'),
+              admin: {
+                disableBulkEdit: true,
+                hidden: true,
+                components: {
+                  Cell: VN_DATE_CELL_PATH,
+                },
+              },
+            })
+          }
+          if (!hasNamedField(combinedFields, 'createdAt')) {
+            timestampFields.push({
+              name: 'createdAt',
+              type: 'date',
+              index: true,
+              label: ({ t }) => t('general:createdAt'),
+              admin: {
+                disableBulkEdit: true,
+                hidden: true,
+                components: {
+                  Cell: VN_DATE_CELL_PATH,
+                },
+              },
+            })
+          }
+        }
+
         return {
           ...collection,
-          fields: [...transformedFields, ...hoistedSidebarFields],
+          admin: {
+            ...collection.admin,
+            hideAPIURL: true,
+          },
+          fields: [...combinedFields, ...timestampFields],
         }
       }),
+      globals: (incomingConfig.globals ?? []).map((global) => ({
+        ...global,
+        admin: {
+          ...global.admin,
+          hideAPIURL: true,
+        },
+        fields: enhanceAdminFieldsForUsability(global.fields),
+      })),
     }),
   ],
 })

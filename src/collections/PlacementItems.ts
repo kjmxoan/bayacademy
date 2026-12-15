@@ -1,7 +1,7 @@
 import { type CollectionConfig, ValidationError } from 'payload'
 
 import { placementAccess } from '@/access'
-import { ADMIN_GROUPS } from '@/collections/admin-groups'
+import { ADMIN_GROUPS, hideUnlessEditorOrAdmin } from '@/collections/admin-groups'
 import {
   createRevalidateAfterChangeHook,
   createRevalidateAfterDeleteHook,
@@ -35,15 +35,16 @@ function validateOrderInteger(value: number | null | undefined): true | string {
 export const PlacementItems: CollectionConfig = {
   slug: 'placement-items',
   labels: {
-    singular: 'Mục hiển thị (Placement Item)',
-    plural: 'Mục hiển thị (Placement Items)',
+    singular: 'Nội dung trong khối',
+    plural: 'Nội dung trong khối',
   },
   admin: {
     useAsTitle: 'note',
     defaultColumns: ['slot', 'content', 'order', 'enabled', 'startAt', 'endAt'],
-    group: ADMIN_GROUPS.PLACEMENT,
+    group: ADMIN_GROUPS.ADVANCED,
+    hidden: hideUnlessEditorOrAdmin,
     description:
-      'Gắn nội dung vào một vị trí hiển thị kèm thứ tự và khung thời gian hẹn giờ (nhập giờ Việt Nam, lưu UTC theo BR-PLC-01).',
+      'Gắn nội dung vào một khối hiển thị kèm thứ tự ưu tiên và khung thời gian hẹn giờ theo giờ Việt Nam.',
   },
   access: placementAccess,
   hooks: {
@@ -214,11 +215,12 @@ export const PlacementItems: CollectionConfig = {
       name: 'slot',
       type: 'relationship',
       relationTo: 'slots',
-      label: 'Vị trí hiển thị (Slot)',
+      label: 'Khối hiển thị',
       required: true,
       index: true,
       admin: {
-        description: 'Chọn vị trí trên trang chủ hoặc trang khóa học muốn gắn nội dung này vào.',
+        description:
+          'Chọn khối hiển thị trên trang chủ hoặc trang khóa học muốn gắn nội dung này vào.',
       },
     },
     {
@@ -229,7 +231,7 @@ export const PlacementItems: CollectionConfig = {
       required: true,
       admin: {
         description:
-          'Chọn 1 bản ghi gốc (khóa học, lớp học, dự án, câu chuyện, bài viết...). Một nội dung có thể xuất hiện ở nhiều vị trí khác nhau.',
+          'Chọn 1 bản ghi gốc (khóa học, lớp học, dự án, câu chuyện, bài viết...). Một nội dung có thể xuất hiện ở nhiều khối hiển thị khác nhau.',
       },
     },
     {
@@ -240,8 +242,7 @@ export const PlacementItems: CollectionConfig = {
       defaultValue: 0,
       validate: validateOrderInteger,
       admin: {
-        description:
-          'Số nhỏ hơn đứng trước; cùng thứ tự thì mục tạo mới hơn đứng trước (BR-PLC-02).',
+        description: 'Số nhỏ hơn đứng trước; cùng thứ tự thì mục tạo mới hơn đứng trước.',
       },
     },
     {
@@ -253,7 +254,7 @@ export const PlacementItems: CollectionConfig = {
       index: true,
       admin: {
         description:
-          'Tắt để tạm ẩn mục này khỏi vị trí hiển thị mà không cần xóa cấu hình thứ tự hay lịch hẹn giờ (BR-PLC-01, BR-PLC-05).',
+          'Tắt để tạm ẩn nội dung này khỏi khối hiển thị mà không cần xóa thứ tự hay lịch hẹn giờ.',
       },
     },
     {
@@ -264,10 +265,9 @@ export const PlacementItems: CollectionConfig = {
       admin: {
         date: {
           pickerAppearance: 'dayAndTime',
-          displayFormat: 'HH:mm dd/MM/yyyy',
+          displayFormat: 'dd/MM/yyyy HH:mm',
         },
-        description:
-          'Để trống để hiển thị ngay. Nhập theo giờ Việt Nam (Asia/Ho_Chi_Minh), hệ thống tự chuẩn hóa và lưu UTC.',
+        description: 'Để trống để hiển thị ngay. Nhập theo giờ Việt Nam.',
       },
     },
     {
@@ -278,15 +278,15 @@ export const PlacementItems: CollectionConfig = {
       admin: {
         date: {
           pickerAppearance: 'dayAndTime',
-          displayFormat: 'HH:mm dd/MM/yyyy',
+          displayFormat: 'dd/MM/yyyy HH:mm',
         },
         description:
-          'Để trống để không tự hết hạn. Sau mốc này (giờ VN) mục tự động ngừng hiển thị (BR-PLC-01).',
+          'Để trống để không tự hết hạn. Sau mốc này (giờ VN) mục tự động ngừng hiển thị.',
       },
     },
     {
       type: 'collapsible',
-      label: 'Video nền tự chạy Hero (chỉ dùng cho vị trí home.showreel / home.hero)',
+      label: 'Video nền đầu trang chủ (chỉ áp dụng cho khối Đầu trang / Showreel)',
       admin: {
         initCollapsed: true,
         description:

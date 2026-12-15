@@ -19,10 +19,10 @@ export function createTermsField(): RelationshipField {
     type: 'relationship',
     relationTo: 'terms',
     hasMany: true,
-    label: 'Phân loại (Terms)',
+    label: 'Phân loại',
     admin: {
       description:
-        'Chọn các mục phân loại áp dụng cho nội dung này. Bộ phân loại đơn trị (multiple = false) chỉ cho phép chọn tối đa 1 mục.',
+        'Chọn các mục phân loại áp dụng cho nội dung này. Với bộ phân loại chỉ cho chọn một mục, hệ thống sẽ kiểm tra khi lưu.',
     },
   }
 }

@@ -183,7 +183,7 @@ export function RegistrationManualCreateClient({ options }: RegistrationManualCr
       <div className="bay-reg-header">
         <div className="bay-reg-header-title-group">
           <h1>Tạo phiếu thủ công</h1>
-          <span className="bay-reg-count-pill">Nhập tay (BR-REG-10)</span>
+          <span className="bay-reg-count-pill">Nhập tay</span>
         </div>
 
         <Link

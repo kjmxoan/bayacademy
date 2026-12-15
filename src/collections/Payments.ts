@@ -1,7 +1,7 @@
 import { type CollectionConfig, Forbidden, ValidationError } from 'payload'
 
 import { isAdminField, isAdminUser, nobodyField, paymentAccess } from '@/access'
-import { ADMIN_GROUPS } from '@/collections/admin-groups'
+import { ADMIN_GROUPS, hideUnlessConsultantOrAdmin } from '@/collections/admin-groups'
 import { validatePaymentAmountVnd, validatePaymentCancellation } from '@/domain/registration'
 import { extractRelationId } from '@/lib/seo'
 import { type DateInput, toUtcIso } from '@/lib/time'
@@ -29,9 +29,10 @@ export const Payments: CollectionConfig = {
   admin: {
     useAsTitle: 'bankRef',
     defaultColumns: ['registration', 'amountVnd', 'method', 'status', 'paidAt', 'recordedBy'],
-    group: ADMIN_GROUPS.COMMERCE_CRM,
+    group: ADMIN_GROUPS.ENROLLMENT,
+    hidden: hideUnlessConsultantOrAdmin,
     description:
-      'Ghi nhận từng khoản thu học phí theo phiếu đăng ký (BR-REG-08). Không cho phép xóa; Quản trị viên chỉ có thể hủy kèm lý do.',
+      'Ghi nhận từng khoản thu học phí theo phiếu đăng ký. Không cho phép xóa; Quản trị viên chỉ có thể hủy kèm lý do.',
   },
   access: paymentAccess,
   hooks: {
@@ -180,9 +181,9 @@ export const Payments: CollectionConfig = {
       admin: {
         date: {
           pickerAppearance: 'dayAndTime',
-          displayFormat: 'HH:mm dd/MM/yyyy',
+          displayFormat: 'dd/MM/yyyy HH:mm',
         },
-        description: 'Ngày giờ tiền vào tài khoản hoặc thu tiền mặt (lưu theo chuẩn UTC).',
+        description: 'Ngày giờ tiền vào tài khoản hoặc thu tiền mặt theo giờ Việt Nam.',
       },
     },
     {
@@ -247,7 +248,7 @@ export const Payments: CollectionConfig = {
         readOnly: true,
         date: {
           pickerAppearance: 'dayAndTime',
-          displayFormat: 'HH:mm dd/MM/yyyy',
+          displayFormat: 'dd/MM/yyyy HH:mm',
         },
         description: 'Tự động điền khi Quản trị viên hủy khoản thu.',
       },

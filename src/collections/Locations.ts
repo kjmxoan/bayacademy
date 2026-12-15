@@ -31,8 +31,8 @@ export const Locations: CollectionConfig = {
   },
   admin: {
     useAsTitle: 'name',
-    defaultColumns: ['name', 'city', 'slug', 'active'],
-    group: ADMIN_GROUPS.CONTENT,
+    defaultColumns: ['name', 'city', 'active', 'updatedAt'],
+    group: ADMIN_GROUPS.COURSES_CLASSES,
     description: 'Quản lý các cơ sở, sân bay thực hành và địa điểm tổ chức lớp học.',
   },
   access: locationAccess,
@@ -60,13 +60,13 @@ export const Locations: CollectionConfig = {
     {
       name: 'slug',
       type: 'text',
-      label: 'Đường dẫn (Slug)',
+      label: 'Đường dẫn',
       required: true,
       unique: true,
       index: true,
       admin: {
         description:
-          'Tự động sinh từ tên khi tạo mới. Không thể thay đổi sau khi địa điểm đang hoạt động.',
+          'Tự động tạo từ tên địa điểm khi tạo mới. Không thể thay đổi sau khi địa điểm đang hoạt động.',
       },
     },
     createSlugLockedField(),

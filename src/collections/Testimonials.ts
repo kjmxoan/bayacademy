@@ -22,12 +22,12 @@ export const Testimonials: CollectionConfig = {
   slug: 'testimonials',
   labels: {
     singular: 'Cảm nhận học viên',
-    plural: 'Cảm nhận học viên',
+    plural: 'Cảm nhận',
   },
   admin: {
     useAsTitle: 'authorName',
     defaultColumns: ['authorName', 'course', 'class', 'rating', '_status'],
-    group: ADMIN_GROUPS.CONTENT,
+    group: ADMIN_GROUPS.WEBSITE_CONTENT,
     description:
       'Lời chia sẻ, đánh giá thực tế của học viên (chỉ hiển thị công khai khi đã xuất bản).',
   },
@@ -64,7 +64,7 @@ export const Testimonials: CollectionConfig = {
       relationTo: 'people',
       label: 'Hồ sơ nhân sự / Cựu học viên',
       admin: {
-        description: 'Tùy chọn liên kết tới hồ sơ chi tiết trong Đội ngũ & Nhân sự.',
+        description: 'Tùy chọn liên kết tới hồ sơ chi tiết trong mục Đội ngũ.',
       },
     },
     {

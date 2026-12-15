@@ -536,8 +536,33 @@ export function RegistrationListClient({
       ) : null}
 
       {data.docs.length === 0 ? (
-        <div className="bay-reg-card" data-testid="reg-list-empty">
-          Không tìm thấy phiếu đăng ký nào phù hợp với điều kiện lọc hiện tại.
+        <div className="bay-empty-state" data-testid="reg-list-empty">
+          <div className="bay-empty-state__icon" aria-hidden="true">
+            📋
+          </div>
+          <h2 className="bay-empty-state__title">
+            {hasActiveFilter ? 'Không tìm thấy phiếu đăng ký phù hợp' : 'Chưa có phiếu đăng ký nào'}
+          </h2>
+          <p className="bay-empty-state__desc">
+            {hasActiveFilter
+              ? 'Không có phiếu đăng ký nào khớp với bộ lọc hoặc từ khóa bạn đang chọn.'
+              : 'Khi khách gửi form đăng ký trên website, phiếu sẽ tự động hiển thị tại đây. Bạn cũng có thể tạo phiếu thủ công cho khách gọi điện hoặc nhắn Zalo.'}
+          </p>
+          <div className="bay-empty-state__actions">
+            {hasActiveFilter ? (
+              <button
+                type="button"
+                className="bay-reg-btn bay-reg-btn--primary"
+                onClick={handleResetFilters}
+              >
+                Xóa bộ lọc
+              </button>
+            ) : hasCreatePermission ? (
+              <Link href={newDocumentURL} className="bay-reg-btn bay-reg-btn--primary">
+                + Tạo phiếu thủ công
+              </Link>
+            ) : null}
+          </div>
         </div>
       ) : (
         <>

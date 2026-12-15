@@ -24,9 +24,9 @@ import { isValidVnd } from '@/lib/money'
 import { buildAdminPreviewUrl } from '@/lib/preview'
 
 export const LEARNING_MODE_OPTIONS = [
-  { label: 'Trực tiếp (Offline)', value: 'offline' },
-  { label: 'Trực tuyến (Online)', value: 'online' },
-  { label: 'Kết hợp (Hybrid)', value: 'hybrid' },
+  { label: 'Trực tiếp', value: 'offline' },
+  { label: 'Trực tuyến', value: 'online' },
+  { label: 'Kết hợp', value: 'hybrid' },
 ]
 
 export const COURSE_LEVEL_OPTIONS = [
@@ -63,10 +63,13 @@ export const Courses: CollectionConfig = {
   },
   admin: {
     useAsTitle: 'title',
-    defaultColumns: ['title', 'slug', 'learningMode', 'referencePriceVnd', '_status'],
-    group: ADMIN_GROUPS.CONTENT,
+    defaultColumns: ['title', 'learningMode', 'referencePriceVnd', '_status', 'updatedAt'],
+    group: ADMIN_GROUPS.COURSES_CLASSES,
     description: 'Danh mục khóa học đào tạo UAV, Flycam, FPV và Dù lượn của BAY Academy.',
     preview: (doc) => buildAdminPreviewUrl('courses', doc),
+    components: {
+      beforeListTable: ['./components/admin/CoursesEmptyGuide#CoursesEmptyGuide'],
+    },
   },
   versions: {
     drafts: true,
@@ -106,13 +109,13 @@ export const Courses: CollectionConfig = {
     {
       name: 'slug',
       type: 'text',
-      label: 'Đường dẫn (Slug)',
+      label: 'Đường dẫn',
       required: true,
       unique: true,
       index: true,
       admin: {
         description:
-          'URL công khai /courses/{slug}/. Tự sinh lần đầu; không được sửa sau khi đã xuất bản.',
+          'Đường dẫn công khai trên website (/courses/...). Tự tạo lần đầu từ tên khóa học; không nên đổi sau khi đã xuất bản.',
       },
     },
     createSlugLockedField(),
@@ -217,17 +220,18 @@ export const Courses: CollectionConfig = {
     {
       name: 'referencePriceVnd',
       type: 'number',
-      label: 'Học phí tham khảo (VND)',
+      label: 'Học phí tham khảo (VNĐ)',
       min: 0,
       validate: validateOptionalVnd,
       admin: {
-        description: 'Số nguyên VND không âm. Dùng hiển thị khi chưa có lớp đang tuyển sinh.',
+        description:
+          'Nhập số tiền VNĐ (ví dụ: 7500000). Dùng hiển thị khi chưa có lớp đang tuyển sinh.',
       },
     },
     {
       name: 'faq',
       type: 'array',
-      label: 'Câu hỏi thường gặp (FAQ)',
+      label: 'Câu hỏi thường gặp',
       admin: {
         description: 'Các thắc mắc phổ biến của học viên về khóa học này.',
       },

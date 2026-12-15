@@ -81,8 +81,7 @@ export async function ClassListView(props: ListViewServerProps) {
         <Gutter>
           <div className="bay-cls-full-banner" data-testid="classes-full-table-banner">
             <span>
-              Đang xem dạng bảng đầy đủ của Payload (hỗ trợ chọn nhiều, xóa hàng loạt và tùy chỉnh
-              cột).
+              Đang xem dạng bảng đầy đủ (hỗ trợ chọn nhiều, xóa hàng loạt và tùy chỉnh cột).
             </span>
             <Link
               href={buildClassListHref({ view: 'progress' })}
@@ -299,8 +298,29 @@ export async function ClassListView(props: ListViewServerProps) {
         </form>
 
         {data.rows.length === 0 ? (
-          <div className="bay-reg-empty" data-testid="classes-empty">
-            Không có lớp học nào khớp bộ lọc hiện tại.
+          <div className="bay-empty-state" data-testid="classes-empty">
+            <div className="bay-empty-state__icon" aria-hidden="true">
+              📅
+            </div>
+            <h2 className="bay-empty-state__title">
+              {hasActiveFilters ? 'Không tìm thấy lớp học phù hợp' : 'Chưa có đợt khai giảng nào'}
+            </h2>
+            <p className="bay-empty-state__desc">
+              {hasActiveFilters
+                ? 'Không có lớp học nào khớp bộ lọc hiện tại. Hãy xóa bớt điều kiện lọc để xem toàn bộ danh sách.'
+                : 'Tạo đợt khai giảng mới để công bố lịch học, sức chứa và học phí thực tế trên trang khóa học.'}
+            </p>
+            <div className="bay-empty-state__actions">
+              {hasActiveFilters ? (
+                <Link href={buildClassListHref({})} className="bay-reg-btn bay-reg-btn--primary">
+                  Xóa bộ lọc
+                </Link>
+              ) : hasCreatePermission && newDocumentURL ? (
+                <Link href={newDocumentURL} className="bay-reg-btn bay-reg-btn--primary">
+                  + Thêm lớp học đầu tiên
+                </Link>
+              ) : null}
+            </div>
           </div>
         ) : (
           <div className="bay-reg-table-wrap">

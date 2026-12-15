@@ -44,7 +44,7 @@ export const Media: CollectionConfig = {
     plural: 'Thư viện media',
   },
   admin: {
-    group: ADMIN_GROUPS.CONTENT,
+    group: ADMIN_GROUPS.WEBSITE_CONTENT,
     defaultColumns: ['filename', 'alt', 'mimeType', 'filesize', 'updatedAt'],
     description: 'Thư viện hình ảnh dùng chung cho khóa học, bài viết, giảng viên và trang tĩnh.',
   },
@@ -146,11 +146,12 @@ export const Media: CollectionConfig = {
     {
       name: 'alt',
       type: 'text',
-      label: 'Văn bản thay thế (Alt)',
+      label: 'Mô tả hình ảnh',
       required: true,
       validate: validateAltText,
       admin: {
-        description: 'Mô tả ngắn nội dung ảnh bằng tiếng Việt (bắt buộc cho SEO và truy cập).',
+        description:
+          'Mô tả ngắn nội dung ảnh bằng tiếng Việt (bắt buộc để hỗ trợ tìm kiếm và đọc màn hình).',
       },
     },
   ],
