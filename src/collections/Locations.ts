@@ -2,6 +2,7 @@ import type { CollectionConfig } from 'payload'
 
 import { locationAccess } from '@/access'
 import { ADMIN_GROUPS } from '@/collections/admin-groups'
+import { createDocumentMetaSidebarField } from '@/fields/form-helpers'
 import {
   createRevalidateAfterChangeHook,
   createRevalidateAfterDeleteHook,
@@ -48,37 +49,29 @@ export const Locations: CollectionConfig = {
   },
   fields: [
     {
-      name: 'name',
-      type: 'text',
-      label: 'Tên địa điểm',
-      required: true,
-      admin: {
-        description:
-          'Tên gọi dễ nhận biết của cơ sở hoặc sân bay thực hành (ví dụ: Sân bay Hòa Lạc).',
-      },
-    },
-    {
-      name: 'slug',
-      type: 'text',
-      label: 'Đường dẫn',
-      required: true,
-      unique: true,
-      index: true,
-      admin: {
-        description:
-          'Tự động tạo từ tên địa điểm khi tạo mới. Không thể thay đổi sau khi địa điểm đang hoạt động.',
-      },
-    },
-    createSlugLockedField(),
-    {
-      name: 'city',
-      type: 'text',
-      label: 'Tỉnh / Thành phố',
-      required: true,
-      admin: {
-        description:
-          'Tỉnh hoặc thành phố nơi đặt địa điểm đào tạo (ví dụ: Hà Nội, TP. Hồ Chí Minh).',
-      },
+      type: 'row',
+      fields: [
+        {
+          name: 'name',
+          type: 'text',
+          label: 'Tên địa điểm',
+          required: true,
+          admin: {
+            width: '50%',
+            description: 'Tên cơ sở hoặc sân bay, hiển thị trên thẻ lớp học.',
+          },
+        },
+        {
+          name: 'city',
+          type: 'text',
+          label: 'Tỉnh / Thành phố',
+          required: true,
+          admin: {
+            width: '50%',
+            description: 'Tỉnh hoặc thành phố hiển thị ở bộ lọc danh sách khóa.',
+          },
+        },
+      ],
     },
     {
       name: 'address',
@@ -98,6 +91,20 @@ export const Locations: CollectionConfig = {
           'Đường dẫn Google Maps (http:// hoặc https://) giúp học viên tra cứu chỉ đường.',
       },
     },
+    createDocumentMetaSidebarField(),
+    {
+      name: 'slug',
+      type: 'text',
+      label: 'Đường dẫn',
+      required: true,
+      unique: true,
+      index: true,
+      admin: {
+        position: 'sidebar',
+        description: 'Mã đường dẫn địa điểm, tự tạo từ tên khi tạo mới.',
+      },
+    },
+    createSlugLockedField(),
     {
       name: 'active',
       type: 'checkbox',
@@ -105,7 +112,8 @@ export const Locations: CollectionConfig = {
       required: true,
       defaultValue: true,
       admin: {
-        description: 'Tắt để ẩn địa điểm khỏi website công khai mà không ảnh hưởng dữ liệu cũ.',
+        position: 'sidebar',
+        description: 'Tắt để ẩn địa điểm khỏi website mà không mất dữ liệu cũ.',
       },
     },
   ],

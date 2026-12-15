@@ -35,9 +35,13 @@ import { MetaTitleComponent as MetaTitleComponent_a8a977ebc872c5d5ea7ee689724c08
 import { MetaDescriptionComponent as MetaDescriptionComponent_a8a977ebc872c5d5ea7ee689724c0860 } from '@payloadcms/plugin-seo/client'
 import { MetaImageComponent as MetaImageComponent_a8a977ebc872c5d5ea7ee689724c0860 } from '@payloadcms/plugin-seo/client'
 import { PreviewComponent as PreviewComponent_a8a977ebc872c5d5ea7ee689724c0860 } from '@payloadcms/plugin-seo/client'
+import { DocumentMetaSidebarField as DocumentMetaSidebarField_a1aa4de84506a8669a0623cd7dc08902 } from '../../../components/admin/DocumentMetaSidebarField'
+import { PublishedSlugWarningField as PublishedSlugWarningField_206a3f3bf1d09066ae5a6c67d8ca8acf } from '../../../components/admin/PublishedSlugWarningField'
 import { PlacementDrawerField as PlacementDrawerField_a7046ec147e060fdda95894997384579 } from '../../../components/admin/PlacementDrawerField'
 import { CoursesEmptyGuide as CoursesEmptyGuide_5f9275a0fd776e5e3362550419cad001 } from '../../../components/admin/CoursesEmptyGuide'
+import { ViewOnWebButton as ViewOnWebButton_8c3b9fff7a3501170b879b8c65ee1b7e } from '../../../components/admin/ViewOnWebButton'
 import { ClassWaitlistField as ClassWaitlistField_41ab6caab043ca3a09a499f266a1b6d8 } from '../../../components/admin/ClassWaitlistField'
+import { TabHintField as TabHintField_3a81dd98a515359988044e78fff903f1 } from '../../../components/admin/TabHintField'
 import { ClassCancelField as ClassCancelField_903edb5618fa52b2e4a0f3fed731a31e } from '../../../components/admin/ClassCancelField'
 import { ClassListView as ClassListView_5c1d00be829d902e677f3a7b0c7481fe } from '../../../components/admin/ClassListView'
 import { AdminUserAvatar as AdminUserAvatar_327638342eb8ad834305ba3181e38649 } from '../../../components/admin/AdminUserAvatar'
@@ -91,9 +95,13 @@ export const importMap = {
   "@payloadcms/plugin-seo/client#MetaDescriptionComponent": MetaDescriptionComponent_a8a977ebc872c5d5ea7ee689724c0860,
   "@payloadcms/plugin-seo/client#MetaImageComponent": MetaImageComponent_a8a977ebc872c5d5ea7ee689724c0860,
   "@payloadcms/plugin-seo/client#PreviewComponent": PreviewComponent_a8a977ebc872c5d5ea7ee689724c0860,
+  "./components/admin/DocumentMetaSidebarField#DocumentMetaSidebarField": DocumentMetaSidebarField_a1aa4de84506a8669a0623cd7dc08902,
+  "./components/admin/PublishedSlugWarningField#PublishedSlugWarningField": PublishedSlugWarningField_206a3f3bf1d09066ae5a6c67d8ca8acf,
   "./components/admin/PlacementDrawerField#PlacementDrawerField": PlacementDrawerField_a7046ec147e060fdda95894997384579,
   "./components/admin/CoursesEmptyGuide#CoursesEmptyGuide": CoursesEmptyGuide_5f9275a0fd776e5e3362550419cad001,
+  "./components/admin/ViewOnWebButton#ViewOnWebButton": ViewOnWebButton_8c3b9fff7a3501170b879b8c65ee1b7e,
   "./components/admin/ClassWaitlistField#ClassWaitlistField": ClassWaitlistField_41ab6caab043ca3a09a499f266a1b6d8,
+  "./components/admin/TabHintField#TabHintField": TabHintField_3a81dd98a515359988044e78fff903f1,
   "./components/admin/ClassCancelField#ClassCancelField": ClassCancelField_903edb5618fa52b2e4a0f3fed731a31e,
   "./components/admin/ClassListView#ClassListView": ClassListView_5c1d00be829d902e677f3a7b0c7481fe,
   "./components/admin/AdminUserAvatar#AdminUserAvatar": AdminUserAvatar_327638342eb8ad834305ba3181e38649,

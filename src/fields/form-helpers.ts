@@ -1,0 +1,71 @@
+import type { UIField } from 'payload'
+
+export const PUBLISHED_SLUG_WARNING_MESSAGE =
+  'Đổi đường dẫn sẽ làm link cũ hỏng nếu chưa tạo chuyển hướng'
+
+/**
+ * UX-07: Shared UI-only sidebar metadata card showing publish status and Vietnam timestamps.
+ * Never affects database schema.
+ */
+export function createDocumentMetaSidebarField(): UIField {
+  return {
+    name: 'documentMetaSidebar',
+    type: 'ui',
+    label: 'Thông tin xuất bản',
+    admin: {
+      position: 'sidebar',
+      disableListColumn: true,
+      components: {
+        Field: './components/admin/DocumentMetaSidebarField#DocumentMetaSidebarField',
+      },
+    },
+  }
+}
+
+/**
+ * UX-07: Shared UI-only warning placed directly under `slug` in the right sidebar
+ * when editing a published document.
+ */
+export function createPublishedSlugWarningField(): UIField {
+  return {
+    name: 'publishedSlugWarning',
+    type: 'ui',
+    label: 'Cảnh báo đổi đường dẫn',
+    admin: {
+      position: 'sidebar',
+      disableListColumn: true,
+      components: {
+        Field: './components/admin/PublishedSlugWarningField#PublishedSlugWarningField',
+      },
+    },
+  }
+}
+
+/**
+ * UX-07: Subtle helper box inside tabs that hold mostly conditional or internal settings.
+ */
+export function createTabHintField(params: {
+  name: string
+  title: string
+  description: string
+}): UIField {
+  return {
+    name: params.name,
+    type: 'ui',
+    label: params.title,
+    admin: {
+      disableListColumn: true,
+      custom: {
+        title: params.title,
+        description: params.description,
+      },
+      components: {
+        Field: './components/admin/TabHintField#TabHintField',
+      },
+    },
+  }
+}
+
+export const VIEW_ON_WEB_EDIT_COMPONENTS = {
+  PreviewButton: './components/admin/ViewOnWebButton#ViewOnWebButton',
+} as const
