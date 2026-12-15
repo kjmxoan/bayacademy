@@ -2,7 +2,11 @@ import type { Payload, Where } from 'payload'
 
 import { hasAnyRole, isAdminUser, isConsultantUser } from '@/access'
 import { formatAdminVnDate } from '@/lib/admin-format'
-import { buildClassPhaseWhere, computeVnDayBoundsUtc } from '@/lib/class-phase-where'
+import {
+  buildClassPhaseWhere,
+  CLASS_PUBLISHED_STATUS_WHERE,
+  computeVnDayBoundsUtc,
+} from '@/lib/class-phase-where'
 import { loadUncompletedFinishedClassIdsForUser } from '@/lib/class-progress'
 import {
   collectLaunchReadinessInput,
@@ -75,6 +79,27 @@ export function computeUpcomingClassWindow(
   return {
     fromIso: new Date(startMs).toISOString(),
     toIso: new Date(endMs).toISOString(),
+  }
+}
+
+/**
+ * Pure helper: builds the SQL-NULL-safe Payload `Where` clause for Dashboard
+ * "Lớp sắp khai giảng (14 ngày tới)". Aligns with `resolvePublishStatus`:
+ * classes with `_status = 'published'` and `publishStatus` either `'published'` or `NULL`
+ * are included, while `draft`, `hidden`, and `cancelled` are excluded.
+ */
+export function buildUpcomingClassesWhere(
+  now: Date,
+  windowDays: number = UPCOMING_CLASSES_WINDOW_DAYS,
+): Where {
+  const { fromIso, toIso } = computeUpcomingClassWindow(now, windowDays)
+  return {
+    and: [
+      { _status: { equals: 'published' } },
+      CLASS_PUBLISHED_STATUS_WHERE,
+      { startDate: { greater_than_equal: fromIso } },
+      { startDate: { less_than: toIso } },
+    ],
   }
 }
 
@@ -242,18 +267,9 @@ export async function loadAdminTodayTasks(
   const { user, overdueCount } = params
   const now = params.now ?? new Date()
   const canViewRegistrations = isAdminUser(user) || isConsultantUser(user)
-  const { fromIso, toIso } = computeUpcomingClassWindow(now, UPCOMING_CLASSES_WINDOW_DAYS)
   const bounds = computeVnDayBoundsUtc(now)
   const ongoingWhere = buildClassPhaseWhere('ongoing', bounds)
-
-  const upcomingWhere: Where = {
-    and: [
-      { _status: { equals: 'published' } },
-      { publishStatus: { not_in: ['cancelled', 'hidden', 'draft'] } },
-      { startDate: { greater_than_equal: fromIso } },
-      { startDate: { less_than: toIso } },
-    ],
-  }
+  const upcomingWhere = buildUpcomingClassesWhere(now, UPCOMING_CLASSES_WINDOW_DAYS)
 
   const [
     newRegCountRes,

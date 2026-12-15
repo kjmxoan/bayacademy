@@ -11,6 +11,7 @@ import {
   WAITLIST_ORIGIN_TOKEN_TTL_MS,
 } from '@/domain/waitlist'
 import type { TransitionActorUser } from '@/lib/registration-transition'
+import { CLASS_NOT_CANCELLED_WHERE } from '@/lib/class-phase-where'
 import { extractRelationId } from '@/lib/seo'
 import { formatVnDateTime, toVnYearMonth } from '@/lib/time'
 
@@ -324,10 +325,7 @@ export async function getRecentWaitlistOpenedClasses(
   const classesRes = await payload.find({
     collection: 'classes',
     where: {
-      and: [
-        { 'waitlistOrigin.createdFromGroupAt': { exists: true } },
-        { publishStatus: { not_equals: 'cancelled' } },
-      ],
+      and: [{ 'waitlistOrigin.createdFromGroupAt': { exists: true } }, CLASS_NOT_CANCELLED_WHERE],
     },
     sort: '-waitlistOrigin.createdFromGroupAt',
     limit: 15,

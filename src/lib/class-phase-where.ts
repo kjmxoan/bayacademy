@@ -12,8 +12,21 @@ export interface VnDayBoundsUtc {
   startOfTomorrowVnIso: string
 }
 
-const NOT_CANCELLED_WHERE: Where = {
+/**
+ * SQL-NULL-safe predicate matching classes that are NOT cancelled
+ * (aligns with `resolvePublishStatus`, where NULL inherits `_status`).
+ */
+export const CLASS_NOT_CANCELLED_WHERE: Where = {
   or: [{ publishStatus: { not_equals: 'cancelled' } }, { publishStatus: { exists: false } }],
+}
+
+/**
+ * SQL-NULL-safe predicate matching classes whose `publishStatus` is published or NULL
+ * (aligns with `resolvePublishStatus`, where NULL inherits `_status`).
+ * Pair with `{ _status: { equals: 'published' } }`.
+ */
+export const CLASS_PUBLISHED_STATUS_WHERE: Where = {
+  or: [{ publishStatus: { exists: false } }, { publishStatus: { equals: 'published' } }],
 }
 
 function combineAnd(clauses: Array<Where | null | undefined>): Where | undefined {
@@ -63,7 +76,7 @@ export function buildClassPhaseWhere(
     case 'upcoming': {
       phaseClause = {
         and: [
-          NOT_CANCELLED_WHERE,
+          CLASS_NOT_CANCELLED_WHERE,
           {
             or: [
               { startDate: { greater_than_equal: bounds.startOfTomorrowVnIso } },
@@ -77,7 +90,7 @@ export function buildClassPhaseWhere(
     case 'ongoing': {
       phaseClause = {
         and: [
-          NOT_CANCELLED_WHERE,
+          CLASS_NOT_CANCELLED_WHERE,
           { startDate: { exists: true } },
           { startDate: { less_than: bounds.startOfTomorrowVnIso } },
           {
@@ -98,7 +111,7 @@ export function buildClassPhaseWhere(
     case 'finished': {
       phaseClause = {
         and: [
-          NOT_CANCELLED_WHERE,
+          CLASS_NOT_CANCELLED_WHERE,
           { startDate: { exists: true } },
           { startDate: { less_than: bounds.startOfTomorrowVnIso } },
           {

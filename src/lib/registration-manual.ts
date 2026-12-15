@@ -17,6 +17,7 @@ import {
   OPEN_REGISTRATION_STATUSES,
   type UpcomingMonthOption,
 } from '@/domain/registration'
+import { CLASS_PUBLISHED_STATUS_WHERE } from '@/lib/class-phase-where'
 import { loadSeatsTakenByClassIds } from '@/lib/course-data'
 import { DbTransactionUnavailableError } from '@/lib/db-tx'
 import { formatVnd } from '@/lib/money'
@@ -181,11 +182,7 @@ export async function loadManualRegistrationFormOptions(
     payload.find({
       collection: 'classes',
       where: {
-        and: [
-          { _status: { equals: 'published' } },
-          { publishStatus: { not_equals: 'cancelled' } },
-          { publishStatus: { not_equals: 'hidden' } },
-        ],
+        and: [{ _status: { equals: 'published' } }, CLASS_PUBLISHED_STATUS_WHERE],
       },
       sort: 'startDate',
       limit: 300,
