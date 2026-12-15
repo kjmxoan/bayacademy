@@ -1,16 +1,127 @@
+import { hasAnyRole, isAdminUser } from '@/access'
+
 /**
- * Standardized Vietnamese Admin menu groups organized by the 5 architectural layers
- * in docs/02-domain-model.md plus System.
+ * UX-06: Admin menu & dashboard groups ordered by daily operational frequency.
  */
 export const ADMIN_GROUPS = {
-  CONTENT: 'Nội dung',
-  TAXONOMY: 'Phân loại',
-  PLACEMENT: 'Hiển thị',
-  NAVIGATION: 'Điều hướng',
-  COMMERCE_CRM: 'Đăng ký & CRM',
-  SYSTEM: 'Hệ thống',
+  ENROLLMENT: 'Tuyển sinh',
+  COURSES_CLASSES: 'Khóa học & Lớp',
+  WEBSITE_CONTENT: 'Nội dung website',
+  SETTINGS: 'Cài đặt',
+  ADVANCED: 'Nâng cao',
 } as const
 
 export type AdminGroup = (typeof ADMIN_GROUPS)[keyof typeof ADMIN_GROUPS]
 
-export const ADMIN_GROUP_LIST: readonly AdminGroup[] = Object.values(ADMIN_GROUPS)
+export const ADMIN_GROUP_LIST: readonly AdminGroup[] = [
+  ADMIN_GROUPS.ENROLLMENT,
+  ADMIN_GROUPS.COURSES_CLASSES,
+  ADMIN_GROUPS.WEBSITE_CONTENT,
+  ADMIN_GROUPS.SETTINGS,
+  ADMIN_GROUPS.ADVANCED,
+]
+
+export const DEFAULT_COLLAPSED_ADMIN_GROUPS: ReadonlySet<AdminGroup> = new Set([
+  ADMIN_GROUPS.ADVANCED,
+])
+
+/**
+ * UI-only visibility helpers for `admin.hidden`.
+ * Never alters server-side `access` control.
+ */
+export function hideUnlessAdmin({ user }: { user?: unknown }): boolean {
+  return !isAdminUser(user)
+}
+
+export function hideUnlessEditorOrAdmin({ user }: { user?: unknown }): boolean {
+  return !hasAnyRole(user, ['admin', 'editor'])
+}
+
+export function hideUnlessConsultantOrAdmin({ user }: { user?: unknown }): boolean {
+  return !hasAnyRole(user, ['admin', 'consultant'])
+}
+
+/**
+ * Plain-Vietnamese 1-line descriptions shown on Dashboard entity cards.
+ */
+export const ADMIN_ENTITY_DESCRIPTIONS: Record<string, string> = {
+  registrations: 'Theo dõi phiếu đăng ký mới, gọi tư vấn, giữ chỗ và xác nhận học phí.',
+  payments: 'Lịch sử các khoản chuyển khoản và thu tiền mặt của học viên.',
+  courses: 'Thông tin chương trình đào tạo, học phí tham khảo và lộ trình học.',
+  classes: 'Lịch khai giảng từng đợt, sĩ số còn trống và học phí thực tế.',
+  locations: 'Danh sách cơ sở đào tạo và sân bay thực hành của học viện.',
+  people: 'Hồ sơ giảng viên, phi công hướng dẫn và đội ngũ chuyên gia.',
+  posts: 'Tin tức, hướng dẫn kỹ thuật bay và chia sẻ từ cộng đồng.',
+  projects: 'Các dự án quay chụp, khảo sát và bay thực tế đã triển khai.',
+  'student-stories': 'Hành trình học viên đi làm thực tế sau khi hoàn thành khóa học.',
+  testimonials: 'Đánh giá và cảm nhận thực tế từ học viên đã tham gia lớp.',
+  services: 'Dịch vụ xin giấy phép bay, cung cấp phi công và tư vấn thiết bị.',
+  pages: 'Trang giới thiệu, chính sách bảo mật, điều khoản và các trang độc lập.',
+  media: 'Kho ảnh bìa, ảnh khóa học, ảnh dự án và logo thương hiệu.',
+  'background-videos': 'Video ngắn không tiếng dùng làm nền chuyển động cho đầu trang chủ.',
+  'site-settings': 'Logo, hotline, Zalo, tài khoản nhận học phí và ngưỡng nhắc việc.',
+  navigation: 'Sắp xếp thanh menu đầu trang và các cột liên kết ở chân trang.',
+  vocabularies: 'Nhóm phân loại lớn như Lĩnh vực đào tạo hay Loại dự án.',
+  terms: 'Danh mục chi tiết bên trong từng bộ phân loại.',
+  slots: 'Khu vực hiển thị nội dung trên trang chủ và trang khóa học.',
+  'placement-items': 'Chọn bài, khóa học hoặc dự án xuất hiện trong từng khối hiển thị.',
+  redirects: 'Tự động chuyển khách từ đường dẫn cũ sang đường dẫn mới.',
+  'registration-activities': 'Lịch sử cuộc gọi, ghi chú và các lần đổi trạng thái phiếu.',
+  'system-audit-logs': 'Lịch sử các thao tác quản trị hệ thống quan trọng.',
+  'privacy-audit-logs': 'Nhật ký tra cứu, xuất và ẩn danh dữ liệu cá nhân học viên.',
+  users: 'Quản lý tài khoản và phân quyền Quản trị, Tư vấn, Biên tập.',
+}
+
+export interface AdminCustomNavItem {
+  id: string
+  label: string
+  description: string
+  href: string
+  group: AdminGroup
+  testId: string
+  icon: 'stats' | 'starter' | 'system' | 'privacy'
+  adminOnly: true
+}
+
+export const ADMIN_CUSTOM_NAV_ITEMS: readonly AdminCustomNavItem[] = [
+  {
+    id: 'admin-stats',
+    label: 'Thống kê tuyển sinh',
+    description: 'Báo cáo số phiếu, tỉ lệ chuyển đổi, doanh thu và hiệu quả tư vấn.',
+    href: '/admin/thong-ke',
+    group: ADMIN_GROUPS.ENROLLMENT,
+    testId: 'nav-stats-link',
+    icon: 'stats',
+    adminOnly: true,
+  },
+  {
+    id: 'admin-starter-content',
+    label: 'Nạp nội dung khởi tạo',
+    description: 'Tạo bộ khóa học, lớp và trang mẫu khi mới dựng website trống.',
+    href: '/admin/noi-dung-khoi-tao',
+    group: ADMIN_GROUPS.ADVANCED,
+    testId: 'nav-starter-content-link',
+    icon: 'starter',
+    adminOnly: true,
+  },
+  {
+    id: 'admin-system-status',
+    label: 'Tích hợp & Tình trạng',
+    description: 'Theo dõi máy chủ, sao lưu, thông báo Telegram và kiểm tra ra mắt.',
+    href: '/admin/tinh-trang-he-thong',
+    group: ADMIN_GROUPS.ADVANCED,
+    testId: 'nav-system-status-link',
+    icon: 'system',
+    adminOnly: true,
+  },
+  {
+    id: 'admin-privacy-requests',
+    label: 'Yêu cầu dữ liệu cá nhân',
+    description: 'Tra cứu, trích xuất hoặc ẩn danh thông tin theo số điện thoại khách.',
+    href: '/admin/du-lieu-ca-nhan',
+    group: ADMIN_GROUPS.ADVANCED,
+    testId: 'nav-privacy-requests-link',
+    icon: 'privacy',
+    adminOnly: true,
+  },
+]

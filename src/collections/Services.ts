@@ -34,10 +34,10 @@ export const Services: CollectionConfig = {
   },
   admin: {
     useAsTitle: 'title',
-    defaultColumns: ['title', 'slug', 'priceNote', 'ctaType', '_status'],
-    group: ADMIN_GROUPS.CONTENT,
+    defaultColumns: ['title', 'priceNote', 'ctaType', '_status'],
+    group: ADMIN_GROUPS.WEBSITE_CONTENT,
     description:
-      'Quản lý các dịch vụ của BAY Academy (xin giấy phép bay, cung cấp pilot, quay phim UAV...).',
+      'Quản lý các dịch vụ của BAY Academy (xin giấy phép bay, cung cấp phi công, quay phim UAV...).',
     preview: (doc) => buildAdminPreviewUrl('services', doc),
   },
   versions: {
@@ -77,13 +77,13 @@ export const Services: CollectionConfig = {
     {
       name: 'slug',
       type: 'text',
-      label: 'Đường dẫn (Slug)',
+      label: 'Đường dẫn',
       required: true,
       unique: true,
       index: true,
       admin: {
         description:
-          'URL công khai /service/{slug}/. Tự sinh từ tên dịch vụ; khóa vĩnh viễn sau lần đầu xuất bản.',
+          'Đường dẫn công khai trên website (/service/...). Tự tạo từ tên dịch vụ; khóa sau lần đầu xuất bản.',
       },
     },
     createSlugLockedField(),
@@ -115,7 +115,7 @@ export const Services: CollectionConfig = {
     {
       name: 'ctaType',
       type: 'select',
-      label: 'Kiểu nút kêu gọi hành động (CTA)',
+      label: 'Kiểu nút hành động chính',
       required: true,
       defaultValue: 'contact',
       options: SERVICE_CTA_TYPE_OPTIONS,

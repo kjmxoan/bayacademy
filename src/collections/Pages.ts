@@ -24,10 +24,10 @@ export const Pages: CollectionConfig = {
   },
   admin: {
     useAsTitle: 'title',
-    defaultColumns: ['title', 'slug', '_status', 'updatedAt'],
-    group: ADMIN_GROUPS.CONTENT,
+    defaultColumns: ['title', '_status', 'updatedAt'],
+    group: ADMIN_GROUPS.WEBSITE_CONTENT,
     description:
-      'Quản lý các trang độc lập (Giới thiệu, Chính sách bảo mật, Điều khoản...) tại /p/{slug}/.',
+      'Quản lý các trang độc lập như Giới thiệu, Chính sách bảo mật, Điều khoản sử dụng.',
     preview: (doc) => buildAdminPreviewUrl('pages', doc),
   },
   versions: {
@@ -65,13 +65,13 @@ export const Pages: CollectionConfig = {
     {
       name: 'slug',
       type: 'text',
-      label: 'Đường dẫn (Slug)',
+      label: 'Đường dẫn',
       required: true,
       unique: true,
       index: true,
       admin: {
         description:
-          'URL công khai /p/{slug}/. Tự sinh từ tiêu đề; khóa vĩnh viễn sau lần đầu xuất bản.',
+          'Đường dẫn công khai trên website (/p/...). Tự tạo từ tiêu đề; khóa sau lần đầu xuất bản.',
       },
     },
     createSlugLockedField(),
@@ -89,7 +89,7 @@ export const Pages: CollectionConfig = {
       type: 'richText',
       label: 'Nội dung trang',
       admin: {
-        description: 'Nội dung chi tiết của trang tĩnh (các slot hiển thị động sẽ gắn thêm ở E3).',
+        description: 'Nội dung chi tiết hiển thị trên trang tĩnh.',
       },
     },
     createPlacementDrawerField(),

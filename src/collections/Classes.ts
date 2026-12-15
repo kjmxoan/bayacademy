@@ -48,7 +48,7 @@ export const Classes: CollectionConfig = {
       'publishStatus',
       '_status',
     ],
-    group: ADMIN_GROUPS.CONTENT,
+    group: ADMIN_GROUPS.COURSES_CLASSES,
     description: 'Quản lý từng đợt khai giảng, lịch học, sức chứa và học phí thực tế của khóa học.',
     components: {
       views: {
@@ -131,7 +131,7 @@ export const Classes: CollectionConfig = {
           pickerAppearance: 'dayOnly',
           displayFormat: 'dd/MM/yyyy',
         },
-        description: 'Lưu UTC; ranh giới ngày tính theo giờ Việt Nam (Asia/Ho_Chi_Minh).',
+        description: 'Ngày khai giảng theo giờ Việt Nam.',
       },
     },
     {
@@ -178,12 +178,12 @@ export const Classes: CollectionConfig = {
     {
       name: 'priceVnd',
       type: 'number',
-      label: 'Học phí thực tế (VND)',
+      label: 'Học phí thực tế (VNĐ)',
       required: true,
       min: 0,
       validate: validatePriceVndField,
       admin: {
-        description: 'Số nguyên VND không âm (ví dụ: 7500000).',
+        description: 'Nhập số tiền nguyên VNĐ không âm (ví dụ: 7500000).',
       },
     },
     {
@@ -233,7 +233,7 @@ export const Classes: CollectionConfig = {
       options: CLASS_PUBLISH_STATUS_OPTIONS,
       admin: {
         description:
-          'Trạng thái hiển thị theo BR-CLS-01 (để trống sẽ tự đồng bộ theo trạng thái xuất bản). Để hủy lớp đang có học viên giữ chỗ hoặc đã thanh toán, Quản trị viên phải xác nhận qua nút "Hủy lớp" ở cột phải (BR-CLS-06).',
+          'Trạng thái hiển thị trên website (để trống sẽ tự đồng bộ theo trạng thái xuất bản). Để hủy lớp đang có học viên giữ chỗ hoặc đã thanh toán, Quản trị viên cần xác nhận qua nút "Hủy lớp" ở cột phải.',
       },
     },
     {
@@ -248,9 +248,9 @@ export const Classes: CollectionConfig = {
         condition: (data) => data?.publishStatus === 'cancelled',
         date: {
           pickerAppearance: 'dayAndTime',
-          displayFormat: 'HH:mm dd/MM/yyyy',
+          displayFormat: 'dd/MM/yyyy HH:mm',
         },
-        description: 'Tự động ghi nhận (UTC) khi Quản trị viên xác nhận hủy lớp.',
+        description: 'Tự động ghi nhận khi Quản trị viên xác nhận hủy lớp.',
       },
     },
     {
@@ -263,7 +263,7 @@ export const Classes: CollectionConfig = {
       admin: {
         readOnly: true,
         condition: (data) => data?.publishStatus === 'cancelled',
-        description: 'Lý do hủy lớp do Quản trị viên ghi nhận khi xác nhận hủy lớp (BR-CLS-06).',
+        description: 'Lý do hủy lớp do Quản trị viên ghi nhận khi xác nhận hủy lớp.',
       },
     },
     {
@@ -279,7 +279,7 @@ export const Classes: CollectionConfig = {
         readOnly: true,
         condition: (data) => Boolean(data?.waitlistOrigin?.createdFromGroupAt),
         description:
-          'Chỉ hệ thống ghi nhận khi Quản trị viên tạo lớp từ khối "Đủ ngưỡng mở lớp" trên Dashboard (BR-WL-03).',
+          'Tự động ghi nhận khi Quản trị viên tạo lớp từ khối "Đủ ngưỡng mở lớp" trên Bảng điều khiển.',
       },
       fields: [
         {
@@ -327,9 +327,9 @@ export const Classes: CollectionConfig = {
             readOnly: true,
             date: {
               pickerAppearance: 'dayAndTime',
-              displayFormat: 'HH:mm dd/MM/yyyy',
+              displayFormat: 'dd/MM/yyyy HH:mm',
             },
-            description: 'Lưu UTC; tự ghi khi lớp được tạo từ khối Đủ ngưỡng mở lớp.',
+            description: 'Tự động ghi nhận khi lớp được tạo từ khối Đủ ngưỡng mở lớp.',
           },
         },
       ],

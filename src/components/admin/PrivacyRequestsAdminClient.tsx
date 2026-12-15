@@ -200,8 +200,8 @@ export function PrivacyRequestsAdminClient({ initialAuditLogs }: PrivacyRequests
           <h1 className="bay-privacy-title">Yêu cầu dữ liệu cá nhân</h1>
           <p className="bay-privacy-subtitle">
             Công cụ dành riêng cho Quản trị viên xử lý quyền xem, trích xuất, ẩn danh hóa hoặc xóa
-            dữ liệu theo số điện thoại (Nghị định 13/2023/NĐ-CP · BR-PRV-02 · BR-STY-01). Mọi thao
-            tác đều được ghi nhật ký kiểm toán bất biến.
+            dữ liệu theo số điện thoại (theo Nghị định 13/2023/NĐ-CP). Mọi thao tác đều được ghi
+            nhật ký kiểm toán bất biến.
           </p>
         </div>
         <div className="bay-privacy-header-actions">

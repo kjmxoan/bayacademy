@@ -37,7 +37,7 @@ export const STARTER_CONTENT_COUNT_DESCRIPTORS: readonly StarterContentCountDesc
   { key: 'locations', label: 'Địa điểm học', note: 'Hà Nội, TP.HCM, Đà Nẵng (nhãn [Mẫu])' },
   { key: 'people', label: 'Giảng viên', note: 'Hồ sơ giảng viên mẫu đã xuất bản (nhãn [Mẫu])' },
   { key: 'vocabularies', label: 'Bộ danh mục', note: 'Lĩnh vực và Loại job' },
-  { key: 'terms', label: 'Nhóm phân loại (Terms)', note: 'Cây danh mục khóa học và dự án' },
+  { key: 'terms', label: 'Mục phân loại', note: 'Cây danh mục khóa học và dự án' },
   { key: 'courses', label: 'Khóa học', note: '8 khóa UAV, Flycam, FPV, Dù lượn (nhãn [Mẫu])' },
   {
     key: 'classes',
@@ -58,13 +58,13 @@ export const STARTER_CONTENT_COUNT_DESCRIPTORS: readonly StarterContentCountDesc
   },
   {
     key: 'slots',
-    label: 'Vị trí hiển thị (Slots)',
-    note: '12 vị trí mặc định trên trang chủ & trang khóa',
+    label: 'Khối hiển thị',
+    note: '12 khối mặc định trên trang chủ & trang khóa',
   },
   {
     key: 'placementItems',
-    label: 'Mục hiển thị trang chủ',
-    note: 'Hero, Showreel, Hot Trend, Vì sao chọn BAY',
+    label: 'Nội dung trong khối trang chủ',
+    note: 'Đầu trang, Showreel, Khóa nổi bật, Vì sao chọn BAY',
   },
   {
     key: 'siteSettings',

@@ -26,14 +26,14 @@ export const StudentStories: CollectionConfig = {
   slug: 'student-stories',
   labels: {
     singular: 'Câu chuyện học viên',
-    plural: 'Câu chuyện học viên',
+    plural: 'Câu chuyện',
   },
   admin: {
     useAsTitle: 'title',
     defaultColumns: ['title', 'studentName', 'course', 'consentConfirmed', '_status'],
-    group: ADMIN_GROUPS.CONTENT,
+    group: ADMIN_GROUPS.WEBSITE_CONTENT,
     description:
-      'Hành trình học viên đi làm job thực tế sau khóa học. Chỉ xuất bản được khi đã có xác nhận đồng ý của học viên (BR-STY-01).',
+      'Hành trình học viên đi làm thực tế sau khóa học. Chỉ xuất bản được khi đã có xác nhận đồng ý của học viên.',
   },
   versions: {
     drafts: true,
@@ -159,13 +159,12 @@ export const StudentStories: CollectionConfig = {
     {
       name: 'slug',
       type: 'text',
-      label: 'Đường dẫn (Slug)',
+      label: 'Đường dẫn',
       required: true,
       unique: true,
       index: true,
       admin: {
-        description:
-          'Đường dẫn định danh duy nhất. Tự sinh từ tiêu đề; khóa vĩnh viễn sau lần đầu xuất bản.',
+        description: 'Đường dẫn định danh duy nhất. Tự tạo từ tiêu đề; khóa sau lần đầu xuất bản.',
       },
     },
     createSlugLockedField(),
@@ -192,7 +191,7 @@ export const StudentStories: CollectionConfig = {
       },
       admin: {
         description:
-          'Tùy chọn lưu SĐT nội bộ để liên kết xử lý yêu cầu gỡ/xóa dữ liệu theo BR-STY-01 và BR-PRV-02. Tuyệt đối không hiển thị công khai.',
+          'Tùy chọn lưu SĐT nội bộ để liên kết xử lý khi học viên yêu cầu gỡ hoặc xóa dữ liệu. Tuyệt đối không hiển thị công khai.',
       },
     },
     {
@@ -201,7 +200,7 @@ export const StudentStories: CollectionConfig = {
       relationTo: 'people',
       label: 'Hồ sơ cựu học viên',
       admin: {
-        description: 'Tùy chọn liên kết tới hồ sơ chi tiết trong Đội ngũ & Nhân sự.',
+        description: 'Tùy chọn liên kết tới hồ sơ chi tiết trong mục Đội ngũ.',
       },
     },
     {
@@ -211,7 +210,7 @@ export const StudentStories: CollectionConfig = {
       label: 'Ảnh đại diện học viên',
       admin: {
         description:
-          'Chọn từ Thư viện media (bắt buộc có alt tiếng Việt; dùng làm ảnh OG mặc định).',
+          'Chọn từ Thư viện media (bắt buộc có mô tả ảnh; dùng làm ảnh mặc định khi chia sẻ lên mạng xã hội).',
       },
     },
     {
@@ -223,7 +222,7 @@ export const StudentStories: CollectionConfig = {
       index: true,
       admin: {
         description:
-          'Khóa học gốc để tự động hiển thị câu chuyện này trên trang khóa học (course.stories).',
+          'Khóa học gốc để tự động hiển thị câu chuyện này trên trang khóa học tương ứng.',
       },
     },
     {
@@ -296,7 +295,7 @@ export const StudentStories: CollectionConfig = {
       defaultValue: false,
       admin: {
         description:
-          'Bắt buộc bật trước khi xuất bản (BR-STY-01). Nếu chưa có xác nhận chỉ được lưu bản nháp.',
+          'Bắt buộc bật trước khi xuất bản. Nếu chưa có xác nhận đồng ý chỉ được lưu bản nháp.',
       },
     },
     {
@@ -316,9 +315,9 @@ export const StudentStories: CollectionConfig = {
       admin: {
         date: {
           pickerAppearance: 'dayAndTime',
-          displayFormat: 'HH:mm dd/MM/yyyy',
+          displayFormat: 'dd/MM/yyyy HH:mm',
         },
-        description: 'Lưu UTC. Tự điền thời điểm xuất bản lần đầu nếu để trống.',
+        description: 'Tự động điền thời điểm xuất bản lần đầu theo giờ Việt Nam nếu để trống.',
       },
     },
   ],

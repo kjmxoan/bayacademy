@@ -310,7 +310,7 @@ export function PlacementDrawerClient({
               color: 'var(--theme-elevation-600)',
             }}
           >
-            Gắn trực tiếp vào danh sách Mục hiển thị (Placement Items)
+            Gắn trực tiếp vào danh sách Nội dung trong khối
           </p>
         </div>
 

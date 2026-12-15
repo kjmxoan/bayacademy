@@ -8,7 +8,7 @@ import {
   nobodyField,
   registrationAccess,
 } from '@/access'
-import { ADMIN_GROUPS } from '@/collections/admin-groups'
+import { ADMIN_GROUPS, hideUnlessConsultantOrAdmin } from '@/collections/admin-groups'
 import { isAnonymizedPhoneHash } from '@/domain/privacy/types'
 import {
   generateRegistrationCode,
@@ -95,9 +95,10 @@ export const Registrations: CollectionConfig = {
       'assignedTo',
       'lastActivityAt',
     ],
-    group: ADMIN_GROUPS.COMMERCE_CRM,
+    group: ADMIN_GROUPS.ENROLLMENT,
+    hidden: hideUnlessConsultantOrAdmin,
     description:
-      'Quản lý phiếu đăng ký học và danh sách chờ (BR-REG-01 → BR-REG-10). Chỉ Quản trị viên và Tư vấn viên được phép truy cập.',
+      'Quản lý phiếu đăng ký học và danh sách chờ. Chỉ Quản trị viên và Tư vấn viên được phép truy cập.',
     components: {
       views: {
         list: {
@@ -263,7 +264,7 @@ export const Registrations: CollectionConfig = {
             data.consentAt !== undefined && data.consentAt !== null && data.consentAt !== ''
           if (data.consentConfirmed !== true && !hasConsentAt) {
             errors.push({
-              message: 'Khách hàng bắt buộc xác nhận đồng ý xử lý dữ liệu cá nhân (BR-PRV-01).',
+              message: 'Khách hàng bắt buộc xác nhận đồng ý xử lý dữ liệu cá nhân.',
               path: 'consentConfirmed',
             })
           } else {
@@ -482,7 +483,7 @@ export const Registrations: CollectionConfig = {
       admin: {
         readOnly: true,
         description:
-          'Mã phiếu duy nhất dạng BAY-YYMM-XXXX (tự sinh khi tạo, dùng làm nội dung chuyển khoản theo BR-REG-03).',
+          'Mã phiếu duy nhất dạng BAY-YYMM-XXXX (tự tạo khi lưu phiếu, dùng làm nội dung chuyển khoản học phí).',
       },
     },
     {
@@ -510,7 +511,7 @@ export const Registrations: CollectionConfig = {
       admin: {
         readOnly: true,
         description:
-          'Trạng thái xử lý phiếu theo máy trạng thái BR-REG-04. Chỉ đọc trên màn sửa, chỉ đổi qua luồng chuyển trạng thái hợp lệ.',
+          'Trạng thái xử lý hiện tại của phiếu. Chỉ thay đổi qua các nút chuyển trạng thái hợp lệ ở màn hình chi tiết.',
       },
     },
     {
@@ -530,7 +531,7 @@ export const Registrations: CollectionConfig = {
       required: true,
       index: true,
       admin: {
-        description: 'Số điện thoại di động Việt Nam, tự chuẩn hóa về dạng 0xxxxxxxxx (BR-REG-01).',
+        description: 'Số điện thoại di động Việt Nam, tự chuẩn hóa về dạng 0xxxxxxxxx.',
       },
     },
     {
@@ -633,7 +634,7 @@ export const Registrations: CollectionConfig = {
       },
       admin: {
         description:
-          'Nhân sự phụ trách chăm sóc phiếu. Dùng khu "Phân công phụ trách" để Nhận phiếu, Trả phiếu hoặc Chuyển phiếu kèm nhật ký (BR-REG-07).',
+          'Nhân sự phụ trách chăm sóc phiếu. Dùng khu "Phân công phụ trách" để Nhận phiếu, Trả phiếu hoặc Chuyển phiếu kèm lịch sử.',
       },
     },
     {
@@ -690,7 +691,7 @@ export const Registrations: CollectionConfig = {
       required: true,
       defaultValue: false,
       admin: {
-        description: 'Bắt buộc xác nhận theo quy định bảo vệ dữ liệu cá nhân (BR-PRV-01).',
+        description: 'Bắt buộc xác nhận trước khi tiếp nhận thông tin cá nhân của khách hàng.',
       },
     },
     {
@@ -702,10 +703,10 @@ export const Registrations: CollectionConfig = {
       admin: {
         date: {
           pickerAppearance: 'dayAndTime',
-          displayFormat: 'HH:mm dd/MM/yyyy',
+          displayFormat: 'dd/MM/yyyy HH:mm',
         },
         description:
-          'Lưu theo chuẩn UTC. Tự ghi nhận thời điểm hiện tại nếu để trống khi tạo phiếu.',
+          'Thời điểm khách đồng ý (theo giờ Việt Nam). Tự ghi nhận thời điểm hiện tại nếu để trống khi tạo phiếu.',
       },
     },
     {
@@ -720,7 +721,7 @@ export const Registrations: CollectionConfig = {
     {
       name: 'internalNote',
       type: 'textarea',
-      label: 'Ghi chú nội bộ (CRM)',
+      label: 'Ghi chú nội bộ',
       admin: {
         description:
           'Ghi chú riêng của tư vấn viên và quản trị viên trong quá trình chăm sóc khách.',
@@ -739,10 +740,10 @@ export const Registrations: CollectionConfig = {
         readOnly: true,
         date: {
           pickerAppearance: 'dayAndTime',
-          displayFormat: 'HH:mm dd/MM/yyyy',
+          displayFormat: 'dd/MM/yyyy HH:mm',
         },
         description:
-          'Thời điểm tương tác mới nhất (gửi biểu mẫu, gửi lại, gọi tư vấn, đổi trạng thái). Danh sách phiếu mặc định sắp xếp giảm dần theo trường này.',
+          'Thời điểm tương tác mới nhất (gửi biểu mẫu, gọi tư vấn, đổi trạng thái). Danh sách phiếu mặc định sắp xếp mới nhất trước.',
       },
     },
     {
@@ -753,9 +754,10 @@ export const Registrations: CollectionConfig = {
       admin: {
         date: {
           pickerAppearance: 'dayAndTime',
-          displayFormat: 'HH:mm dd/MM/yyyy',
+          displayFormat: 'dd/MM/yyyy HH:mm',
         },
-        description: 'Thời điểm cần gọi lại tư vấn khách hàng (dùng cho nhắc việc trên Dashboard).',
+        description:
+          'Thời điểm cần gọi lại tư vấn khách hàng (dùng cho nhắc việc trên Bảng điều khiển).',
       },
     },
     {
@@ -784,9 +786,9 @@ export const Registrations: CollectionConfig = {
         readOnly: true,
         date: {
           pickerAppearance: 'dayAndTime',
-          displayFormat: 'HH:mm dd/MM/yyyy',
+          displayFormat: 'dd/MM/yyyy HH:mm',
         },
-        description: 'Tự động ghi nhận khi phiếu chuyển sang trạng thái Giữ chỗ (HELD).',
+        description: 'Tự động ghi nhận khi phiếu chuyển sang trạng thái Đã giữ chỗ.',
       },
     },
     {
@@ -800,9 +802,9 @@ export const Registrations: CollectionConfig = {
         readOnly: true,
         date: {
           pickerAppearance: 'dayAndTime',
-          displayFormat: 'HH:mm dd/MM/yyyy',
+          displayFormat: 'dd/MM/yyyy HH:mm',
         },
-        description: 'Tự động ghi nhận khi phiếu chuyển sang trạng thái Đã thanh toán (PAID).',
+        description: 'Tự động ghi nhận khi phiếu chuyển sang trạng thái Đã thanh toán.',
       },
     },
     {
@@ -816,7 +818,7 @@ export const Registrations: CollectionConfig = {
       },
       admin: {
         description:
-          'Tự động đánh dấu khi lớp của phiếu Đã thanh toán (PAID) bị hủy (BR-CLS-06). Dùng để lọc và hiện trong danh sách cảnh báo "Cần xử lý hoàn tiền/chuyển lớp"; chỉ Quản trị viên được bỏ đánh dấu sau khi đã xử lý.',
+          'Tự động đánh dấu khi lớp của phiếu Đã thanh toán bị hủy. Dùng để hiển thị trong danh sách cảnh báo "Cần xử lý hoàn tiền/chuyển lớp"; chỉ Quản trị viên được bỏ đánh dấu sau khi đã xử lý.',
       },
     },
     {
@@ -830,9 +832,9 @@ export const Registrations: CollectionConfig = {
         readOnly: true,
         date: {
           pickerAppearance: 'dayAndTime',
-          displayFormat: 'HH:mm dd/MM/yyyy',
+          displayFormat: 'dd/MM/yyyy HH:mm',
         },
-        description: 'Tự động ghi nhận khi phiếu chuyển sang trạng thái Đã hủy (CANCELLED).',
+        description: 'Tự động ghi nhận khi phiếu chuyển sang trạng thái Đã hủy.',
       },
     },
     {
@@ -865,10 +867,9 @@ export const Registrations: CollectionConfig = {
         readOnly: true,
         date: {
           pickerAppearance: 'dayAndTime',
-          displayFormat: 'HH:mm dd/MM/yyyy',
+          displayFormat: 'dd/MM/yyyy HH:mm',
         },
-        description:
-          'Tự động ghi nhận khi Quản trị viên ẩn danh thông tin cá nhân của phiếu theo BR-PRV-02.',
+        description: 'Tự động ghi nhận khi Quản trị viên ẩn danh thông tin cá nhân của phiếu.',
       },
     },
   ],

@@ -486,7 +486,7 @@ export function RegistrationTransitionClient({
               }}
             >
               <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--theme-text)' }}>
-                Đổi lớp giữ chỗ (BR-REG-06)
+                Đổi lớp giữ chỗ
               </div>
               <p style={{ margin: 0, fontSize: '11px', color: 'var(--theme-elevation-600)' }}>
                 Trả chỗ lớp cũ và giữ chỗ lớp mới trong cùng giao dịch, tự cập nhật học phí phải thu

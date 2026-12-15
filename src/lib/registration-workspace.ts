@@ -7,6 +7,7 @@ import {
   type ActivityKind,
   type RegistrationStatus,
 } from '@/domain/registration'
+import { formatAdminVnDateTime } from '@/lib/admin-format'
 import { formatVnd } from '@/lib/money'
 import { tryNormalizePhone } from '@/lib/phone'
 import {
@@ -681,7 +682,7 @@ export async function queryRegistrationListWorkspace(
       className: classObj?.name?.trim() || null,
       assigneeName: assigneeObj?.name?.trim() || assigneeObj?.email?.trim() || null,
       assigneeInactive: assigneeObj ? assigneeObj.active === false : false,
-      lastActivityAtLabel: formatVnDateTime(lastActivityIso),
+      lastActivityAtLabel: formatAdminVnDateTime(lastActivityIso),
       remainingVnd: remainingSummary?.remainingVnd ?? null,
       remainingLabel,
       isPaidUnderfunded,

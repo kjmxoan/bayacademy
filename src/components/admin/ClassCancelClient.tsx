@@ -214,7 +214,7 @@ export function ClassCancelClient({ initialDocId, initialState }: ClassCancelCli
   return (
     <div style={cardStyle} data-testid="class-cancel-panel">
       <div style={headerStyle}>
-        <strong style={{ fontSize: '13px' }}>Hủy lớp học (BR-CLS-06)</strong>
+        <strong style={{ fontSize: '13px' }}>Hủy lớp học</strong>
         <span
           style={state.isCancelled ? cancelledBadgeStyle : badgeStyle}
           data-testid="class-cancel-status"

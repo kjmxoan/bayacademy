@@ -29,15 +29,15 @@ function isDateInput(value: unknown): value is DateInput {
 export const Projects: CollectionConfig = {
   slug: 'projects',
   labels: {
-    singular: 'Dự án thực tế',
-    plural: 'Dự án thực tế',
+    singular: 'Dự án',
+    plural: 'Dự án',
   },
   admin: {
     useAsTitle: 'title',
-    defaultColumns: ['title', 'slug', 'clientName', 'projectDate', '_status'],
-    group: ADMIN_GROUPS.CONTENT,
+    defaultColumns: ['title', 'clientName', 'projectDate', '_status'],
+    group: ADMIN_GROUPS.WEBSITE_CONTENT,
     description:
-      'Lưu trữ video và hình ảnh các dự án bay thực tế BAY đã triển khai (cinematic, sự kiện, khảo sát, nông nghiệp...).',
+      'Lưu trữ video và hình ảnh các dự án bay thực tế BAY đã triển khai (quay phim, sự kiện, khảo sát, nông nghiệp...).',
   },
   versions: {
     drafts: true,
@@ -105,13 +105,13 @@ export const Projects: CollectionConfig = {
     {
       name: 'slug',
       type: 'text',
-      label: 'Đường dẫn (Slug)',
+      label: 'Đường dẫn',
       required: true,
       unique: true,
       index: true,
       admin: {
         description:
-          'URL công khai /projects/{slug}/. Tự sinh từ tên dự án; khóa vĩnh viễn sau lần đầu xuất bản.',
+          'Đường dẫn công khai trên website (/projects/...). Tự tạo từ tên dự án; khóa sau lần đầu xuất bản.',
       },
     },
     createSlugLockedField(),
@@ -142,7 +142,7 @@ export const Projects: CollectionConfig = {
           pickerAppearance: 'dayOnly',
           displayFormat: 'dd/MM/yyyy',
         },
-        description: 'Ngày triển khai dự án (lưu UTC, hiển thị theo giờ Việt Nam).',
+        description: 'Ngày triển khai dự án theo giờ Việt Nam.',
       },
     },
     {

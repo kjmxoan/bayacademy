@@ -1,7 +1,7 @@
 import { type CollectionConfig, ValidationError } from 'payload'
 
 import { placementAccess } from '@/access'
-import { ADMIN_GROUPS } from '@/collections/admin-groups'
+import { ADMIN_GROUPS, hideUnlessEditorOrAdmin } from '@/collections/admin-groups'
 import {
   createRevalidateAfterChangeHook,
   createRevalidateAfterDeleteHook,
@@ -15,15 +15,15 @@ export const SLOT_CONTENT_TYPE_OPTIONS = [
   { label: 'Câu chuyện học viên', value: 'student-stories' },
   { label: 'Dịch vụ', value: 'services' },
   { label: 'Cảm nhận học viên', value: 'testimonials' },
-  { label: 'Đội ngũ & Nhân sự', value: 'people' },
+  { label: 'Đội ngũ', value: 'people' },
   { label: 'Trang tĩnh', value: 'pages' },
-  { label: 'Sản phẩm BAY Store (GĐ2)', value: 'products' },
+  { label: 'Sản phẩm BAY Store', value: 'products' },
 ]
 
 export const SLOT_MODE_OPTIONS = [
-  { label: 'Thủ công (Manual)', value: 'manual' },
-  { label: 'Tự động (Auto)', value: 'auto' },
-  { label: 'Kết hợp — Thủ công trước, tự động bù (Mixed)', value: 'mixed' },
+  { label: 'Chọn tay', value: 'manual' },
+  { label: 'Tự động', value: 'auto' },
+  { label: 'Kết hợp', value: 'mixed' },
 ]
 
 export const SLOT_EMPTY_BEHAVIOR_OPTIONS = [
@@ -54,15 +54,15 @@ function validatePositiveLimit(value: number | null | undefined): true | string 
 export const Slots: CollectionConfig = {
   slug: 'slots',
   labels: {
-    singular: 'Vị trí hiển thị (Slot)',
-    plural: 'Vị trí hiển thị (Slots)',
+    singular: 'Khối hiển thị',
+    plural: 'Khối hiển thị',
   },
   admin: {
     useAsTitle: 'label',
-    defaultColumns: ['key', 'label', 'mode', 'limit', 'enabled'],
-    group: ADMIN_GROUPS.PLACEMENT,
-    description:
-      'Quản lý các vị trí hiển thị động trên trang chủ và trang khóa học (BR-PLC-01 → BR-PLC-05).',
+    defaultColumns: ['label', 'mode', 'limit', 'enabled'],
+    group: ADMIN_GROUPS.ADVANCED,
+    hidden: hideUnlessEditorOrAdmin,
+    description: 'Quản lý các khu vực hiển thị nội dung trên trang chủ và trang khóa học.',
   },
   access: placementAccess,
   hooks: {
@@ -98,19 +98,19 @@ export const Slots: CollectionConfig = {
     {
       name: 'key',
       type: 'text',
-      label: 'Mã vị trí (Key)',
+      label: 'Mã khối hiển thị',
       required: true,
       unique: true,
       index: true,
       admin: {
         description:
-          'Mã định danh duy nhất dùng để gắn với khối giao diện (ví dụ: home.hot_trend, course.stories).',
+          'Mã định danh duy nhất dùng để gắn với khu vực trên website (ví dụ: home.hot_trend, course.stories).',
       },
     },
     {
       name: 'label',
       type: 'text',
-      label: 'Tên vị trí hiển thị',
+      label: 'Tên khối hiển thị',
       required: true,
       admin: {
         description: 'Tên dễ nhớ cho biên tập viên nhận biết trong trang quản trị.',
@@ -119,11 +119,11 @@ export const Slots: CollectionConfig = {
     {
       name: 'enabled',
       type: 'checkbox',
-      label: 'Bật vị trí hiển thị',
+      label: 'Bật hiển thị khối',
       required: true,
       defaultValue: true,
       admin: {
-        description: 'Tắt để ẩn toàn bộ khối này trên website công khai (BR-PLC-03).',
+        description: 'Tắt để ẩn toàn bộ khối này trên website công khai.',
       },
     },
     {
@@ -135,7 +135,7 @@ export const Slots: CollectionConfig = {
       options: SLOT_MODE_OPTIONS,
       admin: {
         description:
-          'Thủ công: chỉ lấy mục đặt tay. Tự động: lấy theo quy tắc. Kết hợp: lấy mục đặt tay trước rồi bù tự động (BR-PLC-02).',
+          'Chọn tay: chỉ lấy các mục bạn gắn vào khối. Tự động: lấy theo quy tắc bên dưới. Kết hợp: ưu tiên mục chọn tay trước rồi tự động bù thêm cho đủ số lượng.',
       },
     },
     {
@@ -146,8 +146,7 @@ export const Slots: CollectionConfig = {
       required: true,
       options: SLOT_CONTENT_TYPE_OPTIONS,
       admin: {
-        description:
-          'Chỉ các loại nội dung được chọn mới hợp lệ khi gắn vào vị trí này (BR-PLC-01).',
+        description: 'Chỉ các loại nội dung được chọn mới hợp lệ khi gắn vào khối hiển thị này.',
       },
     },
     {
@@ -220,8 +219,7 @@ export const Slots: CollectionConfig = {
       defaultValue: 'hide',
       options: SLOT_EMPTY_BEHAVIOR_OPTIONS,
       admin: {
-        description:
-          'Mặc định tự ẩn khối để không tạo khung trống trên trang công khai (BR-PLC-03).',
+        description: 'Mặc định tự ẩn khối để không tạo khung trống trên trang công khai.',
       },
     },
     {

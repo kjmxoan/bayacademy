@@ -20,7 +20,7 @@ export function createSlugLockedField(): CheckboxField {
   return {
     name: 'slugLocked',
     type: 'checkbox',
-    label: 'Khóa đường dẫn (Slug)',
+    label: 'Khóa đường dẫn',
     defaultValue: false,
     admin: {
       hidden: true,
@@ -43,7 +43,7 @@ export function createAllowSlugChangeField(): CheckboxField {
     defaultValue: false,
     admin: {
       description:
-        'Chỉ quản trị viên mới thấy và bật được. Đánh dấu khi bắt buộc đổi slug đã xuất bản; hệ thống sẽ tự tạo chuyển hướng 301 từ URL cũ sang URL mới rồi tự tắt lại.',
+        'Chỉ quản trị viên mới thấy và bật được. Đánh dấu khi bắt buộc đổi đường dẫn đã xuất bản; hệ thống sẽ tự tạo chuyển hướng 301 từ địa chỉ cũ sang địa chỉ mới rồi tự tắt lại.',
     },
     access: {
       read: isAdminField,

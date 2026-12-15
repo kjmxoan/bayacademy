@@ -1,7 +1,7 @@
 import type { GlobalConfig, Validate } from 'payload'
 
 import { isAdminField, siteSettingsAccess } from '@/access'
-import { ADMIN_GROUPS } from '@/collections/admin-groups'
+import { ADMIN_GROUPS, hideUnlessConsultantOrAdmin } from '@/collections/admin-groups'
 import { createGlobalRevalidateAfterChangeHook } from '@/hooks/revalidate'
 import {
   type BrandAssetKind,
@@ -75,9 +75,10 @@ export const SiteSettings: GlobalConfig = {
   slug: 'site-settings',
   label: 'Cài đặt hệ thống',
   admin: {
-    group: ADMIN_GROUPS.SYSTEM,
+    group: ADMIN_GROUPS.SETTINGS,
+    hidden: hideUnlessConsultantOrAdmin,
     description:
-      'Cấu hình chung toàn hệ thống: thông tin liên hệ, tài khoản VietQR, ngưỡng vận hành và cờ tính năng.',
+      'Cấu hình chung toàn hệ thống: logo, thông tin liên hệ, tài khoản nhận chuyển khoản và ngưỡng nhắc việc.',
   },
   access: siteSettingsAccess,
   hooks: {
@@ -152,10 +153,10 @@ export const SiteSettings: GlobalConfig = {
           name: 'defaultOgImage',
           type: 'upload',
           relationTo: 'media',
-          label: 'Ảnh chia sẻ mặc định (OG Image)',
+          label: 'Ảnh khi chia sẻ lên mạng xã hội',
           admin: {
             description:
-              'Ảnh chia sẻ mạng xã hội mặc định (khuyến nghị 1200×630 px) dùng khi trang không có ảnh SEO hoặc ảnh bìa riêng.',
+              'Ảnh mặc định hiển thị khi chia sẻ liên kết lên Facebook, Zalo (khuyến nghị 1200×630 px) nếu trang không có ảnh riêng.',
           },
         },
       ],
@@ -229,7 +230,7 @@ export const SiteSettings: GlobalConfig = {
     {
       name: 'trustStats',
       type: 'array',
-      label: 'Dải số liệu uy tín (TrustStrip)',
+      label: 'Dải số liệu uy tín',
       admin: {
         description:
           'Các con số nổi bật hiển thị trên dải số liệu nền tối (ví dụ: học viên tốt nghiệp, dự án bay thực tế, sân bay thực hành). Để trống sẽ tự ẩn khối.',
@@ -306,7 +307,7 @@ export const SiteSettings: GlobalConfig = {
       },
       admin: {
         description:
-          'Chỉ Quản trị viên được sửa. Các mốc số lượng và thời gian phục vụ gom lớp chờ, nhãn sắp đầy và cảnh báo CRM.',
+          'Các mốc số lượng và thời gian phục vụ gom lớp chờ, nhãn sắp đầy và nhắc việc tuyển sinh (chỉ Quản trị viên được sửa).',
       },
       fields: [
         {
@@ -345,7 +346,7 @@ export const SiteSettings: GlobalConfig = {
           validate: validatePositiveInteger,
           admin: {
             description:
-              'Số giờ tối đa trước khi phiếu trạng thái Mới xuất hiện cảnh báo trên Dashboard.',
+              'Số giờ tối đa trước khi phiếu Mới tiếp nhận xuất hiện cảnh báo trên Bảng điều khiển.',
           },
         },
         {
@@ -366,9 +367,9 @@ export const SiteSettings: GlobalConfig = {
     {
       name: 'features',
       type: 'group',
-      label: 'Cờ tính năng (Feature Flags)',
+      label: 'Bật / tắt phân hệ tính năng',
       admin: {
-        description: 'Bật hoặc tắt từng phân hệ theo lộ trình giai đoạn (chỉ Quản trị viên thấy).',
+        description: 'Bật hoặc tắt từng phân hệ theo lộ trình triển khai (chỉ Quản trị viên thấy).',
       },
       access: {
         read: isAdminField,

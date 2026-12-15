@@ -35,9 +35,9 @@ export const Posts: CollectionConfig = {
   },
   admin: {
     useAsTitle: 'title',
-    defaultColumns: ['title', 'slug', 'author', 'publishedAt', '_status'],
-    group: ADMIN_GROUPS.CONTENT,
-    description: 'Quản lý bài viết blog, kiến thức bay UAV và tin tức của BAY Academy.',
+    defaultColumns: ['title', 'author', 'publishedAt', '_status'],
+    group: ADMIN_GROUPS.WEBSITE_CONTENT,
+    description: 'Quản lý bài viết, kiến thức bay UAV và tin tức của BAY Academy.',
     preview: (doc) => buildAdminPreviewUrl('posts', doc),
   },
   versions: {
@@ -119,13 +119,13 @@ export const Posts: CollectionConfig = {
     {
       name: 'slug',
       type: 'text',
-      label: 'Đường dẫn (Slug)',
+      label: 'Đường dẫn',
       required: true,
       unique: true,
       index: true,
       admin: {
         description:
-          'URL công khai /blog/{slug}/. Tự sinh từ tiêu đề; khóa vĩnh viễn sau lần đầu xuất bản.',
+          'Đường dẫn công khai trên website (/blog/...). Tự tạo từ tiêu đề; khóa sau lần đầu xuất bản.',
       },
     },
     createSlugLockedField(),
@@ -163,7 +163,7 @@ export const Posts: CollectionConfig = {
       relationTo: 'people',
       label: 'Tác giả',
       admin: {
-        description: 'Chọn tác giả từ danh sách Đội ngũ & Nhân sự.',
+        description: 'Chọn tác giả từ danh sách Đội ngũ.',
       },
     },
     createTermsField(),
@@ -175,9 +175,9 @@ export const Posts: CollectionConfig = {
       admin: {
         date: {
           pickerAppearance: 'dayAndTime',
-          displayFormat: 'HH:mm dd/MM/yyyy',
+          displayFormat: 'dd/MM/yyyy HH:mm',
         },
-        description: 'Lưu theo chuẩn UTC. Tự động điền thời điểm xuất bản lần đầu nếu để trống.',
+        description: 'Tự động điền thời điểm xuất bản lần đầu theo giờ Việt Nam nếu để trống.',
       },
     },
     createPlacementDrawerField(),
