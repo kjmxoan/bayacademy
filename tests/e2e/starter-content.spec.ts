@@ -171,10 +171,12 @@ test.describe('OPS-01 — Admin "Nạp nội dung khởi tạo" view, RBAC, and 
         'Đã có nội dung, không thể nạp lại',
       )
 
-      // Step 4: Public homepage renders seeded courses cleanly
+      // Step 4: Public homepage renders seeded courses cleanly (scope inside <main> so mobile doesn't match hidden desktop nav)
       await page.goto('/')
       await expect(page.locator('main')).toContainText(/Chứng chỉ|Flycam|FPV|Dù lượn/i)
-      await expect(page.locator('a[href*="/courses/"]').first()).toBeVisible()
+      await expect(
+        page.locator('main a[href^="/courses/"]:not([href="/courses/"])').first(),
+      ).toBeVisible()
     } finally {
       // Immediately restore full sample seed (incl. demo CRM registrations) regardless of test outcome
       runHelper(['restore-full-seed'])
