@@ -7,7 +7,11 @@ import {
   validateClassCapacity,
   validateClassPriceVnd,
 } from '@/domain/class'
-import { createDocumentMetaSidebarField, createTabHintField } from '@/fields/form-helpers'
+import {
+  createClassStudentsPanelField,
+  createDocumentMetaSidebarField,
+  createTabHintField,
+} from '@/fields/form-helpers'
 import { createClassBeforeValidateHook } from '@/hooks/class'
 import {
   createRevalidateAfterChangeHook,
@@ -185,6 +189,7 @@ export const Classes: CollectionConfig = {
                 },
               ],
             },
+            createClassStudentsPanelField(),
           ],
         },
         {

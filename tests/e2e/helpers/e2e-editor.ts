@@ -566,6 +566,132 @@ async function main(): Promise<void> {
     } else if (action === 'restore-full-seed') {
       await seedSampleData(payload)
       process.stdout.write('\nE2E_EDITOR_JSON:{"ok":true}\n')
+    } else if (action === 'seed-ops02-finished-class') {
+      const courseId = Number(process.argv[3])
+      const locationId = Number(process.argv[4])
+      const suffix = process.argv[5] || String(Date.now())
+      if (!Number.isInteger(courseId) || !Number.isInteger(locationId)) {
+        throw new Error('seed-ops02-finished-class requires <courseId> <locationId> [suffix]')
+      }
+
+      const cls = await payload.create({
+        collection: 'classes',
+        data: {
+          name: `Lớp OPS02 Kết Thúc ${suffix}`,
+          course: courseId,
+          location: locationId,
+          startDate: '2025-11-10T01:00:00.000Z',
+          endDate: '2025-11-12T09:00:00.000Z',
+          capacity: 10,
+          priceVnd: 5_000_000,
+          publishStatus: 'published',
+          _status: 'published',
+        },
+        overrideAccess: true,
+      })
+
+      const rPaid = await payload.create({
+        collection: 'registrations',
+        context: { allowInitialStatus: true, allowAssignmentChange: true },
+        data: {
+          code: '',
+          fullName: `Học viên Đã TT ${suffix}`,
+          phone: '0901234111',
+          course: courseId,
+          class: cls.id,
+          type: 'class',
+          status: 'PAID',
+          source: 'manual',
+          consentConfirmed: true,
+          consentAt: '2025-11-01T02:00:00.000Z',
+          lastActivityAt: '2025-11-05T02:00:00.000Z',
+          paidAt: '2025-11-05T02:00:00.000Z',
+          amountDueVnd: 5_000_000,
+        },
+        overrideAccess: true,
+      })
+
+      const rHeld = await payload.create({
+        collection: 'registrations',
+        context: { allowInitialStatus: true, allowAssignmentChange: true },
+        data: {
+          code: '',
+          fullName: `Học viên Giữ Chỗ ${suffix}`,
+          phone: '0902345222',
+          course: courseId,
+          class: cls.id,
+          type: 'class',
+          status: 'HELD',
+          source: 'manual',
+          consentConfirmed: true,
+          consentAt: '2025-11-01T02:00:00.000Z',
+          lastActivityAt: '2025-11-05T02:00:00.000Z',
+          heldAt: '2025-11-05T02:00:00.000Z',
+          amountDueVnd: 5_000_000,
+        },
+        overrideAccess: true,
+      })
+
+      process.stdout.write(
+        `\nE2E_EDITOR_JSON:${JSON.stringify({
+          classId: cls.id,
+          className: cls.name,
+          paidId: rPaid.id,
+          paidCode: rPaid.code,
+          heldId: rHeld.id,
+          heldCode: rHeld.code,
+        })}\n`,
+      )
+    } else if (action === 'cleanup-ops02-finished-class') {
+      const classId = Number(process.argv[3])
+      const regIds = process.argv
+        .slice(4)
+        .map((v) => Number(v))
+        .filter((n) => Number.isInteger(n) && n > 0)
+
+      for (const regId of regIds) {
+        await payload
+          .delete({
+            collection: 'payments',
+            where: { registration: { equals: regId } },
+            overrideAccess: true,
+          })
+          .catch(() => {})
+        await payload
+          .delete({
+            collection: 'registration-activities',
+            where: { registration: { equals: regId } },
+            overrideAccess: true,
+          })
+          .catch(() => {})
+        await payload
+          .delete({
+            collection: 'registrations',
+            id: regId,
+            overrideAccess: true,
+          })
+          .catch(() => {})
+      }
+
+      if (Number.isInteger(classId) && classId > 0) {
+        await payload
+          .delete({
+            collection: 'classes',
+            id: classId,
+            overrideAccess: true,
+          })
+          .catch(() => {})
+      }
+
+      await payload
+        .delete({
+          collection: 'system-audit-logs',
+          where: { action: { equals: 'class_complete' } },
+          overrideAccess: true,
+        })
+        .catch(() => {})
+
+      process.stdout.write('\nE2E_EDITOR_JSON:{"ok":true}\n')
     } else {
       throw new Error(`Unknown action: ${String(action)}`)
     }

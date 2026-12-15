@@ -41,6 +41,7 @@ import { PlacementDrawerField as PlacementDrawerField_a7046ec147e060fdda95894997
 import { CoursesEmptyGuide as CoursesEmptyGuide_5f9275a0fd776e5e3362550419cad001 } from '../../../components/admin/CoursesEmptyGuide'
 import { ViewOnWebButton as ViewOnWebButton_8c3b9fff7a3501170b879b8c65ee1b7e } from '../../../components/admin/ViewOnWebButton'
 import { ClassWaitlistField as ClassWaitlistField_41ab6caab043ca3a09a499f266a1b6d8 } from '../../../components/admin/ClassWaitlistField'
+import { ClassStudentsField as ClassStudentsField_67b985c58e8b5e43c6a65fde23bd8081 } from '../../../components/admin/ClassStudentsField'
 import { TabHintField as TabHintField_3a81dd98a515359988044e78fff903f1 } from '../../../components/admin/TabHintField'
 import { ClassCancelField as ClassCancelField_903edb5618fa52b2e4a0f3fed731a31e } from '../../../components/admin/ClassCancelField'
 import { ClassListView as ClassListView_5c1d00be829d902e677f3a7b0c7481fe } from '../../../components/admin/ClassListView'
@@ -101,6 +102,7 @@ export const importMap = {
   "./components/admin/CoursesEmptyGuide#CoursesEmptyGuide": CoursesEmptyGuide_5f9275a0fd776e5e3362550419cad001,
   "./components/admin/ViewOnWebButton#ViewOnWebButton": ViewOnWebButton_8c3b9fff7a3501170b879b8c65ee1b7e,
   "./components/admin/ClassWaitlistField#ClassWaitlistField": ClassWaitlistField_41ab6caab043ca3a09a499f266a1b6d8,
+  "./components/admin/ClassStudentsField#ClassStudentsField": ClassStudentsField_67b985c58e8b5e43c6a65fde23bd8081,
   "./components/admin/TabHintField#TabHintField": TabHintField_3a81dd98a515359988044e78fff903f1,
   "./components/admin/ClassCancelField#ClassCancelField": ClassCancelField_903edb5618fa52b2e4a0f3fed731a31e,
   "./components/admin/ClassListView#ClassListView": ClassListView_5c1d00be829d902e677f3a7b0c7481fe,

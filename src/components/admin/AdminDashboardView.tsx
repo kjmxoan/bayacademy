@@ -220,7 +220,7 @@ export async function AdminDashboardView(props: ServerProps) {
           ) : null}
 
           <Link
-            href="/admin/collections/classes"
+            href="/admin/collections/classes?phase=upcoming"
             className="bay-today-card"
             data-testid="today-card-upcoming-classes"
           >
@@ -236,6 +236,38 @@ export async function AdminDashboardView(props: ServerProps) {
                 : 'Chưa có lớp khai giảng trong 14 ngày tới'}
             </span>
           </Link>
+
+          <Link
+            href="/admin/collections/classes?phase=ongoing"
+            className="bay-today-card"
+            data-testid="today-card-ongoing-classes"
+          >
+            <span className="bay-today-card-label">Lớp đang đào tạo</span>
+            <strong className="bay-today-card-value">{todayTasks.ongoingClassesCount}</strong>
+            <span className="bay-today-card-hint">
+              {todayTasks.ongoingClasses.length > 0
+                ? todayTasks.ongoingClasses.map((cls) => cls.name).join(' · ')
+                : 'Hiện chưa có lớp nào đang đào tạo'}
+            </span>
+          </Link>
+
+          {todayTasks.canViewRegistrations ? (
+            <Link
+              href="/admin/collections/classes?phase=finished&uncompleted=1"
+              className={`bay-today-card${todayTasks.uncompletedFinishedClassesCount > 0 ? ' bay-today-card--highlight' : ''}`}
+              data-testid="today-card-uncompleted-classes"
+            >
+              <span className="bay-today-card-label">Lớp đã kết thúc chưa chốt</span>
+              <strong className="bay-today-card-value">
+                {todayTasks.uncompletedFinishedClassesCount}
+              </strong>
+              <span className="bay-today-card-hint">
+                {todayTasks.uncompletedFinishedClassesCount > 0
+                  ? 'Bấm để mở danh sách lớp cần chốt hoàn thành →'
+                  : 'Tất cả lớp đã kết thúc đều đã chốt xong'}
+              </span>
+            </Link>
+          ) : null}
         </div>
 
         {quickActions.length > 0 ? (

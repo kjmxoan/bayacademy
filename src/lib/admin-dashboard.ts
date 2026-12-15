@@ -2,6 +2,8 @@ import type { Payload, Where } from 'payload'
 
 import { hasAnyRole, isAdminUser, isConsultantUser } from '@/access'
 import { formatAdminVnDate } from '@/lib/admin-format'
+import { buildClassPhaseWhere, computeVnDayBoundsUtc } from '@/lib/class-phase-where'
+import { loadUncompletedFinishedClassIdsForUser } from '@/lib/class-progress'
 import {
   collectLaunchReadinessInput,
   evaluateLaunchReadiness,
@@ -34,6 +36,9 @@ export interface AdminTodayTasksData {
   overdueCount: number
   upcomingClassesCount: number
   upcomingClasses: UpcomingClassPreview[]
+  ongoingClassesCount: number
+  ongoingClasses: Array<{ id: number; name: string }>
+  uncompletedFinishedClassesCount: number
 }
 
 export interface GettingStartedChecklistItem {
@@ -238,6 +243,8 @@ export async function loadAdminTodayTasks(
   const now = params.now ?? new Date()
   const canViewRegistrations = isAdminUser(user) || isConsultantUser(user)
   const { fromIso, toIso } = computeUpcomingClassWindow(now, UPCOMING_CLASSES_WINDOW_DAYS)
+  const bounds = computeVnDayBoundsUtc(now)
+  const ongoingWhere = buildClassPhaseWhere('ongoing', bounds)
 
   const upcomingWhere: Where = {
     and: [
@@ -248,7 +255,14 @@ export async function loadAdminTodayTasks(
     ],
   }
 
-  const [newRegCountRes, upcomingCountRes, upcomingDocsRes] = await Promise.all([
+  const [
+    newRegCountRes,
+    upcomingCountRes,
+    upcomingDocsRes,
+    ongoingCountRes,
+    ongoingDocsRes,
+    uncompletedFinishedClassIds,
+  ] = await Promise.all([
     canViewRegistrations
       ? payload
           .count({
@@ -278,6 +292,32 @@ export async function loadAdminTodayTasks(
         overrideAccess: false,
       })
       .catch(() => ({ docs: [] })),
+    payload
+      .count({
+        collection: 'classes',
+        where: ongoingWhere,
+        user: user as never,
+        overrideAccess: false,
+      })
+      .catch(() => ({ totalDocs: 0 })),
+    payload
+      .find({
+        collection: 'classes',
+        where: ongoingWhere,
+        sort: 'startDate',
+        limit: 3,
+        depth: 0,
+        select: { name: true },
+        user: user as never,
+        overrideAccess: false,
+      })
+      .catch(() => ({ docs: [] })),
+    canViewRegistrations
+      ? loadUncompletedFinishedClassIdsForUser(payload, {
+          user: user as never,
+          now,
+        }).catch(() => [])
+      : Promise.resolve([]),
   ])
 
   const upcomingClasses: UpcomingClassPreview[] = upcomingDocsRes.docs.map((cls) => {
@@ -294,12 +334,20 @@ export async function loadAdminTodayTasks(
     }
   })
 
+  const ongoingClasses = ongoingDocsRes.docs.map((cls) => ({
+    id: cls.id,
+    name: typeof cls.name === 'string' && cls.name.trim() ? cls.name.trim() : `Lớp #${cls.id}`,
+  }))
+
   return {
     canViewRegistrations,
     newUncalledCount: newRegCountRes.totalDocs,
     overdueCount: canViewRegistrations ? overdueCount : 0,
     upcomingClassesCount: upcomingCountRes.totalDocs,
     upcomingClasses,
+    ongoingClassesCount: ongoingCountRes.totalDocs,
+    ongoingClasses,
+    uncompletedFinishedClassesCount: canViewRegistrations ? uncompletedFinishedClassIds.length : 0,
   }
 }
 

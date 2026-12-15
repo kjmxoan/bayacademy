@@ -27,6 +27,7 @@ import * as migration_20261210_014240_add_privacy_audit_logs_and_data_rights fro
 import * as migration_20261214_085805_add_site_settings_branding from './20261214_085805_add_site_settings_branding';
 import * as migration_20261214_101857_add_background_videos_and_hero_video from './20261214_101857_add_background_videos_and_hero_video';
 import * as migration_20261215_101919_add_system_audit_logs from './20261215_101919_add_system_audit_logs';
+import * as migration_20261215_163138_add_certificate_number_and_class_complete_audit from './20261215_163138_add_certificate_number_and_class_complete_audit';
 
 export const migrations = [
   {
@@ -172,6 +173,11 @@ export const migrations = [
   {
     up: migration_20261215_101919_add_system_audit_logs.up,
     down: migration_20261215_101919_add_system_audit_logs.down,
-    name: '20261215_101919_add_system_audit_logs'
+    name: '20261215_101919_add_system_audit_logs',
+  },
+  {
+    up: migration_20261215_163138_add_certificate_number_and_class_complete_audit.up,
+    down: migration_20261215_163138_add_certificate_number_and_class_complete_audit.down,
+    name: '20261215_163138_add_certificate_number_and_class_complete_audit'
   },
 ];

@@ -5,6 +5,7 @@ import { headers } from 'next/headers'
 import { getPayload } from 'payload'
 import { z } from 'zod'
 
+import { isAdminUser } from '@/access'
 import { PREFERRED_MONTH_REGEX, REGISTRATION_STATUSES } from '@/domain/registration'
 import {
   addQuickRegistrationActivityNote,
@@ -62,6 +63,19 @@ export type UpdateRegistrationFollowUpActionResult =
 const updateFollowUpSchema = z.object({
   registrationId: z.union([z.number().int().positive(), z.string().trim().min(1)]),
   nextFollowUpAtRaw: z.string().trim().max(40).nullable().optional(),
+})
+
+export type UpdateRegistrationCertificateActionResult =
+  | {
+      ok: true
+      certificateNumber: string | null
+      message: string
+    }
+  | { ok: false; error: string }
+
+const updateCertificateSchema = z.object({
+  registrationId: z.union([z.number().int().positive(), z.string().trim().min(1)]),
+  certificateNumber: z.string().trim().max(64).nullable().optional(),
 })
 
 async function getAuthenticatedContext() {
@@ -221,6 +235,79 @@ export async function updateRegistrationFollowUpAction(input: {
     return {
       ok: false,
       error: 'Không thể cập nhật lịch hẹn gọi lại lúc này. Vui lòng thử lại.',
+    }
+  }
+}
+
+export async function updateRegistrationCertificateAction(input: {
+  registrationId: number | string
+  certificateNumber?: string | null
+}): Promise<UpdateRegistrationCertificateActionResult> {
+  try {
+    const parsed = updateCertificateSchema.safeParse(input)
+    if (!parsed.success) {
+      return {
+        ok: false,
+        error: parsed.error.issues[0]?.message ?? 'Số chứng chỉ không hợp lệ (tối đa 64 ký tự).',
+      }
+    }
+
+    const { payload, user } = await getAuthenticatedContext()
+    if (!user || user.active === false) {
+      return { ok: false, error: 'Vui lòng đăng nhập để cập nhật số chứng chỉ.' }
+    }
+    if (!isAdminUser(user)) {
+      return { ok: false, error: 'Chỉ Quản trị viên mới có quyền cập nhật số chứng chỉ.' }
+    }
+
+    const numericRegId =
+      typeof parsed.data.registrationId === 'number'
+        ? parsed.data.registrationId
+        : /^\d+$/.test(parsed.data.registrationId)
+          ? Number(parsed.data.registrationId)
+          : undefined
+    if (numericRegId === undefined) {
+      return { ok: false, error: 'Mã phiếu đăng ký không hợp lệ.' }
+    }
+
+    const trimmed = parsed.data.certificateNumber?.trim() ?? ''
+    const nextValue = trimmed.length > 0 ? trimmed : null
+
+    const updated = await payload.update({
+      collection: 'registrations',
+      id: numericRegId,
+      data: {
+        certificateNumber: nextValue,
+      },
+      depth: 0,
+      user,
+      overrideAccess: false,
+    })
+
+    const saved =
+      typeof updated.certificateNumber === 'string' && updated.certificateNumber.trim().length > 0
+        ? updated.certificateNumber.trim()
+        : null
+
+    return {
+      ok: true,
+      certificateNumber: saved,
+      message: saved ? `Đã lưu số chứng chỉ: ${saved}.` : 'Đã xóa số chứng chỉ.',
+    }
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : ''
+    if (/unique|duy nhất|23505|certificate/i.test(msg)) {
+      return {
+        ok: false,
+        error: 'Số chứng chỉ này đã được cấp cho một phiếu đăng ký khác.',
+      }
+    }
+    if (err instanceof Error && err.name === 'Forbidden') {
+      return { ok: false, error: 'Chỉ Quản trị viên mới có quyền cập nhật số chứng chỉ.' }
+    }
+    return {
+      ok: false,
+      error: 'Không thể cập nhật số chứng chỉ lúc này. Vui lòng thử lại.',
     }
   }
 }

@@ -16,6 +16,7 @@ const CLASS_LIST_PHASE_SET = new Set<string>(CLASS_LIST_PHASES)
 
 export interface ClassListUrlFilters {
   phase: ClassListPhase
+  uncompleted?: boolean
   courseId?: number
   locationId?: number
   q?: string
@@ -176,8 +177,15 @@ export function parseClassListSearchParams(
   }
 
   const rawPhase = firstParam(searchParams.phase)
-  const phase: ClassListPhase =
-    rawPhase && CLASS_LIST_PHASE_SET.has(rawPhase) ? (rawPhase as ClassListPhase) : 'all'
+  const rawUncompleted = firstParam(searchParams.uncompleted)
+  const wantsUncompleted = rawUncompleted === '1' || rawUncompleted === 'true'
+  const parsedPhase: ClassListPhase =
+    rawPhase && CLASS_LIST_PHASE_SET.has(rawPhase)
+      ? (rawPhase as ClassListPhase)
+      : wantsUncompleted
+        ? 'finished'
+        : 'all'
+  const uncompleted = wantsUncompleted && parsedPhase === 'finished'
 
   const courseId = parsePositiveIntId(searchParams.course)
   const locationId = parsePositiveIntId(searchParams.location)
@@ -193,7 +201,10 @@ export function parseClassListSearchParams(
   const rawView = firstParam(searchParams.view)
   const view: 'progress' | 'full' = rawView === 'full' ? 'full' : 'progress'
 
-  const out: ClassListUrlFilters = { phase, page, view }
+  const out: ClassListUrlFilters = { phase: parsedPhase, page, view }
+  if (uncompleted) {
+    out.uncompleted = true
+  }
   if (courseId !== null) {
     out.courseId = courseId
   }
@@ -217,6 +228,9 @@ export function buildClassListHref(filters: Partial<ClassListUrlFilters>): strin
   const query = new URLSearchParams()
   if (filters.phase && filters.phase !== 'all') {
     query.set('phase', filters.phase)
+  }
+  if (filters.uncompleted === true && filters.phase === 'finished') {
+    query.set('uncompleted', '1')
   }
   if (
     typeof filters.courseId === 'number' &&

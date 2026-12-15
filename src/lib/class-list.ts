@@ -7,36 +7,39 @@ import {
   computeClassStatus,
   DEFAULT_ALMOST_FULL_SEATS,
 } from '@/domain/class'
-import { loadSeatsTakenByClassIds } from '@/lib/course-data'
+import {
+  buildClassPhaseWhere,
+  computeVnDayBoundsUtc,
+  type ConcreteClassPhase,
+  type VnDayBoundsUtc,
+} from '@/lib/class-phase-where'
+import {
+  loadClassStudentCountsForUser,
+  loadUncompletedFinishedClassIdsForUser,
+} from '@/lib/class-progress'
 import {
   CLASS_LIST_PAGE_SIZE,
   type ClassListPhase,
   MAX_CLASS_SEARCH_LENGTH,
 } from '@/lib/list-query'
 import type { TransitionActorUser } from '@/lib/registration-transition'
-import { formatVnDate, parseVnDateTime, toVnDateKey } from '@/lib/time'
+import { formatVnDate } from '@/lib/time'
 import type { Class } from '@/payload-types'
 
-const DAY_MS = 24 * 60 * 60 * 1000
+export { buildClassPhaseWhere, computeVnDayBoundsUtc, type VnDayBoundsUtc }
 
-type ConcretePhase = Exclude<ClassListPhase, 'all'>
+const BUCKET_ORDER: readonly ConcreteClassPhase[] = ['upcoming', 'ongoing', 'finished', 'cancelled']
 
-const BUCKET_ORDER: readonly ConcretePhase[] = ['upcoming', 'ongoing', 'finished', 'cancelled']
-
-const BUCKET_DB_SORT: Record<ConcretePhase, string[]> = {
+const BUCKET_DB_SORT: Record<ConcreteClassPhase, string[]> = {
   upcoming: ['startDate', 'id'],
   ongoing: ['startDate', 'id'],
   finished: ['-startDate', '-id'],
   cancelled: ['-startDate', '-id'],
 }
 
-export interface VnDayBoundsUtc {
-  startOfTodayVnIso: string
-  startOfTomorrowVnIso: string
-}
-
 export interface AdminClassListFilters {
   phase?: ClassListPhase
+  uncompleted?: boolean
   courseId?: number
   locationId?: number
   q?: string
@@ -51,6 +54,10 @@ export interface AdminClassListRow {
   startDateLabel: string
   endDateLabel: string | null
   capacity: number
+  paidCount: number
+  heldCount: number
+  completedCount: number
+  canViewStudents: boolean
   seatsTaken: number
   seatsLeft: number
   occupancyPct: number
@@ -60,13 +67,14 @@ export interface AdminClassListRow {
   enrollmentStatus: ClassEnrollmentStatus
   progressStatus: ClassProgressStatus
   postponed: boolean
-  phase: ConcretePhase
+  phase: ConcreteClassPhase
 }
 
 export interface AdminClassListResult {
   rows: AdminClassListRow[]
   phaseCounts: Record<ClassListPhase, number>
   activePhase: ClassListPhase
+  onlyUncompleted: boolean
   totalDocs: number
   page: number
   limit: number
@@ -78,24 +86,6 @@ export interface AdminClassListResult {
 export interface AdminClassListFilterOptions {
   courses: Array<{ id: number; title: string }>
   locations: Array<{ id: number; name: string }>
-}
-
-/**
- * Computes exact UTC timestamps for Vietnam calendar day boundaries `[00:00 VN today, 00:00 VN tomorrow)`.
- * Guarantees DB `where` queries match `computeProgressStatus` (BR-CLS-04) down to the second across UTC/VN midnight.
- */
-export function computeVnDayBoundsUtc(now: Date): VnDayBoundsUtc {
-  const todayKey = toVnDateKey(now)
-  const startOfTodayUtc = parseVnDateTime(todayKey, '00:00:00')
-  const startOfTomorrowUtc = new Date(startOfTodayUtc.getTime() + DAY_MS)
-  return {
-    startOfTodayVnIso: startOfTodayUtc.toISOString(),
-    startOfTomorrowVnIso: startOfTomorrowUtc.toISOString(),
-  }
-}
-
-const NOT_CANCELLED_WHERE: Where = {
-  or: [{ publishStatus: { not_equals: 'cancelled' } }, { publishStatus: { exists: false } }],
 }
 
 function combineAnd(clauses: Array<Where | null | undefined>): Where | undefined {
@@ -141,91 +131,6 @@ export function buildClassListBaseWhere(filters: {
   }
 
   return combineAnd(clauses)
-}
-
-/**
- * Builds a disjoint, complete DB `Where` clause for each of the 4 class phases on VN day boundaries:
- * - `upcoming`: non-cancelled AND (`startDate >= tomorrow 00:00 VN` OR `startDate IS NULL`)
- * - `ongoing`: non-cancelled AND `startDate < tomorrow 00:00 VN` AND (`endDate >= today 00:00 VN` OR (`endDate IS NULL` AND `startDate >= today 00:00 VN`))
- * - `finished`: non-cancelled AND `startDate < tomorrow 00:00 VN` AND ((`endDate IS NOT NULL` AND `endDate < today 00:00 VN`) OR (`endDate IS NULL` AND `startDate < today 00:00 VN`))
- * - `cancelled`: `publishStatus = 'cancelled'`
- */
-export function buildClassPhaseWhere(
-  phase: ConcretePhase,
-  bounds: VnDayBoundsUtc,
-  baseWhere?: Where,
-): Where {
-  let phaseClause: Where
-
-  switch (phase) {
-    case 'cancelled': {
-      phaseClause = { publishStatus: { equals: 'cancelled' } }
-      break
-    }
-    case 'upcoming': {
-      phaseClause = {
-        and: [
-          NOT_CANCELLED_WHERE,
-          {
-            or: [
-              { startDate: { greater_than_equal: bounds.startOfTomorrowVnIso } },
-              { startDate: { exists: false } },
-            ],
-          },
-        ],
-      }
-      break
-    }
-    case 'ongoing': {
-      phaseClause = {
-        and: [
-          NOT_CANCELLED_WHERE,
-          { startDate: { exists: true } },
-          { startDate: { less_than: bounds.startOfTomorrowVnIso } },
-          {
-            or: [
-              { endDate: { greater_than_equal: bounds.startOfTodayVnIso } },
-              {
-                and: [
-                  { endDate: { exists: false } },
-                  { startDate: { greater_than_equal: bounds.startOfTodayVnIso } },
-                ],
-              },
-            ],
-          },
-        ],
-      }
-      break
-    }
-    case 'finished': {
-      phaseClause = {
-        and: [
-          NOT_CANCELLED_WHERE,
-          { startDate: { exists: true } },
-          { startDate: { less_than: bounds.startOfTomorrowVnIso } },
-          {
-            or: [
-              {
-                and: [
-                  { endDate: { exists: true } },
-                  { endDate: { less_than: bounds.startOfTodayVnIso } },
-                ],
-              },
-              {
-                and: [
-                  { endDate: { exists: false } },
-                  { startDate: { less_than: bounds.startOfTodayVnIso } },
-                ],
-              },
-            ],
-          },
-        ],
-      }
-      break
-    }
-  }
-
-  return combineAnd([baseWhere, phaseClause]) ?? phaseClause
 }
 
 async function loadAlmostFullSeatsThreshold(payload: Payload): Promise<number> {
@@ -293,11 +198,11 @@ async function fetchBucketSlice(
 }
 
 /**
- * UX-02 — Server-side DB-filtered, DB-sorted, paginated Admin Classes list service.
+ * UX-02 + OPS-02 — Server-side DB-filtered, DB-sorted, paginated Admin Classes list service.
  * - Counts every phase tab in PostgreSQL via `payload.count` using the exact same `where` clauses.
- * - Fetches ONLY the requested page (default 25/page) via `payload.find` with `overrideAccess: false, user`.
- * - For `all`, stitches only the overlapping phase bucket(s) for the current page offset so ordering
- *   stays strictly `upcoming ASC -> ongoing ASC -> finished DESC -> cancelled DESC` at any collection scale.
+ * - Supports `phase=finished&uncompleted=1` to show finished classes still holding `PAID` students.
+ * - Counts per-class student breakdown (`paidCount`, `heldCount`, `completedCount`) strictly via
+ *   `overrideAccess: false` scoped to the signed-in user.
  */
 export async function queryAdminClassList(
   payload: Payload,
@@ -317,6 +222,7 @@ export async function queryAdminClassList(
   const pageSize = Math.max(1, Math.min(100, Math.trunc(params.pageSize ?? CLASS_LIST_PAGE_SIZE)))
   const filters = params.filters ?? {}
   const activePhase: ClassListPhase = filters.phase ?? 'all'
+  const onlyUncompleted = filters.uncompleted === true && activePhase === 'finished'
   const requestedPage =
     typeof filters.page === 'number' && Number.isInteger(filters.page) && filters.page >= 1
       ? filters.page
@@ -325,7 +231,7 @@ export async function queryAdminClassList(
   const bounds = computeVnDayBoundsUtc(now)
   const baseWhere = buildClassListBaseWhere(filters)
 
-  const phaseWheres: Record<ConcretePhase, Where> = {
+  const phaseWheres: Record<ConcreteClassPhase, Where> = {
     upcoming: buildClassPhaseWhere('upcoming', bounds, baseWhere),
     ongoing: buildClassPhaseWhere('ongoing', bounds, baseWhere),
     finished: buildClassPhaseWhere('finished', bounds, baseWhere),
@@ -370,13 +276,51 @@ export async function queryAdminClassList(
     cancelled: cancelledRes.totalDocs,
   }
 
-  const totalDocs = phaseCounts[activePhase]
-  const totalPages = Math.max(1, Math.ceil(totalDocs / pageSize))
-  const safePage = Math.min(requestedPage, totalPages)
-
+  let totalDocs = phaseCounts[activePhase]
   let pageDocs: Class[] = []
+  let totalPages = Math.max(1, Math.ceil(totalDocs / pageSize))
+  let safePage = Math.min(requestedPage, totalPages)
 
-  if (totalDocs > 0) {
+  if (onlyUncompleted) {
+    const uncompletedIds = await loadUncompletedFinishedClassIdsForUser(payload, {
+      user,
+      now,
+    })
+
+    if (uncompletedIds.length === 0) {
+      totalDocs = 0
+      totalPages = 1
+      safePage = 1
+      pageDocs = []
+    } else {
+      const uncompletedWhere =
+        combineAnd([phaseWheres.finished, { id: { in: uncompletedIds } }]) ?? phaseWheres.finished
+      const countRes = await payload.count({
+        collection: 'classes',
+        where: uncompletedWhere,
+        user: user as never,
+        overrideAccess: false,
+      })
+      totalDocs = countRes.totalDocs
+      totalPages = Math.max(1, Math.ceil(totalDocs / pageSize))
+      safePage = Math.min(requestedPage, totalPages)
+
+      if (totalDocs > 0) {
+        const res = await payload.find({
+          collection: 'classes',
+          where: uncompletedWhere,
+          sort: BUCKET_DB_SORT.finished,
+          limit: pageSize,
+          page: safePage,
+          depth: 1,
+          pagination: true,
+          user: user as never,
+          overrideAccess: false,
+        })
+        pageDocs = res.docs
+      }
+    }
+  } else if (totalDocs > 0) {
     if (activePhase !== 'all') {
       const res = await payload.find({
         collection: 'classes',
@@ -425,13 +369,19 @@ export async function queryAdminClassList(
     }
   }
 
-  const seatsTakenMap = await loadSeatsTakenByClassIds(
-    payload,
-    pageDocs.map((doc) => doc.id),
-  )
+  const studentCountsMap = await loadClassStudentCountsForUser(payload, {
+    classIds: pageDocs.map((doc) => doc.id),
+    user,
+  })
+  const canViewStudents = studentCountsMap !== null
 
   const rows: AdminClassListRow[] = pageDocs.map((doc) => {
-    const seatsTaken = seatsTakenMap.get(String(doc.id)) ?? 0
+    const counts = studentCountsMap?.get(String(doc.id))
+    const paidCount = counts?.paid ?? 0
+    const heldCount = counts?.held ?? 0
+    const completedCount = counts?.completed ?? 0
+    const seatsTaken = counts?.seatsTaken ?? 0
+
     const computed = doc.startDate
       ? computeClassStatus(
           {
@@ -454,7 +404,7 @@ export async function queryAdminClassList(
 
     const publishStatus: ClassPublishStatus =
       computed?.publishStatus ?? doc.publishStatus ?? doc._status ?? 'draft'
-    const phase: ConcretePhase =
+    const phase: ConcreteClassPhase =
       publishStatus === 'cancelled' ? 'cancelled' : (computed?.progressStatus ?? 'upcoming')
 
     const capacity = Math.max(0, Math.trunc(doc.capacity ?? 0))
@@ -486,6 +436,10 @@ export async function queryAdminClassList(
       startDateLabel: doc.startDate ? formatVnDate(doc.startDate) : 'Chưa đặt ngày',
       endDateLabel: doc.endDate ? formatVnDate(doc.endDate) : null,
       capacity,
+      paidCount,
+      heldCount,
+      completedCount,
+      canViewStudents,
       seatsTaken,
       seatsLeft: computed?.seatsLeft ?? Math.max(0, capacity - seatsTaken),
       occupancyPct,
@@ -503,6 +457,7 @@ export async function queryAdminClassList(
     rows,
     phaseCounts,
     activePhase,
+    onlyUncompleted,
     totalDocs,
     page: safePage,
     limit: pageSize,

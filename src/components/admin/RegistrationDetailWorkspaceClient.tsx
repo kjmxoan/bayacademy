@@ -14,6 +14,7 @@ import { RegistrationPaymentClient } from './RegistrationPaymentClient'
 import { RegistrationTransitionClient } from './RegistrationTransitionClient'
 import {
   addQuickActivityNoteAction,
+  updateRegistrationCertificateAction,
   updateRegistrationFollowUpAction,
 } from './registration-workspace/actions'
 
@@ -70,6 +71,12 @@ export function RegistrationDetailWorkspaceClient({
   const [followUpError, setFollowUpError] = useState<string | null>(null)
   const [followUpSuccess, setFollowUpSuccess] = useState<string | null>(null)
   const [isFollowUpPending, startFollowUpTransition] = useTransition()
+
+  const [certInput, setCertInput] = useState<string>(data.certificateNumber ?? '')
+  const [certLabel, setCertLabel] = useState<string | null>(data.certificateNumber)
+  const [certError, setCertError] = useState<string | null>(null)
+  const [certSuccess, setCertSuccess] = useState<string | null>(null)
+  const [isCertPending, startCertTransition] = useTransition()
 
   // Merge newly appended local notes with server timeline (deduplicated by ID, newest on top)
   const timeline = useMemo(() => {
@@ -175,6 +182,26 @@ export function RegistrationDetailWorkspaceClient({
       setFollowUpLabel(res.nextFollowUpAtLabel)
       setFollowUpInput(res.nextFollowUpAtInput ?? '')
       setFollowUpSuccess(res.message)
+      router.refresh()
+    })
+  }
+
+  function handleSaveCertificate(rawValue: string | null) {
+    setCertError(null)
+    setCertSuccess(null)
+
+    startCertTransition(async () => {
+      const res = await updateRegistrationCertificateAction({
+        registrationId: data.id,
+        certificateNumber: rawValue,
+      })
+      if (!res.ok) {
+        setCertError(res.error)
+        return
+      }
+      setCertLabel(res.certificateNumber)
+      setCertInput(res.certificateNumber ?? '')
+      setCertSuccess(res.message)
       router.refresh()
     })
   }
@@ -438,7 +465,74 @@ export function RegistrationDetailWorkspaceClient({
                   <span className="bay-reg-kv-val">{data.preferredSlotLabel}</span>
                 </div>
               ) : null}
+              <div className="bay-reg-kv-row">
+                <span className="bay-reg-kv-key">Số chứng chỉ</span>
+                <span className="bay-reg-kv-val" data-testid="workspace-certificate-number">
+                  {certLabel ?? 'Chưa cấp'}
+                </span>
+              </div>
             </div>
+
+            {data.isAdmin ? (
+              <div className="bay-reg-followup-box" data-testid="workspace-certificate-editor">
+                <label htmlFor="workspace-certificate-input" className="bay-reg-field-label">
+                  Cập nhật số chứng chỉ (chỉ Quản trị viên)
+                </label>
+                <div className="bay-reg-followup-controls">
+                  <input
+                    id="workspace-certificate-input"
+                    type="text"
+                    className="bay-reg-select"
+                    maxLength={64}
+                    placeholder="Ví dụ: BAY-UAV-2026-001"
+                    value={certInput}
+                    onChange={(e) => {
+                      setCertInput(e.target.value)
+                      if (certError) {
+                        setCertError(null)
+                      }
+                    }}
+                    disabled={isCertPending}
+                    data-testid="certificate-input"
+                  />
+                  <button
+                    type="button"
+                    className="bay-reg-btn bay-reg-btn--primary bay-reg-btn--sm"
+                    disabled={isCertPending}
+                    onClick={() => handleSaveCertificate(certInput)}
+                    data-testid="certificate-save-btn"
+                  >
+                    {isCertPending ? 'Đang lưu…' : 'Lưu số chứng chỉ'}
+                  </button>
+                  {certLabel ? (
+                    <button
+                      type="button"
+                      className="bay-reg-btn bay-reg-btn--sm"
+                      disabled={isCertPending}
+                      onClick={() => handleSaveCertificate(null)}
+                      data-testid="certificate-clear-btn"
+                    >
+                      Xóa
+                    </button>
+                  ) : null}
+                </div>
+                {certError ? (
+                  <div role="alert" className="bay-reg-alert" style={{ marginTop: '6px' }}>
+                    {certError}
+                  </div>
+                ) : null}
+                {certSuccess ? (
+                  <div
+                    role="status"
+                    className="bay-reg-success"
+                    style={{ marginTop: '6px' }}
+                    data-testid="certificate-success"
+                  >
+                    {certSuccess}
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
           </section>
 
           {/* Notes card */}
