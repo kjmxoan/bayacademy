@@ -96,6 +96,17 @@ case "$url" in
     else
       headers=$'HTTP/2 200\r\nContent-Type: text/html\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: strict-origin-when-cross-origin\r\nX-Frame-Options: SAMEORIGIN\r\n'
     fi
+    x_robots_val="${STUB_X_ROBOTS_TAG-__DEFAULT__}"
+    if [ "$x_robots_val" = "__DEFAULT__" ]; then
+      if [ "${STUB_ROBOTS_MODE:-indexing}" = "noindex" ]; then
+        x_robots_val="noindex, nofollow"
+      else
+        x_robots_val=""
+      fi
+    fi
+    if [ -n "$x_robots_val" ]; then
+      headers="${headers}"$(printf 'X-Robots-Tag: %s\r\n' "$x_robots_val")
+    fi
     body="<html><body>BAY Academy</body></html>"
     ;;
   "https://bayacademy.com.vn/api/health")
@@ -117,11 +128,31 @@ case "$url" in
     ;;
   "https://bayacademy.com.vn/sitemap.xml")
     code="${STUB_SITEMAP_CODE:-200}"
-    if [ "${STUB_SITEMAP_EMPTY:-0}" = "1" ]; then
-      body='<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://bayacademy.com.vn/</loc></url></urlset>'
-    else
-      body='<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://bayacademy.com.vn/</loc></url><url><loc>https://bayacademy.com.vn/courses/chung-chi-uav-hang-a/</loc></url></urlset>'
+    sitemap_mode="${STUB_SITEMAP_MODE:-}"
+    if [ -z "$sitemap_mode" ]; then
+      if [ "${STUB_SITEMAP_EMPTY:-0}" = "1" ]; then
+        sitemap_mode="no-course"
+      elif [ "${STUB_ROBOTS_MODE:-indexing}" = "noindex" ]; then
+        sitemap_mode="empty"
+      else
+        sitemap_mode="full"
+      fi
     fi
+    case "$sitemap_mode" in
+      empty)
+        body='<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>'
+        ;;
+      no-course)
+        body='<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://bayacademy.com.vn/</loc></url></urlset>'
+        ;;
+      404)
+        code="404"
+        body="Not Found"
+        ;;
+      *)
+        body='<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://bayacademy.com.vn/</loc></url><url><loc>https://bayacademy.com.vn/courses/chung-chi-uav-hang-a/</loc></url></urlset>'
+        ;;
+    esac
     ;;
   "https://bayacademy.com.vn/courses/chung-chi-uav-hang-a/")
     code="${STUB_COURSE_CODE:-200}"
@@ -163,12 +194,13 @@ t1_out="$(
     bash "$SMOKE_SCRIPT" https://bayacademy.com.vn --expect-indexing 2>&1
 )" || t1_rc=$?
 assert_eq "$t1_rc" "0" "t1-indexing-exit-0"
+assert_contains "$t1_out" "Header X-Robots-Tag (indexing)" "t1-x-robots-indexing"
 assert_contains "$t1_out" "KẾT QUẢ: ĐẠT" "t1-pass"
 assert_contains "$t1_out" "CHƯA ĐẠT: 0" "t1-zero-fail"
 assert_contains "$t1_out" "chung-chi-uav-hang-a" "t1-checked-course"
-pass "smoke.sh --expect-indexing passes all 10 production checks"
+pass "smoke.sh --expect-indexing passes all 11 production checks"
 
-# Test 2: Happy path with --expect-noindex
+# Test 2: Happy path with --expect-noindex (empty sitemap + X-Robots-Tag: noindex, nofollow)
 t2_rc=0
 t2_out="$(
   PATH="${stub_dir}/bin:${PATH}" \
@@ -177,10 +209,23 @@ t2_out="$(
 )" || t2_rc=$?
 assert_eq "$t2_rc" "0" "t2-noindex-exit-0"
 assert_contains "$t2_out" "Tệp /robots.txt (noindex)" "t2-noindex-label"
+assert_contains "$t2_out" "Header X-Robots-Tag (noindex)" "t2-x-robots-noindex"
+assert_contains "$t2_out" "sitemap rỗng (0 URL)" "t2-empty-sitemap"
 assert_contains "$t2_out" "KẾT QUẢ: ĐẠT" "t2-pass"
-pass "smoke.sh --expect-noindex passes staging/pre-launch noindex checks"
 
-# Test 3: robots.txt mode mismatch fails both directions
+# Also passes when /sitemap.xml returns 404 in noindex mode
+t2b_rc=0
+t2b_out="$(
+  PATH="${stub_dir}/bin:${PATH}" \
+    STUB_ROBOTS_MODE="noindex" \
+    STUB_SITEMAP_MODE="404" \
+    bash "$SMOKE_SCRIPT" https://bayacademy.com.vn --expect-noindex 2>&1
+)" || t2b_rc=$?
+assert_eq "$t2b_rc" "0" "t2b-noindex-404-sitemap-exit-0"
+assert_contains "$t2b_out" "HTTP 404 (đã ẩn sitemap ở chế độ noindex)" "t2b-404-sitemap-msg"
+pass "smoke.sh --expect-noindex passes staging/pre-launch checks (X-Robots-Tag + empty or 404 sitemap)"
+
+# Test 3: robots.txt, X-Robots-Tag, and sitemap mode mismatches fail both directions
 t3a_rc=0
 t3a_out="$(
   PATH="${stub_dir}/bin:${PATH}" \
@@ -189,6 +234,7 @@ t3a_out="$(
 )" || t3a_rc=$?
 assert_eq "$t3a_rc" "1" "t3a-mismatch-exit-1"
 assert_contains "$t3a_out" "chưa khớp chế độ indexing" "t3a-msg"
+assert_contains "$t3a_out" "không được chứa noindex ở chế độ indexing" "t3a-x-robots-fail"
 
 t3b_rc=0
 t3b_out="$(
@@ -198,7 +244,20 @@ t3b_out="$(
 )" || t3b_rc=$?
 assert_eq "$t3b_rc" "1" "t3b-mismatch-exit-1"
 assert_contains "$t3b_out" "chưa khớp chế độ noindex" "t3b-msg"
-pass "smoke.sh rejects robots.txt mismatch in both --expect-indexing and --expect-noindex modes"
+assert_contains "$t3b_out" "kỳ vọng chứa 'noindex' và 'nofollow'" "t3b-x-robots-missing"
+assert_contains "$t3b_out" "chế độ noindex yêu cầu 404 hoặc sitemap rỗng" "t3b-sitemap-not-empty"
+
+# Test 3c: Staging with valid robots.txt + empty sitemap STILL fails if X-Robots-Tag header is missing
+t3c_rc=0
+t3c_out="$(
+  PATH="${stub_dir}/bin:${PATH}" \
+    STUB_ROBOTS_MODE="noindex" \
+    STUB_X_ROBOTS_TAG="" \
+    bash "$SMOKE_SCRIPT" https://bayacademy.com.vn --expect-noindex 2>&1
+)" || t3c_rc=$?
+assert_eq "$t3c_rc" "1" "t3c-missing-x-robots-fails"
+assert_contains "$t3c_out" "kỳ vọng chứa 'noindex' và 'nofollow'" "t3c-missing-x-robots-msg"
+pass "smoke.sh rejects robots.txt, X-Robots-Tag, and sitemap mismatches in both modes"
 
 # Test 4: Missing security headers, soft-404 (200), bad www redirect, and unhealthy /api/health all fail
 t4_rc=0

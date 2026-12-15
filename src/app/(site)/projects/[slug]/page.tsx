@@ -2,7 +2,6 @@ import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { connection } from 'next/server'
 import React from 'react'
 
 import { JsonLd } from '@/components/seo/JsonLd'
@@ -12,12 +11,15 @@ import { loadProjectDetailData } from '@/lib/projects-data'
 import { buildPublicPageMetadata } from '@/lib/seo'
 import { loadSiteSeoSettings } from '@/lib/site-seo'
 
-export const revalidate = 300
+export const revalidate = 60
+
+export async function generateStaticParams(): Promise<Array<{ slug: string }>> {
+  return []
+}
 
 export async function generateMetadata(props: {
   params: Promise<{ slug: string }>
 }): Promise<Metadata> {
-  await connection()
   const { slug } = await props.params
   const data = await loadProjectDetailData(slug)
 
@@ -46,7 +48,6 @@ export async function generateMetadata(props: {
 }
 
 export default async function ProjectDetailPage(props: { params: Promise<{ slug: string }> }) {
-  await connection()
   const { slug } = await props.params
   const data = await loadProjectDetailData(slug)
 

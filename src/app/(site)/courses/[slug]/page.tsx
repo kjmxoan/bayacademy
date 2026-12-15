@@ -2,7 +2,6 @@ import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { connection } from 'next/server'
 import React from 'react'
 
 import { CourseClassList } from '@/components/course/CourseClassList'
@@ -29,12 +28,15 @@ import { resolveAuthorizedDraftContext } from '@/lib/preview-server'
 import { buildPublicPageMetadata } from '@/lib/seo'
 import { loadSiteSeoSettings } from '@/lib/site-seo'
 
-export const revalidate = 300
+export const revalidate = 60
+
+export async function generateStaticParams(): Promise<Array<{ slug: string }>> {
+  return []
+}
 
 export async function generateMetadata(props: {
   params: Promise<{ slug: string }>
 }): Promise<Metadata> {
-  await connection()
   const { slug } = await props.params
   const { isDraftPreview, user } = await resolveAuthorizedDraftContext()
   const data = await loadCourseDetailData(slug, { draft: isDraftPreview, user })
@@ -68,7 +70,6 @@ export async function generateMetadata(props: {
 }
 
 export default async function CourseDetailPage(props: { params: Promise<{ slug: string }> }) {
-  await connection()
   const { slug } = await props.params
   const { isDraftPreview, user } = await resolveAuthorizedDraftContext()
   const data = await loadCourseDetailData(slug, { draft: isDraftPreview, user })

@@ -14,7 +14,9 @@ export interface ButtonProps {
   type?: 'button' | 'submit' | 'reset'
   disabled?: boolean
   onClick?: React.MouseEventHandler<HTMLButtonElement>
+  onNavigate?: () => void
   ariaLabel?: string
+  dataTestId?: string
 }
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
@@ -45,7 +47,9 @@ export function Button({
   type = 'button',
   disabled = false,
   onClick,
+  onNavigate,
   ariaLabel,
+  dataTestId,
 }: ButtonProps) {
   const baseClass =
     'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-btn font-bold transition disabled:pointer-events-none disabled:opacity-50'
@@ -67,6 +71,8 @@ export function Button({
           href={href}
           className={mergedClass}
           aria-label={ariaLabel}
+          data-testid={dataTestId}
+          onClick={onNavigate}
           {...(openInNewTab ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
         >
           {children}
@@ -75,7 +81,13 @@ export function Button({
     }
 
     return (
-      <Link href={href} className={mergedClass} aria-label={ariaLabel}>
+      <Link
+        href={href}
+        className={mergedClass}
+        aria-label={ariaLabel}
+        data-testid={dataTestId}
+        onClick={onNavigate}
+      >
         {children}
       </Link>
     )
@@ -88,6 +100,7 @@ export function Button({
       onClick={onClick}
       className={mergedClass}
       aria-label={ariaLabel}
+      data-testid={dataTestId}
     >
       {children}
     </button>

@@ -1,7 +1,6 @@
 import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
-import { connection } from 'next/server'
 import React from 'react'
 
 import { Button, Container, MediaPlaceholder, VideoFacade } from '@/components/ui'
@@ -9,12 +8,11 @@ import { loadProjectsListData } from '@/lib/projects-data'
 import { buildPublicPageMetadata, hasNonEmptyQueryParams } from '@/lib/seo'
 import { loadSiteSeoSettings } from '@/lib/site-seo'
 
-export const revalidate = 300
+export const revalidate = 60
 
 export async function generateMetadata(props: {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }): Promise<Metadata> {
-  await connection()
   const searchParams = await props.searchParams
   const [data, siteSeo] = await Promise.all([
     loadProjectsListData(searchParams),
@@ -38,7 +36,6 @@ export async function generateMetadata(props: {
 export default async function ProjectsListPage(props: {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
-  await connection()
   const searchParams = await props.searchParams
   const data = await loadProjectsListData(searchParams)
 

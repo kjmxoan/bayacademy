@@ -6,8 +6,14 @@ import { fileURLToPath } from 'url'
 const __filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(__filename)
 
+const customDistDir = process.env.NEXT_DIST_DIR?.trim()
+
 const nextConfig: NextConfig = {
   output: 'standalone',
+  ...(customDistDir ? { distDir: customDistDir } : {}),
+  // Align native ISR `stale-while-revalidate` window with BR-PLC-04 (5 minutes = 300s):
+  // with route `export const revalidate = 60`, Next.js emits `s-maxage=60, stale-while-revalidate=300`.
+  expireTime: 360,
   // Required by Next.js 16 for selective trailing-slash canonicalization in `src/proxy.ts`:
   // - Without this flag (`trailingSlash: false`), Next.js strips `/` before Proxy runs (creating a
   //   redirect loop with our 308 rule) and `<Link>` strips `/` from internal public hrefs.
@@ -60,9 +66,19 @@ const finalConfig: NextConfig = {
       return rule
     })
 
-    // Defense-in-depth sandbox headers for any static or media SVG response served by Next.js.
+    // Defense-in-depth sandbox headers for any static or media SVG response served by Next.js,
+    // plus explicit no-store on any /preview/* path.
     return [
       ...scoped,
+      {
+        source: '/preview/:path*',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'no-store, private',
+          },
+        ],
+      },
       {
         source: '/:path(.*\\.[sS][vV][gG])',
         headers: [

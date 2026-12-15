@@ -1,34 +1,22 @@
 import type { MetadataRoute } from 'next'
 
 import { getPublicSiteUrl } from '@/lib/seo'
+import {
+  getRobotsTagHeaderValue,
+  isProductionSiteEnv,
+  resolvePublicRobotsMetadata,
+  resolveSiteEnv,
+  STAGING_ROBOTS_TAG_HEADER,
+} from '@/lib/site-env'
 
 export const ROBOTS_DISALLOWED_PATHS = ['/admin', '/api', '/preview'] as const
 
-/**
- * Resolves the explicit site environment name (`SITE_ENV`, falling back to `NEXT_PUBLIC_SITE_ENV`).
- * Returns a normalized lowercase string or empty string when unset.
- */
-export function resolveSiteEnv(env: Record<string, string | undefined> = process.env): string {
-  const explicit = env.SITE_ENV?.trim()
-  if (explicit) {
-    return explicit.toLowerCase()
-  }
-  const fallback = env.NEXT_PUBLIC_SITE_ENV?.trim()
-  if (fallback) {
-    return fallback.toLowerCase()
-  }
-  return ''
-}
-
-/**
- * Fail-closed indexing guard: ONLY explicit `SITE_ENV=production` (or `NEXT_PUBLIC_SITE_ENV=production`)
- * allows search engine crawlers. Any non-production or unset value blocks crawling (`Disallow: /`)
- * so staging, preview, and local deployments are never indexed by Google.
- */
-export function isProductionSiteEnv(
-  env: Record<string, string | undefined> = process.env,
-): boolean {
-  return resolveSiteEnv(env) === 'production'
+export {
+  getRobotsTagHeaderValue,
+  isProductionSiteEnv,
+  resolvePublicRobotsMetadata,
+  resolveSiteEnv,
+  STAGING_ROBOTS_TAG_HEADER,
 }
 
 export function buildRobotsConfig(options?: {

@@ -1,6 +1,5 @@
 import type { Metadata } from 'next'
 import localFont from 'next/font/local'
-import { connection } from 'next/server'
 import React from 'react'
 
 import { FloatingContacts, SiteFooter, SiteHeader } from '@/components/layout'
@@ -8,6 +7,7 @@ import { JsonLd } from '@/components/seo/JsonLd'
 import { resolveFaviconMetadata } from '@/lib/branding'
 import { buildOrganizationJsonLd } from '@/lib/jsonld'
 import { getPublicSiteUrl, resolveOgImage } from '@/lib/seo'
+import { resolvePublicRobotsMetadata } from '@/lib/site-env'
 import { loadSiteLayoutProps } from '@/lib/site-layout'
 import { loadSiteSeoSettings } from '@/lib/site-seo'
 
@@ -35,9 +35,9 @@ const beVietnamPro = localFont({
 })
 
 export async function generateMetadata(): Promise<Metadata> {
-  await connection()
   const siteSeo = await loadSiteSeoSettings()
   const siteUrl = getPublicSiteUrl()
+  const robots = resolvePublicRobotsMetadata()
   const defaultOgImage = resolveOgImage({
     defaultOgImage: siteSeo.defaultOgImage,
     fallbackAlt: siteSeo.siteName,
@@ -60,6 +60,7 @@ export async function generateMetadata(): Promise<Metadata> {
       template: `%s | ${siteSeo.siteName}`,
     },
     description: siteSeo.defaultDescription,
+    ...(robots ? { robots } : {}),
     icons: {
       icon: [{ url: favicon.url, type: favicon.type }],
       apple: [{ url: favicon.url }],
@@ -94,7 +95,6 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function SiteLayout(props: { children: React.ReactNode }) {
   const { children } = props
-  await connection()
   const [layoutProps, siteSeo] = await Promise.all([loadSiteLayoutProps(), loadSiteSeoSettings()])
   const organizationJsonLd = buildOrganizationJsonLd({ siteSeo })
 

@@ -567,5 +567,7 @@ Checklist đầy đủ theo 4 mốc (**T-7 ngày**, **T-1 ngày**, **Ngày ra m�
 Tóm tắt quy trình kiểm tra nhanh trước khi mở công khai:
 
 1. Mở `/admin/tinh-trang-he-thong` → kiểm tra khối **Sẵn sàng ra mắt** đạt 6/6 mục (không còn dữ liệu mẫu/tài khoản `.test`, có ≥ 2 Admin, đủ Site Settings, đã xuất bản Chính sách bảo mật & Điều khoản, có OG Image & Favicon).
-2. Trên máy chủ Lightsail (user `deploy`), chạy `/srv/bay/deploy/preflight.sh --launch` và xác nhận thoát mã `0` (**KẾT QUẢ: ĐẠT**).
-3. Từ máy cá nhân hoặc GitHub Actions (**Smoke production**), chạy `bash deploy/smoke.sh https://bayacademy.com.vn --expect-indexing` và xác nhận 10/10 mục **ĐẠT**.
+2. Trên máy chủ Lightsail (user `deploy`), chạy `/srv/bay/deploy/preflight.sh --launch` và xác nhận thoát mã `0` (**KẾT QUẢ: ĐẠT**, bao gồm xác nhận đã gỡ header `X-Robots-Tag: noindex, nofollow` trên trang công khai).
+3. Từ máy cá nhân hoặc GitHub Actions (**Smoke production**), chạy `bash deploy/smoke.sh https://bayacademy.com.vn --expect-indexing` và xác nhận 11/11 mục **ĐẠT** *(trước ngày ra mắt khi `SITE_ENV=staging`, chạy với `--expect-noindex` để xác nhận `/robots.txt` chặn `Disallow: /`, trang công khai trả `X-Robots-Tag: noindex, nofollow` kèm thẻ `<meta name="robots" content="noindex, nofollow">`, và `/sitemap.xml` trả rỗng)*.
+
+> **Ghi chú bộ nhớ đệm (Cache) trang công khai cho Cloudflare:** Các trang công khai chính (`/`, `/courses/`, `/courses/{slug}/`, `/projects/`, `/projects/{slug}/`, `/blog/`, `/blog/{slug}/`, `/p/{slug}/`, `/service/{slug}/`) trả `Cache-Control` cho phép Cloudflare lưu đệm ngắn hạn 60 giây (`s-maxage=60, stale-while-revalidate=300`) và tự làm mới tức thì phía máy chủ khi biên tập viên lưu nội dung (`revalidatePublicCache`). Riêng `/admin`, `/api`, `/preview`, chế độ Xem trước nháp (Draft Mode), trang danh sách có tham số lọc query string (`?linh-vuc=…`, `?page=…`) và mọi phản hồi có `Set-Cookie` luôn giữ `no-store`.
