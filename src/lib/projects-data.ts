@@ -43,6 +43,7 @@ export interface ProjectDetailPageData {
   siteName: string
   siteSeo: SiteSeoSettings
   project: ProjectDetailProps
+  isDraft: boolean
   seo: ProjectSeoMetadataResult
   seoMeta: ContentSeoMetaFields
   videoJsonLdList: Array<Record<string, unknown>>
@@ -176,145 +177,162 @@ const getCachedProjectsList = unstable_cache(
   },
 )
 
-const getCachedProjectDetail = unstable_cache(
-  async (slug: string): Promise<ProjectDetailPageData | null> => {
-    const payload = await getPayload({ config })
-    const now = new Date()
+async function fetchProjectDetailUncached(
+  slug: string,
+  options?: { draft?: boolean; user?: unknown },
+): Promise<ProjectDetailPageData | null> {
+  const payload = await getPayload({ config })
+  const now = new Date()
+  const isDraftMode = options?.draft === true && Boolean(options?.user)
 
-    const [settings, projectQuery, vocabsResult] = await Promise.all([
-      payload.findGlobal({
-        slug: 'site-settings',
-        depth: 1,
-        overrideAccess: true,
-      }),
-      payload.find({
-        collection: 'projects',
-        where: {
-          and: [{ slug: { equals: slug } }, { _status: { equals: 'published' } }],
-        },
-        limit: 1,
-        depth: 2,
-        overrideAccess: true,
-      }),
-      payload.find({
-        collection: 'vocabularies',
-        where: { visible: { equals: true } },
-        limit: 50,
-        depth: 0,
-        overrideAccess: true,
-      }),
-    ])
-
-    const projectDoc = projectQuery.docs[0]
-    if (!projectDoc) {
-      return null
-    }
-
-    const projectRecord = projectDoc as unknown as Record<string, unknown>
-    const relatedCourseIds: Array<number | string> = []
-    if (Array.isArray(projectDoc.relatedCourses)) {
-      for (const item of projectDoc.relatedCourses) {
-        const id = extractRelationId(item)
-        if (id !== undefined) {
-          relatedCourseIds.push(id)
-        }
-      }
-    }
-
-    const classPricesByCourseId = new Map<number | string, number[]>()
-    if (relatedCourseIds.length > 0) {
-      const classesQuery = await payload.find({
-        collection: 'classes',
-        where: {
-          and: [{ _status: { equals: 'published' } }, { course: { in: relatedCourseIds } }],
-        },
-        limit: 100,
-        depth: 0,
-        overrideAccess: true,
-      })
-
-      for (const cls of classesQuery.docs) {
-        const courseId = extractRelationId(cls.course)
-        if (courseId === undefined || !cls.startDate) {
-          continue
-        }
-        const computed = computeClassStatus(
-          {
-            _status: cls._status,
-            publishStatus: cls.publishStatus ?? null,
-            startDate: cls.startDate,
-            endDate: cls.endDate ?? null,
-            registrationDeadline: cls.registrationDeadline ?? null,
-            capacity: cls.capacity,
-            manuallyClosed: cls.manuallyClosed,
-            postponed: cls.postponed,
+  const [settings, projectQuery, vocabsResult] = await Promise.all([
+    payload.findGlobal({
+      slug: 'site-settings',
+      depth: 1,
+      overrideAccess: true,
+    }),
+    isDraftMode
+      ? payload.find({
+          collection: 'projects',
+          where: { slug: { equals: slug } },
+          limit: 1,
+          depth: 2,
+          draft: true,
+          user: options?.user as never,
+          overrideAccess: false,
+        })
+      : payload.find({
+          collection: 'projects',
+          where: {
+            and: [{ slug: { equals: slug } }, { _status: { equals: 'published' } }],
           },
-          { now, seatsTaken: 0 },
-        )
-        if (!isClassPubliclyListed(computed)) {
-          continue
-        }
-        const key = String(courseId)
-        const existing = classPricesByCourseId.get(key) ?? []
-        existing.push(cls.priceVnd)
-        classPricesByCourseId.set(key, existing)
+          limit: 1,
+          depth: 2,
+          overrideAccess: true,
+        }),
+    payload.find({
+      collection: 'vocabularies',
+      where: { visible: { equals: true } },
+      limit: 50,
+      depth: 0,
+      overrideAccess: true,
+    }),
+  ])
+
+  const projectDoc = projectQuery.docs[0]
+  if (!projectDoc) {
+    return null
+  }
+
+  const projectRecord = projectDoc as unknown as Record<string, unknown>
+  const relatedCourseIds: Array<number | string> = []
+  if (Array.isArray(projectDoc.relatedCourses)) {
+    for (const item of projectDoc.relatedCourses) {
+      const id = extractRelationId(item)
+      if (id !== undefined) {
+        relatedCourseIds.push(id)
       }
     }
+  }
 
-    const projectVocab = vocabsResult.docs.find(
-      (vocab) => Array.isArray(vocab.appliesTo) && vocab.appliesTo.includes('projects'),
-    )
-
-    const detail = mapProjectDetailProps({
-      project: projectRecord,
-      classPricesByCourseId,
-      vocabularyKey: projectVocab?.key ?? 'loai-job',
-    })
-    const siteSeo = mapSiteSeoSettings(settings as unknown as SiteSettingsSeoSource)
-    const rawMeta =
-      projectRecord.meta && typeof projectRecord.meta === 'object'
-        ? (projectRecord.meta as Record<string, unknown>)
-        : null
-    const metaTitle =
-      typeof rawMeta?.title === 'string' && rawMeta.title.trim().length > 0
-        ? rawMeta.title.trim()
-        : null
-    const metaDescription =
-      typeof rawMeta?.description === 'string' && rawMeta.description.trim().length > 0
-        ? rawMeta.description.trim()
-        : null
-    const metaImage = extractMediaAsset(rawMeta?.image, 'hero')
-
-    const seo = buildProjectSeoMetadata({
-      project: projectRecord,
-    })
-
-    const videoJsonLdList = buildVideoObjectJsonLdList(
-      extractCmsVideoJsonLdInputs({
-        rawVideos: projectRecord.videos,
-        fallbackDescription: metaDescription ?? detail.summary,
-        fallbackThumbnailUrl: detail.cover?.url ?? null,
-        uploadDate:
-          (typeof projectRecord.projectDate === 'string' && projectRecord.projectDate) ||
-          (typeof projectRecord.updatedAt === 'string' && projectRecord.updatedAt) ||
-          null,
-        preferredPosterSize: 'hero',
-      }),
-    )
-
-    return {
-      siteName: siteSeo.siteName,
-      siteSeo,
-      project: detail,
-      seo,
-      seoMeta: {
-        metaTitle,
-        metaDescription,
-        metaImage,
+  const classPricesByCourseId = new Map<number | string, number[]>()
+  if (relatedCourseIds.length > 0) {
+    const classesQuery = await payload.find({
+      collection: 'classes',
+      where: {
+        and: [{ _status: { equals: 'published' } }, { course: { in: relatedCourseIds } }],
       },
-      videoJsonLdList,
+      limit: 100,
+      depth: 0,
+      overrideAccess: true,
+    })
+
+    for (const cls of classesQuery.docs) {
+      const courseId = extractRelationId(cls.course)
+      if (courseId === undefined || !cls.startDate) {
+        continue
+      }
+      const computed = computeClassStatus(
+        {
+          _status: cls._status,
+          publishStatus: cls.publishStatus ?? null,
+          startDate: cls.startDate,
+          endDate: cls.endDate ?? null,
+          registrationDeadline: cls.registrationDeadline ?? null,
+          capacity: cls.capacity,
+          manuallyClosed: cls.manuallyClosed,
+          postponed: cls.postponed,
+        },
+        { now, seatsTaken: 0 },
+      )
+      if (!isClassPubliclyListed(computed)) {
+        continue
+      }
+      const key = String(courseId)
+      const existing = classPricesByCourseId.get(key) ?? []
+      existing.push(cls.priceVnd)
+      classPricesByCourseId.set(key, existing)
     }
-  },
+  }
+
+  const projectVocab = vocabsResult.docs.find(
+    (vocab) => Array.isArray(vocab.appliesTo) && vocab.appliesTo.includes('projects'),
+  )
+
+  const detail = mapProjectDetailProps({
+    project: projectRecord,
+    classPricesByCourseId,
+    vocabularyKey: projectVocab?.key ?? 'loai-job',
+  })
+  const siteSeo = mapSiteSeoSettings(settings as unknown as SiteSettingsSeoSource)
+  const rawMeta =
+    projectRecord.meta && typeof projectRecord.meta === 'object'
+      ? (projectRecord.meta as Record<string, unknown>)
+      : null
+  const metaTitle =
+    typeof rawMeta?.title === 'string' && rawMeta.title.trim().length > 0
+      ? rawMeta.title.trim()
+      : null
+  const metaDescription =
+    typeof rawMeta?.description === 'string' && rawMeta.description.trim().length > 0
+      ? rawMeta.description.trim()
+      : null
+  const metaImage = extractMediaAsset(rawMeta?.image, 'hero')
+
+  const seo = buildProjectSeoMetadata({
+    project: projectRecord,
+  })
+
+  const videoJsonLdList = buildVideoObjectJsonLdList(
+    extractCmsVideoJsonLdInputs({
+      rawVideos: projectRecord.videos,
+      fallbackDescription: metaDescription ?? detail.summary,
+      fallbackThumbnailUrl: detail.cover?.url ?? null,
+      uploadDate:
+        (typeof projectRecord.projectDate === 'string' && projectRecord.projectDate) ||
+        (typeof projectRecord.updatedAt === 'string' && projectRecord.updatedAt) ||
+        null,
+      preferredPosterSize: 'hero',
+    }),
+  )
+
+  return {
+    siteName: siteSeo.siteName,
+    siteSeo,
+    project: detail,
+    isDraft: projectDoc._status !== 'published',
+    seo,
+    seoMeta: {
+      metaTitle,
+      metaDescription,
+      metaImage,
+    },
+    videoJsonLdList,
+  }
+}
+
+const getCachedProjectDetail = unstable_cache(
+  async (slug: string): Promise<ProjectDetailPageData | null> => fetchProjectDetailUncached(slug),
   ['project-detail-data-v2'],
   {
     revalidate: HOME_REVALIDATE_SECONDS,
@@ -354,12 +372,18 @@ export async function loadProjectsListData(
   }
 }
 
-export async function loadProjectDetailData(slug: string): Promise<ProjectDetailPageData | null> {
+export async function loadProjectDetailData(
+  slug: string,
+  options?: { draft?: boolean; user?: unknown },
+): Promise<ProjectDetailPageData | null> {
   if (!process.env.DATABASE_URI?.trim() || !slug.trim()) {
     return null
   }
 
   try {
+    if (options?.draft && options.user) {
+      return await fetchProjectDetailUncached(slug.trim(), options)
+    }
     return await getCachedProjectDetail(slug.trim())
   } catch {
     return null

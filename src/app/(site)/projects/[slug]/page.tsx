@@ -5,8 +5,16 @@ import { notFound } from 'next/navigation'
 import React from 'react'
 
 import { JsonLd } from '@/components/seo/JsonLd'
-import { Button, Container, MediaPlaceholder, RichText, VideoFacade } from '@/components/ui'
+import {
+  Button,
+  Container,
+  DraftPreviewBanner,
+  MediaPlaceholder,
+  RichText,
+  VideoFacade,
+} from '@/components/ui'
 import { buildBreadcrumbJsonLd } from '@/lib/jsonld'
+import { resolveAuthorizedDraftContext } from '@/lib/preview-server'
 import { loadProjectDetailData } from '@/lib/projects-data'
 import { buildPublicPageMetadata } from '@/lib/seo'
 import { loadSiteSeoSettings } from '@/lib/site-seo'
@@ -21,7 +29,8 @@ export async function generateMetadata(props: {
   params: Promise<{ slug: string }>
 }): Promise<Metadata> {
   const { slug } = await props.params
-  const data = await loadProjectDetailData(slug)
+  const { isDraftPreview, user } = await resolveAuthorizedDraftContext()
+  const data = await loadProjectDetailData(slug, { draft: isDraftPreview, user })
 
   if (!data) {
     const siteSeo = await loadSiteSeoSettings()
@@ -34,6 +43,8 @@ export async function generateMetadata(props: {
     })
   }
 
+  const isPreviewOrDraft = data.isDraft || isDraftPreview
+
   return buildPublicPageMetadata({
     pageTitle: data.project.title,
     metaTitle: data.seoMeta.metaTitle,
@@ -44,12 +55,15 @@ export async function generateMetadata(props: {
     ogType: 'article',
     metaImage: data.seoMeta.metaImage,
     coverImage: data.project.cover,
+    noindex: isPreviewOrDraft,
+    nofollow: isPreviewOrDraft,
   })
 }
 
 export default async function ProjectDetailPage(props: { params: Promise<{ slug: string }> }) {
   const { slug } = await props.params
-  const data = await loadProjectDetailData(slug)
+  const { isDraftPreview, user } = await resolveAuthorizedDraftContext()
+  const data = await loadProjectDetailData(slug, { draft: isDraftPreview, user })
 
   if (!data) {
     notFound()
@@ -68,6 +82,7 @@ export default async function ProjectDetailPage(props: { params: Promise<{ slug:
       {data.videoJsonLdList.map((videoJsonLd, index) => (
         <JsonLd key={`project-video-jsonld-${index}`} data={videoJsonLd} />
       ))}
+      {data.isDraft ? <DraftPreviewBanner exitRedirectPath={`/projects/${project.slug}/`} /> : null}
       <section data-theme="dark" className="border-b border-border bg-bg py-12 text-text sm:py-16">
         <Container>
           <nav aria-label="Breadcrumb" className="mb-5 text-xs text-muted">

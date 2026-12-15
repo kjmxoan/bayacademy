@@ -314,21 +314,13 @@ export interface Registration {
 export interface Course {
   id: number;
   /**
-   * Tên khóa học hiển thị trên website và làm tiêu đề SEO mặc định.
+   * Tên khóa học hiển thị trên thẻ khóa và đầu trang chi tiết.
    */
   title: string;
   /**
-   * Đường dẫn công khai trên website (/courses/...). Tự tạo lần đầu từ tên khóa học; không nên đổi sau khi đã xuất bản.
+   * Chọn các mục phân loại áp dụng cho nội dung này. Với bộ phân loại chỉ cho chọn một mục, hệ thống sẽ kiểm tra khi lưu.
    */
-  slug: string;
-  /**
-   * Tự động bật sau khi xuất bản hoặc kích hoạt lần đầu để cố định URL.
-   */
-  slugLocked?: boolean | null;
-  /**
-   * Chỉ quản trị viên mới thấy và bật được. Đánh dấu khi bắt buộc đổi đường dẫn đã xuất bản; hệ thống sẽ tự tạo chuyển hướng 301 từ địa chỉ cũ sang địa chỉ mới rồi tự tắt lại.
-   */
-  allowSlugChange?: boolean | null;
+  terms?: (number | Term)[] | null;
   /**
    * 1–2 câu hiển thị trên thẻ khóa học và làm mô tả SEO mặc định.
    */
@@ -337,6 +329,26 @@ export interface Course {
    * Ảnh chính trên đầu trang khóa học và dùng làm ảnh chia sẻ SEO mặc định.
    */
   heroImage?: (number | null) | Media;
+  /**
+   * Nhập số tiền VNĐ; hiện khi chưa có lớp đang tuyển sinh.
+   */
+  referencePriceVnd?: number | null;
+  /**
+   * Ví dụ: 3 ngày thực chiến (24 giờ); hiện trên thẻ học phí.
+   */
+  durationLabel?: string | null;
+  /**
+   * Chọn Trực tiếp, Trực tuyến hoặc Kết hợp; hiện trên thẻ khóa.
+   */
+  learningMode?: ('offline' | 'online' | 'hybrid') | null;
+  /**
+   * Trình độ mục tiêu, hiển thị trên thẻ học phí và bộ lọc.
+   */
+  level?: ('beginner' | 'intermediate' | 'advanced') | null;
+  /**
+   * Danh sách giảng viên chính hiển thị ở mục Giảng viên trang khóa.
+   */
+  instructors?: (number | Person)[] | null;
   /**
    * Tổng quan điểm nổi bật và mục tiêu của khóa học.
    */
@@ -356,7 +368,7 @@ export interface Course {
     [k: string]: unknown;
   } | null;
   /**
-   * Kỹ năng, chứng chỉ hoặc sản phẩm học viên đạt được sau khi hoàn thành.
+   * Kỹ năng, chứng chỉ hoặc sản phẩm học viên đạt được sau khóa học.
    */
   outcomes?: {
     root: {
@@ -374,7 +386,7 @@ export interface Course {
     [k: string]: unknown;
   } | null;
   /**
-   * Yêu cầu về độ tuổi, thiết bị, sức khỏe hoặc kinh nghiệm bay trước đó (nếu có).
+   * Yêu cầu về độ tuổi, thiết bị hoặc kinh nghiệm bay trước đó.
    */
   prerequisites?: {
     root: {
@@ -392,7 +404,7 @@ export interface Course {
     [k: string]: unknown;
   } | null;
   /**
-   * Lộ trình học theo từng buổi lý thuyết, mô phỏng và thực hành sân bay.
+   * Lộ trình học theo từng buổi lý thuyết, mô phỏng và thực hành.
    */
   curriculum?: {
     root: {
@@ -428,68 +440,32 @@ export interface Course {
     [k: string]: unknown;
   } | null;
   /**
-   * Chọn hình thức giảng dạy chính của khóa học (Trực tiếp, Trực tuyến hoặc Kết hợp).
-   */
-  learningMode?: ('offline' | 'online' | 'hybrid') | null;
-  /**
-   * Trình độ mục tiêu của khóa học, dùng hiển thị trên thẻ học phí và bộ lọc trang danh sách khóa.
-   */
-  level?: ('beginner' | 'intermediate' | 'advanced') | null;
-  /**
-   * Ví dụ: 3 ngày thực chiến (24 giờ) hoặc 2 ngày cuối tuần. Để trống sẽ tự ước tính từ lịch lớp nếu có.
-   */
-  durationLabel?: string | null;
-  /**
-   * Danh sách giảng viên chính giảng dạy khóa học này.
-   */
-  instructors?: (number | Person)[] | null;
-  /**
-   * Nhập số tiền VNĐ (ví dụ: 7500000). Dùng hiển thị khi chưa có lớp đang tuyển sinh.
-   */
-  referencePriceVnd?: number | null;
-  /**
-   * Các thắc mắc phổ biến của học viên về khóa học này.
+   * Các thắc mắc phổ biến hiển thị ở mục Hỏi đáp cuối trang khóa.
    */
   faq?:
     | {
         /**
-         * Câu hỏi ngắn gọn thường gặp của học viên.
+         * Câu hỏi học viên thường gặp, hiện ở mục Hỏi đáp cuối trang.
          */
         question: string;
         /**
-         * Câu trả lời rõ ràng, đầy đủ thông tin.
+         * Câu trả lời chi tiết hiện khi học viên mở câu hỏi trên web.
          */
         answer: string;
         id?: string | null;
       }[]
     | null;
   /**
-   * Bật để hiện form đăng ký sớm khi khóa chưa có lớp mở.
-   */
-  acceptsWaitlist: boolean;
-  /**
-   * Chỉ Quản trị viên được sửa. Để trống để dùng ngưỡng mặc định trong Cài đặt hệ thống.
-   */
-  waitlistThreshold?: number | null;
-  /**
-   * Các địa điểm dự kiến mở lớp để học viên chọn khi gửi form đăng ký chờ.
-   */
-  availableLocations?: (number | Location)[] | null;
-  /**
-   * Chọn các mục phân loại áp dụng cho nội dung này. Với bộ phân loại chỉ cho chọn một mục, hệ thống sẽ kiểm tra khi lưu.
-   */
-  terms?: (number | Term)[] | null;
-  /**
    * Nhúng video YouTube hoặc Vimeo để phát mượt mà mà không làm nặng trang web.
    */
   videos?:
     | {
         /**
-         * Chỉ chấp nhận liên kết từ YouTube hoặc Vimeo.
+         * Chọn YouTube hoặc Vimeo để phát video trên trang web.
          */
         provider: 'youtube' | 'vimeo';
         /**
-         * Dán link YouTube (youtu.be, watch?v=, shorts/) hoặc Vimeo hợp lệ để server tự trích mã video.
+         * Dán link YouTube hoặc Vimeo hiển thị trên trang công khai.
          */
         url: string;
         /**
@@ -497,7 +473,7 @@ export interface Course {
          */
         videoId?: string | null;
         /**
-         * Tiêu đề hiển thị cho người xem và phục vụ dữ liệu cấu trúc VideoObject.
+         * Tiêu đề hiển thị bên dưới khung video trên trang web.
          */
         title: string;
         /**
@@ -536,156 +512,33 @@ export interface Course {
      */
     image?: (number | null) | Media;
   };
-  updatedAt: string;
-  createdAt: string;
-  _status?: ('draft' | 'published') | null;
-}
-/**
- * Thư viện hình ảnh dùng chung cho khóa học, bài viết, giảng viên và trang tĩnh.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "media".
- */
-export interface Media {
-  id: number;
   /**
-   * Mô tả ngắn nội dung ảnh bằng tiếng Việt (bắt buộc để hỗ trợ tìm kiếm và đọc màn hình).
+   * Bật để hiện form đăng ký sớm trên trang khóa khi chưa có lớp.
    */
-  alt: string;
-  updatedAt: string;
-  createdAt: string;
-  url?: string | null;
-  thumbnailURL?: string | null;
-  filename?: string | null;
-  mimeType?: string | null;
-  filesize?: number | null;
-  width?: number | null;
-  height?: number | null;
-  focalX?: number | null;
-  focalY?: number | null;
-  sizes?: {
-    thumbnail?: {
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-      mimeType?: string | null;
-      filesize?: number | null;
-      filename?: string | null;
-    };
-    card?: {
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-      mimeType?: string | null;
-      filesize?: number | null;
-      filename?: string | null;
-    };
-    hero?: {
-      url?: string | null;
-      width?: number | null;
-      height?: number | null;
-      mimeType?: string | null;
-      filesize?: number | null;
-      filename?: string | null;
-    };
-  };
-}
-/**
- * Hồ sơ giảng viên, phi công, chuyên gia, nhân sự và cựu học viên tiêu biểu.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "people".
- */
-export interface Person {
-  id: number;
+  acceptsWaitlist: boolean;
   /**
-   * Họ và tên đầy đủ hiển thị trên trang đội ngũ và trang khóa học.
+   * Để trống để dùng ngưỡng mặc định trong Cài đặt hệ thống.
    */
-  name: string;
+  waitlistThreshold?: number | null;
   /**
-   * Đường dẫn công khai trên website (/team/...). Tự tạo lần đầu; không nên sửa sau khi đã xuất bản.
+   * Các địa điểm dự kiến mở lớp để học viên chọn khi gửi form chờ.
    */
-  slug: string;
+  availableLocations?: (number | Location)[] | null;
   /**
    * Tự động bật sau khi xuất bản hoặc kích hoạt lần đầu để cố định URL.
    */
   slugLocked?: boolean | null;
   /**
-   * Chỉ quản trị viên mới thấy và bật được. Đánh dấu khi bắt buộc đổi đường dẫn đã xuất bản; hệ thống sẽ tự tạo chuyển hướng 301 từ địa chỉ cũ sang địa chỉ mới rồi tự tắt lại.
+   * Đường dẫn trang khóa học (/courses/...), tự tạo từ tên khóa.
+   */
+  slug: string;
+  /**
+   * Chỉ quản trị viên bật khi bắt buộc đổi đường dẫn đã xuất bản; hệ thống tự tạo chuyển hướng 301.
    */
   allowSlugChange?: boolean | null;
-  /**
-   * Ví dụ: Giảng viên trưởng FPV, Phi công UAV thương mại.
-   */
-  roleTitle?: string | null;
-  /**
-   * Ảnh chân dung chọn từ Thư viện media (bắt buộc có mô tả ảnh).
-   */
-  avatar?: (number | null) | Media;
-  /**
-   * Kinh nghiệm bay, chứng chỉ chuyên môn và thành tích nổi bật.
-   */
-  bio?: {
-    root: {
-      type: string;
-      children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-      indent: number;
-      version: number;
-    };
-    [k: string]: unknown;
-  } | null;
-  /**
-   * Có thể chọn nhiều vai trò (ví dụ vừa là Giảng viên vừa là Phi công).
-   */
-  kind: ('instructor' | 'staff' | 'pilot' | 'expert' | 'alumni')[];
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
-}
-/**
- * Quản lý các cơ sở, sân bay thực hành và địa điểm tổ chức lớp học.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "locations".
- */
-export interface Location {
-  id: number;
-  /**
-   * Tên gọi dễ nhận biết của cơ sở hoặc sân bay thực hành (ví dụ: Sân bay Hòa Lạc).
-   */
-  name: string;
-  /**
-   * Tự động tạo từ tên địa điểm khi tạo mới. Không thể thay đổi sau khi địa điểm đang hoạt động.
-   */
-  slug: string;
-  /**
-   * Tự động bật sau khi xuất bản hoặc kích hoạt lần đầu để cố định URL.
-   */
-  slugLocked?: boolean | null;
-  /**
-   * Tỉnh hoặc thành phố nơi đặt địa điểm đào tạo (ví dụ: Hà Nội, TP. Hồ Chí Minh).
-   */
-  city: string;
-  /**
-   * Địa chỉ cụ thể gửi cho học viên trước ngày khai giảng.
-   */
-  address?: string | null;
-  /**
-   * Đường dẫn Google Maps (http:// hoặc https://) giúp học viên tra cứu chỉ đường.
-   */
-  mapUrl?: string | null;
-  /**
-   * Tắt để ẩn địa điểm khỏi website công khai mà không ảnh hưởng dữ liệu cũ.
-   */
-  active: boolean;
-  updatedAt: string;
-  createdAt: string;
 }
 /**
  * Quản lý các mục phân loại dạng cây theo từng bộ phân loại. Không xóa mục đang được nội dung dùng — hãy tắt Hiển thị để ẩn.
@@ -770,6 +623,153 @@ export interface Vocabulary {
   createdAt: string;
 }
 /**
+ * Thư viện hình ảnh dùng chung cho khóa học, bài viết, giảng viên và trang tĩnh.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "media".
+ */
+export interface Media {
+  id: number;
+  /**
+   * Mô tả ngắn nội dung ảnh bằng tiếng Việt (bắt buộc để hỗ trợ tìm kiếm và đọc màn hình).
+   */
+  alt: string;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+  sizes?: {
+    thumbnail?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    card?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+    hero?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+  };
+}
+/**
+ * Hồ sơ giảng viên, phi công, chuyên gia, nhân sự và cựu học viên tiêu biểu.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "people".
+ */
+export interface Person {
+  id: number;
+  /**
+   * Họ và tên đầy đủ hiển thị trên trang đội ngũ và trang khóa học.
+   */
+  name: string;
+  /**
+   * Đường dẫn công khai trên website (/team/...). Tự tạo lần đầu; không nên sửa sau khi đã xuất bản.
+   */
+  slug: string;
+  /**
+   * Tự động bật sau khi xuất bản hoặc kích hoạt lần đầu để cố định URL.
+   */
+  slugLocked?: boolean | null;
+  /**
+   * Chỉ quản trị viên bật khi bắt buộc đổi đường dẫn đã xuất bản; hệ thống tự tạo chuyển hướng 301.
+   */
+  allowSlugChange?: boolean | null;
+  /**
+   * Ví dụ: Giảng viên trưởng FPV, Phi công UAV thương mại.
+   */
+  roleTitle?: string | null;
+  /**
+   * Ảnh chân dung chọn từ Thư viện media (bắt buộc có mô tả ảnh).
+   */
+  avatar?: (number | null) | Media;
+  /**
+   * Kinh nghiệm bay, chứng chỉ chuyên môn và thành tích nổi bật.
+   */
+  bio?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Có thể chọn nhiều vai trò (ví dụ vừa là Giảng viên vừa là Phi công).
+   */
+  kind: ('instructor' | 'staff' | 'pilot' | 'expert' | 'alumni')[];
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * Quản lý các cơ sở, sân bay thực hành và địa điểm tổ chức lớp học.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "locations".
+ */
+export interface Location {
+  id: number;
+  /**
+   * Tên cơ sở hoặc sân bay, hiển thị trên thẻ lớp học.
+   */
+  name: string;
+  /**
+   * Tỉnh hoặc thành phố hiển thị ở bộ lọc danh sách khóa.
+   */
+  city: string;
+  /**
+   * Địa chỉ cụ thể gửi cho học viên trước ngày khai giảng.
+   */
+  address?: string | null;
+  /**
+   * Đường dẫn Google Maps (http:// hoặc https://) giúp học viên tra cứu chỉ đường.
+   */
+  mapUrl?: string | null;
+  /**
+   * Mã đường dẫn địa điểm, tự tạo từ tên khi tạo mới.
+   */
+  slug: string;
+  /**
+   * Tự động bật sau khi xuất bản hoặc kích hoạt lần đầu để cố định URL.
+   */
+  slugLocked?: boolean | null;
+  /**
+   * Tắt để ẩn địa điểm khỏi website mà không mất dữ liệu cũ.
+   */
+  active: boolean;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Quản lý từng đợt khai giảng, lịch học, sức chứa và học phí thực tế của khóa học.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -778,45 +778,45 @@ export interface Vocabulary {
 export interface Class {
   id: number;
   /**
-   * Chọn khóa học gốc mà lớp này thuộc về.
-   */
-  course: number | Course;
-  /**
-   * Để trống sẽ tự gợi ý theo mẫu "{Khóa học} – {Địa điểm} – {MM/YYYY}".
+   * Tên đợt học hiển thị trong danh sách lớp trên trang khóa.
    */
   name: string;
   /**
-   * Cơ sở hoặc sân bay nơi tổ chức đợt học này.
+   * Chọn khóa học gốc để gắn lớp vào đúng lịch khai giảng.
+   */
+  course: number | Course;
+  /**
+   * Chọn sân bay hoặc cơ sở tổ chức, hiện trên thẻ lớp.
    */
   location: number | Location;
   /**
-   * Ngày khai giảng theo giờ Việt Nam.
+   * Ngày khai giảng theo giờ Việt Nam, hiện ở ô ngày thẻ lớp.
    */
   startDate: string;
   /**
-   * Phải lớn hơn hoặc bằng ngày khai giảng. Để trống nếu học trong 1 ngày.
+   * Lớn hơn hoặc bằng ngày khai giảng; bỏ trống nếu học 1 ngày.
    */
   endDate?: string | null;
   /**
-   * Ví dụ: Thứ 7–CN, 8:00–11:30.
+   * Học phí nguyên VNĐ hiển thị trên thẻ lớp và form đăng ký.
    */
-  scheduleNote?: string | null;
+  priceVnd: number;
   /**
-   * Chọn giảng viên trực tiếp đứng lớp cho đợt học này (tùy chọn).
-   */
-  instructors?: (number | Person)[] | null;
-  /**
-   * Số nguyên dương ≥ 1; không được giảm xuống dưới số chỗ đã giữ.
+   * Tổng số học viên tối đa, dùng tính số chỗ còn trống trên web.
    */
   capacity: number;
   /**
-   * Nhập số tiền nguyên VNĐ không âm (ví dụ: 7500000).
+   * Ví dụ: Thứ 7–CN, 8:00–11:30; hiển thị ngay trên thẻ lớp.
    */
-  priceVnd: number;
+  scheduleNote?: string | null;
   /**
    * Sau ngày này (giờ Việt Nam) lớp tự chuyển sang Đóng đăng ký.
    */
   registrationDeadline?: string | null;
+  /**
+   * Chọn giảng viên trực tiếp đứng lớp cho đợt học này (tùy chọn).
+   */
+  instructors?: (number | Person)[] | null;
   /**
    * Bật để đóng nhận đăng ký sớm dù còn chỗ và chưa quá hạn.
    */
@@ -829,10 +829,6 @@ export interface Class {
    * Thông báo lý do hoặc lịch dự kiến mới khi tạm hoãn lớp.
    */
   postponedNote?: string | null;
-  /**
-   * Trạng thái hiển thị trên website (để trống sẽ tự đồng bộ theo trạng thái xuất bản). Để hủy lớp đang có học viên giữ chỗ hoặc đã thanh toán, Quản trị viên cần xác nhận qua nút "Hủy lớp" ở cột phải.
-   */
-  publishStatus?: ('draft' | 'published' | 'hidden' | 'cancelled') | null;
   /**
    * Tự động ghi nhận khi Quản trị viên xác nhận hủy lớp.
    */
@@ -862,6 +858,10 @@ export interface Class {
    * Mã ký số ngắn hạn phía máy chủ để xác thực thao tác tạo lớp từ khối Đủ ngưỡng mở lớp.
    */
   waitlistOriginToken?: string | null;
+  /**
+   * Đồng bộ theo trạng thái xuất bản. Để hủy lớp có học viên, dùng nút "Hủy lớp" bên dưới.
+   */
+  publishStatus?: ('draft' | 'published' | 'hidden' | 'cancelled') | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -970,21 +970,13 @@ export interface Payment {
 export interface Post {
   id: number;
   /**
-   * Tiêu đề chính của bài viết hiển thị trên trang blog và thẻ bài viết.
+   * Tiêu đề bài viết hiển thị trên danh sách blog và đầu trang.
    */
   title: string;
   /**
-   * Đường dẫn công khai trên website (/blog/...). Tự tạo từ tiêu đề; khóa sau lần đầu xuất bản.
+   * Chọn các mục phân loại áp dụng cho nội dung này. Với bộ phân loại chỉ cho chọn một mục, hệ thống sẽ kiểm tra khi lưu.
    */
-  slug: string;
-  /**
-   * Tự động bật sau khi xuất bản hoặc kích hoạt lần đầu để cố định URL.
-   */
-  slugLocked?: boolean | null;
-  /**
-   * Chỉ quản trị viên mới thấy và bật được. Đánh dấu khi bắt buộc đổi đường dẫn đã xuất bản; hệ thống sẽ tự tạo chuyển hướng 301 từ địa chỉ cũ sang địa chỉ mới rồi tự tắt lại.
-   */
-  allowSlugChange?: boolean | null;
+  terms?: (number | Term)[] | null;
   /**
    * Đoạn mô tả 1–2 câu hiển thị trên danh sách bài viết và làm mô tả SEO mặc định.
    */
@@ -1017,11 +1009,11 @@ export interface Post {
   videos?:
     | {
         /**
-         * Chỉ chấp nhận liên kết từ YouTube hoặc Vimeo.
+         * Chọn YouTube hoặc Vimeo để phát video trên trang web.
          */
         provider: 'youtube' | 'vimeo';
         /**
-         * Dán link YouTube (youtu.be, watch?v=, shorts/) hoặc Vimeo hợp lệ để server tự trích mã video.
+         * Dán link YouTube hoặc Vimeo hiển thị trên trang công khai.
          */
         url: string;
         /**
@@ -1029,7 +1021,7 @@ export interface Post {
          */
         videoId?: string | null;
         /**
-         * Tiêu đề hiển thị cho người xem và phục vụ dữ liệu cấu trúc VideoObject.
+         * Tiêu đề hiển thị bên dưới khung video trên trang web.
          */
         title: string;
         /**
@@ -1051,18 +1043,6 @@ export interface Post {
         id?: string | null;
       }[]
     | null;
-  /**
-   * Chọn tác giả từ danh sách Đội ngũ.
-   */
-  author?: (number | null) | Person;
-  /**
-   * Chọn các mục phân loại áp dụng cho nội dung này. Với bộ phân loại chỉ cho chọn một mục, hệ thống sẽ kiểm tra khi lưu.
-   */
-  terms?: (number | Term)[] | null;
-  /**
-   * Tự động điền thời điểm xuất bản lần đầu theo giờ Việt Nam nếu để trống.
-   */
-  publishedAt?: string | null;
   /**
    * Thông tin hiển thị trên Google và khi chia sẻ liên kết lên mạng xã hội (Facebook, Zalo).
    */
@@ -1080,6 +1060,26 @@ export interface Post {
      */
     image?: (number | null) | Media;
   };
+  /**
+   * Chọn tác giả từ danh sách Đội ngũ.
+   */
+  author?: (number | null) | Person;
+  /**
+   * Tự động điền thời điểm xuất bản lần đầu theo giờ Việt Nam nếu để trống.
+   */
+  publishedAt?: string | null;
+  /**
+   * Tự động bật sau khi xuất bản hoặc kích hoạt lần đầu để cố định URL.
+   */
+  slugLocked?: boolean | null;
+  /**
+   * Đường dẫn bài viết (/blog/...), tự tạo từ tiêu đề bài viết.
+   */
+  slug: string;
+  /**
+   * Chỉ quản trị viên bật khi bắt buộc đổi đường dẫn đã xuất bản; hệ thống tự tạo chuyển hướng 301.
+   */
+  allowSlugChange?: boolean | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -1093,93 +1093,29 @@ export interface Post {
 export interface Project {
   id: number;
   /**
-   * Tiêu đề dự án thực tế hiển thị trên trang chủ, danh sách dự án và SEO.
+   * Tên dự án hiển thị trên thẻ dự án và đầu trang chi tiết.
    */
   title: string;
   /**
-   * Đường dẫn công khai trên website (/projects/...). Tự tạo từ tên dự án; khóa sau lần đầu xuất bản.
+   * Chọn các mục phân loại áp dụng cho nội dung này. Với bộ phân loại chỉ cho chọn một mục, hệ thống sẽ kiểm tra khi lưu.
    */
-  slug: string;
-  /**
-   * Tự động bật sau khi xuất bản hoặc kích hoạt lần đầu để cố định URL.
-   */
-  slugLocked?: boolean | null;
-  /**
-   * Chỉ quản trị viên mới thấy và bật được. Đánh dấu khi bắt buộc đổi đường dẫn đã xuất bản; hệ thống sẽ tự tạo chuyển hướng 301 từ địa chỉ cũ sang địa chỉ mới rồi tự tắt lại.
-   */
-  allowSlugChange?: boolean | null;
+  terms?: (number | Term)[] | null;
   /**
    * Tóm tắt 1–2 câu hiển thị trên thẻ dự án và dùng làm mô tả SEO mặc định.
    */
   summary?: string | null;
   /**
-   * Tên doanh nghiệp hoặc đơn vị phối hợp thực hiện dự án (tùy chọn).
+   * Ảnh chính hiển thị trên thẻ dự án và đầu trang chi tiết.
+   */
+  cover: number | Media;
+  /**
+   * Tên doanh nghiệp hoặc đơn vị phối hợp thực hiện dự án.
    */
   clientName?: string | null;
   /**
    * Ngày triển khai dự án theo giờ Việt Nam.
    */
   projectDate?: string | null;
-  /**
-   * Ảnh chính hiển thị trên thẻ dự án và làm ảnh chia sẻ SEO mặc định (bắt buộc có alt tiếng Việt).
-   */
-  cover: number | Media;
-  /**
-   * Nhúng video YouTube hoặc Vimeo để phát mượt mà mà không làm nặng trang web.
-   */
-  videos?:
-    | {
-        /**
-         * Chỉ chấp nhận liên kết từ YouTube hoặc Vimeo.
-         */
-        provider: 'youtube' | 'vimeo';
-        /**
-         * Dán link YouTube (youtu.be, watch?v=, shorts/) hoặc Vimeo hợp lệ để server tự trích mã video.
-         */
-        url: string;
-        /**
-         * Hệ thống tự động trích xuất từ đường dẫn video khi lưu.
-         */
-        videoId?: string | null;
-        /**
-         * Tiêu đề hiển thị cho người xem và phục vụ dữ liệu cấu trúc VideoObject.
-         */
-        title: string;
-        /**
-         * Ảnh tĩnh hiển thị trước khi khách bấm phát video (cần có mô tả ảnh tiếng Việt).
-         */
-        poster?: (number | null) | Media;
-        /**
-         * Thời lượng tính bằng giây (tùy chọn, dùng cho SEO VideoObject).
-         */
-        durationSec?: number | null;
-        /**
-         * Mô tả ngắn hiển thị bên dưới video (tùy chọn).
-         */
-        caption?: string | null;
-        /**
-         * Đánh dấu để ưu tiên hiển thị đầu tiên trong danh sách video.
-         */
-        featured?: boolean | null;
-        id?: string | null;
-      }[]
-    | null;
-  /**
-   * Các hình ảnh hậu trường và thành phẩm của dự án.
-   */
-  gallery?:
-    | {
-        /**
-         * Chọn từ Thư viện media (bắt buộc có mô tả alt tiếng Việt).
-         */
-        image: number | Media;
-        /**
-         * Mô tả ngắn cho bức ảnh (tùy chọn).
-         */
-        caption?: string | null;
-        id?: string | null;
-      }[]
-    | null;
   /**
    * Bối cảnh triển khai, thiết bị bay sử dụng, thách thức và kết quả đạt được.
    */
@@ -1199,17 +1135,61 @@ export interface Project {
     [k: string]: unknown;
   } | null;
   /**
-   * Chọn các mục phân loại áp dụng cho nội dung này. Với bộ phân loại chỉ cho chọn một mục, hệ thống sẽ kiểm tra khi lưu.
+   * Các hình ảnh hậu trường và thành phẩm của dự án.
    */
-  terms?: (number | Term)[] | null;
+  gallery?:
+    | {
+        /**
+         * Ảnh thực tế hiển thị trong bộ ảnh trên trang chi tiết dự án.
+         */
+        image: number | Media;
+        /**
+         * Mô tả ngắn cho bức ảnh (tùy chọn).
+         */
+        caption?: string | null;
+        id?: string | null;
+      }[]
+    | null;
   /**
-   * Gắn các khóa học đào tạo kỹ năng để thực hiện dạng dự án này.
+   * Nhúng video YouTube hoặc Vimeo để phát mượt mà mà không làm nặng trang web.
    */
-  relatedCourses?: (number | Course)[] | null;
-  /**
-   * Chọn phi công và thành viên tham gia thực hiện dự án.
-   */
-  crew?: (number | Person)[] | null;
+  videos?:
+    | {
+        /**
+         * Chọn YouTube hoặc Vimeo để phát video trên trang web.
+         */
+        provider: 'youtube' | 'vimeo';
+        /**
+         * Dán link YouTube hoặc Vimeo hiển thị trên trang công khai.
+         */
+        url: string;
+        /**
+         * Hệ thống tự động trích xuất từ đường dẫn video khi lưu.
+         */
+        videoId?: string | null;
+        /**
+         * Tiêu đề hiển thị bên dưới khung video trên trang web.
+         */
+        title: string;
+        /**
+         * Ảnh tĩnh hiển thị trước khi khách bấm phát video (cần có mô tả ảnh tiếng Việt).
+         */
+        poster?: (number | null) | Media;
+        /**
+         * Thời lượng tính bằng giây (tùy chọn, dùng cho SEO VideoObject).
+         */
+        durationSec?: number | null;
+        /**
+         * Mô tả ngắn hiển thị bên dưới video (tùy chọn).
+         */
+        caption?: string | null;
+        /**
+         * Đánh dấu để ưu tiên hiển thị đầu tiên trong danh sách video.
+         */
+        featured?: boolean | null;
+        id?: string | null;
+      }[]
+    | null;
   /**
    * Thông tin hiển thị trên Google và khi chia sẻ liên kết lên mạng xã hội (Facebook, Zalo).
    */
@@ -1227,6 +1207,26 @@ export interface Project {
      */
     image?: (number | null) | Media;
   };
+  /**
+   * Gắn các khóa học đào tạo kỹ năng để thực hiện dạng dự án này.
+   */
+  relatedCourses?: (number | Course)[] | null;
+  /**
+   * Chọn phi công và thành viên tham gia thực hiện dự án.
+   */
+  crew?: (number | Person)[] | null;
+  /**
+   * Tự động bật sau khi xuất bản hoặc kích hoạt lần đầu để cố định URL.
+   */
+  slugLocked?: boolean | null;
+  /**
+   * Đường dẫn trang dự án (/projects/...), tự tạo từ tên dự án.
+   */
+  slug: string;
+  /**
+   * Chỉ quản trị viên bật khi bắt buộc đổi đường dẫn đã xuất bản; hệ thống tự tạo chuyển hướng 301.
+   */
+  allowSlugChange?: boolean | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -1252,7 +1252,7 @@ export interface StudentStory {
    */
   slugLocked?: boolean | null;
   /**
-   * Chỉ quản trị viên mới thấy và bật được. Đánh dấu khi bắt buộc đổi đường dẫn đã xuất bản; hệ thống sẽ tự tạo chuyển hướng 301 từ địa chỉ cũ sang địa chỉ mới rồi tự tắt lại.
+   * Chỉ quản trị viên bật khi bắt buộc đổi đường dẫn đã xuất bản; hệ thống tự tạo chuyển hướng 301.
    */
   allowSlugChange?: boolean | null;
   /**
@@ -1311,11 +1311,11 @@ export interface StudentStory {
   videos?:
     | {
         /**
-         * Chỉ chấp nhận liên kết từ YouTube hoặc Vimeo.
+         * Chọn YouTube hoặc Vimeo để phát video trên trang web.
          */
         provider: 'youtube' | 'vimeo';
         /**
-         * Dán link YouTube (youtu.be, watch?v=, shorts/) hoặc Vimeo hợp lệ để server tự trích mã video.
+         * Dán link YouTube hoặc Vimeo hiển thị trên trang công khai.
          */
         url: string;
         /**
@@ -1323,7 +1323,7 @@ export interface StudentStory {
          */
         videoId?: string | null;
         /**
-         * Tiêu đề hiển thị cho người xem và phục vụ dữ liệu cấu trúc VideoObject.
+         * Tiêu đề hiển thị bên dưới khung video trên trang web.
          */
         title: string;
         /**
@@ -1436,11 +1436,11 @@ export interface Testimonial {
   videos?:
     | {
         /**
-         * Chỉ chấp nhận liên kết từ YouTube hoặc Vimeo.
+         * Chọn YouTube hoặc Vimeo để phát video trên trang web.
          */
         provider: 'youtube' | 'vimeo';
         /**
-         * Dán link YouTube (youtu.be, watch?v=, shorts/) hoặc Vimeo hợp lệ để server tự trích mã video.
+         * Dán link YouTube hoặc Vimeo hiển thị trên trang công khai.
          */
         url: string;
         /**
@@ -1448,7 +1448,7 @@ export interface Testimonial {
          */
         videoId?: string | null;
         /**
-         * Tiêu đề hiển thị cho người xem và phục vụ dữ liệu cấu trúc VideoObject.
+         * Tiêu đề hiển thị bên dưới khung video trên trang web.
          */
         title: string;
         /**
@@ -1487,25 +1487,25 @@ export interface Testimonial {
 export interface Service {
   id: number;
   /**
-   * Tên gói dịch vụ hiển thị trên website.
+   * Tên dịch vụ hiển thị trên danh sách và đầu trang dịch vụ.
    */
   title: string;
   /**
-   * Đường dẫn công khai trên website (/service/...). Tự tạo từ tên dịch vụ; khóa sau lần đầu xuất bản.
+   * Chọn các mục phân loại áp dụng cho nội dung này. Với bộ phân loại chỉ cho chọn một mục, hệ thống sẽ kiểm tra khi lưu.
    */
-  slug: string;
-  /**
-   * Tự động bật sau khi xuất bản hoặc kích hoạt lần đầu để cố định URL.
-   */
-  slugLocked?: boolean | null;
-  /**
-   * Chỉ quản trị viên mới thấy và bật được. Đánh dấu khi bắt buộc đổi đường dẫn đã xuất bản; hệ thống sẽ tự tạo chuyển hướng 301 từ địa chỉ cũ sang địa chỉ mới rồi tự tắt lại.
-   */
-  allowSlugChange?: boolean | null;
+  terms?: (number | Term)[] | null;
   /**
    * Tóm tắt 1–2 câu hiển thị trên thẻ dịch vụ và làm mô tả SEO mặc định.
    */
   summary?: string | null;
+  /**
+   * Ví dụ: "Từ 3.500.000 ₫ / hồ sơ" hoặc "Báo giá theo dự án".
+   */
+  priceNote?: string | null;
+  /**
+   * Chọn kiểu nút liên hệ hiển thị cuối trang dịch vụ.
+   */
+  ctaType: 'contact' | 'form';
   /**
    * Mô tả quy trình, phạm vi công việc và cam kết của dịch vụ.
    */
@@ -1525,18 +1525,6 @@ export interface Service {
     [k: string]: unknown;
   } | null;
   /**
-   * Ví dụ: "Từ 3.500.000 ₫ / hồ sơ" hoặc "Báo giá theo dự án".
-   */
-  priceNote?: string | null;
-  /**
-   * Chọn hành động chính cho khách hàng trên trang dịch vụ.
-   */
-  ctaType: 'contact' | 'form';
-  /**
-   * Chọn các mục phân loại áp dụng cho nội dung này. Với bộ phân loại chỉ cho chọn một mục, hệ thống sẽ kiểm tra khi lưu.
-   */
-  terms?: (number | Term)[] | null;
-  /**
    * Thông tin hiển thị trên Google và khi chia sẻ liên kết lên mạng xã hội (Facebook, Zalo).
    */
   meta?: {
@@ -1553,6 +1541,18 @@ export interface Service {
      */
     image?: (number | null) | Media;
   };
+  /**
+   * Tự động bật sau khi xuất bản hoặc kích hoạt lần đầu để cố định URL.
+   */
+  slugLocked?: boolean | null;
+  /**
+   * Đường dẫn trang dịch vụ (/service/...), tự tạo từ tên dịch vụ.
+   */
+  slug: string;
+  /**
+   * Chỉ quản trị viên bật khi bắt buộc đổi đường dẫn đã xuất bản; hệ thống tự tạo chuyển hướng 301.
+   */
+  allowSlugChange?: boolean | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -1566,21 +1566,9 @@ export interface Service {
 export interface Page {
   id: number;
   /**
-   * Tiêu đề chính hiển thị trên trang và làm tiêu đề SEO mặc định.
+   * Tiêu đề hiển thị ở đầu trang tĩnh và trên tab trình duyệt.
    */
   title: string;
-  /**
-   * Đường dẫn công khai trên website (/p/...). Tự tạo từ tiêu đề; khóa sau lần đầu xuất bản.
-   */
-  slug: string;
-  /**
-   * Tự động bật sau khi xuất bản hoặc kích hoạt lần đầu để cố định URL.
-   */
-  slugLocked?: boolean | null;
-  /**
-   * Chỉ quản trị viên mới thấy và bật được. Đánh dấu khi bắt buộc đổi đường dẫn đã xuất bản; hệ thống sẽ tự tạo chuyển hướng 301 từ địa chỉ cũ sang địa chỉ mới rồi tự tắt lại.
-   */
-  allowSlugChange?: boolean | null;
   /**
    * Mô tả tóm tắt nội dung trang và dùng làm mô tả SEO mặc định.
    */
@@ -1620,6 +1608,18 @@ export interface Page {
      */
     image?: (number | null) | Media;
   };
+  /**
+   * Tự động bật sau khi xuất bản hoặc kích hoạt lần đầu để cố định URL.
+   */
+  slugLocked?: boolean | null;
+  /**
+   * Đường dẫn trang tĩnh (/p/...), tự tạo từ tiêu đề trang.
+   */
+  slug: string;
+  /**
+   * Chỉ quản trị viên bật khi bắt buộc đổi đường dẫn đã xuất bản; hệ thống tự tạo chuyển hướng 301.
+   */
+  allowSlugChange?: boolean | null;
   updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
@@ -2264,21 +2264,19 @@ export interface PaymentsSelect<T extends boolean = true> {
  */
 export interface CoursesSelect<T extends boolean = true> {
   title?: T;
-  slug?: T;
-  slugLocked?: T;
-  allowSlugChange?: T;
+  terms?: T;
   summary?: T;
   heroImage?: T;
+  referencePriceVnd?: T;
+  durationLabel?: T;
+  learningMode?: T;
+  level?: T;
+  instructors?: T;
   intro?: T;
   outcomes?: T;
   prerequisites?: T;
   curriculum?: T;
   audienceNote?: T;
-  learningMode?: T;
-  level?: T;
-  durationLabel?: T;
-  instructors?: T;
-  referencePriceVnd?: T;
   faq?:
     | T
     | {
@@ -2286,10 +2284,6 @@ export interface CoursesSelect<T extends boolean = true> {
         answer?: T;
         id?: T;
       };
-  acceptsWaitlist?: T;
-  waitlistThreshold?: T;
-  availableLocations?: T;
-  terms?: T;
   videos?:
     | T
     | {
@@ -2310,6 +2304,12 @@ export interface CoursesSelect<T extends boolean = true> {
         description?: T;
         image?: T;
       };
+  acceptsWaitlist?: T;
+  waitlistThreshold?: T;
+  availableLocations?: T;
+  slugLocked?: T;
+  slug?: T;
+  allowSlugChange?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -2319,20 +2319,19 @@ export interface CoursesSelect<T extends boolean = true> {
  * via the `definition` "classes_select".
  */
 export interface ClassesSelect<T extends boolean = true> {
-  course?: T;
   name?: T;
+  course?: T;
   location?: T;
   startDate?: T;
   endDate?: T;
-  scheduleNote?: T;
-  instructors?: T;
-  capacity?: T;
   priceVnd?: T;
+  capacity?: T;
+  scheduleNote?: T;
   registrationDeadline?: T;
+  instructors?: T;
   manuallyClosed?: T;
   postponed?: T;
   postponedNote?: T;
-  publishStatus?: T;
   cancelledAt?: T;
   cancelReason?: T;
   waitlistOrigin?:
@@ -2343,6 +2342,7 @@ export interface ClassesSelect<T extends boolean = true> {
         createdFromGroupAt?: T;
       };
   waitlistOriginToken?: T;
+  publishStatus?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -2353,11 +2353,11 @@ export interface ClassesSelect<T extends boolean = true> {
  */
 export interface LocationsSelect<T extends boolean = true> {
   name?: T;
-  slug?: T;
-  slugLocked?: T;
   city?: T;
   address?: T;
   mapUrl?: T;
+  slug?: T;
+  slugLocked?: T;
   active?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -2385,9 +2385,7 @@ export interface PeopleSelect<T extends boolean = true> {
  */
 export interface PostsSelect<T extends boolean = true> {
   title?: T;
-  slug?: T;
-  slugLocked?: T;
-  allowSlugChange?: T;
+  terms?: T;
   excerpt?: T;
   cover?: T;
   body?: T;
@@ -2404,9 +2402,6 @@ export interface PostsSelect<T extends boolean = true> {
         featured?: T;
         id?: T;
       };
-  author?: T;
-  terms?: T;
-  publishedAt?: T;
   meta?:
     | T
     | {
@@ -2414,6 +2409,11 @@ export interface PostsSelect<T extends boolean = true> {
         description?: T;
         image?: T;
       };
+  author?: T;
+  publishedAt?: T;
+  slugLocked?: T;
+  slug?: T;
+  allowSlugChange?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -2424,13 +2424,19 @@ export interface PostsSelect<T extends boolean = true> {
  */
 export interface ProjectsSelect<T extends boolean = true> {
   title?: T;
-  slug?: T;
-  slugLocked?: T;
-  allowSlugChange?: T;
+  terms?: T;
   summary?: T;
+  cover?: T;
   clientName?: T;
   projectDate?: T;
-  cover?: T;
+  body?: T;
+  gallery?:
+    | T
+    | {
+        image?: T;
+        caption?: T;
+        id?: T;
+      };
   videos?:
     | T
     | {
@@ -2444,17 +2450,6 @@ export interface ProjectsSelect<T extends boolean = true> {
         featured?: T;
         id?: T;
       };
-  gallery?:
-    | T
-    | {
-        image?: T;
-        caption?: T;
-        id?: T;
-      };
-  body?: T;
-  terms?: T;
-  relatedCourses?: T;
-  crew?: T;
   meta?:
     | T
     | {
@@ -2462,6 +2457,11 @@ export interface ProjectsSelect<T extends boolean = true> {
         description?: T;
         image?: T;
       };
+  relatedCourses?: T;
+  crew?: T;
+  slugLocked?: T;
+  slug?: T;
+  allowSlugChange?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -2554,14 +2554,11 @@ export interface TestimonialsSelect<T extends boolean = true> {
  */
 export interface ServicesSelect<T extends boolean = true> {
   title?: T;
-  slug?: T;
-  slugLocked?: T;
-  allowSlugChange?: T;
+  terms?: T;
   summary?: T;
-  body?: T;
   priceNote?: T;
   ctaType?: T;
-  terms?: T;
+  body?: T;
   meta?:
     | T
     | {
@@ -2569,6 +2566,9 @@ export interface ServicesSelect<T extends boolean = true> {
         description?: T;
         image?: T;
       };
+  slugLocked?: T;
+  slug?: T;
+  allowSlugChange?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
@@ -2579,9 +2579,6 @@ export interface ServicesSelect<T extends boolean = true> {
  */
 export interface PagesSelect<T extends boolean = true> {
   title?: T;
-  slug?: T;
-  slugLocked?: T;
-  allowSlugChange?: T;
   summary?: T;
   body?: T;
   meta?:
@@ -2591,6 +2588,9 @@ export interface PagesSelect<T extends boolean = true> {
         description?: T;
         image?: T;
       };
+  slugLocked?: T;
+  slug?: T;
+  allowSlugChange?: T;
   updatedAt?: T;
   createdAt?: T;
   _status?: T;

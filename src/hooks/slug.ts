@@ -35,15 +35,16 @@ export function createSlugLockedField(): CheckboxField {
   }
 }
 
-export function createAllowSlugChangeField(): CheckboxField {
+export function createAllowSlugChangeField(options?: { sidebar?: boolean }): CheckboxField {
   return {
     name: 'allowSlugChange',
     type: 'checkbox',
     label: 'Cho phép đổi đường dẫn (tự tạo chuyển hướng 301)',
     defaultValue: false,
     admin: {
+      ...(options?.sidebar ? { position: 'sidebar' as const } : {}),
       description:
-        'Chỉ quản trị viên mới thấy và bật được. Đánh dấu khi bắt buộc đổi đường dẫn đã xuất bản; hệ thống sẽ tự tạo chuyển hướng 301 từ địa chỉ cũ sang địa chỉ mới rồi tự tắt lại.',
+        'Chỉ quản trị viên bật khi bắt buộc đổi đường dẫn đã xuất bản; hệ thống tự tạo chuyển hướng 301.',
     },
     access: {
       read: isAdminField,

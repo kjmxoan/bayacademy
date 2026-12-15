@@ -462,9 +462,30 @@ export default buildConfig({
           if (field.type !== 'tabs') {
             return field
           }
-          return {
-            ...field,
-            tabs: field.tabs.map((tab) => {
+
+          const seoPluginTab = field.tabs.find((tab) => tab.label === 'SEO')
+          const hasCombinedDisplaySeoTab = field.tabs.some((tab) => tab.label === 'Hiển thị & SEO')
+
+          const localizedSeoFields: Field[] = (seoPluginTab?.fields ?? []).map(
+            (tabField): Field => {
+              if (tabField.type === 'group' && 'name' in tabField && tabField.name === 'meta') {
+                return {
+                  ...tabField,
+                  label: 'Tối ưu tìm kiếm (SEO)',
+                  admin: {
+                    ...tabField.admin,
+                    description:
+                      'Thông tin hiển thị trên Google và khi chia sẻ liên kết lên mạng xã hội (Facebook, Zalo).',
+                  },
+                }
+              }
+              return tabField
+            },
+          )
+
+          const nextTabs = field.tabs
+            .filter((tab) => !(hasCombinedDisplaySeoTab && tab.label === 'SEO'))
+            .map((tab) => {
               const remainingTabFields: Field[] = []
               for (const tabField of tab.fields) {
                 if ('admin' in tabField && tabField.admin?.position === 'sidebar') {
@@ -485,11 +506,23 @@ export default buildConfig({
                 }
                 remainingTabFields.push(tabField)
               }
+
+              if (hasCombinedDisplaySeoTab && tab.label === 'Hiển thị & SEO') {
+                return {
+                  ...tab,
+                  fields: [...remainingTabFields, ...localizedSeoFields],
+                }
+              }
+
               return {
                 ...tab,
                 fields: remainingTabFields,
               }
-            }),
+            })
+
+          return {
+            ...field,
+            tabs: nextTabs,
           }
         })
 

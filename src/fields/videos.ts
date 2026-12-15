@@ -93,7 +93,7 @@ export function createVideosField(): ArrayField {
         defaultValue: 'youtube',
         options: VIDEO_PROVIDER_OPTIONS,
         admin: {
-          description: 'Chỉ chấp nhận liên kết từ YouTube hoặc Vimeo.',
+          description: 'Chọn YouTube hoặc Vimeo để phát video trên trang web.',
         },
       },
       {
@@ -102,8 +102,7 @@ export function createVideosField(): ArrayField {
         label: 'Đường dẫn video',
         required: true,
         admin: {
-          description:
-            'Dán link YouTube (youtu.be, watch?v=, shorts/) hoặc Vimeo hợp lệ để server tự trích mã video.',
+          description: 'Dán link YouTube hoặc Vimeo hiển thị trên trang công khai.',
         },
       },
       {
@@ -121,7 +120,7 @@ export function createVideosField(): ArrayField {
         label: 'Tiêu đề video',
         required: true,
         admin: {
-          description: 'Tiêu đề hiển thị cho người xem và phục vụ dữ liệu cấu trúc VideoObject.',
+          description: 'Tiêu đề hiển thị bên dưới khung video trên trang web.',
         },
       },
       {
