@@ -88,6 +88,7 @@ export interface Config {
     'registration-activities': RegistrationActivity;
     payments: Payment;
     'privacy-audit-logs': PrivacyAuditLog;
+    'system-audit-logs': SystemAuditLog;
     redirects: Redirect;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
@@ -117,6 +118,7 @@ export interface Config {
     'registration-activities': RegistrationActivitiesSelect<false> | RegistrationActivitiesSelect<true>;
     payments: PaymentsSelect<false> | PaymentsSelect<true>;
     'privacy-audit-logs': PrivacyAuditLogsSelect<false> | PrivacyAuditLogsSelect<true>;
+    'system-audit-logs': SystemAuditLogsSelect<false> | SystemAuditLogsSelect<true>;
     redirects: RedirectsSelect<false> | RedirectsSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
@@ -1926,6 +1928,53 @@ export interface PrivacyAuditLog {
   createdAt: string;
 }
 /**
+ * Nhật ký kiểm toán bất biến cho các thao tác quản trị hệ thống quan trọng (ví dụ: nạp nội dung khởi tạo). Chỉ Quản trị viên được xem; không thể tạo tay, sửa hoặc xóa qua API.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "system-audit-logs".
+ */
+export interface SystemAuditLog {
+  id: number;
+  /**
+   * Thao tác quản trị hệ thống đã được thực hiện.
+   */
+  action: 'starter_content_seed';
+  /**
+   * Tài khoản Quản trị viên đã kích hoạt thao tác này.
+   */
+  actor?: (number | null) | User;
+  /**
+   * Tên hiển thị và email của Quản trị viên tại thời điểm thực hiện thao tác (lưu cố định).
+   */
+  actorName: string;
+  /**
+   * Thời điểm ghi nhận thao tác (lưu UTC, hiển thị giờ Việt Nam).
+   */
+  at: string;
+  /**
+   * Tổng số bản ghi dữ liệu được tạo mới trong lượt thực hiện này.
+   */
+  totalCreated: number;
+  /**
+   * Mô tả ngắn kết quả thao tác (tuyệt đối không chứa biến môi trường bí mật).
+   */
+  summary: string;
+  /**
+   * Số lượng bản ghi đã tạo chi tiết cho từng loại dữ liệu.
+   */
+  counts?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Quản lý quy tắc chuyển hướng 301/302 (BR-URL-02). Tự động sinh 301 khi quản trị viên đổi đường dẫn nội dung đã xuất bản và tự chặn vòng lặp.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2096,6 +2145,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'privacy-audit-logs';
         value: number | PrivacyAuditLog;
+      } | null)
+    | ({
+        relationTo: 'system-audit-logs';
+        value: number | SystemAuditLog;
       } | null)
     | ({
         relationTo: 'redirects';
@@ -2743,6 +2796,21 @@ export interface PrivacyAuditLogsSelect<T extends boolean = true> {
   affectedStudentStories?: T;
   affectedTotal?: T;
   affectedCodes?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "system-audit-logs_select".
+ */
+export interface SystemAuditLogsSelect<T extends boolean = true> {
+  action?: T;
+  actor?: T;
+  actorName?: T;
+  at?: T;
+  totalCreated?: T;
+  summary?: T;
+  counts?: T;
   updatedAt?: T;
   createdAt?: T;
 }

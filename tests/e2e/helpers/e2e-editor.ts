@@ -2,6 +2,7 @@ import 'dotenv/config'
 import { getPayload } from 'payload'
 
 import config from '@/payload.config'
+import { seedSampleData } from '@/seed/seed'
 
 async function main(): Promise<void> {
   const action = process.argv[2]
@@ -476,6 +477,94 @@ async function main(): Promise<void> {
           })
           .catch(() => {})
       }
+      process.stdout.write('\nE2E_EDITOR_JSON:{"ok":true}\n')
+    } else if (action === 'delete-system-audit-logs-by-actor') {
+      const rawActorId = process.argv[3]
+      const actorId = Number(rawActorId)
+      if (Number.isInteger(actorId) && actorId > 0) {
+        await payload
+          .delete({
+            collection: 'system-audit-logs',
+            where: { actor: { equals: actorId } },
+            overrideAccess: true,
+          })
+          .catch(() => {})
+      }
+      process.stdout.write('\nE2E_EDITOR_JSON:{"ok":true}\n')
+    } else if (action === 'clear-starter-content') {
+      // Clears CMS content & CRM demo tables while keeping `users` intact so OPS-01 E2E can test
+      // loading starter content into a truly empty content database.
+      await payload
+        .updateGlobal({
+          slug: 'navigation',
+          data: { header: [], footer: [] },
+          overrideAccess: true,
+          context: { disableRevalidate: true },
+        })
+        .catch(() => {})
+      await payload
+        .updateGlobal({
+          slug: 'site-settings',
+          data: {
+            seo: {
+              defaultOgImage: null,
+            },
+            contact: {
+              hotline: '',
+              email: '',
+              address: '',
+              zaloUrl: '',
+              fanpageUrl: '',
+              youtubeUrl: '',
+            },
+            trustStats: [],
+          },
+          overrideAccess: true,
+          context: { disableRevalidate: true },
+        })
+        .catch(() => {})
+
+      const collectionsInDeleteOrder = [
+        'payments',
+        'registration-activities',
+        'registrations',
+        'placement-items',
+        'slots',
+        'pages',
+        'posts',
+        'student-stories',
+        'projects',
+        'classes',
+        'courses',
+        'terms',
+        'vocabularies',
+        'people',
+        'locations',
+        'media',
+      ] as const
+
+      for (const collection of collectionsInDeleteOrder) {
+        const docs = await payload.find({
+          collection,
+          limit: 500,
+          depth: 0,
+          overrideAccess: true,
+        })
+        for (const doc of docs.docs) {
+          await payload
+            .delete({
+              collection,
+              id: doc.id,
+              overrideAccess: true,
+              context: { disableRevalidate: true },
+            })
+            .catch(() => {})
+        }
+      }
+
+      process.stdout.write('\nE2E_EDITOR_JSON:{"ok":true}\n')
+    } else if (action === 'restore-full-seed') {
+      await seedSampleData(payload)
       process.stdout.write('\nE2E_EDITOR_JSON:{"ok":true}\n')
     } else {
       throw new Error(`Unknown action: ${String(action)}`)

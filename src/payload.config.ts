@@ -27,6 +27,7 @@ import { Registrations } from './collections/Registrations'
 import { Services } from './collections/Services'
 import { Slots } from './collections/Slots'
 import { StudentStories } from './collections/StudentStories'
+import { SystemAuditLogs } from './collections/SystemAuditLogs'
 import { Terms } from './collections/Terms'
 import { Testimonials } from './collections/Testimonials'
 import { Users } from './collections/Users'
@@ -98,6 +99,7 @@ export default buildConfig({
         './components/admin/StatsNavLink#StatsNavLink',
         './components/admin/PrivacyRequestsNavLink#PrivacyRequestsNavLink',
         './components/admin/SystemStatusNavLink#SystemStatusNavLink',
+        './components/admin/StarterContentNavLink#StarterContentNavLink',
       ],
       views: {
         stats: {
@@ -119,6 +121,13 @@ export default buildConfig({
           path: '/tinh-trang-he-thong',
           meta: {
             title: 'Tích hợp & Tình trạng hệ thống',
+          },
+        },
+        starterContent: {
+          Component: './components/admin/StarterContentAdminView#StarterContentAdminView',
+          path: '/noi-dung-khoi-tao',
+          meta: {
+            title: 'Nạp nội dung khởi tạo',
           },
         },
       },
@@ -153,6 +162,7 @@ export default buildConfig({
     RegistrationActivities,
     Payments,
     PrivacyAuditLogs,
+    SystemAuditLogs,
   ],
   globals: [SiteSettings, Navigation],
   editor: lexicalEditor(),

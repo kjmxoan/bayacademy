@@ -3153,3 +3153,135 @@
   user-select: none;
   flex-shrink: 0;
 }
+
+/* OPS-01 — Starter Content Production Seeder Admin Page */
+.bay-starter-scope-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.bay-starter-bullet-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--theme-elevation-700);
+}
+
+.bay-starter-action-card,
+.bay-starter-result-card {
+  background: var(--theme-elevation-0);
+  border: 1px solid var(--theme-elevation-200);
+  border-radius: 12px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.bay-starter-action-row,
+.bay-starter-links {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.bay-starter-confirm-box {
+  border: 1px solid var(--theme-warning-300);
+  border-left: 4px solid var(--theme-warning-500);
+  border-radius: 10px;
+  background: var(--theme-elevation-50);
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.bay-starter-confirm-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--theme-text);
+}
+
+.bay-starter-confirm-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.bay-starter-preview-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.bay-starter-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: 10px;
+}
+
+.bay-starter-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--theme-text);
+}
+
+.bay-starter-table caption {
+  text-align: left;
+  padding: 10px 14px;
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--theme-elevation-650);
+  border-bottom: 1px solid var(--theme-elevation-150);
+  background: var(--theme-elevation-50);
+}
+
+.bay-starter-table th,
+.bay-starter-table td {
+  padding: 9px 14px;
+  text-align: left;
+  border-bottom: 1px solid var(--theme-elevation-100);
+  vertical-align: top;
+}
+
+.bay-starter-table thead th {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--theme-elevation-650);
+  background: var(--theme-elevation-50);
+}
+
+.bay-starter-table tfoot td {
+  border-bottom: 0;
+  border-top: 1px solid var(--theme-elevation-200);
+  background: var(--theme-elevation-50);
+}
+
+.bay-starter-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@media (max-width: 768px) {
+  .bay-starter-scope-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .bay-starter-action-card,
+  .bay-starter-result-card {
+    padding: 14px 16px;
+  }
+}

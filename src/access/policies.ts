@@ -118,6 +118,13 @@ export const privacyAuditLogAccess = {
   delete: nobody,
 }
 
+export const systemAuditLogAccess = {
+  read: isAdmin,
+  create: nobody,
+  update: nobody,
+  delete: nobody,
+}
+
 export const userAccess = {
   admin: canAccessAdmin,
   read: isAdminOrSelf,
