@@ -499,8 +499,8 @@ check_server_hardening_section() {
     local sshd_out=""
     if sshd_out="$("$sshd_bin" -T 2>/dev/null)" && [ -n "$sshd_out" ]; then
       local pw_auth root_login
-      pw_auth="$(printf '%s\n' "$sshd_out" | awk 'tolower($1)=="passwordauthentication" {print tolower($2); exit}')"
-      root_login="$(printf '%s\n' "$sshd_out" | awk 'tolower($1)=="permitrootlogin" {print tolower($2); exit}')"
+      pw_auth="$(printf '%s\n' "$sshd_out" | awk '{ sub(/\r$/, "") } tolower($1)=="passwordauthentication" {print tolower($2); exit}' | tr -d '\r')"
+      root_login="$(printf '%s\n' "$sshd_out" | awk '{ sub(/\r$/, "") } tolower($1)=="permitrootlogin" {print tolower($2); exit}' | tr -d '\r')"
       if [ "$pw_auth" = "no" ] && [ "$root_login" = "no" ]; then
         record_pass "Bảo mật SSH (tắt mật khẩu & root)" "PasswordAuthentication=no và PermitRootLogin=no"
       else
@@ -553,7 +553,7 @@ check_server_hardening_section() {
 extract_http_header() {
   local raw_headers="$1"
   local header_name="$2"
-  printf '%s\n' "$raw_headers" | awk -v target="$(printf '%s' "$header_name" | tr '[:upper:]' '[:lower:]')" '
+  printf '%s\n' "$raw_headers" | tr -d '\r' | awk -v target="$(printf '%s' "$header_name" | tr '[:upper:]' '[:lower:]')" '
     BEGIN { FS=":" }
     {
       sub(/\r$/, "", $0)
@@ -566,7 +566,7 @@ extract_http_header() {
         exit
       }
     }
-  ' 2>/dev/null || true
+  ' 2>/dev/null | tr -d '\r' || true
 }
 
 check_robots_header_section() {
@@ -609,7 +609,7 @@ check_robots_header_section() {
   local probe_headers=""
   local probe_code=""
   probe_headers="$(curl -sS --max-time "$PREFLIGHT_CURL_TIMEOUT" -D - -o /dev/null "${check_url}/" 2>/dev/null || true)"
-  probe_code="$(printf '%s\n' "$probe_headers" | awk '/^HTTP\// { code=$2 } END { print code }' 2>/dev/null || true)"
+  probe_code="$(printf '%s\n' "$probe_headers" | awk '{ sub(/\r$/, "") } /^HTTP\// { code=$2 } END { print code }' 2>/dev/null | tr -d '\r[:space:]' || true)"
 
   if [ "$probe_code" != "200" ]; then
     if [ "$MODE" = "launch" ]; then

@@ -26,6 +26,16 @@ assert_contains() {
   fi
 }
 
+assert_matches() {
+  local haystack="$1"
+  local pattern="$2"
+  local label="$3"
+  if ! grep -Eq "$pattern" <<< "$haystack"; then
+    printf 'FAIL [%s]: expected output to match regex %q\n--- OUTPUT ---\n%s\n' "$label" "$pattern" "$haystack" >&2
+    exit 1
+  fi
+}
+
 assert_not_contains() {
   local haystack="$1"
   local needle="$2"
@@ -258,6 +268,7 @@ t1_out="$(
     bash "$PREFLIGHT_SCRIPT" --launch 2>&1
 )" || t1_rc=$?
 assert_eq "$t1_rc" "0" "t1-exit-0"
+assert_matches "$t1_out" '^ĐẠT[[:space:]]+\|[[:space:]]+Header X-Robots-Tag \(indexing\)' "t1-x-robots-pass"
 assert_contains "$t1_out" "KẾT QUẢ: ĐẠT" "t1-pass-summary"
 assert_contains "$t1_out" "CHƯA ĐẠT: 0" "t1-zero-fail"
 assert_no_secrets_leaked "$t1_out" "t1"
@@ -278,6 +289,7 @@ t2_out="$(
     bash "$PREFLIGHT_SCRIPT" 2>&1
 )" || t2_rc=$?
 assert_eq "$t2_rc" "0" "t2-staging-exit-0"
+assert_matches "$t2_out" '^ĐẠT[[:space:]]+\|[[:space:]]+Header X-Robots-Tag \(noindex\)' "t2-x-robots-noindex-pass"
 assert_contains "$t2_out" "CẢNH BÁO" "t2-has-warn"
 assert_contains "$t2_out" "cần kiểm tra bằng sudo" "t2-ssh-sudo-hint"
 assert_no_secrets_leaked "$t2_out" "t2"
