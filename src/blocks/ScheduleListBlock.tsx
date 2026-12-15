@@ -1,12 +1,12 @@
 import Link from 'next/link'
 import React from 'react'
 
-import { Button, ClassStatusBadge, Container, SectionHeader } from '@/components/ui'
+import { Button, ClassStatusBadge, Container, Price, SectionHeader } from '@/components/ui'
 import type { ScheduleListBlockProps } from '@/lib/home-props'
 
 /**
- * E3-03 ScheduleList block: upcoming classes ordered by startDate asc (VN timezone),
- * with Đăng ký / Đăng ký đợt sau CTAs pointing to course pages until E5-02.
+ * E3-03 / UX-09 ScheduleList block: upcoming classes ordered by startDate asc (VN timezone),
+ * with uniform fixed-width action column and non-breaking VND price formatting.
  */
 export function ScheduleListBlock({
   slotKey,
@@ -31,7 +31,7 @@ export function ScheduleListBlock({
         />
 
         <div className="overflow-hidden rounded-card border border-border bg-bg">
-          <div className="hidden grid-cols-[96px_minmax(0,1.6fr)_minmax(0,0.9fr)_minmax(0,1.1fr)_136px_156px] items-center gap-4 border-b border-border bg-surface px-6 py-3 text-xs font-bold uppercase tracking-wider text-muted lg:grid">
+          <div className="hidden grid-cols-[88px_minmax(0,1.6fr)_minmax(0,0.9fr)_minmax(0,1fr)_136px_172px] items-center gap-4 border-b border-border bg-surface px-6 py-3 text-xs font-bold uppercase tracking-wider text-muted lg:grid">
             <span>Ngày</span>
             <span>Lớp học</span>
             <span>Địa điểm</span>
@@ -45,7 +45,7 @@ export function ScheduleListBlock({
               <li
                 key={row.id}
                 data-testid="schedule-row"
-                className="flex flex-col gap-4 p-4 sm:p-5 lg:grid lg:grid-cols-[96px_minmax(0,1.6fr)_minmax(0,0.9fr)_minmax(0,1.1fr)_136px_156px] lg:items-center lg:gap-4 lg:px-6 lg:py-4"
+                className="flex flex-col gap-4 p-4 sm:p-5 lg:grid lg:grid-cols-[88px_minmax(0,1.6fr)_minmax(0,0.9fr)_minmax(0,1fr)_136px_172px] lg:items-center lg:gap-4 lg:px-6 lg:py-4"
               >
                 <div className="flex items-baseline justify-between gap-2 lg:block">
                   <div>
@@ -66,13 +66,18 @@ export function ScheduleListBlock({
                 <div className="min-w-0">
                   <Link
                     href={row.ctaHref}
-                    className="block font-bold text-text transition-colors hover:text-accent-text"
+                    className="inline-flex min-h-[44px] items-center font-bold text-text transition-colors hover:text-accent-text lg:block lg:min-h-0"
                   >
                     {row.className}
                   </Link>
                   <p className="mt-0.5 text-sm text-muted">
-                    {row.courseTitle ? `${row.courseTitle} · ` : ''}
-                    <span className="font-semibold text-text">{row.priceLabel}</span>
+                    {row.courseTitle ? (
+                      <>
+                        <span>{row.courseTitle}</span>
+                        <span aria-hidden="true"> · </span>
+                      </>
+                    ) : null}
+                    <Price value={row.priceLabel} className="font-semibold text-text" />
                   </p>
                 </div>
 
@@ -104,12 +109,13 @@ export function ScheduleListBlock({
                   />
                 </div>
 
-                <div className="lg:flex lg:justify-end">
+                <div className="lg:w-[172px]">
                   <Button
                     variant={row.ctaVariant}
                     size="sm"
                     href={row.ctaHref}
-                    className="w-full lg:w-auto"
+                    dataTestId="schedule-row-cta"
+                    className="w-full min-w-[164px] justify-center text-center"
                   >
                     {row.ctaLabel}
                   </Button>

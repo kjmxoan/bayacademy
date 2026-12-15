@@ -522,6 +522,24 @@ function summarizeCourseClasses(params: {
     }
   }
 
+  const closedEntry = computedList.find(({ computed }) => computed.enrollmentStatus === 'closed')
+  if (closedEntry) {
+    const badgeState: CourseCatalogCardBadgeState = {
+      status: 'closed',
+      seatsLeft: 0,
+      postponed: false,
+    }
+    return {
+      badge: getClassStatusBadgeSpec(badgeState),
+      badgeState,
+      listedPrices,
+      listedLocationIds,
+      openClassCount,
+      earliestStartTimestamp: chosenStartTimestamp,
+      earliestStartDayMonth,
+    }
+  }
+
   if (params.acceptsWaitlist) {
     const badgeState: CourseCatalogCardBadgeState = {
       status: 'waitlist',

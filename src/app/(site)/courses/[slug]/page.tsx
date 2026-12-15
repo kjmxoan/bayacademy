@@ -19,6 +19,7 @@ import {
   Container,
   DraftPreviewBanner,
   MediaPlaceholder,
+  Price,
   RichText,
   SectionHeader,
 } from '@/components/ui'
@@ -130,13 +131,19 @@ export default async function CourseDetailPage(props: { params: Promise<{ slug: 
           <nav aria-label="Breadcrumb" className="mb-5 text-xs text-muted">
             <ol className="flex flex-wrap items-center gap-2">
               <li>
-                <Link href="/" className="transition-colors hover:text-accent-text">
+                <Link
+                  href="/"
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center transition-colors hover:text-accent-text sm:min-h-0 sm:min-w-0"
+                >
                   Trang chủ
                 </Link>
               </li>
               <li aria-hidden="true">/</li>
               <li>
-                <Link href="/courses/" className="transition-colors hover:text-accent-text">
+                <Link
+                  href="/courses/"
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center transition-colors hover:text-accent-text sm:min-h-0 sm:min-w-0"
+                >
                   Khóa học
                 </Link>
               </li>
@@ -153,9 +160,11 @@ export default async function CourseDetailPage(props: { params: Promise<{ slug: 
                     <Link
                       key={term.id}
                       href={term.href}
-                      className="inline-flex h-7 items-center rounded-chip border border-border bg-surface px-3 text-xs font-bold text-text transition-colors hover:border-accent-text hover:text-accent-text"
+                      className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center sm:min-h-0 sm:min-w-0"
                     >
-                      {term.name}
+                      <span className="inline-flex h-7 items-center rounded-chip border border-border bg-surface px-3 text-xs font-bold text-text transition-colors hover:border-accent-text hover:text-accent-text">
+                        {term.name}
+                      </span>
                     </Link>
                   ))}
                   {course.learningModeLabel ? (
@@ -176,22 +185,22 @@ export default async function CourseDetailPage(props: { params: Promise<{ slug: 
                 </p>
               ) : null}
 
-              <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2 border-y border-border py-4">
-                <div>
-                  <span className="block text-xs font-semibold uppercase tracking-wider text-muted">
-                    Học phí
-                  </span>
-                  <span
-                    data-testid="course-display-price"
-                    className="text-2xl font-extrabold text-text sm:text-3xl"
-                  >
-                    {course.priceLabel}
-                  </span>
-                </div>
+              <div
+                data-testid="course-hero-pricing"
+                className="flex flex-col gap-1.5 border-y border-border py-4"
+              >
+                <span className="text-xs font-semibold uppercase tracking-wider text-muted">
+                  Học phí
+                </span>
+                <Price
+                  value={course.priceLabel}
+                  dataTestId="course-display-price"
+                  className="text-2xl font-extrabold leading-tight text-text sm:text-3xl"
+                />
                 {course.hasDisplayedClasses ? (
                   <p className="text-sm text-muted">
-                    Hiện có <strong className="text-text">{course.classes.length}</strong> đợt khai
-                    giảng sắp tới
+                    Hiện có <strong className="font-bold text-text">{course.classes.length}</strong>{' '}
+                    đợt khai giảng sắp tới
                   </p>
                 ) : course.acceptsWaitlist ? (
                   <p className="text-sm text-muted">Đang mở đăng ký sớm đợt khai giảng tiếp theo</p>

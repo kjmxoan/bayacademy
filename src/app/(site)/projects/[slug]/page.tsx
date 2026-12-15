@@ -10,6 +10,7 @@ import {
   Container,
   DraftPreviewBanner,
   MediaPlaceholder,
+  Price,
   RichText,
   VideoFacade,
 } from '@/components/ui'
@@ -88,13 +89,19 @@ export default async function ProjectDetailPage(props: { params: Promise<{ slug:
           <nav aria-label="Breadcrumb" className="mb-5 text-xs text-muted">
             <ol className="flex flex-wrap items-center gap-2">
               <li>
-                <Link href="/" className="transition-colors hover:text-text">
+                <Link
+                  href="/"
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center transition-colors hover:text-text sm:min-h-0 sm:min-w-0"
+                >
                   Trang chủ
                 </Link>
               </li>
               <li aria-hidden="true">/</li>
               <li>
-                <Link href="/projects/" className="transition-colors hover:text-text">
+                <Link
+                  href="/projects/"
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center transition-colors hover:text-text sm:min-h-0 sm:min-w-0"
+                >
                   Dự án thực tế
                 </Link>
               </li>
@@ -109,9 +116,11 @@ export default async function ProjectDetailPage(props: { params: Promise<{ slug:
                 <Link
                   key={term.id}
                   href={term.href}
-                  className="inline-flex h-7 items-center rounded-chip border border-border bg-surface px-3 text-xs font-bold text-text transition-colors hover:border-accent-text hover:text-accent-text"
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center sm:min-h-0 sm:min-w-0"
                 >
-                  {term.name}
+                  <span className="inline-flex h-7 items-center rounded-chip border border-border bg-surface px-3 text-xs font-bold text-text transition-colors hover:border-accent-text hover:text-accent-text">
+                    {term.name}
+                  </span>
                 </Link>
               ))}
             </div>
@@ -287,7 +296,7 @@ export default async function ProjectDetailPage(props: { params: Promise<{ slug:
                     </div>
 
                     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
-                      <span className="text-sm font-bold text-text">{course.priceLabel}</span>
+                      <Price value={course.priceLabel} className="text-sm font-bold text-text" />
                       <Button variant="primary" size="sm" href={course.href}>
                         Đăng ký
                       </Button>

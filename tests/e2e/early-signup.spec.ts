@@ -287,14 +287,16 @@ test.describe('E4-03 — Early sign-up flow for courses without displayed classe
       await expect(page.locator('[data-testid="registration-cta"]')).toHaveCount(0)
       await expect(page.locator('[data-testid="course-early-signup"]')).toHaveCount(0)
 
-      // === Part C: /courses/ catalog & homepage course card show "Đăng ký sớm" instead of "Từ ..." ===
+      // === Part C: /courses/ catalog shows reference price + "Đăng ký sớm" badge (UX-09 #4); homepage course card shows "Đăng ký sớm" ===
       await page.goto('/courses/')
       const earlyCatalogCard = page
         .locator('[data-testid="course-catalog-card"]')
         .filter({ hasText: earlyTitle })
       await expect(earlyCatalogCard).toHaveCount(1)
+      await expect(earlyCatalogCard).toContainText('Đăng ký sớm')
+      await expect(earlyCatalogCard).not.toContainText('Từ ')
       const cardPrice = earlyCatalogCard.locator('[data-testid="course-card-price"]')
-      await expect(cardPrice).toHaveText('Đăng ký sớm')
+      await expect(cardPrice).toHaveText('Học phí tham khảo 18.500.000 ₫')
 
       await page.goto('/')
       const homeCoursesSection = page.locator('section[data-slot-key="home.courses"]')

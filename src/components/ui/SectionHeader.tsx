@@ -48,14 +48,14 @@ export function SectionHeader({
             href={action.href}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 whitespace-nowrap text-sm font-bold text-accent-text hover:underline"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1 self-start whitespace-nowrap py-2 text-sm font-bold text-accent-text hover:underline sm:min-h-0 sm:min-w-0 sm:self-auto sm:py-0"
           >
             {action.label}
           </a>
         ) : (
           <Link
             href={action.href}
-            className="inline-flex items-center gap-1 whitespace-nowrap text-sm font-bold text-accent-text hover:underline"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center gap-1 self-start whitespace-nowrap py-2 text-sm font-bold text-accent-text hover:underline sm:min-h-0 sm:min-w-0 sm:self-auto sm:py-0"
           >
             {action.label}
           </Link>

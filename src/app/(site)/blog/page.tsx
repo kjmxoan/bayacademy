@@ -44,7 +44,10 @@ export default async function BlogListPage(props: {
           <nav aria-label="Breadcrumb" className="mb-4 text-xs text-muted">
             <ol className="flex flex-wrap items-center gap-2">
               <li>
-                <Link href="/" className="transition-colors hover:text-accent-text">
+                <Link
+                  href="/"
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center transition-colors hover:text-accent-text sm:min-h-0 sm:min-w-0"
+                >
                   Trang chủ
                 </Link>
               </li>
@@ -142,7 +145,7 @@ export default async function BlogListPage(props: {
                       </span>
                       <Link
                         href={post.href}
-                        className="shrink-0 font-bold text-accent-text hover:underline"
+                        className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-end font-bold text-accent-text hover:underline sm:min-h-0 sm:min-w-0"
                       >
                         Đọc tiếp →
                       </Link>
@@ -162,12 +165,12 @@ export default async function BlogListPage(props: {
               {data.pagination.prevHref ? (
                 <Link
                   href={data.pagination.prevHref}
-                  className="inline-flex h-10 items-center rounded-btn border border-border bg-bg px-4 text-sm font-bold text-text transition-colors hover:border-accent-text hover:text-accent-text"
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center rounded-btn border border-border bg-bg px-4 text-sm font-bold text-text transition-colors hover:border-accent-text hover:text-accent-text"
                 >
                   ← Trang trước
                 </Link>
               ) : (
-                <span className="inline-flex h-10 items-center rounded-btn border border-border bg-bg px-4 text-sm font-bold text-muted opacity-60">
+                <span className="inline-flex min-h-[44px] items-center rounded-btn border border-border bg-bg px-4 text-sm font-bold text-muted opacity-60">
                   ← Trang trước
                 </span>
               )}
@@ -177,7 +180,7 @@ export default async function BlogListPage(props: {
                   key={entry.page}
                   href={entry.href}
                   aria-current={entry.active ? 'page' : undefined}
-                  className={`inline-flex h-10 min-w-10 items-center justify-center rounded-btn border px-3 text-sm font-bold transition-colors ${
+                  className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-btn border px-3 text-sm font-bold transition-colors ${
                     entry.active
                       ? 'border-accent bg-accent text-accent-on'
                       : 'border-border bg-bg text-text hover:border-accent-text hover:text-accent-text'
@@ -190,12 +193,12 @@ export default async function BlogListPage(props: {
               {data.pagination.nextHref ? (
                 <Link
                   href={data.pagination.nextHref}
-                  className="inline-flex h-10 items-center rounded-btn border border-border bg-bg px-4 text-sm font-bold text-text transition-colors hover:border-accent-text hover:text-accent-text"
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center rounded-btn border border-border bg-bg px-4 text-sm font-bold text-text transition-colors hover:border-accent-text hover:text-accent-text"
                 >
                   Trang sau →
                 </Link>
               ) : (
-                <span className="inline-flex h-10 items-center rounded-btn border border-border bg-bg px-4 text-sm font-bold text-muted opacity-60">
+                <span className="inline-flex min-h-[44px] items-center rounded-btn border border-border bg-bg px-4 text-sm font-bold text-muted opacity-60">
                   Trang sau →
                 </span>
               )}

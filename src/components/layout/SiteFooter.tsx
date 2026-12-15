@@ -21,7 +21,7 @@ export function SiteFooter({ siteName, logo, address, columns, contact }: SiteFo
 
   return (
     <footer data-theme="dark" className="border-t border-border bg-bg text-text">
-      <Container className="py-12 sm:py-14">
+      <Container className="py-12 pb-16 sm:py-14 md:pb-24">
         <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-3">
             <Link
@@ -45,7 +45,7 @@ export function SiteFooter({ siteName, logo, address, columns, contact }: SiteFo
           {columns.map((column) => (
             <div key={column.title} className="space-y-3">
               <h2 className="text-sm font-bold text-text">{column.title}</h2>
-              <ul className="space-y-2 text-sm text-muted">
+              <ul className="space-y-0 text-sm text-muted sm:space-y-2">
                 {column.items.map((item) => {
                   const isExternal =
                     item.openInNewTab ||
@@ -59,12 +59,15 @@ export function SiteFooter({ siteName, logo, address, columns, contact }: SiteFo
                           href={item.href}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="transition-colors hover:text-text"
+                          className="inline-flex min-h-[44px] items-center transition-colors hover:text-text sm:min-h-0"
                         >
                           {item.label}
                         </a>
                       ) : (
-                        <Link href={item.href} className="transition-colors hover:text-text">
+                        <Link
+                          href={item.href}
+                          className="inline-flex min-h-[44px] items-center transition-colors hover:text-text sm:min-h-0"
+                        >
                           {item.label}
                         </Link>
                       )}
@@ -77,13 +80,13 @@ export function SiteFooter({ siteName, logo, address, columns, contact }: SiteFo
 
           <div className="space-y-3">
             <h2 className="text-sm font-bold text-text">Liên hệ</h2>
-            <ul className="space-y-2 text-sm text-muted">
+            <ul className="space-y-0 text-sm text-muted sm:space-y-2">
               {contact.hotline && contact.hotlineHref ? (
                 <li>
                   <span>Hotline: </span>
                   <a
                     href={contact.hotlineHref}
-                    className="font-semibold text-text transition-colors hover:text-accent-text"
+                    className="inline-flex min-h-[44px] items-center font-semibold text-text transition-colors hover:text-accent-text sm:min-h-0"
                   >
                     {contact.hotline}
                   </a>
@@ -92,7 +95,10 @@ export function SiteFooter({ siteName, logo, address, columns, contact }: SiteFo
 
               {contact.email ? (
                 <li>
-                  <a href={`mailto:${contact.email}`} className="transition-colors hover:text-text">
+                  <a
+                    href={`mailto:${contact.email}`}
+                    className="inline-flex min-h-[44px] items-center transition-colors hover:text-text sm:min-h-0"
+                  >
                     {contact.email}
                   </a>
                 </li>

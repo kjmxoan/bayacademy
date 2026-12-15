@@ -40,6 +40,7 @@ describe('E3-06 — Design tokens & AC-A11Y-01 WCAG AA contrast verification', (
       accent: '#FF5520',
       accentOn: '#0B0D11',
       accentText: '#C73E0E',
+      accentSoft: '#FFF1EB',
       success: '#047857',
       successBg: '#ECFDF5',
       warning: '#B45309',
@@ -57,6 +58,7 @@ describe('E3-06 — Design tokens & AC-A11Y-01 WCAG AA contrast verification', (
       accent: '#FF5520',
       accentOn: '#0B0D11',
       accentText: '#FF8A5C',
+      accentSoft: '#2B1B17',
     })
   })
 
@@ -81,6 +83,11 @@ describe('E3-06 — Design tokens & AC-A11Y-01 WCAG AA contrast verification', (
       { label: 'light success badge', fg: LIGHT_TOKENS.success, bg: LIGHT_TOKENS.successBg },
       { label: 'light warning badge', fg: LIGHT_TOKENS.warning, bg: LIGHT_TOKENS.warningBg },
       { label: 'light danger badge', fg: LIGHT_TOKENS.danger, bg: LIGHT_TOKENS.dangerBg },
+      {
+        label: 'light orange postponed badge',
+        fg: LIGHT_TOKENS.accentText,
+        bg: LIGHT_TOKENS.accentSoft,
+      },
       { label: 'floating Zalo button', fg: LIGHT_TOKENS.zaloOn, bg: LIGHT_TOKENS.zalo },
       // Dark mode pairs
       { label: 'dark text on bg', fg: DARK_TOKENS.text, bg: DARK_TOKENS.bg },
@@ -94,6 +101,11 @@ describe('E3-06 — Design tokens & AC-A11Y-01 WCAG AA contrast verification', (
       },
       { label: 'dark accentText on bg', fg: DARK_TOKENS.accentText, bg: DARK_TOKENS.bg },
       { label: 'dark accentText on surface', fg: DARK_TOKENS.accentText, bg: DARK_TOKENS.surface },
+      {
+        label: 'dark orange postponed badge',
+        fg: DARK_TOKENS.accentText,
+        bg: DARK_TOKENS.accentSoft,
+      },
     ]
 
     for (const pair of pairs) {
@@ -123,6 +135,7 @@ describe('E3-06 — Design tokens & AC-A11Y-01 WCAG AA contrast verification', (
       '--accent': LIGHT_TOKENS.accent,
       '--accent-on': LIGHT_TOKENS.accentOn,
       '--accent-text': LIGHT_TOKENS.accentText,
+      '--accent-soft': LIGHT_TOKENS.accentSoft,
       '--success': LIGHT_TOKENS.success,
       '--success-bg': LIGHT_TOKENS.successBg,
       '--warning': LIGHT_TOKENS.warning,
@@ -150,6 +163,7 @@ describe('E3-06 — Design tokens & AC-A11Y-01 WCAG AA contrast verification', (
       '--accent': DARK_TOKENS.accent,
       '--accent-on': DARK_TOKENS.accentOn,
       '--accent-text': DARK_TOKENS.accentText,
+      '--accent-soft': DARK_TOKENS.accentSoft,
     }
 
     for (const [varName, hex] of Object.entries(darkCssVars)) {

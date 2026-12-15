@@ -203,7 +203,7 @@ export function buildSiteLayoutProps(params: {
   }
 }
 
-export type ClassStatusBadgeTone = 'success' | 'warning' | 'danger' | 'neutral'
+export type ClassStatusBadgeTone = 'success' | 'warning' | 'danger' | 'orange' | 'info'
 
 export interface ClassStatusBadgeSpec {
   label: string
@@ -279,7 +279,7 @@ export function getClassStatusBadgeSpec(params: {
   postponed?: boolean | null
 }): ClassStatusBadgeSpec {
   if (params.postponed) {
-    return { label: 'Tạm hoãn', tone: 'warning' }
+    return { label: 'Tạm hoãn', tone: 'orange' }
   }
 
   switch (params.status) {
@@ -304,6 +304,6 @@ export function getClassStatusBadgeSpec(params: {
     case 'closed':
       return { label: 'Đóng đăng ký', tone: 'danger' }
     case 'waitlist':
-      return { label: 'Đăng ký sớm', tone: 'neutral' }
+      return { label: 'Đăng ký sớm', tone: 'info' }
   }
 }

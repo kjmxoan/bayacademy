@@ -3,7 +3,7 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react'
 
 import { submitRegistrationAction } from '@/app/(site)/courses/actions'
-import { Button, ClassStatusBadge } from '@/components/ui'
+import { Button, ClassStatusBadge, keepVndSymbolTogether, Price } from '@/components/ui'
 import type { PreferredSlot } from '@/domain/registration/constants'
 import {
   buildUpcomingMonthOptions,
@@ -674,7 +674,8 @@ export function RegistrationFormView({
                 >
                   {acceptingClasses.map((cls) => (
                     <option key={cls.id} value={cls.id}>
-                      {cls.startDateLabel} · {cls.locationLabel} · {cls.priceLabel}
+                      {cls.startDateLabel} · {cls.locationLabel} ·{' '}
+                      {keepVndSymbolTogether(cls.priceLabel)}
                     </option>
                   ))}
                 </select>
@@ -697,7 +698,10 @@ export function RegistrationFormView({
 
             {activeClass ? (
               <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                <span className="text-base font-extrabold text-text">{activeClass.priceLabel}</span>
+                <Price
+                  value={activeClass.priceLabel}
+                  className="text-base font-extrabold text-text"
+                />
                 <ClassStatusBadge
                   status={activeClass.enrollmentStatus}
                   seatsLeft={

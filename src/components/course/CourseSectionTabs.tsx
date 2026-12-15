@@ -120,7 +120,7 @@ export function CourseSectionTabs({ tabs }: CourseSectionTabsProps) {
                 aria-current={isActive ? 'location' : undefined}
                 aria-label={`Đi tới mục ${tab.label}`}
                 onClick={() => handleTabClick(tab.id)}
-                className={`relative inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap px-3.5 text-sm font-bold transition-colors ${
+                className={`relative inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center whitespace-nowrap px-3.5 text-sm font-bold transition-colors ${
                   isActive ? 'text-accent-text' : 'text-muted hover:text-text'
                 }`}
               >

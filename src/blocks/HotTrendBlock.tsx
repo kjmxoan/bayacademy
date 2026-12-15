@@ -2,7 +2,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import React from 'react'
 
-import { Container, MediaPlaceholder, SectionHeader } from '@/components/ui'
+import { Container, MediaPlaceholder, Price, SectionHeader } from '@/components/ui'
 import type { HotTrendBlockProps } from '@/lib/home-props'
 
 import { HorizontalCarousel } from './HorizontalCarousel'
@@ -64,7 +64,9 @@ export function HotTrendBlock({ slotKey, eyebrow, title, subtitle, items }: HotT
                       {item.title}
                     </h3>
                     {item.meta ? (
-                      <p className="line-clamp-1 text-sm text-muted">{item.meta}</p>
+                      <p className="line-clamp-1 text-sm text-muted">
+                        {item.contentType === 'courses' ? <Price value={item.meta} /> : item.meta}
+                      </p>
                     ) : null}
                   </div>
                 </Link>

@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation'
 import React from 'react'
 
 import { JsonLd } from '@/components/seo/JsonLd'
-import { Button, Container, DraftPreviewBanner, RichText } from '@/components/ui'
+import { Button, Container, DraftPreviewBanner, Price, RichText } from '@/components/ui'
 import { loadServiceDetailData } from '@/lib/content-pages-data'
 import { buildBreadcrumbJsonLd } from '@/lib/jsonld'
 import { resolveAuthorizedDraftContext } from '@/lib/preview-server'
@@ -82,7 +82,10 @@ export default async function ServiceDetailPage(props: { params: Promise<{ slug:
           <nav aria-label="Breadcrumb" className="text-xs text-muted">
             <ol className="flex flex-wrap items-center gap-2">
               <li>
-                <Link href="/" className="transition-colors hover:text-accent-text">
+                <Link
+                  href="/"
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center transition-colors hover:text-accent-text sm:min-h-0 sm:min-w-0"
+                >
                   Trang chủ
                 </Link>
               </li>
@@ -119,12 +122,11 @@ export default async function ServiceDetailPage(props: { params: Promise<{ slug:
               <span className="text-xs font-semibold uppercase tracking-wider text-muted">
                 Chi phí dự kiến
               </span>
-              <span
-                data-testid="service-price-note"
+              <Price
+                value={service.priceNote}
+                dataTestId="service-price-note"
                 className="text-xl font-extrabold text-text sm:text-2xl"
-              >
-                {service.priceNote}
-              </span>
+              />
             </div>
           ) : null}
 

@@ -1,6 +1,6 @@
 import React from 'react'
 
-import { Button, ClassStatusBadge } from '@/components/ui'
+import { Button, ClassStatusBadge, Price } from '@/components/ui'
 import type {
   CourseClassRowProps,
   CourseContactConfig,
@@ -153,9 +153,7 @@ export function CourseClassList({
             className="rounded-card border border-border bg-bg shadow-sm"
           >
             <div className="space-y-2 rounded-t-card border-b border-border bg-surface px-5 py-5 sm:px-6">
-              <span className="inline-flex h-6 items-center rounded-chip border border-border bg-bg px-2.5 text-xs font-bold uppercase tracking-wider text-muted">
-                Đăng ký sớm
-              </span>
+              <ClassStatusBadge status="waitlist" />
               <h2 className="text-2xl font-extrabold tracking-tight text-text sm:text-3xl">
                 Chưa có lớp phù hợp — Đăng ký sớm
               </h2>
@@ -312,8 +310,8 @@ export function CourseClassList({
             {/* Price, seat progress & CTA */}
             <div className="flex w-52 shrink-0 flex-col justify-between gap-3 border-l border-border pl-5">
               <div className="space-y-2">
-                <p className="text-right text-lg font-extrabold tabular-nums text-text">
-                  {cls.priceLabel}
+                <p className="text-right text-lg font-extrabold text-text">
+                  <Price value={cls.priceLabel} />
                 </p>
                 <SeatProgressBar cls={cls} />
               </div>
@@ -397,8 +395,8 @@ export function CourseClassList({
               </div>
               <div className="flex justify-between gap-3">
                 <dt className="shrink-0 text-muted">Học phí</dt>
-                <dd className="text-right font-extrabold tabular-nums text-text">
-                  {cls.priceLabel}
+                <dd className="text-right font-extrabold text-text">
+                  <Price value={cls.priceLabel} />
                 </dd>
               </div>
             </dl>

@@ -11,6 +11,7 @@ export const LIGHT_TOKENS = {
   accent: '#FF5520',
   accentOn: '#0B0D11',
   accentText: '#C73E0E',
+  accentSoft: '#FFF1EB',
   success: '#047857',
   successBg: '#ECFDF5',
   warning: '#B45309',
@@ -30,6 +31,7 @@ export const DARK_TOKENS = {
   accent: '#FF5520',
   accentOn: '#0B0D11',
   accentText: '#FF8A5C',
+  accentSoft: '#2B1B17',
 } as const
 
 export const WCAG_AA_NORMAL_TEXT_RATIO = 4.5

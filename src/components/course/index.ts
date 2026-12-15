@@ -1,3 +1,5 @@
+export { type CourseCardPriceDisplay, resolveCourseCardPriceDisplay } from './course-card-price'
+export { CourseCard, type CourseCardProps } from './CourseCard'
 export { CourseClassList, type CourseClassListProps } from './CourseClassList'
 export { CourseFaqAccordion, type CourseFaqAccordionProps } from './CourseFaqAccordion'
 export {

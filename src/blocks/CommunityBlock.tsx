@@ -137,7 +137,7 @@ export function CommunityBlock({ slotKey, eyebrow, title, subtitle, items }: Com
                         item.courseHref ? (
                           <Link
                             href={item.courseHref}
-                            className="block truncate text-xs font-medium text-accent-text hover:underline"
+                            className="inline-flex min-h-[44px] items-center truncate text-xs font-medium text-accent-text hover:underline sm:block sm:min-h-0"
                           >
                             {item.courseTitle}
                           </Link>

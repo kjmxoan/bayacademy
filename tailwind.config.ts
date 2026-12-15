@@ -17,6 +17,7 @@ const config: Config = {
         accent: 'rgb(var(--accent-rgb) / <alpha-value>)',
         'accent-on': 'var(--accent-on)',
         'accent-text': 'var(--accent-text)',
+        'accent-soft': 'var(--accent-soft)',
         success: 'var(--success)',
         'success-bg': 'var(--success-bg)',
         warning: 'var(--warning)',
