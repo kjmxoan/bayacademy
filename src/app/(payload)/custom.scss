@@ -6262,11 +6262,16 @@ body {
   padding: 4px 11px;
 }
 
-/* Meta & Controls Strip */
+/* Meta & Controls Strip — Sticky Save Bar on Scroll (UX-10 / UX-12) */
 .doc-controls {
-  background: var(--bay-card);
+  position: sticky;
+  top: var(--app-header-height);
+  z-index: 30;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(8px);
   border-top: 1px solid var(--bay-card-border);
   border-bottom: 1px solid var(--bay-card-border);
+  box-shadow: 0 2px 8px rgba(20, 33, 61, 0.04);
 }
 
 .doc-controls__meta {
@@ -7423,5 +7428,153 @@ body {
 
   .bay-home-drawer-body {
     padding: 14px 16px 28px;
+  }
+}
+
+/* ============================================================================
+ * UX-12: SiteSettings 7-tab layout, Footer Tab Hints, Bank VietQR Warning,
+ * and < 768px 1-column row stacking
+ * ========================================================================== */
+
+.bay-tab-hint--with-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.bay-tab-hint__content {
+  min-width: 0;
+  flex: 1 1 220px;
+}
+
+.bay-tab-hint__link {
+  flex-shrink: 0;
+}
+
+.bay-bank-warning-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  margin-bottom: 16px;
+  border-radius: 10px;
+  border: 1px solid #fcd34d;
+  background: #fffbeb;
+  color: #92400e;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.bay-bank-warning-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: #f59e0b;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.bay-bank-warning-text {
+  font-weight: 600;
+}
+
+.tabs-field {
+  margin-left: 0;
+  margin-right: 0;
+}
+
+.tabs-field__content-wrap {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.tabs-field__tabs-wrap {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  margin-bottom: 18px;
+}
+
+.tabs-field__tabs {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  gap: 2px;
+  min-width: 100%;
+  border-bottom: 1px solid var(--bay-card-border);
+  margin-bottom: 0;
+}
+
+.tabs-field__tabs::before,
+.tabs-field__tabs::after {
+  display: none;
+}
+
+.tabs-field__tab-button {
+  margin: 0 !important;
+  padding: 10px 10px !important;
+  font-size: 13px !important;
+  font-weight: 600;
+  color: var(--bay-text-muted);
+  opacity: 0.85;
+  white-space: nowrap;
+  flex-shrink: 0;
+  border-bottom: 0;
+}
+
+.tabs-field__tab-button::after {
+  background: var(--bay-orange) !important;
+  height: 2.5px !important;
+}
+
+.tabs-field__tab-button--active {
+  color: var(--bay-orange-text) !important;
+  opacity: 1 !important;
+  font-weight: 700;
+}
+
+@media (min-width: 768px) {
+  .field-type.row .row__fields {
+    display: flex;
+    flex-wrap: wrap;
+    width: auto;
+  }
+
+  .field-type.row .row__fields:has(> *:nth-child(2)) {
+    margin-inline: calc(var(--base) / -4);
+  }
+
+  .field-type.row .row__fields:has(> *:nth-child(2)) > * {
+    flex: 0 1 calc(var(--field-width) - var(--base) * 0.5);
+    width: auto !important;
+    margin-inline: calc(var(--base) / 4);
+  }
+}
+
+@media (max-width: 767.98px) {
+  .field-type.row .row__fields {
+    display: block;
+    margin-left: 0;
+    margin-right: 0;
+    width: 100%;
+  }
+
+  .field-type.row .row__fields > * {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-left: 0;
+    margin-right: 0;
+  }
+
+  .bay-tab-hint--with-link {
+    align-items: stretch;
   }
 }

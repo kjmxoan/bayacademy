@@ -37,8 +37,12 @@ export interface SiteSettingsLayoutInput {
   map?: FooterMapInput | null
 }
 
+export type SocialPlatform = 'facebook' | 'youtube' | 'tiktok' | 'zalo'
+
 export interface SocialLinkItem {
+  platform: SocialPlatform
   label: string
+  ariaLabel: 'Facebook' | 'YouTube' | 'TikTok' | 'Zalo'
   href: string
 }
 
@@ -139,16 +143,36 @@ export function buildSiteLayoutProps(params: {
 
   const socialLinks: SocialLinkItem[] = []
   if (fanpageUrl) {
-    socialLinks.push({ label: 'Fanpage', href: fanpageUrl })
+    socialLinks.push({
+      platform: 'facebook',
+      label: 'Fanpage',
+      ariaLabel: 'Facebook',
+      href: fanpageUrl,
+    })
   }
   if (youtubeUrl) {
-    socialLinks.push({ label: 'YouTube', href: youtubeUrl })
+    socialLinks.push({
+      platform: 'youtube',
+      label: 'YouTube',
+      ariaLabel: 'YouTube',
+      href: youtubeUrl,
+    })
   }
   if (tiktokUrl) {
-    socialLinks.push({ label: 'TikTok', href: tiktokUrl })
+    socialLinks.push({
+      platform: 'tiktok',
+      label: 'TikTok',
+      ariaLabel: 'TikTok',
+      href: tiktokUrl,
+    })
   }
   if (zaloUrl) {
-    socialLinks.push({ label: 'Zalo', href: zaloUrl })
+    socialLinks.push({
+      platform: 'zalo',
+      label: 'Zalo',
+      ariaLabel: 'Zalo',
+      href: zaloUrl,
+    })
   }
 
   let ctaHref = '/courses/'
