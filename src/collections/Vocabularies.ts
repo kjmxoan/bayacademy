@@ -1,7 +1,7 @@
 import { APIError, type CollectionConfig, ValidationError } from 'payload'
 
 import { taxonomyAccess } from '@/access'
-import { ADMIN_GROUPS, hideUnlessEditorOrAdmin } from '@/collections/admin-groups'
+import { ADMIN_GROUPS, hideUnlessAdmin } from '@/collections/admin-groups'
 import {
   createRevalidateAfterChangeHook,
   createRevalidateAfterDeleteHook,
@@ -26,7 +26,7 @@ export const Vocabularies: CollectionConfig = {
     useAsTitle: 'name',
     defaultColumns: ['name', 'appliesTo', 'hierarchical', 'multiple', 'visible'],
     group: ADMIN_GROUPS.ADVANCED,
-    hidden: hideUnlessEditorOrAdmin,
+    hidden: hideUnlessAdmin,
     description:
       'Định nghĩa các bộ phân loại động (Lĩnh vực, Đối tượng, Loại dự án...) áp dụng cho nội dung.',
   },

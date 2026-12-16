@@ -327,8 +327,8 @@ export default buildConfig({
     Services,
     Pages,
     Media,
-    BackgroundVideos,
     // Nâng cao (mặc định thu gọn)
+    BackgroundVideos,
     Vocabularies,
     Terms,
     Slots,

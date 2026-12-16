@@ -5,10 +5,15 @@ import React from 'react'
 import { formatVnDateKeyDisplay } from '@/domain/stats'
 import { getDashboardKpiData } from '@/lib/admin-stats'
 import { buildSparklineSvgPaths } from '@/lib/admin-ui-helpers'
-import { formatVnd } from '@/lib/money'
 
 import { PeriodDeltaBadge } from './PeriodDeltaBadge'
 
+/**
+ * UX-14: Compact 30-day overview card on Dashboard.
+ * Drops the 3 KPI tiles already covered by `/admin/thong-ke`
+ * (Phiếu mới / Phiếu đã thanh toán / Doanh thu đã thu) while retaining
+ * the "Thống kê chi tiết →" link, ready waitlist count, and weekly trend chart.
+ */
 export async function DashboardKpiCards({ payload, user }: ServerProps) {
   if (!user || user.active === false) {
     return null
@@ -68,48 +73,7 @@ export async function DashboardKpiCards({ payload, user }: ServerProps) {
         </div>
       </div>
 
-      <div className="bay-kpi-grid-5">
-        <Link href={data.newTickets.href} className="bay-kpi-tile" data-testid="dashboard-kpi-new">
-          <span className="bay-kpi-label">Phiếu mới</span>
-          <div className="bay-kpi-value">{data.newTickets.value.toLocaleString('vi-VN')}</div>
-          <PeriodDeltaBadge
-            delta={data.newTickets.delta}
-            comparisonLabel="so với 30 ngày trước"
-            testId="dashboard-kpi-delta-new"
-            title={`${prevRangeTitle}: ${data.newTickets.previousValue.toLocaleString('vi-VN')} phiếu`}
-          />
-        </Link>
-
-        <Link
-          href={data.paidTickets.href}
-          className="bay-kpi-tile"
-          data-testid="dashboard-kpi-paid"
-        >
-          <span className="bay-kpi-label">Phiếu đã thanh toán</span>
-          <div className="bay-kpi-value">{data.paidTickets.value.toLocaleString('vi-VN')}</div>
-          <PeriodDeltaBadge
-            delta={data.paidTickets.delta}
-            comparisonLabel="so với 30 ngày trước"
-            testId="dashboard-kpi-delta-paid"
-            title={`${prevRangeTitle}: ${data.paidTickets.previousValue.toLocaleString('vi-VN')} phiếu`}
-          />
-        </Link>
-
-        <Link
-          href={data.revenueVnd.href}
-          className="bay-kpi-tile bay-kpi-tile--revenue"
-          data-testid="dashboard-kpi-revenue"
-        >
-          <span className="bay-kpi-label">Doanh thu đã thu</span>
-          <div className="bay-kpi-value">{formatVnd(data.revenueVnd.value)}</div>
-          <PeriodDeltaBadge
-            delta={data.revenueVnd.delta}
-            comparisonLabel="so với 30 ngày trước"
-            testId="dashboard-kpi-delta-revenue"
-            title={`${prevRangeTitle}: ${formatVnd(data.revenueVnd.previousValue)}`}
-          />
-        </Link>
-
+      <div className="bay-kpi-grid-2">
         <a
           href={data.readyWaitlistGroups.href}
           className="bay-kpi-tile"

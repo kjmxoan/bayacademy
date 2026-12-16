@@ -497,7 +497,13 @@ export const SiteSettings: GlobalConfig = {
           ],
         },
         {
+          id: 'site-settings-tab-trust-stats',
           label: 'Số liệu trang chủ',
+          admin: {
+            // UX-14: Trust stats are now edited on `/admin/trang-chu` right after Hero.
+            // Keep the underlying `trustStats` field intact (zero schema/migration change).
+            condition: () => false,
+          },
           fields: [
             {
               name: 'trustStats',

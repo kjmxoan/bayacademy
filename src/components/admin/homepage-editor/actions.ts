@@ -15,10 +15,12 @@ import {
   updateHomepageHeroMedia,
   updateHomepageSlotItem,
   updateHomepageSlotSettings,
+  updateHomepageTrustStats,
 } from '@/lib/homepage-editor'
 import type {
   HomepageEditorViewData,
   HomepageSelectableDocOption,
+  HomepageTrustStatItem,
   SlotMode,
 } from '@/lib/homepage-editor-shared'
 
@@ -227,6 +229,23 @@ export async function removeHomepageSlotItemAction(input: {
     safeRevalidateAdminHomepage()
     const data = await loadHomepageEditorData(payload, user)
     return { ok: true, data, message: 'Đã gỡ nội dung khỏi khối.' }
+  } catch (err) {
+    return { ok: false, error: formatActionError(err) }
+  }
+}
+
+export async function updateHomepageTrustStatsAction(input: {
+  items: HomepageTrustStatItem[]
+}): Promise<HomepageEditorActionResult> {
+  try {
+    const { payload, user } = await getAuthenticatedContext()
+    await updateHomepageTrustStats(payload, {
+      user,
+      items: input.items,
+    })
+    safeRevalidateAdminHomepage()
+    const data = await loadHomepageEditorData(payload, user)
+    return { ok: true, data, message: 'Đã lưu dải số liệu uy tín và cập nhật trang chủ.' }
   } catch (err) {
     return { ok: false, error: formatActionError(err) }
   }

@@ -3,6 +3,7 @@ import Link from 'next/link'
 import type { DocumentViewServerProps } from 'payload'
 import React from 'react'
 
+import { isAdminUser } from '@/access'
 import { canAccessNavigationEditor, loadNavigationEditorData } from '@/lib/navigation-editor'
 
 import { NavigationEditorClient } from './NavigationEditorClient'
@@ -37,7 +38,10 @@ export async function NavigationEditorView(props: DocumentViewServerProps) {
 
   return (
     <Gutter>
-      <NavigationEditorClient initialData={initialData} />
+      <NavigationEditorClient
+        initialData={initialData}
+        canAccessAdvancedMode={isAdminUser(effectiveUser)}
+      />
     </Gutter>
   )
 }

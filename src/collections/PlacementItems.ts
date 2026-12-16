@@ -1,7 +1,7 @@
 import { type CollectionConfig, ValidationError } from 'payload'
 
 import { placementAccess } from '@/access'
-import { ADMIN_GROUPS, hideUnlessEditorOrAdmin } from '@/collections/admin-groups'
+import { ADMIN_GROUPS, hideUnlessAdmin } from '@/collections/admin-groups'
 import {
   createRevalidateAfterChangeHook,
   createRevalidateAfterDeleteHook,
@@ -35,16 +35,15 @@ function validateOrderInteger(value: number | null | undefined): true | string {
 export const PlacementItems: CollectionConfig = {
   slug: 'placement-items',
   labels: {
-    singular: 'Nội dung trong khối',
-    plural: 'Nội dung trong khối',
+    singular: 'Nội dung trong khối (nâng cao)',
+    plural: 'Nội dung trong khối (nâng cao)',
   },
   admin: {
     useAsTitle: 'note',
     defaultColumns: ['slot', 'content', 'order', 'enabled', 'startAt', 'endAt'],
     group: ADMIN_GROUPS.ADVANCED,
-    hidden: hideUnlessEditorOrAdmin,
-    description:
-      'Gắn nội dung vào một khối hiển thị kèm thứ tự ưu tiên và khung thời gian hẹn giờ theo giờ Việt Nam.',
+    hidden: hideUnlessAdmin,
+    description: 'Khối trang chủ sửa ở màn Trang chủ. Ở đây chỉ dùng cho khối trang khóa học.',
   },
   access: placementAccess,
   hooks: {

@@ -17,6 +17,7 @@ export function TrustStrip({ stats }: TrustStripProps) {
 
   return (
     <section
+      id="trust-strip"
       data-theme="dark"
       data-testid="trust-strip"
       aria-label="Số liệu uy tín"

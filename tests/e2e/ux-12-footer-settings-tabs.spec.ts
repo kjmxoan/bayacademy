@@ -17,7 +17,6 @@ const EXPECTED_TABS = [
   'Chân trang · Doanh nghiệp',
   'Chân trang · Liên hệ & Mạng xã hội',
   'Chân trang · Vị trí',
-  'Số liệu trang chủ',
   'Thanh toán',
   'Vận hành',
 ] as const
@@ -170,8 +169,10 @@ test.describe('UX-12 — Uniform 4-block Footer & 7-tab SiteSettings', () => {
       const adminPage = await context.newPage()
       await adminPage.goto('/admin/globals/site-settings')
 
-      const tabButtons = adminPage.locator('.tabs-field__tabs button.tabs-field__tab-button')
-      await expect(tabButtons).toHaveCount(7, { timeout: 20_000 })
+      const tabButtons = adminPage.locator(
+        '.tabs-field__tabs button.tabs-field__tab-button:not(.tabs-field__tab-button--hidden)',
+      )
+      await expect(tabButtons).toHaveCount(6, { timeout: 20_000 })
 
       const tabLabels = await tabButtons.evaluateAll((els) =>
         els.map((el) => (el.textContent ?? '').trim()),
@@ -234,7 +235,7 @@ test.describe('UX-12 — Uniform 4-block Footer & 7-tab SiteSettings', () => {
       )
 
       await adminPage.reload()
-      await expect(tabButtons).toHaveCount(7, { timeout: 20_000 })
+      await expect(tabButtons).toHaveCount(6, { timeout: 20_000 })
       await tabButtons.filter({ hasText: 'Chân trang · Liên hệ & Mạng xã hội' }).first().click()
       await expect(adminPage.locator('input[name="contact.hotline"]')).toHaveValue('0912 345 678')
       await expect(adminPage.locator('input[name="contact.zaloUrl"]')).toHaveValue(

@@ -90,15 +90,13 @@ test.describe('UX-02 — Admin Dashboard KPI cards, block ordering, stats deltas
     expect(kpiBox!.y).toBeLessThan(alertsBox!.y)
     expect(alertsBox!.y).toBeLessThan(waitlistBox!.y)
 
-    // All 4 KPI cards visible with % delta indicators
-    await expect(page.getByTestId('dashboard-kpi-new')).toBeVisible()
-    await expect(page.getByTestId('dashboard-kpi-paid')).toBeVisible()
-    await expect(page.getByTestId('dashboard-kpi-revenue')).toBeVisible()
+    // UX-14: Duplicate 3 KPI tiles (new/paid/revenue) removed; waitlist KPI + stats link + weekly chart retained
+    await expect(page.getByTestId('dashboard-kpi-new')).toHaveCount(0)
+    await expect(page.getByTestId('dashboard-kpi-paid')).toHaveCount(0)
+    await expect(page.getByTestId('dashboard-kpi-revenue')).toHaveCount(0)
     await expect(page.getByTestId('dashboard-kpi-waitlist')).toBeVisible()
-    await expect(page.getByTestId('dashboard-kpi-delta-new')).toBeVisible()
-    await expect(page.getByTestId('dashboard-kpi-delta-paid')).toBeVisible()
-    await expect(page.getByTestId('dashboard-kpi-delta-revenue')).toBeVisible()
     await expect(page.getByTestId('dashboard-kpi-delta-waitlist')).toBeVisible()
+    await expect(page.getByTestId('dashboard-kpi-stats-link')).toBeVisible()
 
     if (isMobile) {
       const overflow = await page.evaluate(
@@ -107,8 +105,8 @@ test.describe('UX-02 — Admin Dashboard KPI cards, block ordering, stats deltas
       expect(overflow).toBeLessThanOrEqual(2)
     }
 
-    // Click Revenue KPI card -> navigates directly to /admin/thong-ke with 4 summary deltas
-    await page.getByTestId('dashboard-kpi-revenue').click()
+    // Click "Thống kê chi tiết →" -> navigates directly to /admin/thong-ke with 4 summary deltas
+    await page.getByTestId('dashboard-kpi-stats-link').click()
     await expect(page).toHaveURL(/\/admin\/thong-ke/, { timeout: 15_000 })
     await expect(page.getByTestId('stats-page')).toBeVisible({ timeout: 15_000 })
     await expect(page.getByTestId('stats-kpi-delta-new')).toBeVisible()

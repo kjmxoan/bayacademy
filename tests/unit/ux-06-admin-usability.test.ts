@@ -244,19 +244,24 @@ describe('UX-06 — Dashboard helpers (Quick Actions, Upcoming Classes window, G
       launchReadiness: mockReadiness,
       hasLogo: false,
     })
-    expect(withoutLogo.totalCount).toBe(6)
+    expect(withoutLogo.totalCount).toBe(5)
     expect(withoutLogo.completedCount).toBe(2)
     expect(withoutLogo.items.find((i) => i.id === 'branding')?.done).toBe(false)
     expect(withoutLogo.items.find((i) => i.id === 'branding')?.href).toBe(
       '/admin/globals/site-settings',
     )
 
-    const withLogo = buildGettingStartedChecklist({
-      launchReadiness: mockReadiness,
+    const withReadySettings = buildGettingStartedChecklist({
+      launchReadiness: {
+        ...mockReadiness,
+        items: mockReadiness.items.map((item) =>
+          item.id === 'site_settings_ready' ? { ...item, status: 'ok' } : item,
+        ),
+      },
       hasLogo: true,
     })
-    expect(withLogo.completedCount).toBe(3)
-    expect(withLogo.items.find((i) => i.id === 'branding')?.done).toBe(true)
+    expect(withReadySettings.completedCount).toBe(3)
+    expect(withReadySettings.items.find((i) => i.id === 'branding')?.done).toBe(true)
   })
 })
 

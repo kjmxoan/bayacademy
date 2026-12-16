@@ -1,6 +1,6 @@
 import { type Field, type GlobalConfig, ValidationError } from 'payload'
 
-import { navigationGlobalAccess } from '@/access'
+import { isAdminUser, navigationGlobalAccess } from '@/access'
 import { ADMIN_GROUPS, hideUnlessEditorOrAdmin } from '@/collections/admin-groups'
 import { isSafeNavigationUrl, NAVIGATION_CONTENT_COLLECTIONS } from '@/domain/navigation'
 import { createGlobalRevalidateAfterChangeHook } from '@/hooks/revalidate'
@@ -202,6 +202,7 @@ export const Navigation: GlobalConfig = {
               label: 'Chế độ nâng cao',
               href: '/form',
               order: 100,
+              condition: ({ req }) => isAdminUser(req.user),
             },
           },
         },

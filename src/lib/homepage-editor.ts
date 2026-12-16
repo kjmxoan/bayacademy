@@ -22,6 +22,7 @@ import {
   canAccessHomepageEditor,
   type ConcreteHomepageCollection,
   CONTENT_TYPE_LABELS,
+  filterHomepageBackgroundMedia,
   type HomepageEditorActiveItem,
   type HomepageEditorManualItem,
   type HomepageEditorMediaOption,
@@ -30,10 +31,12 @@ import {
   type HomepageEditorVideoOption,
   type HomepageEditorViewData,
   type HomepageSelectableDocOption,
+  type HomepageTrustStatItem,
   type SlotMode,
 } from '@/lib/homepage-editor-shared'
 import { extractMediaAsset } from '@/lib/media-asset'
 import { extractRelationId } from '@/lib/seo'
+import { fetchPublicHomepageSiteMetadata } from '@/lib/site-seo'
 import type { DateInput } from '@/lib/time'
 import type { BackgroundVideo, Media, PlacementItem, Slot, User } from '@/payload-types'
 
@@ -213,7 +216,7 @@ export async function loadHomepageEditorData(
 ): Promise<HomepageEditorViewData> {
   const actor = assertHomepageEditorAccess(user)
 
-  const [slotsRes, bgVideosRes, mediaRes, storeFeatureEnabled] = await Promise.all([
+  const [slotsRes, bgVideosRes, mediaRes, siteSettingsMeta] = await Promise.all([
     payload.find({
       collection: 'slots',
       where: { key: { in: [...HOME_SLOT_KEYS] } },
@@ -232,6 +235,7 @@ export async function loadHomepageEditorData(
     }),
     payload.find({
       collection: 'media',
+      where: { mimeType: { like: 'image/' } },
       sort: '-createdAt',
       limit: 100,
       depth: 0,
@@ -246,10 +250,48 @@ export async function loadHomepageEditorData(
             user: actor,
             overrideAccess: false,
           })
-          .then((settings) => settings.features?.store === true)
-          .catch(() => false)
-      : Promise.resolve(false),
+          .then((settings) => {
+            const excludedIds = new Set<number>()
+            for (const rawBrandMedia of [
+              settings.seo?.logo,
+              settings.seo?.logoOnDark,
+              settings.seo?.favicon,
+            ]) {
+              const id = extractRelationId(rawBrandMedia)
+              if (typeof id === 'number') {
+                excludedIds.add(id)
+              }
+            }
+            const trustStats: HomepageTrustStatItem[] = Array.isArray(settings.trustStats)
+              ? settings.trustStats
+                  .filter((row): row is { id?: string | null; value: string; label: string } =>
+                    Boolean(row && typeof row.value === 'string' && typeof row.label === 'string'),
+                  )
+                  .map((row) => ({
+                    ...(typeof row.id === 'string' && row.id.trim() ? { id: row.id } : {}),
+                    value: row.value,
+                    label: row.label,
+                  }))
+              : []
+            return {
+              storeFeatureEnabled: settings.features?.store === true,
+              excludedBrandMediaIds: excludedIds,
+              trustStats,
+            }
+          })
+          .catch(() => ({
+            storeFeatureEnabled: false,
+            excludedBrandMediaIds: new Set<number>(),
+            trustStats: [] as HomepageTrustStatItem[],
+          }))
+      : fetchPublicHomepageSiteMetadata(payload).catch(() => ({
+          storeFeatureEnabled: false,
+          excludedBrandMediaIds: new Set<number>(),
+          trustStats: [] as HomepageTrustStatItem[],
+        })),
   ])
+
+  const { storeFeatureEnabled, excludedBrandMediaIds, trustStats } = siteSettingsMeta
 
   const slotIds = slotsRes.docs.map((slot) => slot.id)
   const placementItemsRes =
@@ -543,7 +585,9 @@ export async function loadHomepageEditorData(
     }),
   )
 
-  const mediaItems: HomepageEditorMediaOption[] = mediaRes.docs.map((doc: Media) => {
+  const filteredMediaDocs = filterHomepageBackgroundMedia(mediaRes.docs, excludedBrandMediaIds)
+
+  const mediaItems: HomepageEditorMediaOption[] = filteredMediaDocs.map((doc: Media) => {
     const asset = extractMediaAsset(doc, 'thumbnail') ?? extractMediaAsset(doc, 'card')
     return {
       id: doc.id,
@@ -558,6 +602,8 @@ export async function loadHomepageEditorData(
     backgroundVideos,
     mediaItems,
     storeFeatureEnabled,
+    trustStats,
+    canEditTrustStats: isAdminUser(actor),
   })
 }
 
@@ -1036,4 +1082,74 @@ export async function removeHomepageSlotItem(
   })
 
   revalidatePublicCache('placement-items')
+}
+
+const trustStatRowSchema = z.object({
+  id: z.string().trim().min(1).optional(),
+  value: z
+    .string()
+    .trim()
+    .min(1, 'Vui lòng nhập giá trị số liệu (ví dụ: 1.200+).')
+    .max(40, 'Giá trị số liệu tối đa 40 ký tự.'),
+  label: z
+    .string()
+    .trim()
+    .min(1, 'Vui lòng nhập nhãn mô tả cho số liệu.')
+    .max(120, 'Nhãn mô tả tối đa 120 ký tự.'),
+})
+
+export const updateHomepageTrustStatsSchema = z.object({
+  items: z.array(trustStatRowSchema).max(8, 'Tối đa 8 mục số liệu uy tín.'),
+})
+
+/**
+ * UX-14: Saves `site-settings.trustStats` directly from `/admin/trang-chu` using Zod validation
+ * and Payload Local API with `overrideAccess: false` scoped to the signed-in user.
+ */
+export async function updateHomepageTrustStats(
+  payload: Payload,
+  params: {
+    user: unknown
+    items: readonly HomepageTrustStatItem[]
+  },
+): Promise<HomepageTrustStatItem[]> {
+  const actor = assertHomepageEditorAccess(params.user)
+  if (!isAdminUser(actor)) {
+    throw new HomepageEditorError(
+      'FORBIDDEN',
+      'Chỉ Quản trị viên mới có quyền chỉnh sửa Số liệu uy tín.',
+    )
+  }
+
+  const parsed = updateHomepageTrustStatsSchema.safeParse({ items: params.items })
+  if (!parsed.success) {
+    throw new HomepageEditorError(
+      'INVALID_INPUT',
+      parsed.error.issues[0]?.message ?? 'Dữ liệu số liệu uy tín không hợp lệ.',
+    )
+  }
+
+  const updated = await payload.updateGlobal({
+    slug: 'site-settings',
+    data: {
+      trustStats: parsed.data.items.map((item) => ({
+        ...(item.id ? { id: item.id } : {}),
+        value: item.value,
+        label: item.label,
+      })),
+    },
+    depth: 0,
+    user: actor,
+    overrideAccess: false,
+  })
+
+  revalidatePublicCache('site-settings')
+
+  return Array.isArray(updated.trustStats)
+    ? updated.trustStats.map((row) => ({
+        ...(typeof row.id === 'string' && row.id.trim() ? { id: row.id } : {}),
+        value: row.value,
+        label: row.label,
+      }))
+    : []
 }
