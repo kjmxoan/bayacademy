@@ -1,7 +1,10 @@
-import { type DateInput, formatVnDate } from '@/lib/time'
+import { type DateInput, formatVnDate, toVnDateKey } from '@/lib/time'
 
 export const GOOGLE_MAPS_EMBED_PREFIX = 'https://www.google.com/maps/embed?pb='
 export const DEFAULT_FOOTER_MAP_TITLE = 'Vị trí'
+
+export const BANK_VIETQR_WARNING_MESSAGE =
+  'Chưa có tài khoản nhận chuyển khoản – mã VietQR trên phiếu đăng ký sẽ không hiển thị.'
 
 export interface FooterCompanyInput {
   companyName?: string | null
@@ -24,10 +27,18 @@ export interface FooterBusinessRegRow {
   value: string
 }
 
+export interface FooterBusinessRegCard {
+  key: 'registration' | 'authority'
+  label: string
+  value: string
+  detail: string | null
+}
+
 export interface FooterCompanyProps {
   companyName: string | null
   tagline: string | null
   businessRegRows: FooterBusinessRegRow[]
+  businessRegCards: FooterBusinessRegCard[]
 }
 
 export interface FooterMapProps {
@@ -40,6 +51,12 @@ const INVALID_SCHEME_MESSAGE =
 
 const INVALID_EMBED_URL_MESSAGE =
   'Đường dẫn bản đồ không hợp lệ. Vui lòng dán liên kết nhúng Google Maps bắt đầu bằng https://www.google.com/maps/embed?pb=.'
+
+const INVALID_SOCIAL_SCHEME_MESSAGE =
+  'Đường dẫn mạng xã hội chỉ chấp nhận giao thức http:// hoặc https://.'
+
+const INVALID_SOCIAL_URL_MESSAGE =
+  'Đường dẫn mạng xã hội không hợp lệ (ví dụ: https://facebook.com/... hoặc zalo.me/...).'
 
 /**
  * Strict server-side validator for Google Maps embed iframe URLs (UX-11).
@@ -96,6 +113,71 @@ export function normalizeGoogleMapsEmbedUrl(value: string | null | undefined): s
   return validateGoogleMapsEmbedUrl(value) === true ? value.trim() : null
 }
 
+/**
+ * Normalizes and validates social links (`zaloUrl`, `fanpageUrl`, `youtubeUrl`, `tiktokUrl`)
+ * inside SiteSettings `beforeValidate` (UX-12):
+ * - Auto-prepends `https://` when protocol is omitted (e.g. `zalo.me/0900...` -> `https://zalo.me/0900...`).
+ * - Strictly accepts only `http:` or `https:` URLs with a valid public hostname.
+ */
+export function normalizeSocialUrl(
+  raw: unknown,
+): { ok: true; value: string | null | undefined } | { ok: false; message: string } {
+  if (raw === null) return { ok: true, value: null }
+  if (raw === undefined) return { ok: true, value: undefined }
+  if (typeof raw !== 'string') {
+    return { ok: false, message: INVALID_SOCIAL_URL_MESSAGE }
+  }
+
+  const trimmed = raw.trim()
+  if (trimmed === '') {
+    return { ok: true, value: '' }
+  }
+
+  if (/[\s\u0000-\u001F\u007F]/.test(trimmed)) {
+    return { ok: false, message: INVALID_SOCIAL_URL_MESSAGE }
+  }
+
+  if (trimmed.startsWith('//')) {
+    return { ok: false, message: INVALID_SOCIAL_SCHEME_MESSAGE }
+  }
+
+  const hasScheme = /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed)
+  let candidate = trimmed
+
+  if (hasScheme) {
+    if (!/^https?:\/\//i.test(trimmed)) {
+      return { ok: false, message: INVALID_SOCIAL_SCHEME_MESSAGE }
+    }
+  } else {
+    candidate = `https://${trimmed}`
+  }
+
+  let parsed: URL
+  try {
+    parsed = new URL(candidate)
+  } catch {
+    return { ok: false, message: INVALID_SOCIAL_URL_MESSAGE }
+  }
+
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    return { ok: false, message: INVALID_SOCIAL_SCHEME_MESSAGE }
+  }
+
+  const host = parsed.hostname
+  if (
+    !host ||
+    !host.includes('.') ||
+    host.startsWith('.') ||
+    host.endsWith('.') ||
+    parsed.username !== '' ||
+    parsed.password !== ''
+  ) {
+    return { ok: false, message: INVALID_SOCIAL_URL_MESSAGE }
+  }
+
+  return { ok: true, value: candidate }
+}
+
 export function validateAmendmentCount(value: number | null | undefined): true | string {
   if (value === null || value === undefined) {
     return true
@@ -118,6 +200,70 @@ function safeFormatVnDate(input: DateInput | null | undefined): string | null {
   } catch {
     return null
   }
+}
+
+function safeToVnDateKey(input: DateInput | null | undefined): string | null {
+  if (input === null || input === undefined) {
+    return null
+  }
+  if (typeof input === 'string' && input.trim() === '') {
+    return null
+  }
+  try {
+    return toVnDateKey(input)
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Validates `company.lastAmendedDate` in Vietnam timezone (`Asia/Ho_Chi_Minh`) (UX-12):
+ * - Cannot be in the future.
+ * - Cannot be earlier than `company.firstIssuedDate`.
+ */
+export function validateLastAmendedDate(params: {
+  lastAmendedDate?: DateInput | null
+  firstIssuedDate?: DateInput | null
+  now?: DateInput
+}): true | string {
+  const { lastAmendedDate, firstIssuedDate, now = new Date() } = params
+  if (
+    lastAmendedDate === null ||
+    lastAmendedDate === undefined ||
+    (typeof lastAmendedDate === 'string' && lastAmendedDate.trim() === '')
+  ) {
+    return true
+  }
+
+  const amendedKey = safeToVnDateKey(lastAmendedDate)
+  if (!amendedKey) {
+    return 'Ngày đăng ký thay đổi gần nhất không hợp lệ.'
+  }
+
+  const todayKey = toVnDateKey(now)
+  if (amendedKey > todayKey) {
+    return 'Ngày đăng ký thay đổi gần nhất không được ở tương lai.'
+  }
+
+  const firstIssuedKey = safeToVnDateKey(firstIssuedDate)
+  if (firstIssuedKey && amendedKey < firstIssuedKey) {
+    return 'Ngày đăng ký thay đổi gần nhất không được trước ngày cấp lần đầu.'
+  }
+
+  return true
+}
+
+export function isBankVietQrIncomplete(
+  bank?: {
+    bankBin?: string | null
+    accountNumber?: string | null
+    accountName?: string | null
+  } | null,
+): boolean {
+  if (!bank) {
+    return true
+  }
+  return !bank.bankBin?.trim() || !bank.accountNumber?.trim() || !bank.accountName?.trim()
 }
 
 export function buildFooterBusinessRegRows(
@@ -177,11 +323,70 @@ export function buildFooterBusinessRegRows(
   return rows
 }
 
+/**
+ * UX-12: Merges business registration details into at most 2 uniform footer info cards:
+ * 1. "Giấy chứng nhận ĐKKD" (number + "Cấp lần đầu dd/MM/yyyy · Thay đổi lần N dd/MM/yyyy")
+ * 2. "Cơ quan cấp"
+ * Empty cards are omitted cleanly.
+ */
+export function buildFooterBusinessRegCards(
+  company?: FooterCompanyInput | null,
+): FooterBusinessRegCard[] {
+  if (!company) {
+    return []
+  }
+
+  const cards: FooterBusinessRegCard[] = []
+
+  const regNumber = company.businessRegNumber?.trim() || null
+  const firstIssued = safeFormatVnDate(company.firstIssuedDate)
+  const lastAmended = safeFormatVnDate(company.lastAmendedDate)
+  const count =
+    typeof company.amendmentCount === 'number' &&
+    Number.isInteger(company.amendmentCount) &&
+    company.amendmentCount >= 1
+      ? company.amendmentCount
+      : null
+
+  const dateParts: string[] = []
+  if (firstIssued) {
+    dateParts.push(`Cấp lần đầu ${firstIssued}`)
+  }
+  if (lastAmended) {
+    dateParts.push(
+      count !== null ? `Thay đổi lần ${count} ${lastAmended}` : `Thay đổi gần nhất ${lastAmended}`,
+    )
+  }
+  const detailLine = dateParts.length > 0 ? dateParts.join(' · ') : null
+
+  if (regNumber || detailLine) {
+    cards.push({
+      key: 'registration',
+      label: 'Giấy chứng nhận ĐKKD',
+      value: regNumber ?? detailLine!,
+      detail: regNumber ? detailLine : null,
+    })
+  }
+
+  const authority = company.issuingAuthority?.trim() || null
+  if (authority) {
+    cards.push({
+      key: 'authority',
+      label: 'Cơ quan cấp',
+      value: authority,
+      detail: null,
+    })
+  }
+
+  return cards
+}
+
 export function buildFooterCompanyProps(company?: FooterCompanyInput | null): FooterCompanyProps {
   return {
     companyName: company?.companyName?.trim() || null,
     tagline: company?.tagline?.trim() || null,
     businessRegRows: buildFooterBusinessRegRows(company),
+    businessRegCards: buildFooterBusinessRegCards(company),
   }
 }
 

@@ -50,6 +50,7 @@ import { TabHintField as TabHintField_3a81dd98a515359988044e78fff903f1 } from '.
 import { ClassPublishStatusField as ClassPublishStatusField_d3ce35303174ace5749281bf68c46bae } from '../../../components/admin/ClassPublishStatusField'
 import { ClassCancelField as ClassCancelField_903edb5618fa52b2e4a0f3fed731a31e } from '../../../components/admin/ClassCancelField'
 import { ClassListView as ClassListView_5c1d00be829d902e677f3a7b0c7481fe } from '../../../components/admin/ClassListView'
+import { SiteSettingsBankWarningField as SiteSettingsBankWarningField_615d78c13eec711b56f060713d2bb9b1 } from '../../../components/admin/SiteSettingsBankWarningField'
 import { AdminUserAvatar as AdminUserAvatar_327638342eb8ad834305ba3181e38649 } from '../../../components/admin/AdminUserAvatar'
 import { AdminNav as AdminNav_32b988fc5592a6cfc1bcf3baca744a5a } from '../../../components/admin/AdminNav'
 import { AdminBrandIcon as AdminBrandIcon_ea774ade482ab728e408e40e27966086 } from '../../../components/admin/AdminBrandIcon'
@@ -118,6 +119,7 @@ export const importMap = {
   "./components/admin/ClassPublishStatusField#ClassPublishStatusField": ClassPublishStatusField_d3ce35303174ace5749281bf68c46bae,
   "./components/admin/ClassCancelField#ClassCancelField": ClassCancelField_903edb5618fa52b2e4a0f3fed731a31e,
   "./components/admin/ClassListView#ClassListView": ClassListView_5c1d00be829d902e677f3a7b0c7481fe,
+  "./components/admin/SiteSettingsBankWarningField#SiteSettingsBankWarningField": SiteSettingsBankWarningField_615d78c13eec711b56f060713d2bb9b1,
   "./components/admin/AdminUserAvatar#AdminUserAvatar": AdminUserAvatar_327638342eb8ad834305ba3181e38649,
   "./components/admin/AdminNav#AdminNav": AdminNav_32b988fc5592a6cfc1bcf3baca744a5a,
   "./components/admin/AdminBrandIcon#AdminBrandIcon": AdminBrandIcon_ea774ade482ab728e408e40e27966086,

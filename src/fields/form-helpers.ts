@@ -46,18 +46,22 @@ export function createPublishedSlugWarningField(): UIField {
  */
 export function createTabHintField(params: {
   name: string
-  title: string
+  title?: string
   description: string
+  linkHref?: string
+  linkLabel?: string
 }): UIField {
   return {
     name: params.name,
     type: 'ui',
-    label: params.title,
+    label: params.title ?? params.description,
     admin: {
       disableListColumn: true,
       custom: {
-        title: params.title,
+        ...(params.title ? { title: params.title } : {}),
         description: params.description,
+        ...(params.linkHref ? { linkHref: params.linkHref } : {}),
+        ...(params.linkLabel ? { linkLabel: params.linkLabel } : {}),
       },
       components: {
         Field: './components/admin/TabHintField#TabHintField',

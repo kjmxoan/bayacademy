@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 
+import type { Field } from 'payload'
 import { describe, expect, it } from 'vitest'
 
 import { SiteSettings } from '@/globals/SiteSettings'
@@ -194,29 +195,62 @@ describe('UX-11 — Footer business registration rows & blank-line hiding', () =
   })
 })
 
+function collectGroupFields(fields: Field[]): Field[] {
+  const out: Field[] = []
+  for (const field of fields) {
+    if (field.type === 'tabs') {
+      for (const tab of field.tabs) {
+        out.push(...collectGroupFields(tab.fields))
+      }
+      continue
+    }
+    if (field.type === 'row' || field.type === 'collapsible') {
+      out.push(...collectGroupFields(field.fields))
+      continue
+    }
+    out.push(field)
+  }
+  return out
+}
+
+function collectNamedFieldNames(fields: Field[]): string[] {
+  const out: string[] = []
+  for (const field of fields) {
+    if (field.type === 'row' || field.type === 'collapsible') {
+      out.push(...collectNamedFieldNames(field.fields))
+      continue
+    }
+    if ('name' in field && field.name) {
+      out.push(field.name)
+    }
+  }
+  return out
+}
+
 describe('UX-11 — SiteSettings global schema & CSP frame-src configuration', () => {
   it('defines optional company and map groups in SiteSettings with Vietnamese labels', () => {
-    const companyGroup = SiteSettings.fields.find(
+    const allFields = collectGroupFields(SiteSettings.fields)
+    const companyGroup = allFields.find(
       (f) => f.type === 'group' && 'name' in f && f.name === 'company',
     )
     expect(companyGroup).toBeDefined()
     if (companyGroup && companyGroup.type === 'group') {
       expect(companyGroup.label).toBe('Thông tin doanh nghiệp (chân trang)')
-      const names = companyGroup.fields.map((f) => ('name' in f ? f.name : ''))
-      expect(names).toEqual([
-        'companyName',
-        'tagline',
-        'businessRegNumber',
-        'firstIssuedDate',
-        'lastAmendedDate',
-        'amendmentCount',
-        'issuingAuthority',
-      ])
+      const names = collectNamedFieldNames(companyGroup.fields)
+      expect(names.sort()).toEqual(
+        [
+          'companyName',
+          'tagline',
+          'businessRegNumber',
+          'firstIssuedDate',
+          'lastAmendedDate',
+          'amendmentCount',
+          'issuingAuthority',
+        ].sort(),
+      )
     }
 
-    const mapGroup = SiteSettings.fields.find(
-      (f) => f.type === 'group' && 'name' in f && f.name === 'map',
-    )
+    const mapGroup = allFields.find((f) => f.type === 'group' && 'name' in f && f.name === 'map')
     expect(mapGroup).toBeDefined()
     if (mapGroup && mapGroup.type === 'group') {
       const names = mapGroup.fields.map((f) => ('name' in f ? f.name : ''))
