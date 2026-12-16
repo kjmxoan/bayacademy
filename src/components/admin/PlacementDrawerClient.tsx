@@ -23,14 +23,6 @@ export interface PlacementDrawerClientProps {
   initialState: PlacementDrawerState | null
 }
 
-const cardStyle: React.CSSProperties = {
-  border: '1px solid var(--theme-elevation-150)',
-  borderRadius: '6px',
-  background: 'var(--theme-elevation-50)',
-  padding: '14px',
-  marginBottom: '16px',
-}
-
 const headerStyle: React.CSSProperties = {
   display: 'flex',
   alignItems: 'center',
@@ -180,7 +172,11 @@ export function PlacementDrawerClient({
 
   if (effectiveDocId === null || effectiveDocId === undefined || effectiveDocId === '') {
     return (
-      <section aria-label="Hiển thị ở đâu" data-testid="placement-drawer" style={cardStyle}>
+      <section
+        aria-label="Hiển thị ở đâu"
+        className="bay-sidebar-card bay-placement-card"
+        data-testid="placement-drawer"
+      >
         <div style={headerStyle}>
           <h4 style={{ margin: 0, fontSize: '14px', fontWeight: 600 }}>Hiển thị ở đâu</h4>
         </div>
@@ -299,7 +295,11 @@ export function PlacementDrawerClient({
   }
 
   return (
-    <section aria-label="Hiển thị ở đâu" data-testid="placement-drawer" style={cardStyle}>
+    <section
+      aria-label="Hiển thị ở đâu"
+      className="bay-sidebar-card bay-placement-card"
+      data-testid="placement-drawer"
+    >
       <div style={headerStyle}>
         <div>
           <h4 style={{ margin: 0, fontSize: '14px', fontWeight: 600 }}>Hiển thị ở đâu</h4>
@@ -551,6 +551,7 @@ export function PlacementDrawerClient({
 
       {canManage && !isAddOpen && (
         <button
+          className="bay-btn-navy bay-btn-sm bay-placement-add-btn"
           data-testid="placement-drawer-add-open"
           disabled={isPending || !isHydrated || availableSlots.length === 0}
           onClick={() => {
@@ -558,7 +559,6 @@ export function PlacementDrawerClient({
             setStatusMessage(null)
             setIsAddOpen(true)
           }}
-          style={primaryButtonStyle}
           type="button"
         >
           {availableSlots.length === 0 ? 'Không có vị trí phù hợp' : '+ Thêm vào vị trí hiển thị'}

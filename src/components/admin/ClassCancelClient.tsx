@@ -14,14 +14,6 @@ export interface ClassCancelClientProps {
   initialState: ClassCancelPanelState | null
 }
 
-const cardStyle: React.CSSProperties = {
-  border: '1px solid var(--theme-elevation-150)',
-  borderRadius: '6px',
-  background: 'var(--theme-elevation-50)',
-  padding: '14px',
-  marginBottom: '16px',
-}
-
 const headerStyle: React.CSSProperties = {
   display: 'flex',
   alignItems: 'center',
@@ -60,13 +52,6 @@ const buttonBaseStyle: React.CSSProperties = {
   fontWeight: 600,
   cursor: 'pointer',
   lineHeight: 1.4,
-}
-
-const dangerButtonStyle: React.CSSProperties = {
-  ...buttonBaseStyle,
-  borderColor: 'var(--theme-error-400)',
-  color: 'var(--theme-error-600)',
-  background: 'var(--theme-elevation-0)',
 }
 
 const dangerSolidButtonStyle: React.CSSProperties = {
@@ -212,7 +197,7 @@ export function ClassCancelClient({ initialDocId, initialState }: ClassCancelCli
   }
 
   return (
-    <div style={cardStyle} data-testid="class-cancel-panel">
+    <div className="bay-sidebar-card bay-cancel-class-card" data-testid="class-cancel-panel">
       <div style={headerStyle}>
         <strong style={{ fontSize: '13px' }}>Hủy lớp học</strong>
         <span
@@ -288,7 +273,7 @@ export function ClassCancelClient({ initialDocId, initialState }: ClassCancelCli
           </p>
           <button
             type="button"
-            style={{ ...dangerButtonStyle, width: '100%' }}
+            className="bay-cancel-class-btn"
             onClick={handleOpenDialog}
             data-testid="class-cancel-open-btn"
           >

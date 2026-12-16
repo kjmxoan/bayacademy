@@ -2,6 +2,7 @@ import type { Payload, Where } from 'payload'
 
 import { hasAnyRole, isAdminUser, isConsultantUser } from '@/access'
 import { formatAdminVnDate } from '@/lib/admin-format'
+import { computeDailySeriesCounts } from '@/lib/admin-ui-helpers'
 import {
   buildClassPhaseWhere,
   CLASS_PUBLISHED_STATUS_WHERE,
@@ -9,12 +10,18 @@ import {
 } from '@/lib/class-phase-where'
 import { loadUncompletedFinishedClassIdsForUser } from '@/lib/class-progress'
 import {
+  computeAlertCutoffs,
+  type DashboardAlertThresholds,
+  DEFAULT_ALERT_HELD_DAYS,
+  DEFAULT_ALERT_NEW_HOURS,
+} from '@/lib/crm-dashboard'
+import {
   collectLaunchReadinessInput,
   evaluateLaunchReadiness,
   type LaunchReadinessSummary,
   type SiteSettingsStatusSubset,
 } from '@/lib/system-status'
-import { getVnDateParts, VN_UTC_OFFSET_HOURS } from '@/lib/time'
+import { getVnDateParts, toVnDateKey, VN_UTC_OFFSET_HOURS } from '@/lib/time'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 export const UPCOMING_CLASSES_WINDOW_DAYS = 14
@@ -37,12 +44,30 @@ export interface UpcomingClassPreview {
 export interface AdminTodayTasksData {
   canViewRegistrations: boolean
   newUncalledCount: number
+  newRegistrationsSparkline: number[]
   overdueCount: number
   upcomingClassesCount: number
+  upcomingClassesSparkline: number[]
   upcomingClasses: UpcomingClassPreview[]
   ongoingClassesCount: number
   ongoingClasses: Array<{ id: number; name: string }>
   uncompletedFinishedClassesCount: number
+}
+
+export interface DashboardTodayTicketItem {
+  id: number
+  code: string
+  fullName: string
+  statusLabel: string
+  tone: 'orange' | 'danger' | 'warning' | 'info'
+  createdAtLabel: string
+  href: string
+  callHref: string | null
+}
+
+export interface DashboardTodayTicketsData {
+  totalCount: number
+  items: DashboardTodayTicketItem[]
 }
 
 export interface GettingStartedChecklistItem {
@@ -271,10 +296,21 @@ export async function loadAdminTodayTasks(
   const ongoingWhere = buildClassPhaseWhere('ongoing', bounds)
   const upcomingWhere = buildUpcomingClassesWhere(now, UPCOMING_CLASSES_WINDOW_DAYS)
 
+  const todayStartMs = startOfVnDayUtcMs(now)
+  const sparklineRegStartMs = todayStartMs - 6 * DAY_MS
+  const sparklineRegStartKey = toVnDateKey(new Date(sparklineRegStartMs))
+  const sparklineRegFromIso = new Date(sparklineRegStartMs).toISOString()
+  const sparklineRegToIso = new Date(todayStartMs + DAY_MS).toISOString()
+
+  const sparklineClassStartKey = toVnDateKey(now)
+  const sparklineClassWhere = buildUpcomingClassesWhere(now, 6)
+
   const [
     newRegCountRes,
+    sparklineRegDocsRes,
     upcomingCountRes,
     upcomingDocsRes,
+    sparklineClassDocsRes,
     ongoingCountRes,
     ongoingDocsRes,
     uncompletedFinishedClassIds,
@@ -289,6 +325,25 @@ export async function loadAdminTodayTasks(
           })
           .catch(() => ({ totalDocs: 0 }))
       : Promise.resolve({ totalDocs: 0 }),
+    canViewRegistrations
+      ? payload
+          .find({
+            collection: 'registrations',
+            where: {
+              and: [
+                { createdAt: { greater_than_equal: sparklineRegFromIso } },
+                { createdAt: { less_than: sparklineRegToIso } },
+              ],
+            },
+            limit: 500,
+            depth: 0,
+            pagination: false,
+            select: { createdAt: true },
+            user: user as never,
+            overrideAccess: false,
+          })
+          .catch(() => ({ docs: [] }))
+      : Promise.resolve({ docs: [] }),
     payload
       .count({
         collection: 'classes',
@@ -304,6 +359,18 @@ export async function loadAdminTodayTasks(
         sort: 'startDate',
         limit: 3,
         depth: 1,
+        user: user as never,
+        overrideAccess: false,
+      })
+      .catch(() => ({ docs: [] })),
+    payload
+      .find({
+        collection: 'classes',
+        where: sparklineClassWhere,
+        limit: 200,
+        depth: 0,
+        pagination: false,
+        select: { startDate: true },
         user: user as never,
         overrideAccess: false,
       })
@@ -336,6 +403,22 @@ export async function loadAdminTodayTasks(
       : Promise.resolve([]),
   ])
 
+  const newRegistrationsSparkline = computeDailySeriesCounts(
+    sparklineRegDocsRes.docs
+      .map((doc) => (typeof doc.createdAt === 'string' ? doc.createdAt : ''))
+      .filter(Boolean),
+    sparklineRegStartKey,
+    7,
+  )
+
+  const upcomingClassesSparkline = computeDailySeriesCounts(
+    sparklineClassDocsRes.docs
+      .map((doc) => (typeof doc.startDate === 'string' ? doc.startDate : ''))
+      .filter(Boolean),
+    sparklineClassStartKey,
+    7,
+  )
+
   const upcomingClasses: UpcomingClassPreview[] = upcomingDocsRes.docs.map((cls) => {
     const locObj =
       cls.location && typeof cls.location === 'object'
@@ -358,12 +441,189 @@ export async function loadAdminTodayTasks(
   return {
     canViewRegistrations,
     newUncalledCount: newRegCountRes.totalDocs,
+    newRegistrationsSparkline,
     overdueCount: canViewRegistrations ? overdueCount : 0,
     upcomingClassesCount: upcomingCountRes.totalDocs,
+    upcomingClassesSparkline,
     upcomingClasses,
     ongoingClassesCount: ongoingCountRes.totalDocs,
     ongoingClasses,
     uncompletedFinishedClassesCount: canViewRegistrations ? uncompletedFinishedClassIds.length : 0,
+  }
+}
+
+/**
+ * Counts NEW registrations visible to the current signed-in user (`overrideAccess: false`)
+ * for the sidebar "Phiếu đăng ký" badge. Returns `null` for roles without CRM access.
+ */
+export async function loadAdminNewRegistrationCount(
+  payload: Payload,
+  user: unknown,
+): Promise<number | null> {
+  if (!user || typeof user !== 'object') {
+    return null
+  }
+  if ('active' in user && (user as { active?: unknown }).active === false) {
+    return null
+  }
+  if (!isAdminUser(user) && !isConsultantUser(user)) {
+    return null
+  }
+  try {
+    const res = await payload.count({
+      collection: 'registrations',
+      where: { status: { equals: 'NEW' } },
+      user: user as never,
+      overrideAccess: false,
+    })
+    return res.totalDocs
+  } catch {
+    return 0
+  }
+}
+
+function buildSafeTelHref(rawPhone: unknown): string | null {
+  if (typeof rawPhone !== 'string') {
+    return null
+  }
+  const digits = rawPhone.replace(/[^\d+]/g, '').trim()
+  if (!digits || digits.length < 8) {
+    return null
+  }
+  return `tel:${digits}`
+}
+
+/**
+ * UX-10: Loads up to 5 actionable NEW or overdue registrations for the Dashboard
+ * "Phiếu cần xử lý hôm nay" card (strictly Admin & Consultant, `overrideAccess: false`).
+ * Supplies a `tel:` href for "Gọi ngay" without exposing raw phone text in visible columns.
+ */
+export async function loadDashboardTodayTickets(
+  payload: Payload,
+  params: {
+    user: unknown
+    thresholds?: DashboardAlertThresholds
+    now?: Date
+    limit?: number
+  },
+): Promise<DashboardTodayTicketsData | null> {
+  const { user } = params
+  if (!user || typeof user !== 'object') {
+    return null
+  }
+  if ('active' in user && (user as { active?: unknown }).active === false) {
+    return null
+  }
+  if (!isAdminUser(user) && !isConsultantUser(user)) {
+    return null
+  }
+
+  const now = params.now ?? new Date()
+  const limit = Math.min(5, Math.max(1, Math.trunc(params.limit ?? 5)))
+  const thresholds: DashboardAlertThresholds = params.thresholds ?? {
+    alertNewHours: DEFAULT_ALERT_NEW_HOURS,
+    alertHeldDays: DEFAULT_ALERT_HELD_DAYS,
+  }
+  const cutoffs = computeAlertCutoffs(now, thresholds)
+
+  const where: Where = {
+    or: [
+      { status: { equals: 'NEW' } },
+      {
+        and: [
+          { status: { equals: 'HELD' } },
+          { heldAt: { exists: true } },
+          { heldAt: { less_than: cutoffs.heldBeforeIso } },
+        ],
+      },
+      {
+        and: [
+          { status: { not_in: ['COMPLETED', 'CANCELLED'] } },
+          { nextFollowUpAt: { exists: true } },
+          { nextFollowUpAt: { less_than: cutoffs.followUpBeforeIso } },
+        ],
+      },
+      {
+        and: [{ status: { equals: 'PAID' } }, { needsRefundOrTransfer: { equals: true } }],
+      },
+    ],
+  }
+
+  const [countRes, docsRes] = await Promise.all([
+    payload
+      .count({
+        collection: 'registrations',
+        where,
+        user: user as never,
+        overrideAccess: false,
+      })
+      .catch(() => ({ totalDocs: 0 })),
+    payload
+      .find({
+        collection: 'registrations',
+        where,
+        sort: 'createdAt',
+        limit,
+        depth: 0,
+        select: {
+          code: true,
+          fullName: true,
+          phone: true,
+          status: true,
+          createdAt: true,
+          heldAt: true,
+          nextFollowUpAt: true,
+          needsRefundOrTransfer: true,
+        },
+        user: user as never,
+        overrideAccess: false,
+      })
+      .catch(() => ({ docs: [] })),
+  ])
+
+  const items: DashboardTodayTicketItem[] = docsRes.docs.map((doc) => {
+    let statusLabel = 'Mới (Chưa gọi)'
+    let tone: DashboardTodayTicketItem['tone'] = 'orange'
+
+    if (doc.status === 'NEW') {
+      const isUncalledOverdue =
+        typeof doc.createdAt === 'string' && doc.createdAt < cutoffs.uncalledBeforeIso
+      statusLabel = isUncalledOverdue ? 'Mới · Quá hạn gọi' : 'Mới (Chưa gọi)'
+      tone = isUncalledOverdue ? 'danger' : 'orange'
+    } else if (doc.status === 'PAID' && doc.needsRefundOrTransfer) {
+      statusLabel = 'Cần hoàn / chuyển lớp'
+      tone = 'danger'
+    } else if (
+      doc.status === 'HELD' &&
+      typeof doc.heldAt === 'string' &&
+      doc.heldAt < cutoffs.heldBeforeIso
+    ) {
+      statusLabel = 'Giữ chỗ lâu'
+      tone = 'warning'
+    } else if (
+      typeof doc.nextFollowUpAt === 'string' &&
+      doc.nextFollowUpAt < cutoffs.followUpBeforeIso
+    ) {
+      statusLabel = 'Đến hẹn gọi lại'
+      tone = 'info'
+    }
+
+    return {
+      id: doc.id,
+      code: doc.code,
+      fullName:
+        typeof doc.fullName === 'string' && doc.fullName.trim() ? doc.fullName.trim() : 'Học viên',
+      statusLabel,
+      tone,
+      createdAtLabel: formatAdminVnDate(doc.createdAt),
+      href: `/admin/collections/registrations/${doc.id}`,
+      callHref: buildSafeTelHref(doc.phone),
+    }
+  })
+
+  return {
+    totalCount: countRes.totalDocs,
+    items,
   }
 }
 

@@ -54,11 +54,11 @@ export function DashboardGettingStartedClient({ data }: DashboardGettingStartedC
       <div className="bay-onboarding-collapsed" data-testid="dashboard-getting-started-collapsed">
         <span>
           Hướng dẫn <strong>Bắt đầu sử dụng</strong> ({data.completedCount}/{data.totalCount} mục đã
-          hoàn tất) đang ẩn.
+          xong) đang ẩn.
         </span>
         <button
           type="button"
-          className="bay-reg-btn bay-reg-btn--sm"
+          className="bay-btn-secondary bay-btn-sm"
           onClick={() => handleToggle(false)}
           data-testid="getting-started-show-btn"
         >
@@ -73,61 +73,52 @@ export function DashboardGettingStartedClient({ data }: DashboardGettingStartedC
 
   return (
     <section
-      className="bay-dash-section bay-onboarding-card"
+      className="bay-card bay-onboarding-card"
       data-testid="dashboard-getting-started"
       aria-label="Hướng dẫn bắt đầu sử dụng website"
     >
-      <div className="bay-dash-header">
-        <div className="bay-dash-header-left">
-          <h2>Bắt đầu sử dụng</h2>
+      <div className="bay-onboarding-header">
+        <div className="bay-onboarding-header-left">
+          <h2 className="bay-card-title">Bắt đầu sử dụng</h2>
           <span className="bay-onboarding-progress-pill" data-testid="getting-started-progress">
-            {data.completedCount}/{data.totalCount} mục đã xong ({progressPercent}%)
+            {data.completedCount}/{data.totalCount} mục đã xong · {progressPercent}%
           </span>
         </div>
 
-        <div className="bay-dash-header-right">
-          <button
-            type="button"
-            className="bay-reg-btn bay-reg-btn--sm"
-            onClick={() => handleToggle(true)}
-            data-testid="getting-started-dismiss-btn"
-          >
-            Ẩn hướng dẫn
-          </button>
-        </div>
+        <button
+          type="button"
+          className="bay-btn-secondary bay-btn-sm"
+          onClick={() => handleToggle(true)}
+          data-testid="getting-started-dismiss-btn"
+        >
+          Ẩn hướng dẫn
+        </button>
       </div>
-
-      <p className="bay-onboarding-intro">
-        Hoàn thành lần lượt các bước bên dưới để thay dữ liệu mẫu, cập nhật thương hiệu và sẵn sàng
-        đón học viên.
-      </p>
 
       <div className="bay-onboarding-progress-bar" aria-hidden="true">
         <div className="bay-onboarding-progress-fill" style={{ width: `${progressPercent}%` }} />
       </div>
 
-      <ul className="bay-onboarding-list">
+      <ul className="bay-onboarding-grid">
         {data.items.map((item) => (
           <li
             key={item.id}
-            className={`bay-onboarding-item${item.done ? ' bay-onboarding-item--done' : ''}`}
+            className={`bay-onboarding-row${item.done ? ' bay-onboarding-row--done' : ''}`}
             data-testid={`getting-started-item-${item.id}`}
+            title={item.description}
           >
-            <div className="bay-onboarding-item-main">
+            <div className="bay-onboarding-row-main">
               <span
-                className={`bay-onboarding-status-icon${item.done ? ' bay-onboarding-status-icon--done' : ''}`}
+                className={`bay-onboarding-check${item.done ? ' bay-onboarding-check--done' : ''}`}
                 aria-hidden="true"
               >
-                {item.done ? '✓' : '•'}
+                {item.done ? '✓' : ''}
               </span>
-              <div className="bay-onboarding-item-copy">
-                <div className="bay-onboarding-item-title">{item.title}</div>
-                <div className="bay-onboarding-item-desc">{item.description}</div>
-              </div>
+              <span className="bay-onboarding-row-title">{item.title}</span>
             </div>
             <Link
               href={item.href}
-              className={`bay-reg-btn bay-reg-btn--sm${item.done ? '' : ' bay-reg-btn--primary'}`}
+              className={`bay-onboarding-action${item.done ? ' bay-onboarding-action--done' : ' bay-onboarding-action--todo'}`}
             >
               {item.done ? 'Xem lại' : item.actionLabel}
             </Link>
