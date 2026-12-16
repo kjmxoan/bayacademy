@@ -39,11 +39,13 @@ const getCachedSiteLayoutProps = unstable_cache(
         logo: extractOriginalBrandAsset(seoGroup?.logo),
         logoOnDark: extractOriginalBrandAsset(seoGroup?.logoOnDark),
         contact: settings.contact,
+        company: settings.company,
+        map: settings.map,
         trustStats: settings.trustStats,
       },
     })
   },
-  ['site-layout-props-v3'],
+  ['site-layout-props-v4'],
   {
     revalidate: HOME_REVALIDATE_SECONDS,
     tags: [

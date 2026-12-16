@@ -6,6 +6,14 @@ import {
   type ResolvedNavigationItem,
 } from '@/domain/navigation'
 import { type BrandAssetInfo, resolveBrandLogoForSurface } from '@/lib/branding'
+import {
+  buildFooterCompanyProps,
+  buildFooterMapProps,
+  type FooterCompanyInput,
+  type FooterCompanyProps,
+  type FooterMapInput,
+  type FooterMapProps,
+} from '@/lib/footer-business'
 import { resolveSiteName } from '@/lib/seo'
 
 export interface SiteSettingsLayoutInput {
@@ -25,6 +33,8 @@ export interface SiteSettingsLayoutInput {
     value?: string | null
     label?: string | null
   }> | null
+  company?: FooterCompanyInput | null
+  map?: FooterMapInput | null
 }
 
 export interface SocialLinkItem {
@@ -52,6 +62,8 @@ export interface SiteFooterProps {
   siteName: string
   logo?: BrandAssetInfo | null
   address: string | null
+  company: FooterCompanyProps
+  map: FooterMapProps | null
   columns: ResolvedFooterColumn[]
   contact: {
     hotline: string | null
@@ -182,6 +194,8 @@ export function buildSiteLayoutProps(params: {
       siteName,
       logo: footerLogo,
       address,
+      company: buildFooterCompanyProps(params.settings.company),
+      map: buildFooterMapProps(params.settings.map),
       columns: params.navigation.footer,
       contact: {
         hotline,

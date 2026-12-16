@@ -8,6 +8,11 @@ import {
   type BrandAssetValidationInput,
   validateBrandAsset,
 } from '@/lib/branding'
+import {
+  DEFAULT_FOOTER_MAP_TITLE,
+  validateAmendmentCount,
+  validateGoogleMapsEmbedUrl,
+} from '@/lib/footer-business'
 import { extractRelationId } from '@/lib/seo'
 
 function createBrandMediaValidator(kind: BrandAssetKind): Validate<unknown, unknown, unknown> {
@@ -223,6 +228,119 @@ export const SiteSettings: GlobalConfig = {
           label: 'Liên kết TikTok',
           admin: {
             description: 'Đường dẫn kênh TikTok của học viện (tùy chọn).',
+          },
+        },
+      ],
+    },
+    {
+      name: 'company',
+      type: 'group',
+      label: 'Thông tin doanh nghiệp (chân trang)',
+      access: {
+        update: isAdminField,
+      },
+      admin: {
+        description:
+          'Tên pháp nhân, câu khẩu hiệu và thông tin Giấy chứng nhận ĐKKD hiển thị ở chân trang. Các mục để trống sẽ tự ẩn.',
+      },
+      fields: [
+        {
+          name: 'companyName',
+          type: 'text',
+          label: 'Tên công ty',
+          admin: {
+            description: 'Tên đầy đủ của doanh nghiệp hiển thị đậm ngay dưới logo ở chân trang.',
+          },
+        },
+        {
+          name: 'tagline',
+          type: 'text',
+          label: 'Câu khẩu hiệu dưới logo',
+          admin: {
+            description: 'Câu mô tả ngắn về sứ mệnh hoặc định vị thương hiệu dưới tên công ty.',
+          },
+        },
+        {
+          name: 'businessRegNumber',
+          type: 'text',
+          label: 'Số Giấy chứng nhận ĐKKD',
+          admin: {
+            description: 'Mã số doanh nghiệp / số Giấy chứng nhận đăng ký kinh doanh.',
+          },
+        },
+        {
+          name: 'firstIssuedDate',
+          type: 'date',
+          label: 'Ngày cấp lần đầu',
+          admin: {
+            date: {
+              pickerAppearance: 'dayOnly',
+              displayFormat: 'dd/MM/yyyy',
+            },
+            description: 'Ngày cấp Giấy chứng nhận ĐKKD lần đầu (hiển thị dạng dd/MM/yyyy).',
+          },
+        },
+        {
+          name: 'lastAmendedDate',
+          type: 'date',
+          label: 'Ngày đăng ký thay đổi gần nhất',
+          admin: {
+            date: {
+              pickerAppearance: 'dayOnly',
+              displayFormat: 'dd/MM/yyyy',
+            },
+            description: 'Ngày cấp giấy chứng nhận đăng ký thay đổi gần nhất (dd/MM/yyyy).',
+          },
+        },
+        {
+          name: 'amendmentCount',
+          type: 'number',
+          label: 'Lần thay đổi thứ',
+          min: 1,
+          validate: validateAmendmentCount,
+          admin: {
+            description: 'Số lần đăng ký thay đổi (số nguyên từ 1 trở lên, ví dụ: 1, 2, 3).',
+          },
+        },
+        {
+          name: 'issuingAuthority',
+          type: 'text',
+          label: 'Cơ quan cấp',
+          admin: {
+            description:
+              'Tên cơ quan cấp giấy chứng nhận (ví dụ: Sở Kế hoạch và Đầu tư TP. Hà Nội).',
+          },
+        },
+      ],
+    },
+    {
+      name: 'map',
+      type: 'group',
+      label: 'Bản đồ (chân trang)',
+      access: {
+        update: isAdminField,
+      },
+      admin: {
+        description: 'Bản đồ Google Maps hiển thị ở chân trang. Để trống sẽ tự ẩn khối bản đồ.',
+      },
+      fields: [
+        {
+          name: 'mapEmbedUrl',
+          type: 'text',
+          label: 'Đường dẫn nhúng Google Maps',
+          validate: validateGoogleMapsEmbedUrl,
+          admin: {
+            description:
+              'Dán liên kết nhúng Google Maps bắt đầu bằng https://www.google.com/maps/embed?pb=...',
+          },
+        },
+        {
+          name: 'mapTitle',
+          type: 'text',
+          label: 'Tiêu đề bản đồ',
+          defaultValue: DEFAULT_FOOTER_MAP_TITLE,
+          admin: {
+            description: 'Tiêu đề hiển thị phía trên khung bản đồ (mặc định: "Vị trí").',
           },
         },
       ],

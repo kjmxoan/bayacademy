@@ -2947,6 +2947,52 @@ export interface SiteSetting {
     tiktokUrl?: string | null;
   };
   /**
+   * Tên pháp nhân, câu khẩu hiệu và thông tin Giấy chứng nhận ĐKKD hiển thị ở chân trang. Các mục để trống sẽ tự ẩn.
+   */
+  company?: {
+    /**
+     * Tên đầy đủ của doanh nghiệp hiển thị đậm ngay dưới logo ở chân trang.
+     */
+    companyName?: string | null;
+    /**
+     * Câu mô tả ngắn về sứ mệnh hoặc định vị thương hiệu dưới tên công ty.
+     */
+    tagline?: string | null;
+    /**
+     * Mã số doanh nghiệp / số Giấy chứng nhận đăng ký kinh doanh.
+     */
+    businessRegNumber?: string | null;
+    /**
+     * Ngày cấp Giấy chứng nhận ĐKKD lần đầu (hiển thị dạng dd/MM/yyyy).
+     */
+    firstIssuedDate?: string | null;
+    /**
+     * Ngày cấp giấy chứng nhận đăng ký thay đổi gần nhất (dd/MM/yyyy).
+     */
+    lastAmendedDate?: string | null;
+    /**
+     * Số lần đăng ký thay đổi (số nguyên từ 1 trở lên, ví dụ: 1, 2, 3).
+     */
+    amendmentCount?: number | null;
+    /**
+     * Tên cơ quan cấp giấy chứng nhận (ví dụ: Sở Kế hoạch và Đầu tư TP. Hà Nội).
+     */
+    issuingAuthority?: string | null;
+  };
+  /**
+   * Bản đồ Google Maps hiển thị ở chân trang. Để trống sẽ tự ẩn khối bản đồ.
+   */
+  map?: {
+    /**
+     * Dán liên kết nhúng Google Maps bắt đầu bằng https://www.google.com/maps/embed?pb=...
+     */
+    mapEmbedUrl?: string | null;
+    /**
+     * Tiêu đề hiển thị phía trên khung bản đồ (mặc định: "Vị trí").
+     */
+    mapTitle?: string | null;
+  };
+  /**
    * Các con số nổi bật hiển thị trên dải số liệu nền tối (ví dụ: học viên tốt nghiệp, dự án bay thực tế, sân bay thực hành). Để trống sẽ tự ẩn khối.
    */
   trustStats?:
@@ -3289,6 +3335,23 @@ export interface SiteSettingsSelect<T extends boolean = true> {
         fanpageUrl?: T;
         youtubeUrl?: T;
         tiktokUrl?: T;
+      };
+  company?:
+    | T
+    | {
+        companyName?: T;
+        tagline?: T;
+        businessRegNumber?: T;
+        firstIssuedDate?: T;
+        lastAmendedDate?: T;
+        amendmentCount?: T;
+        issuingAuthority?: T;
+      };
+  map?:
+    | T
+    | {
+        mapEmbedUrl?: T;
+        mapTitle?: T;
       };
   trustStats?:
     | T
