@@ -57,6 +57,7 @@ import { AdminBrandLogo as AdminBrandLogo_08969cbfd8e54b17f6069ab96a99ac22 } fro
 import { AdminHeaderCreateAction as AdminHeaderCreateAction_610c5d88db97fa9d413abb10e8881b00 } from '../../../components/admin/AdminHeaderCreateAction'
 import { AdminDefaultThemeProvider as AdminDefaultThemeProvider_33b921dec5cdd45e080c2a0aecf944ef } from '../../../components/admin/AdminDefaultThemeProvider'
 import { AdminDashboardView as AdminDashboardView_db8af4c5b1006fab306edecc97dfe341 } from '../../../components/admin/AdminDashboardView'
+import { HomepageEditorView as HomepageEditorView_d6526bdc25e2561f6cdd5b0933729517 } from '../../../components/admin/HomepageEditorView'
 import { StatsAdminView as StatsAdminView_a1a1bec45be0b291ee4873fbbc12af28 } from '../../../components/admin/StatsAdminView'
 import { PrivacyRequestsAdminView as PrivacyRequestsAdminView_25b1d7ed0f66756b3dcad430d817e7d7 } from '../../../components/admin/PrivacyRequestsAdminView'
 import { SystemStatusAdminView as SystemStatusAdminView_3cbeba89ff589699937daf6584dc46d5 } from '../../../components/admin/SystemStatusAdminView'
@@ -124,6 +125,7 @@ export const importMap = {
   "./components/admin/AdminHeaderCreateAction#AdminHeaderCreateAction": AdminHeaderCreateAction_610c5d88db97fa9d413abb10e8881b00,
   "./components/admin/AdminDefaultThemeProvider#AdminDefaultThemeProvider": AdminDefaultThemeProvider_33b921dec5cdd45e080c2a0aecf944ef,
   "./components/admin/AdminDashboardView#AdminDashboardView": AdminDashboardView_db8af4c5b1006fab306edecc97dfe341,
+  "./components/admin/HomepageEditorView#HomepageEditorView": HomepageEditorView_d6526bdc25e2561f6cdd5b0933729517,
   "./components/admin/StatsAdminView#StatsAdminView": StatsAdminView_a1a1bec45be0b291ee4873fbbc12af28,
   "./components/admin/PrivacyRequestsAdminView#PrivacyRequestsAdminView": PrivacyRequestsAdminView_25b1d7ed0f66756b3dcad430d817e7d7,
   "./components/admin/SystemStatusAdminView#SystemStatusAdminView": SystemStatusAdminView_3cbeba89ff589699937daf6584dc46d5,

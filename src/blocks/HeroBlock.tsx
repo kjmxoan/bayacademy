@@ -70,10 +70,12 @@ export function HeroBlock({
 }: HeroBlockProps) {
   return (
     <section
+      id="hero"
       data-theme="dark"
       data-slot-key={slotKey}
       className="relative isolate min-h-[460px] overflow-hidden bg-bg text-text sm:min-h-[540px] lg:min-h-[580px]"
     >
+      <span id="showreel" aria-hidden="true" className="sr-only" />
       {poster && !clipUrl ? (
         <HeroStaticPosterBackground
           poster={poster}

@@ -60,7 +60,12 @@ export function ProjectFeatureGridBlock({
   secondary,
 }: ProjectFeatureGridBlockProps) {
   return (
-    <section data-theme="dark" data-slot-key={slotKey} className="bg-bg py-14 text-text sm:py-20">
+    <section
+      id="projects"
+      data-theme="dark"
+      data-slot-key={slotKey}
+      className="bg-bg py-14 text-text sm:py-20"
+    >
       <Container>
         <SectionHeader
           eyebrow={eyebrow}

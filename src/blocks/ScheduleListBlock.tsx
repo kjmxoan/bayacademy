@@ -20,7 +20,7 @@ export function ScheduleListBlock({
   }
 
   return (
-    <section data-slot-key={slotKey} className="bg-bg py-14 sm:py-20">
+    <section id="schedule" data-slot-key={slotKey} className="bg-bg py-14 sm:py-20">
       <Container>
         <SectionHeader
           eyebrow={eyebrow}

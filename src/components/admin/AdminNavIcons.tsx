@@ -28,6 +28,7 @@ export type AdminIconName =
   | 'system-audit-logs'
   | 'privacy-audit-logs'
   | 'users'
+  | 'admin-homepage-editor'
   | 'admin-starter-content'
   | 'admin-system-status'
   | 'admin-privacy-requests'
@@ -230,6 +231,13 @@ export function AdminIcon({ name, size = 18, className }: AdminIconProps) {
         <svg {...common}>
           <path d="M12 8v4l2.5 2.5" />
           <circle cx="12" cy="12" r="9" />
+        </svg>
+      )
+    case 'admin-homepage-editor':
+      return (
+        <svg {...common}>
+          <rect x="3" y="4" width="18" height="16" rx="2" />
+          <path d="M3 9h18M9 9v11" />
         </svg>
       )
     case 'admin-starter-content':

@@ -10,6 +10,7 @@ import {
   ADMIN_GROUP_LIST,
   type AdminGroup,
   DEFAULT_COLLAPSED_ADMIN_GROUPS,
+  isCustomNavItemVisibleForUser,
 } from '@/collections/admin-groups'
 import {
   buildQuickActionsForUser,
@@ -194,19 +195,25 @@ export async function AdminDashboardView(props: ServerProps) {
     cardsByGroup.set(rawGroup.label, cards)
   }
 
-  if (isAdmin) {
-    for (const customItem of ADMIN_CUSTOM_NAV_ITEMS) {
-      const cards = cardsByGroup.get(customItem.group) ?? []
-      cards.push({
-        id: customItem.id,
-        kind: 'custom',
-        title: customItem.label,
-        description: customItem.description,
-        href: customItem.href,
-        countLabel: 'Công cụ',
-      })
-      cardsByGroup.set(customItem.group, cards)
+  for (const customItem of ADMIN_CUSTOM_NAV_ITEMS) {
+    if (!isCustomNavItemVisibleForUser(customItem, user)) {
+      continue
     }
+    const cards = cardsByGroup.get(customItem.group) ?? []
+    const card: DashboardEntityCard = {
+      id: customItem.id,
+      kind: 'custom',
+      title: customItem.label,
+      description: customItem.description,
+      href: customItem.href,
+      countLabel: customItem.id === 'admin-homepage-editor' ? 'Trực quan' : 'Công cụ',
+    }
+    if (customItem.position === 'start') {
+      cards.unshift(card)
+    } else {
+      cards.push(card)
+    }
+    cardsByGroup.set(customItem.group, cards)
   }
 
   const orderedGroupLabels: string[] = [

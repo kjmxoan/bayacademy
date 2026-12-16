@@ -21,6 +21,7 @@ export interface PlacementDrawerClientProps {
   collectionSlug: PlacementDrawerCollection
   initialDocId: number | string | null
   initialState: PlacementDrawerState | null
+  onStateChange?: () => void
 }
 
 const headerStyle: React.CSSProperties = {
@@ -100,6 +101,7 @@ export function PlacementDrawerClient({
   collectionSlug,
   initialDocId,
   initialState,
+  onStateChange,
 }: PlacementDrawerClientProps) {
   const isHydrated = useSyncExternalStore(
     emptySubscribe,
@@ -227,6 +229,7 @@ export function PlacementDrawerClient({
         setNewEndAt('')
         setNewNote('')
         setStatusMessage('Đã thêm nội dung vào vị trí hiển thị.')
+        onStateChange?.()
       } else {
         setErrorMessage(result.error)
       }
@@ -248,6 +251,7 @@ export function PlacementDrawerClient({
       if (result.ok) {
         applyNewState(result.state)
         setStatusMessage(nextEnabled ? 'Đã bật hiển thị mục.' : 'Đã tạm tắt hiển thị mục.')
+        onStateChange?.()
       } else {
         setErrorMessage(result.error)
       }
@@ -269,6 +273,7 @@ export function PlacementDrawerClient({
       if (result.ok) {
         applyNewState(result.state)
         setStatusMessage('Đã cập nhật thứ tự hiển thị.')
+        onStateChange?.()
       } else {
         setErrorMessage(result.error)
       }
@@ -288,6 +293,7 @@ export function PlacementDrawerClient({
       if (result.ok) {
         applyNewState(result.state)
         setStatusMessage('Đã gỡ nội dung khỏi vị trí hiển thị.')
+        onStateChange?.()
       } else {
         setErrorMessage(result.error)
       }

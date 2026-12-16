@@ -91,7 +91,7 @@ export function WhyBayBlock({ slotKey, eyebrow, title, subtitle, cards }: WhyBay
   }
 
   return (
-    <section data-slot-key={slotKey} className="bg-bg py-14 sm:py-20">
+    <section id="why-bay" data-slot-key={slotKey} className="bg-bg py-14 sm:py-20">
       <Container>
         <SectionHeader
           eyebrow={eyebrow}

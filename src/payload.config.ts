@@ -234,6 +234,13 @@ export default buildConfig({
         dashboard: {
           Component: './components/admin/AdminDashboardView#AdminDashboardView',
         },
+        homepageEditor: {
+          Component: './components/admin/HomepageEditorView#HomepageEditorView',
+          path: '/trang-chu',
+          meta: {
+            title: 'Trang chủ',
+          },
+        },
         stats: {
           Component: './components/admin/StatsAdminView#StatsAdminView',
           path: '/thong-ke',
