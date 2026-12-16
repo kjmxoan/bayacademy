@@ -66,10 +66,22 @@ const finalConfig: NextConfig = {
       return rule
     })
 
-    // Defense-in-depth sandbox headers for any static or media SVG response served by Next.js,
-    // plus explicit no-store on any /preview/* path.
+    // Defense-in-depth headers:
+    // - Restrict iframe embeds (`frame-src`) to self, YouTube/Vimeo video facades, and Google Maps.
+    // - Explicit no-store on any /preview/* path.
+    // - Strict sandbox CSP on any static or media SVG response served by Next.js.
     return [
       ...scoped,
+      {
+        source: '/((?!.*\\.[sS][vV][gG]$).*)',
+        headers: [
+          {
+            key: 'Content-Security-Policy',
+            value:
+              "frame-src 'self' https://www.youtube-nocookie.com https://player.vimeo.com https://www.google.com;",
+          },
+        ],
+      },
       {
         source: '/preview/:path*',
         headers: [
