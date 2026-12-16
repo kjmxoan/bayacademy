@@ -72,6 +72,8 @@ export const ADMIN_ENTITY_DESCRIPTIONS: Record<string, string> = {
   users: 'Quản lý tài khoản và phân quyền Quản trị, Tư vấn, Biên tập.',
 }
 
+export type AdminCustomNavRole = 'admin' | 'editor' | 'consultant'
+
 export interface AdminCustomNavItem {
   id: string
   label: string
@@ -79,11 +81,28 @@ export interface AdminCustomNavItem {
   href: string
   group: AdminGroup
   testId: string
-  icon: 'stats' | 'starter' | 'system' | 'privacy'
-  adminOnly: true
+  icon: 'homepage' | 'stats' | 'starter' | 'system' | 'privacy'
+  allowedRoles: readonly AdminCustomNavRole[]
+  position?: 'start' | 'end'
+  adminOnly?: boolean
+}
+
+export function isCustomNavItemVisibleForUser(item: AdminCustomNavItem, user: unknown): boolean {
+  return hasAnyRole(user, [...item.allowedRoles])
 }
 
 export const ADMIN_CUSTOM_NAV_ITEMS: readonly AdminCustomNavItem[] = [
+  {
+    id: 'admin-homepage-editor',
+    label: 'Trang chủ',
+    description: 'Sắp xếp, bật/tắt các khối hiển thị và gắn ảnh hoặc video nền cho trang chủ.',
+    href: '/admin/trang-chu',
+    group: ADMIN_GROUPS.WEBSITE_CONTENT,
+    testId: 'nav-homepage-editor-link',
+    icon: 'homepage',
+    allowedRoles: ['admin', 'editor'],
+    position: 'start',
+  },
   {
     id: 'admin-stats',
     label: 'Thống kê tuyển sinh',
@@ -92,6 +111,7 @@ export const ADMIN_CUSTOM_NAV_ITEMS: readonly AdminCustomNavItem[] = [
     group: ADMIN_GROUPS.ENROLLMENT,
     testId: 'nav-stats-link',
     icon: 'stats',
+    allowedRoles: ['admin'],
     adminOnly: true,
   },
   {
@@ -102,6 +122,7 @@ export const ADMIN_CUSTOM_NAV_ITEMS: readonly AdminCustomNavItem[] = [
     group: ADMIN_GROUPS.ADVANCED,
     testId: 'nav-starter-content-link',
     icon: 'starter',
+    allowedRoles: ['admin'],
     adminOnly: true,
   },
   {
@@ -112,6 +133,7 @@ export const ADMIN_CUSTOM_NAV_ITEMS: readonly AdminCustomNavItem[] = [
     group: ADMIN_GROUPS.ADVANCED,
     testId: 'nav-system-status-link',
     icon: 'system',
+    allowedRoles: ['admin'],
     adminOnly: true,
   },
   {
@@ -122,6 +144,7 @@ export const ADMIN_CUSTOM_NAV_ITEMS: readonly AdminCustomNavItem[] = [
     group: ADMIN_GROUPS.ADVANCED,
     testId: 'nav-privacy-requests-link',
     icon: 'privacy',
+    allowedRoles: ['admin'],
     adminOnly: true,
   },
 ]

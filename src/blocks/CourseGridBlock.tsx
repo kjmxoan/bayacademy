@@ -25,7 +25,7 @@ export function CourseGridBlock({
   const hasAnyDescription = groups.some((group) => Boolean(group.description))
 
   return (
-    <section data-slot-key={slotKey} className="bg-surface py-14 sm:py-20">
+    <section id="courses" data-slot-key={slotKey} className="bg-surface py-14 sm:py-20">
       <Container>
         <SectionHeader
           eyebrow={eyebrow}

@@ -14,7 +14,7 @@ export function CommunityBlock({ slotKey, eyebrow, title, subtitle, items }: Com
   }
 
   return (
-    <section data-slot-key={slotKey} className="bg-surface py-14 sm:py-20">
+    <section id="community" data-slot-key={slotKey} className="bg-surface py-14 sm:py-20">
       <Container>
         <SectionHeader
           eyebrow={eyebrow}

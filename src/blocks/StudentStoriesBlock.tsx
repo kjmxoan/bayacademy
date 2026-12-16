@@ -21,7 +21,7 @@ export function StudentStoriesBlock({
   }
 
   return (
-    <section data-slot-key={slotKey} className="bg-surface py-14 sm:py-20">
+    <section id="student-stories" data-slot-key={slotKey} className="bg-surface py-14 sm:py-20">
       <Container>
         <SectionHeader
           eyebrow={eyebrow}

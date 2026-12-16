@@ -7,6 +7,7 @@ import {
   ADMIN_CUSTOM_NAV_ITEMS,
   ADMIN_GROUP_LIST,
   type AdminGroup,
+  isCustomNavItemVisibleForUser,
 } from '@/collections/admin-groups'
 import { loadAdminNewRegistrationCount } from '@/lib/admin-dashboard'
 import { extractSidebarDiskUsage } from '@/lib/admin-ui-helpers'
@@ -128,20 +129,26 @@ export async function AdminNav(props: ServerProps) {
     itemsByGroup.set(groupLabel, existing)
   }
 
-  // Merge Admin-only custom views directly into their designated groups
-  if (isAdmin) {
-    for (const customItem of ADMIN_CUSTOM_NAV_ITEMS) {
-      const existing = itemsByGroup.get(customItem.group) ?? []
-      existing.push({
-        kind: 'custom',
-        href: customItem.href,
-        iconKey: customItem.id,
-        label: customItem.label,
-        id: `nav-custom-${customItem.id}`,
-        testId: customItem.testId,
-      })
-      itemsByGroup.set(customItem.group, existing)
+  // Merge role-scoped custom views directly into their designated groups
+  for (const customItem of ADMIN_CUSTOM_NAV_ITEMS) {
+    if (!isCustomNavItemVisibleForUser(customItem, user)) {
+      continue
     }
+    const existing = itemsByGroup.get(customItem.group) ?? []
+    const serialized: SerializedAdminNavItem = {
+      kind: 'custom',
+      href: customItem.href,
+      iconKey: customItem.id,
+      label: customItem.label,
+      id: `nav-custom-${customItem.id}`,
+      testId: customItem.testId,
+    }
+    if (customItem.position === 'start') {
+      existing.unshift(serialized)
+    } else {
+      existing.push(serialized)
+    }
+    itemsByGroup.set(customItem.group, existing)
   }
 
   // Sort strictly according to ADMIN_GROUP_LIST, followed by any unexpected custom groups

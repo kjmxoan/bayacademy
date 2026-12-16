@@ -16,7 +16,7 @@ export function HotTrendBlock({ slotKey, eyebrow, title, subtitle, items }: HotT
   }
 
   return (
-    <section data-slot-key={slotKey} className="bg-bg py-14 sm:py-20">
+    <section id="hot-trend" data-slot-key={slotKey} className="bg-bg py-14 sm:py-20">
       <Container>
         <SectionHeader
           eyebrow={eyebrow}
