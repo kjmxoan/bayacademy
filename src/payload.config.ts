@@ -56,17 +56,23 @@ const dirname = path.dirname(filename)
 const { secret, databaseUri } = resolvePayloadRuntimeEnv()
 
 const VND_CELL_PATH = './components/admin/cells/VndCell#VndCell'
+const VND_INPUT_PREVIEW_PATH = './components/admin/VndInputPreview#VndInputPreview'
 const VN_DATE_CELL_PATH = './components/admin/cells/VnDateCell#VnDateCell'
 const BOOLEAN_BADGE_CELL_PATH = './components/admin/cells/BooleanBadgeCell#BooleanBadgeCell'
+const THUMBNAIL_TITLE_CELL_PATH = './components/admin/cells/ThumbnailTitleCell#ThumbnailTitleCell'
+const STATUS_PILL_CELL_PATH = './components/admin/cells/StatusPillCell#StatusPillCell'
+const VIEW_HEADER_META_PATH = './components/admin/AdminViewHeaderMeta#AdminViewHeaderMeta'
 
-function enhanceAdminFieldsForUsability(fields: Field[]): Field[] {
+const THUMBNAIL_TITLE_COLLECTIONS = new Set(['courses', 'projects', 'posts'])
+
+function enhanceAdminFieldsForUsability(fields: Field[], collectionSlug?: string): Field[] {
   return fields.map((field): Field => {
     if (field.type === 'tabs') {
       return {
         ...field,
         tabs: field.tabs.map((tab) => ({
           ...tab,
-          fields: enhanceAdminFieldsForUsability(tab.fields),
+          fields: enhanceAdminFieldsForUsability(tab.fields, collectionSlug),
         })),
       }
     }
@@ -78,7 +84,7 @@ function enhanceAdminFieldsForUsability(fields: Field[]): Field[] {
     ) {
       return {
         ...field,
-        fields: enhanceAdminFieldsForUsability(field.fields),
+        fields: enhanceAdminFieldsForUsability(field.fields, collectionSlug),
       }
     }
     if (field.type === 'blocks') {
@@ -86,8 +92,43 @@ function enhanceAdminFieldsForUsability(fields: Field[]): Field[] {
         ...field,
         blocks: field.blocks.map((block) => ({
           ...block,
-          fields: enhanceAdminFieldsForUsability(block.fields),
+          fields: enhanceAdminFieldsForUsability(block.fields, collectionSlug),
         })),
+      }
+    }
+    if (
+      collectionSlug &&
+      THUMBNAIL_TITLE_COLLECTIONS.has(collectionSlug) &&
+      field.type === 'text' &&
+      field.name === 'title' &&
+      !field.admin?.components?.Cell
+    ) {
+      return {
+        ...field,
+        admin: {
+          ...field.admin,
+          components: {
+            ...field.admin?.components,
+            Cell: THUMBNAIL_TITLE_CELL_PATH,
+          },
+        },
+      }
+    }
+    if (
+      collectionSlug === 'payments' &&
+      field.type === 'select' &&
+      field.name === 'status' &&
+      !field.admin?.components?.Cell
+    ) {
+      return {
+        ...field,
+        admin: {
+          ...field.admin,
+          components: {
+            ...field.admin?.components,
+            Cell: STATUS_PILL_CELL_PATH,
+          },
+        },
       }
     }
     if (field.type === 'checkbox' && !field.admin?.components?.Cell) {
@@ -102,19 +143,26 @@ function enhanceAdminFieldsForUsability(fields: Field[]): Field[] {
         },
       }
     }
-    if (
-      field.type === 'number' &&
-      'name' in field &&
-      field.name.endsWith('Vnd') &&
-      !field.admin?.components?.Cell
-    ) {
+    if (field.type === 'number' && 'name' in field && field.name.endsWith('Vnd')) {
+      const existingAfterInput = field.admin?.components?.afterInput ?? []
+      const hasPreview = existingAfterInput.some((item) =>
+        typeof item === 'string'
+          ? item === VND_INPUT_PREVIEW_PATH
+          : typeof item === 'object' &&
+            item !== null &&
+            'path' in item &&
+            item.path === VND_INPUT_PREVIEW_PATH,
+      )
       return {
         ...field,
         admin: {
           ...field.admin,
           components: {
             ...field.admin?.components,
-            Cell: VND_CELL_PATH,
+            Cell: field.admin?.components?.Cell ?? VND_CELL_PATH,
+            afterInput: hasPreview
+              ? existingAfterInput
+              : [...existingAfterInput, VND_INPUT_PREVIEW_PATH],
           },
         },
       }
@@ -176,6 +224,7 @@ export default buildConfig({
     },
     components: {
       Nav: './components/admin/AdminNav#AdminNav',
+      actions: ['./components/admin/AdminHeaderCreateAction#AdminHeaderCreateAction'],
       providers: ['./components/admin/AdminDefaultThemeProvider#AdminDefaultThemeProvider'],
       graphics: {
         Logo: './components/admin/AdminBrandLogo#AdminBrandLogo',
@@ -222,6 +271,30 @@ export default buildConfig({
   i18n: {
     fallbackLanguage: 'vi',
     supportedLanguages: { vi },
+    translations: {
+      vi: {
+        authentication: {
+          apiKey: 'Khóa API',
+          logOut: 'Đăng xuất',
+          logout: 'Đăng xuất',
+        },
+        fields: {
+          block: 'Khối',
+          blocks: 'các khối',
+          blockType: 'Loại khối',
+        },
+        general: {
+          collections: 'Danh mục',
+          items: 'mục',
+          of: 'trong số',
+          perPage: 'Hiển thị mỗi trang: {{limit}}',
+          selectValue: 'Chọn một giá trị',
+        },
+        version: {
+          publishChanges: 'Xuất bản',
+        },
+      },
+    },
   },
   collections: [
     // Tuyển sinh
@@ -526,10 +599,35 @@ export default buildConfig({
           }
         })
 
-        const combinedFields = enhanceAdminFieldsForUsability([
-          ...transformedFields,
-          ...hoistedSidebarFields,
-        ])
+        const combinedFields = enhanceAdminFieldsForUsability(
+          [...transformedFields, ...hoistedSidebarFields],
+          collection.slug,
+        )
+
+        const systemOverrideFields: Field[] = []
+        const hasDrafts =
+          Boolean(collection.versions) &&
+          typeof collection.versions === 'object' &&
+          Boolean(collection.versions.drafts)
+        if (hasDrafts && !hasNamedField(combinedFields, '_status')) {
+          systemOverrideFields.push({
+            name: '_status',
+            type: 'select',
+            defaultValue: 'draft',
+            index: true,
+            label: ({ t }) => t('version:status'),
+            // Keep `options: []` so Payload's `mergeBaseFields` preserves the exact 2 built-in
+            // `draft` / `published` enum values from `baseVersionFields` without duplicating them.
+            options: [],
+            admin: {
+              disableBulkEdit: true,
+              components: {
+                Field: false,
+                Cell: STATUS_PILL_CELL_PATH,
+              },
+            },
+          })
+        }
 
         const timestampFields: Field[] = []
         if (collection.timestamps !== false) {
@@ -565,13 +663,21 @@ export default buildConfig({
           }
         }
 
+        const nextDescriptionComponent =
+          collection.admin?.components?.Description ??
+          (collection.admin?.description ? VIEW_HEADER_META_PATH : undefined)
+
         return {
           ...collection,
           admin: {
             ...collection.admin,
             hideAPIURL: true,
+            components: {
+              ...collection.admin?.components,
+              ...(nextDescriptionComponent ? { Description: nextDescriptionComponent } : {}),
+            },
           },
-          fields: [...combinedFields, ...timestampFields],
+          fields: [...combinedFields, ...systemOverrideFields, ...timestampFields],
         }
       }),
       globals: (incomingConfig.globals ?? []).map((global) => ({

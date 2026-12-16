@@ -8,11 +8,17 @@ import {
   ADMIN_GROUP_LIST,
   type AdminGroup,
 } from '@/collections/admin-groups'
+import { loadAdminNewRegistrationCount } from '@/lib/admin-dashboard'
+import { extractSidebarDiskUsage } from '@/lib/admin-ui-helpers'
+import { computeFixedLogoDimensions, resolveBrandLogoForSurface } from '@/lib/branding'
+import { loadSiteSeoSettings } from '@/lib/site-seo'
+import { readSystemStatus } from '@/lib/system-status'
 import { getTranslation } from '@payloadcms/translations'
 import { EntityType, type EntityToGroup, groupNavItems } from '@payloadcms/ui/shared'
 
 import {
   AdminNavClient,
+  type SerializedAdminNavBrand,
   type SerializedAdminNavGroup,
   type SerializedAdminNavItem,
 } from './AdminNavClient'
@@ -55,6 +61,24 @@ export async function AdminNav(props: ServerProps) {
   }
 
   const { collections, globals } = payload.config
+  const isAdmin = isAdminUser(user)
+
+  const [navPreferences, newRegistrationCount, siteSeo] = await Promise.all([
+    readNavPrefs(payload, user),
+    loadAdminNewRegistrationCount(payload, user),
+    loadSiteSeoSettings(),
+  ])
+
+  const diskUsage = isAdmin ? extractSidebarDiskUsage(readSystemStatus()) : null
+
+  const darkLogo = resolveBrandLogoForSurface(siteSeo, 'dark')
+  const logoDims = darkLogo ? computeFixedLogoDimensions(darkLogo, 28, 168) : null
+  const brand: SerializedAdminNavBrand = {
+    siteName: siteSeo.siteName || 'BAY Academy',
+    logoUrl: darkLogo?.url ?? null,
+    logoWidth: logoDims?.width ?? null,
+    logoHeight: logoDims?.height ?? null,
+  }
 
   const entitiesToGroup: EntityToGroup[] = [
     ...collections
@@ -83,13 +107,19 @@ export async function AdminNav(props: ServerProps) {
         existing.push({
           kind: 'collection',
           slug: entity.slug,
+          iconKey: entity.slug,
           label: getTranslation(entity.label, i18n),
           id: `nav-${entity.slug}`,
+          badgeCount:
+            entity.slug === 'registrations' && newRegistrationCount && newRegistrationCount > 0
+              ? newRegistrationCount
+              : undefined,
         })
       } else {
         existing.push({
           kind: 'global',
           slug: entity.slug,
+          iconKey: entity.slug,
           label: getTranslation(entity.label, i18n),
           id: `nav-global-${entity.slug}`,
         })
@@ -99,12 +129,13 @@ export async function AdminNav(props: ServerProps) {
   }
 
   // Merge Admin-only custom views directly into their designated groups
-  if (isAdminUser(user)) {
+  if (isAdmin) {
     for (const customItem of ADMIN_CUSTOM_NAV_ITEMS) {
       const existing = itemsByGroup.get(customItem.group) ?? []
       existing.push({
         kind: 'custom',
         href: customItem.href,
+        iconKey: customItem.id,
         label: customItem.label,
         id: `nav-custom-${customItem.id}`,
         testId: customItem.testId,
@@ -128,7 +159,12 @@ export async function AdminNav(props: ServerProps) {
     items: itemsByGroup.get(label) ?? [],
   }))
 
-  const navPreferences = await readNavPrefs(payload, user)
-
-  return <AdminNavClient groups={serializedGroups} navPreferences={navPreferences} />
+  return (
+    <AdminNavClient
+      brand={brand}
+      diskUsage={diskUsage}
+      groups={serializedGroups}
+      navPreferences={navPreferences}
+    />
+  )
 }

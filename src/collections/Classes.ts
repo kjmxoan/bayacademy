@@ -418,6 +418,10 @@ export const Classes: CollectionConfig = {
         position: 'sidebar',
         description:
           'Đồng bộ theo trạng thái xuất bản. Để hủy lớp có học viên, dùng nút "Hủy lớp" bên dưới.',
+        components: {
+          Field: './components/admin/ClassPublishStatusField#ClassPublishStatusField',
+          Cell: './components/admin/cells/StatusPillCell#StatusPillCell',
+        },
       },
     },
     {

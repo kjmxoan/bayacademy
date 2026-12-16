@@ -4,9 +4,13 @@ import { RegistrationPaymentField as RegistrationPaymentField_3bd4bb54cb29465712
 import { BooleanBadgeCell as BooleanBadgeCell_070edc7879ddc14d8c987cdaffb45e6e } from '../../../components/admin/cells/BooleanBadgeCell'
 import { VnDateCell as VnDateCell_be116da612b1b11a626739864d7704b7 } from '../../../components/admin/cells/VnDateCell'
 import { VndCell as VndCell_276cb2d98df0e6b5903b9c41cfbe4046 } from '../../../components/admin/cells/VndCell'
+import { VndInputPreview as VndInputPreview_a41e17865f1b2a2280b222bf67935c08 } from '../../../components/admin/VndInputPreview'
+import { AdminViewHeaderMeta as AdminViewHeaderMeta_51f3c63c0bab00ff4f7967dff9bfe4ab } from '../../../components/admin/AdminViewHeaderMeta'
 import { RegistrationDetailView as RegistrationDetailView_9fd391fef6d894ac93b13fbbfe4459e7 } from '../../../components/admin/RegistrationDetailView'
 import { RegistrationFullFormView as RegistrationFullFormView_dba52b1362d1ff109c0dcf666caad7b6 } from '../../../components/admin/RegistrationFullFormView'
 import { RegistrationListView as RegistrationListView_c87a6d3bab573fd3a4709de4df46437d } from '../../../components/admin/RegistrationListView'
+import { StatusPillCell as StatusPillCell_b2d8bad56169a9ce1d07e70ded1a2d21 } from '../../../components/admin/cells/StatusPillCell'
+import { ThumbnailTitleCell as ThumbnailTitleCell_1af480c0a1ef0ae461a610bff8dbf48d } from '../../../components/admin/cells/ThumbnailTitleCell'
 import { RscEntryLexicalCell as RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
 import { RscEntryLexicalField as RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
 import { LexicalDiffComponent as LexicalDiffComponent_44fe37237e0ebf4470c9990d8cb7b07e } from '@payloadcms/richtext-lexical/rsc'
@@ -43,12 +47,14 @@ import { ViewOnWebButton as ViewOnWebButton_8c3b9fff7a3501170b879b8c65ee1b7e } f
 import { ClassWaitlistField as ClassWaitlistField_41ab6caab043ca3a09a499f266a1b6d8 } from '../../../components/admin/ClassWaitlistField'
 import { ClassStudentsField as ClassStudentsField_67b985c58e8b5e43c6a65fde23bd8081 } from '../../../components/admin/ClassStudentsField'
 import { TabHintField as TabHintField_3a81dd98a515359988044e78fff903f1 } from '../../../components/admin/TabHintField'
+import { ClassPublishStatusField as ClassPublishStatusField_d3ce35303174ace5749281bf68c46bae } from '../../../components/admin/ClassPublishStatusField'
 import { ClassCancelField as ClassCancelField_903edb5618fa52b2e4a0f3fed731a31e } from '../../../components/admin/ClassCancelField'
 import { ClassListView as ClassListView_5c1d00be829d902e677f3a7b0c7481fe } from '../../../components/admin/ClassListView'
 import { AdminUserAvatar as AdminUserAvatar_327638342eb8ad834305ba3181e38649 } from '../../../components/admin/AdminUserAvatar'
 import { AdminNav as AdminNav_32b988fc5592a6cfc1bcf3baca744a5a } from '../../../components/admin/AdminNav'
 import { AdminBrandIcon as AdminBrandIcon_ea774ade482ab728e408e40e27966086 } from '../../../components/admin/AdminBrandIcon'
 import { AdminBrandLogo as AdminBrandLogo_08969cbfd8e54b17f6069ab96a99ac22 } from '../../../components/admin/AdminBrandLogo'
+import { AdminHeaderCreateAction as AdminHeaderCreateAction_610c5d88db97fa9d413abb10e8881b00 } from '../../../components/admin/AdminHeaderCreateAction'
 import { AdminDefaultThemeProvider as AdminDefaultThemeProvider_33b921dec5cdd45e080c2a0aecf944ef } from '../../../components/admin/AdminDefaultThemeProvider'
 import { AdminDashboardView as AdminDashboardView_db8af4c5b1006fab306edecc97dfe341 } from '../../../components/admin/AdminDashboardView'
 import { StatsAdminView as StatsAdminView_a1a1bec45be0b291ee4873fbbc12af28 } from '../../../components/admin/StatsAdminView'
@@ -65,9 +71,13 @@ export const importMap = {
   "./components/admin/cells/BooleanBadgeCell#BooleanBadgeCell": BooleanBadgeCell_070edc7879ddc14d8c987cdaffb45e6e,
   "./components/admin/cells/VnDateCell#VnDateCell": VnDateCell_be116da612b1b11a626739864d7704b7,
   "./components/admin/cells/VndCell#VndCell": VndCell_276cb2d98df0e6b5903b9c41cfbe4046,
+  "./components/admin/VndInputPreview#VndInputPreview": VndInputPreview_a41e17865f1b2a2280b222bf67935c08,
+  "./components/admin/AdminViewHeaderMeta#AdminViewHeaderMeta": AdminViewHeaderMeta_51f3c63c0bab00ff4f7967dff9bfe4ab,
   "./components/admin/RegistrationDetailView#RegistrationDetailView": RegistrationDetailView_9fd391fef6d894ac93b13fbbfe4459e7,
   "./components/admin/RegistrationFullFormView#RegistrationFullFormView": RegistrationFullFormView_dba52b1362d1ff109c0dcf666caad7b6,
   "./components/admin/RegistrationListView#RegistrationListView": RegistrationListView_c87a6d3bab573fd3a4709de4df46437d,
+  "./components/admin/cells/StatusPillCell#StatusPillCell": StatusPillCell_b2d8bad56169a9ce1d07e70ded1a2d21,
+  "./components/admin/cells/ThumbnailTitleCell#ThumbnailTitleCell": ThumbnailTitleCell_1af480c0a1ef0ae461a610bff8dbf48d,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalCell": RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalField": RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e,
   "@payloadcms/richtext-lexical/rsc#LexicalDiffComponent": LexicalDiffComponent_44fe37237e0ebf4470c9990d8cb7b07e,
@@ -104,12 +114,14 @@ export const importMap = {
   "./components/admin/ClassWaitlistField#ClassWaitlistField": ClassWaitlistField_41ab6caab043ca3a09a499f266a1b6d8,
   "./components/admin/ClassStudentsField#ClassStudentsField": ClassStudentsField_67b985c58e8b5e43c6a65fde23bd8081,
   "./components/admin/TabHintField#TabHintField": TabHintField_3a81dd98a515359988044e78fff903f1,
+  "./components/admin/ClassPublishStatusField#ClassPublishStatusField": ClassPublishStatusField_d3ce35303174ace5749281bf68c46bae,
   "./components/admin/ClassCancelField#ClassCancelField": ClassCancelField_903edb5618fa52b2e4a0f3fed731a31e,
   "./components/admin/ClassListView#ClassListView": ClassListView_5c1d00be829d902e677f3a7b0c7481fe,
   "./components/admin/AdminUserAvatar#AdminUserAvatar": AdminUserAvatar_327638342eb8ad834305ba3181e38649,
   "./components/admin/AdminNav#AdminNav": AdminNav_32b988fc5592a6cfc1bcf3baca744a5a,
   "./components/admin/AdminBrandIcon#AdminBrandIcon": AdminBrandIcon_ea774ade482ab728e408e40e27966086,
   "./components/admin/AdminBrandLogo#AdminBrandLogo": AdminBrandLogo_08969cbfd8e54b17f6069ab96a99ac22,
+  "./components/admin/AdminHeaderCreateAction#AdminHeaderCreateAction": AdminHeaderCreateAction_610c5d88db97fa9d413abb10e8881b00,
   "./components/admin/AdminDefaultThemeProvider#AdminDefaultThemeProvider": AdminDefaultThemeProvider_33b921dec5cdd45e080c2a0aecf944ef,
   "./components/admin/AdminDashboardView#AdminDashboardView": AdminDashboardView_db8af4c5b1006fab306edecc97dfe341,
   "./components/admin/StatsAdminView#StatsAdminView": StatsAdminView_a1a1bec45be0b291ee4873fbbc12af28,

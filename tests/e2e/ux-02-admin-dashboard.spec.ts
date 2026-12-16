@@ -78,7 +78,7 @@ test.describe('UX-02 — Admin Dashboard KPI cards, block ordering, stats deltas
     await expect(kpiSection).toBeVisible()
     await expect(waitlistSection).toBeVisible()
 
-    // Priority order: Alerts -> KPI -> Waitlist
+    // UX-10 layout order: 30-day KPI overview -> Alerts -> Waitlist
     const [alertsBox, kpiBox, waitlistBox] = await Promise.all([
       alertsSection.boundingBox(),
       kpiSection.boundingBox(),
@@ -87,8 +87,8 @@ test.describe('UX-02 — Admin Dashboard KPI cards, block ordering, stats deltas
     expect(alertsBox).not.toBeNull()
     expect(kpiBox).not.toBeNull()
     expect(waitlistBox).not.toBeNull()
-    expect(alertsBox!.y).toBeLessThan(kpiBox!.y)
-    expect(kpiBox!.y).toBeLessThan(waitlistBox!.y)
+    expect(kpiBox!.y).toBeLessThan(alertsBox!.y)
+    expect(alertsBox!.y).toBeLessThan(waitlistBox!.y)
 
     // All 4 KPI cards visible with % delta indicators
     await expect(page.getByTestId('dashboard-kpi-new')).toBeVisible()

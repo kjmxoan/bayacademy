@@ -200,6 +200,12 @@ export interface DashboardKpiMetric {
   href: string
 }
 
+export interface DashboardWeeklyPoint {
+  bucketKey: string
+  label: string
+  count: number
+}
+
 export interface DashboardKpiData {
   scope: 'admin' | 'consultant'
   currentRange: ResolvedStatsDateRange
@@ -208,6 +214,7 @@ export interface DashboardKpiData {
   paidTickets: DashboardKpiMetric
   revenueVnd: DashboardKpiMetric
   readyWaitlistGroups: DashboardKpiMetric
+  weeklyNewSeries: DashboardWeeklyPoint[]
 }
 
 /**
@@ -243,7 +250,7 @@ export async function getDashboardKpiData(
   const previousRange = resolvePreviousStatsDateRange(currentRange)
   const baselineAsOf = new Date(currentRange.startUtcIso)
 
-  const [currentSummary, previousSummary, currentReadyGroups, previousReadyGroups] =
+  const [currentSummary, previousSummary, currentReadyGroups, previousReadyGroups, weeklyRawRows] =
     await Promise.all([
       queryPeriodKpiTotals(payload, {
         startUtcIso: currentRange.startUtcIso,
@@ -260,7 +267,33 @@ export async function getDashboardKpiData(
         now: baselineAsOf,
         createdBeforeUtcIso: currentRange.startUtcIso,
       }),
+      queryTimeSeriesSql(
+        payload,
+        'week',
+        currentRange.startUtcIso,
+        currentRange.endExclusiveUtcIso,
+        consultantScopeUserId,
+      ),
     ])
+
+  const weeklyMap = new Map<string, { totalCount: number; paidCount: number }>()
+  for (const row of weeklyRawRows) {
+    const key = typeof row.bucket_key === 'string' ? row.bucket_key : ''
+    if (!key) continue
+    weeklyMap.set(key, {
+      totalCount: toSafeNonNegInt(row.total_count),
+      paidCount: toSafeNonNegInt(row.paid_count),
+    })
+  }
+  const weeklyNewSeries: DashboardWeeklyPoint[] = densifyTimeSeries(
+    currentRange,
+    'week',
+    weeklyMap,
+  ).map((point) => ({
+    bucketKey: point.bucketKey,
+    label: point.label,
+    count: point.totalCount,
+  }))
 
   return {
     scope: isAdmin ? 'admin' : 'consultant',
@@ -290,6 +323,7 @@ export async function getDashboardKpiData(
       delta: computePeriodDelta(currentReadyGroups, previousReadyGroups),
       href: '#dashboard-waitlist-groups',
     },
+    weeklyNewSeries,
   }
 }
 
@@ -298,48 +332,93 @@ async function queryTimeSeriesSql(
   granularity: StatsTimeGranularity,
   startUtcIso: string,
   endExclusiveUtcIso: string,
+  consultantScopeUserId?: number | null,
 ): Promise<SqlRow[]> {
+  const isScoped =
+    typeof consultantScopeUserId === 'number' &&
+    Number.isInteger(consultantScopeUserId) &&
+    consultantScopeUserId > 0
+
   if (granularity === 'day') {
-    const res = await payload.db.drizzle.execute(sql`
-      SELECT
-        to_char(date_trunc('day', r.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh'), 'YYYY-MM-DD') AS bucket_key,
-        COUNT(*)::int AS total_count,
-        COUNT(*) FILTER (WHERE r.status IN ('PAID', 'COMPLETED'))::int AS paid_count
-      FROM "registrations" r
-      WHERE r.created_at >= ${startUtcIso}::timestamptz
-        AND r.created_at < ${endExclusiveUtcIso}::timestamptz
-      GROUP BY 1
-      ORDER BY 1 ASC
-    `)
+    const res = isScoped
+      ? await payload.db.drizzle.execute(sql`
+          SELECT
+            to_char(date_trunc('day', r.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh'), 'YYYY-MM-DD') AS bucket_key,
+            COUNT(*)::int AS total_count,
+            COUNT(*) FILTER (WHERE r.status IN ('PAID', 'COMPLETED'))::int AS paid_count
+          FROM "registrations" r
+          WHERE r.created_at >= ${startUtcIso}::timestamptz
+            AND r.created_at < ${endExclusiveUtcIso}::timestamptz
+            AND (r.assigned_to_id = ${consultantScopeUserId} OR r.assigned_to_id IS NULL)
+          GROUP BY 1
+          ORDER BY 1 ASC
+        `)
+      : await payload.db.drizzle.execute(sql`
+          SELECT
+            to_char(date_trunc('day', r.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh'), 'YYYY-MM-DD') AS bucket_key,
+            COUNT(*)::int AS total_count,
+            COUNT(*) FILTER (WHERE r.status IN ('PAID', 'COMPLETED'))::int AS paid_count
+          FROM "registrations" r
+          WHERE r.created_at >= ${startUtcIso}::timestamptz
+            AND r.created_at < ${endExclusiveUtcIso}::timestamptz
+          GROUP BY 1
+          ORDER BY 1 ASC
+        `)
     return extractRows(res)
   }
 
   if (granularity === 'week') {
-    const res = await payload.db.drizzle.execute(sql`
-      SELECT
-        to_char(date_trunc('week', r.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh'), 'YYYY-MM-DD') AS bucket_key,
-        COUNT(*)::int AS total_count,
-        COUNT(*) FILTER (WHERE r.status IN ('PAID', 'COMPLETED'))::int AS paid_count
-      FROM "registrations" r
-      WHERE r.created_at >= ${startUtcIso}::timestamptz
-        AND r.created_at < ${endExclusiveUtcIso}::timestamptz
-      GROUP BY 1
-      ORDER BY 1 ASC
-    `)
+    const res = isScoped
+      ? await payload.db.drizzle.execute(sql`
+          SELECT
+            to_char(date_trunc('week', r.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh'), 'YYYY-MM-DD') AS bucket_key,
+            COUNT(*)::int AS total_count,
+            COUNT(*) FILTER (WHERE r.status IN ('PAID', 'COMPLETED'))::int AS paid_count
+          FROM "registrations" r
+          WHERE r.created_at >= ${startUtcIso}::timestamptz
+            AND r.created_at < ${endExclusiveUtcIso}::timestamptz
+            AND (r.assigned_to_id = ${consultantScopeUserId} OR r.assigned_to_id IS NULL)
+          GROUP BY 1
+          ORDER BY 1 ASC
+        `)
+      : await payload.db.drizzle.execute(sql`
+          SELECT
+            to_char(date_trunc('week', r.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh'), 'YYYY-MM-DD') AS bucket_key,
+            COUNT(*)::int AS total_count,
+            COUNT(*) FILTER (WHERE r.status IN ('PAID', 'COMPLETED'))::int AS paid_count
+          FROM "registrations" r
+          WHERE r.created_at >= ${startUtcIso}::timestamptz
+            AND r.created_at < ${endExclusiveUtcIso}::timestamptz
+          GROUP BY 1
+          ORDER BY 1 ASC
+        `)
     return extractRows(res)
   }
 
-  const res = await payload.db.drizzle.execute(sql`
-    SELECT
-      to_char(date_trunc('month', r.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh'), 'YYYY-MM') AS bucket_key,
-      COUNT(*)::int AS total_count,
-      COUNT(*) FILTER (WHERE r.status IN ('PAID', 'COMPLETED'))::int AS paid_count
-    FROM "registrations" r
-    WHERE r.created_at >= ${startUtcIso}::timestamptz
-      AND r.created_at < ${endExclusiveUtcIso}::timestamptz
-    GROUP BY 1
-    ORDER BY 1 ASC
-  `)
+  const res = isScoped
+    ? await payload.db.drizzle.execute(sql`
+        SELECT
+          to_char(date_trunc('month', r.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh'), 'YYYY-MM') AS bucket_key,
+          COUNT(*)::int AS total_count,
+          COUNT(*) FILTER (WHERE r.status IN ('PAID', 'COMPLETED'))::int AS paid_count
+        FROM "registrations" r
+        WHERE r.created_at >= ${startUtcIso}::timestamptz
+          AND r.created_at < ${endExclusiveUtcIso}::timestamptz
+          AND (r.assigned_to_id = ${consultantScopeUserId} OR r.assigned_to_id IS NULL)
+        GROUP BY 1
+        ORDER BY 1 ASC
+      `)
+    : await payload.db.drizzle.execute(sql`
+        SELECT
+          to_char(date_trunc('month', r.created_at AT TIME ZONE 'Asia/Ho_Chi_Minh'), 'YYYY-MM') AS bucket_key,
+          COUNT(*)::int AS total_count,
+          COUNT(*) FILTER (WHERE r.status IN ('PAID', 'COMPLETED'))::int AS paid_count
+        FROM "registrations" r
+        WHERE r.created_at >= ${startUtcIso}::timestamptz
+          AND r.created_at < ${endExclusiveUtcIso}::timestamptz
+        GROUP BY 1
+        ORDER BY 1 ASC
+      `)
   return extractRows(res)
 }
 
