@@ -241,6 +241,13 @@ export default buildConfig({
             title: 'Trang chủ',
           },
         },
+        navigationMenu: {
+          Component: './components/admin/NavigationMenuRedirectView#NavigationMenuRedirectView',
+          path: '/menu',
+          meta: {
+            title: 'Menu điều hướng',
+          },
+        },
         stats: {
           Component: './components/admin/StatsAdminView#StatsAdminView',
           path: '/thong-ke',

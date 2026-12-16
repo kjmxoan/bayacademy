@@ -51,6 +51,8 @@ import { ClassPublishStatusField as ClassPublishStatusField_d3ce35303174ace57492
 import { ClassCancelField as ClassCancelField_903edb5618fa52b2e4a0f3fed731a31e } from '../../../components/admin/ClassCancelField'
 import { ClassListView as ClassListView_5c1d00be829d902e677f3a7b0c7481fe } from '../../../components/admin/ClassListView'
 import { SiteSettingsBankWarningField as SiteSettingsBankWarningField_615d78c13eec711b56f060713d2bb9b1 } from '../../../components/admin/SiteSettingsBankWarningField'
+import { NavigationEditorView as NavigationEditorView_3b0ea43d98c591c164653812353fa623 } from '../../../components/admin/NavigationEditorView'
+import { NavigationAdvancedFormView as NavigationAdvancedFormView_39016713bb40fe3ac2e26ef8ba15c5c5 } from '../../../components/admin/NavigationAdvancedFormView'
 import { AdminUserAvatar as AdminUserAvatar_327638342eb8ad834305ba3181e38649 } from '../../../components/admin/AdminUserAvatar'
 import { AdminNav as AdminNav_32b988fc5592a6cfc1bcf3baca744a5a } from '../../../components/admin/AdminNav'
 import { AdminBrandIcon as AdminBrandIcon_ea774ade482ab728e408e40e27966086 } from '../../../components/admin/AdminBrandIcon'
@@ -59,6 +61,7 @@ import { AdminHeaderCreateAction as AdminHeaderCreateAction_610c5d88db97fa9d413a
 import { AdminDefaultThemeProvider as AdminDefaultThemeProvider_33b921dec5cdd45e080c2a0aecf944ef } from '../../../components/admin/AdminDefaultThemeProvider'
 import { AdminDashboardView as AdminDashboardView_db8af4c5b1006fab306edecc97dfe341 } from '../../../components/admin/AdminDashboardView'
 import { HomepageEditorView as HomepageEditorView_d6526bdc25e2561f6cdd5b0933729517 } from '../../../components/admin/HomepageEditorView'
+import { NavigationMenuRedirectView as NavigationMenuRedirectView_8f6d0fe56cdc989358b8b88ce1ecfbee } from '../../../components/admin/NavigationMenuRedirectView'
 import { StatsAdminView as StatsAdminView_a1a1bec45be0b291ee4873fbbc12af28 } from '../../../components/admin/StatsAdminView'
 import { PrivacyRequestsAdminView as PrivacyRequestsAdminView_25b1d7ed0f66756b3dcad430d817e7d7 } from '../../../components/admin/PrivacyRequestsAdminView'
 import { SystemStatusAdminView as SystemStatusAdminView_3cbeba89ff589699937daf6584dc46d5 } from '../../../components/admin/SystemStatusAdminView'
@@ -120,6 +123,8 @@ export const importMap = {
   "./components/admin/ClassCancelField#ClassCancelField": ClassCancelField_903edb5618fa52b2e4a0f3fed731a31e,
   "./components/admin/ClassListView#ClassListView": ClassListView_5c1d00be829d902e677f3a7b0c7481fe,
   "./components/admin/SiteSettingsBankWarningField#SiteSettingsBankWarningField": SiteSettingsBankWarningField_615d78c13eec711b56f060713d2bb9b1,
+  "./components/admin/NavigationEditorView#NavigationEditorView": NavigationEditorView_3b0ea43d98c591c164653812353fa623,
+  "./components/admin/NavigationAdvancedFormView#NavigationAdvancedFormView": NavigationAdvancedFormView_39016713bb40fe3ac2e26ef8ba15c5c5,
   "./components/admin/AdminUserAvatar#AdminUserAvatar": AdminUserAvatar_327638342eb8ad834305ba3181e38649,
   "./components/admin/AdminNav#AdminNav": AdminNav_32b988fc5592a6cfc1bcf3baca744a5a,
   "./components/admin/AdminBrandIcon#AdminBrandIcon": AdminBrandIcon_ea774ade482ab728e408e40e27966086,
@@ -128,6 +133,7 @@ export const importMap = {
   "./components/admin/AdminDefaultThemeProvider#AdminDefaultThemeProvider": AdminDefaultThemeProvider_33b921dec5cdd45e080c2a0aecf944ef,
   "./components/admin/AdminDashboardView#AdminDashboardView": AdminDashboardView_db8af4c5b1006fab306edecc97dfe341,
   "./components/admin/HomepageEditorView#HomepageEditorView": HomepageEditorView_d6526bdc25e2561f6cdd5b0933729517,
+  "./components/admin/NavigationMenuRedirectView#NavigationMenuRedirectView": NavigationMenuRedirectView_8f6d0fe56cdc989358b8b88ce1ecfbee,
   "./components/admin/StatsAdminView#StatsAdminView": StatsAdminView_a1a1bec45be0b291ee4873fbbc12af28,
   "./components/admin/PrivacyRequestsAdminView#PrivacyRequestsAdminView": PrivacyRequestsAdminView_25b1d7ed0f66756b3dcad430d817e7d7,
   "./components/admin/SystemStatusAdminView#SystemStatusAdminView": SystemStatusAdminView_3cbeba89ff589699937daf6584dc46d5,

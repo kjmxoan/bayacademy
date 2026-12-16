@@ -2,7 +2,7 @@ import { type Field, type GlobalConfig, ValidationError } from 'payload'
 
 import { navigationGlobalAccess } from '@/access'
 import { ADMIN_GROUPS, hideUnlessEditorOrAdmin } from '@/collections/admin-groups'
-import { isSafeNavigationUrl } from '@/domain/navigation'
+import { isSafeNavigationUrl, NAVIGATION_CONTENT_COLLECTIONS } from '@/domain/navigation'
 import { createGlobalRevalidateAfterChangeHook } from '@/hooks/revalidate'
 
 const NAVIGATION_LINK_TYPE_OPTIONS = [
@@ -17,15 +17,6 @@ const NAVIGATION_FEATURE_FLAG_OPTIONS = [
   { label: 'Tài khoản học viên', value: 'accounts' },
   { label: 'Thanh toán trực tuyến', value: 'onlinePayment' },
 ]
-
-const NAVIGATION_CONTENT_COLLECTIONS = [
-  'courses',
-  'projects',
-  'posts',
-  'services',
-  'people',
-  'student-stories',
-] as const
 
 function createMenuItemFields(options: { includeChildren: boolean }): Field[] {
   const fields: Field[] = [
@@ -195,6 +186,27 @@ export const Navigation: GlobalConfig = {
     hidden: hideUnlessEditorOrAdmin,
     description:
       'Sắp xếp menu đầu trang (tối đa 2 cấp) và các cột liên kết ở chân trang. Mục không hợp lệ hoặc tính năng đang tắt sẽ tự ẩn.',
+    components: {
+      views: {
+        edit: {
+          default: {
+            Component: './components/admin/NavigationEditorView#NavigationEditorView',
+            tab: {
+              label: 'Trình sửa dạng cây',
+            },
+          },
+          advanced: {
+            Component: './components/admin/NavigationAdvancedFormView#NavigationAdvancedFormView',
+            path: '/form',
+            tab: {
+              label: 'Chế độ nâng cao',
+              href: '/form',
+              order: 100,
+            },
+          },
+        },
+      },
+    },
   },
   access: navigationGlobalAccess,
   hooks: {
