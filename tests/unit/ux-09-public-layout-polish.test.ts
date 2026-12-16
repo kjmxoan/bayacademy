@@ -25,6 +25,17 @@ describe('UX-09 — Public layout polish helpers (Price, unified badge palette, 
     expect(resolvePriceDisplay({ value: null, amountVnd: null })).toBe('Liên hệ')
   })
 
+  it('formats resolvePriceDisplay with NBSP before ₫ matching /Từ [\\d.]+\\s₫/ without a regular space before ₫', () => {
+    const fromAmount = resolvePriceDisplay({ amountVnd: 7_500_000, from: true })
+    const fromValue = resolvePriceDisplay({ value: 'Từ 7.500.000 ₫' })
+
+    for (const formatted of [fromAmount, fromValue]) {
+      expect(formatted).toBe('Từ 7.500.000\u00A0₫')
+      expect(formatted).toMatch(/Từ [\d.]+\s₫/)
+      expect(formatted).not.toContain(' ₫')
+    }
+  })
+
   it('unifies ClassStatusBadge tones: open=success, almost_full=warning, full/closed=danger, postponed=orange, waitlist=info', () => {
     expect(getClassStatusBadgeSpec({ status: 'open', seatsLeft: 6 })).toEqual({
       label: 'Còn 6 chỗ',

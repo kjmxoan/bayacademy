@@ -112,7 +112,7 @@ test.describe('E3-03 / E3-04 / E3-07 — Homepage blocks, empty slot hiding, rev
         .locator('[data-testid="course-group-card"]')
         .filter({ hasNotText: '[E2E]' })
       await expect(seededCourseGroups).toHaveCount(4)
-      await expect(courseGrid.getByText(/Từ [\d.]+ ₫/).first()).toBeVisible()
+      await expect(courseGrid.getByText(/Từ [\d.]+\s₫/).first()).toBeVisible()
 
       // ScheduleList renders upcoming classes with concise schedule notes (with hover title) and CTAs
       const schedule = page.locator('section[data-slot-key="home.schedule"]')
