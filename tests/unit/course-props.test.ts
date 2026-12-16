@@ -93,7 +93,7 @@ describe('E4-01 & E4-02 — Course detail props, AC-CRS-01 pricing, class status
     )
     expect(getCourseClassBadgeSpec(postponedComputed)).toEqual({
       label: 'Tạm hoãn',
-      tone: 'warning',
+      tone: 'orange',
     })
 
     const closedComputed = computeClassStatus(

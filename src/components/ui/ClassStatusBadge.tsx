@@ -14,7 +14,8 @@ const TONE_CLASSES: Record<ClassStatusBadgeTone, string> = {
   success: 'bg-success-bg text-success',
   warning: 'bg-warning-bg text-warning',
   danger: 'bg-danger-bg text-danger',
-  neutral: 'border border-border bg-surface text-muted',
+  orange: 'bg-accent-soft text-accent-text',
+  info: 'border border-accent/45 bg-bg text-accent-text',
 }
 
 /**
@@ -30,5 +31,9 @@ export function ClassStatusBadge({
   const mergedClass =
     `inline-flex h-7 items-center whitespace-nowrap rounded-chip px-3 text-xs font-bold ${TONE_CLASSES[spec.tone]} ${className}`.trim()
 
-  return <span className={mergedClass}>{spec.label}</span>
+  return (
+    <span data-badge-tone={spec.tone} className={mergedClass}>
+      {spec.label}
+    </span>
+  )
 }

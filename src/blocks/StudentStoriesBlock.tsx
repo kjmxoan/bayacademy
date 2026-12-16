@@ -66,9 +66,11 @@ export function StudentStoriesBlock({
                   {story.courseHref ? (
                     <Link
                       href={story.courseHref}
-                      className="inline-flex items-center rounded-chip bg-surface px-2.5 py-1 text-text transition-colors hover:text-accent-text"
+                      className="inline-flex min-h-[44px] min-w-[44px] items-center sm:min-h-0 sm:min-w-0"
                     >
-                      {story.courseTitle}
+                      <span className="inline-flex items-center rounded-chip bg-surface px-2.5 py-1 text-text transition-colors hover:text-accent-text">
+                        {story.courseTitle}
+                      </span>
                     </Link>
                   ) : (
                     <span className="inline-flex items-center rounded-chip bg-surface px-2.5 py-1 text-text">

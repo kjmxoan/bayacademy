@@ -1,10 +1,10 @@
 import type { Metadata } from 'next'
-import Image from 'next/image'
 import Link from 'next/link'
 import React from 'react'
 
+import { CourseCard } from '@/components/course/CourseCard'
 import { CoursesFilterBar } from '@/components/course/CoursesFilterBar'
-import { Button, ClassStatusBadge, Container, MediaPlaceholder } from '@/components/ui'
+import { Button, Container } from '@/components/ui'
 import { loadCoursesListData } from '@/lib/courses-list-data'
 import { buildPublicPageMetadata, hasNonEmptyQueryParams } from '@/lib/seo'
 import { loadSiteSeoSettings } from '@/lib/site-seo'
@@ -50,7 +50,10 @@ export default async function CoursesListPage(props: {
           <nav aria-label="Breadcrumb" className="mb-4 text-xs text-muted">
             <ol className="flex flex-wrap items-center gap-2">
               <li>
-                <Link href="/" className="transition-colors hover:text-accent-text">
+                <Link
+                  href="/"
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center transition-colors hover:text-accent-text sm:min-h-0 sm:min-w-0"
+                >
                   Trang chủ
                 </Link>
               </li>
@@ -83,7 +86,7 @@ export default async function CoursesListPage(props: {
               >
                 <Link
                   href={data.allCategoryHref}
-                  className={`inline-flex min-h-[44px] items-center rounded-chip border px-4 text-sm font-bold transition-colors ${
+                  className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-chip border px-4 text-sm font-bold transition-colors ${
                     !data.hasFilter
                       ? 'border-accent bg-accent text-accent-on'
                       : 'border-border bg-surface text-text hover:border-accent-text'
@@ -97,7 +100,7 @@ export default async function CoursesListPage(props: {
                     <Link
                       key={filter.id}
                       href={filter.href}
-                      className={`inline-flex min-h-[44px] items-center rounded-chip border px-4 text-sm font-bold transition-colors ${
+                      className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-chip border px-4 text-sm font-bold transition-colors ${
                         isHighlighted
                           ? 'border-accent bg-accent text-accent-on'
                           : 'border-border bg-surface text-text hover:border-accent-text'
@@ -119,7 +122,7 @@ export default async function CoursesListPage(props: {
                   {data.activeRootTermName && data.activeRootTermHref ? (
                     <Link
                       href={data.activeRootTermHref}
-                      className={`inline-flex min-h-[44px] items-center rounded-chip border px-3.5 text-xs font-bold transition-colors ${
+                      className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-chip border px-3.5 text-xs font-bold transition-colors ${
                         data.activeTermName === data.activeRootTermName
                           ? 'border-text bg-text text-bg'
                           : 'border-border bg-surface text-muted hover:border-accent-text hover:text-text'
@@ -132,7 +135,7 @@ export default async function CoursesListPage(props: {
                     <Link
                       key={child.id}
                       href={child.href}
-                      className={`inline-flex min-h-[44px] items-center rounded-chip border px-3.5 text-xs font-bold transition-colors ${
+                      className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-chip border px-3.5 text-xs font-bold transition-colors ${
                         child.active
                           ? 'border-text bg-text text-bg'
                           : 'border-border bg-surface text-muted hover:border-accent-text hover:text-text'
@@ -192,121 +195,7 @@ export default async function CoursesListPage(props: {
               className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3"
             >
               {data.courses.map((course, index) => (
-                <article
-                  key={course.id}
-                  data-testid="course-catalog-card"
-                  className="flex flex-col overflow-hidden rounded-card border border-border bg-bg"
-                >
-                  <Link
-                    href={course.href}
-                    className="relative block aspect-[16/10] w-full overflow-hidden bg-surface"
-                  >
-                    {course.heroImage ? (
-                      <Image
-                        src={course.heroImage.url}
-                        alt={course.heroImage.alt || course.title}
-                        fill
-                        loading={index === 0 ? 'eager' : undefined}
-                        fetchPriority={index === 0 ? 'high' : undefined}
-                        sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                        className="object-cover transition-transform duration-300 hover:scale-[1.02]"
-                      />
-                    ) : (
-                      <MediaPlaceholder
-                        alt={course.title}
-                        aspectClassName="aspect-[16/10] w-full"
-                        compact
-                      />
-                    )}
-                  </Link>
-
-                  <div className="flex flex-1 flex-col gap-3 p-5">
-                    {course.terms.length > 0 || course.learningModeLabel ? (
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {course.terms.slice(0, 2).map((term) => (
-                          <Link
-                            key={term.id}
-                            href={term.href}
-                            className="inline-flex h-6 items-center rounded-chip border border-border bg-surface px-2.5 text-xs font-bold text-text transition-colors hover:border-accent-text hover:text-accent-text"
-                          >
-                            {term.name}
-                          </Link>
-                        ))}
-                        {course.learningModeLabel ? (
-                          <span className="inline-flex h-6 items-center rounded-chip border border-border bg-surface px-2.5 text-xs font-semibold text-muted">
-                            {course.learningModeLabel}
-                          </span>
-                        ) : null}
-                      </div>
-                    ) : null}
-
-                    <h2 className="line-clamp-2 text-lg font-extrabold leading-snug text-text">
-                      <Link href={course.href} className="transition-colors hover:text-accent-text">
-                        {course.title}
-                      </Link>
-                    </h2>
-
-                    {course.summary ? (
-                      <p className="line-clamp-3 text-sm leading-relaxed text-muted">
-                        {course.summary}
-                      </p>
-                    ) : null}
-
-                    {course.openClassCount > 0 && course.earliestStartDayMonth ? (
-                      <p
-                        data-testid="course-card-schedule-summary"
-                        className="text-xs font-bold text-accent-text"
-                      >
-                        Đang mở {course.openClassCount} lớp · Khai giảng{' '}
-                        {course.earliestStartDayMonth}
-                      </p>
-                    ) : course.hasDisplayedClasses && course.earliestStartDayMonth ? (
-                      <p
-                        data-testid="course-card-schedule-summary"
-                        className="text-xs font-semibold text-muted"
-                      >
-                        Khai giảng {course.earliestStartDayMonth}
-                      </p>
-                    ) : null}
-
-                    <div className="mt-auto space-y-3 border-t border-border pt-4">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        {course.hasDisplayedClasses ? (
-                          <>
-                            <span
-                              data-testid="course-card-price"
-                              className="text-base font-extrabold text-text"
-                            >
-                              {course.priceLabel}
-                            </span>
-                            {course.badgeState ? (
-                              <ClassStatusBadge
-                                status={course.badgeState.status}
-                                seatsLeft={course.badgeState.seatsLeft}
-                                postponed={course.badgeState.postponed}
-                              />
-                            ) : null}
-                          </>
-                        ) : course.acceptsWaitlist ? (
-                          <span data-testid="course-card-price">
-                            <ClassStatusBadge status="waitlist" />
-                          </span>
-                        ) : (
-                          <span
-                            data-testid="course-card-price"
-                            className="text-base font-extrabold text-text"
-                          >
-                            {course.priceLabel}
-                          </span>
-                        )}
-                      </div>
-
-                      <Button variant="primary" size="sm" href={course.href} className="w-full">
-                        Xem chi tiết
-                      </Button>
-                    </div>
-                  </div>
-                </article>
+                <CourseCard key={course.id} course={course} priority={index === 0} />
               ))}
             </div>
           )}

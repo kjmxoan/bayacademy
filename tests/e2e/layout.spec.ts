@@ -37,9 +37,12 @@ test.describe('E3-06 — Public layout (Header, Mobile Drawer, Dark Footer, Trus
     await expect(footer.getByText('0900 000 000')).toBeVisible()
     await expect(footer.getByText('lienhe@bayacademy.com.vn')).toBeVisible()
 
-    // Floating Zalo & Call buttons
+    // Floating Zalo & Call buttons (UX-09: collapsed into a single toggle FAB on desktop)
     const floating = page.locator('[data-testid="floating-contacts"]')
     await expect(floating).toBeVisible()
+    const floatingToggle = floating.locator('[data-testid="floating-contacts-toggle"]')
+    await expect(floatingToggle).toBeVisible()
+    await floatingToggle.click()
     await expect(floating.getByRole('link', { name: /Zalo/i })).toHaveAttribute(
       'href',
       'https://zalo.me/0900000000',

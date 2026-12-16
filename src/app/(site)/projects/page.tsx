@@ -46,7 +46,10 @@ export default async function ProjectsListPage(props: {
           <nav aria-label="Breadcrumb" className="mb-4 text-xs text-muted">
             <ol className="flex flex-wrap items-center gap-2">
               <li>
-                <Link href="/" className="transition-colors hover:text-text">
+                <Link
+                  href="/"
+                  className="inline-flex min-h-[44px] min-w-[44px] items-center transition-colors hover:text-text sm:min-h-0 sm:min-w-0"
+                >
                   Trang chủ
                 </Link>
               </li>
@@ -70,7 +73,7 @@ export default async function ProjectsListPage(props: {
             >
               <Link
                 href="/projects/"
-                className={`inline-flex h-9 items-center rounded-chip border px-4 text-sm font-bold transition-colors ${
+                className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-chip border px-4 text-sm font-bold transition-colors ${
                   !data.activeTermSlug
                     ? 'border-accent bg-accent text-accent-on'
                     : 'border-border bg-surface text-text hover:border-accent-text'
@@ -82,7 +85,7 @@ export default async function ProjectsListPage(props: {
                 <Link
                   key={filter.id}
                   href={filter.href}
-                  className={`inline-flex h-9 items-center rounded-chip border px-4 text-sm font-bold transition-colors ${
+                  className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-chip border px-4 text-sm font-bold transition-colors ${
                     filter.active
                       ? 'border-accent bg-accent text-accent-on'
                       : 'border-border bg-surface text-text hover:border-accent-text'
@@ -166,7 +169,7 @@ export default async function ProjectsListPage(props: {
                         <span className="truncate">{project.meta ?? ''}</span>
                         <Link
                           href={project.href}
-                          className="shrink-0 font-bold text-accent-text hover:underline"
+                          className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-end font-bold text-accent-text hover:underline sm:min-h-0 sm:min-w-0"
                         >
                           Chi tiết →
                         </Link>

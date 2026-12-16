@@ -163,7 +163,7 @@ describe('E3-06 — Navigation resolution -> Layout props mapping', () => {
     })
     expect(getClassStatusBadgeSpec({ status: 'closed', postponed: true })).toEqual({
       label: 'Tạm hoãn',
-      tone: 'warning',
+      tone: 'orange',
     })
     expect(getClassStatusBadgeSpec({ status: 'closed' })).toEqual({
       label: 'Đóng đăng ký',
@@ -171,7 +171,7 @@ describe('E3-06 — Navigation resolution -> Layout props mapping', () => {
     })
     expect(getClassStatusBadgeSpec({ status: 'waitlist' })).toEqual({
       label: 'Đăng ký sớm',
-      tone: 'neutral',
+      tone: 'info',
     })
   })
 })

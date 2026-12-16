@@ -184,7 +184,7 @@ export function MobileNavDrawer({
                             target="_blank"
                             rel="noopener noreferrer"
                             onClick={closeDrawer}
-                            className="block py-1 text-base font-bold text-text hover:text-accent-text"
+                            className="flex min-h-[44px] items-center py-1 text-base font-bold text-text hover:text-accent-text"
                           >
                             {item.label}
                           </a>
@@ -192,14 +192,14 @@ export function MobileNavDrawer({
                           <Link
                             href={item.href}
                             onClick={closeDrawer}
-                            className="block py-1 text-base font-bold text-text hover:text-accent-text"
+                            className="flex min-h-[44px] items-center py-1 text-base font-bold text-text hover:text-accent-text"
                           >
                             {item.label}
                           </Link>
                         )}
 
                         {item.children.length > 0 ? (
-                          <ul className="space-y-1.5 border-l border-border pl-4">
+                          <ul className="space-y-1 border-l border-border pl-4">
                             {item.children.map((child) => (
                               <li key={`${child.label}-${child.href}`}>
                                 {isExternalHref(child) ? (
@@ -208,7 +208,7 @@ export function MobileNavDrawer({
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     onClick={closeDrawer}
-                                    className="block py-1 text-sm text-muted hover:text-accent-text"
+                                    className="flex min-h-[44px] items-center py-1 text-sm text-muted hover:text-accent-text"
                                   >
                                     {child.label}
                                   </a>
@@ -216,7 +216,7 @@ export function MobileNavDrawer({
                                   <Link
                                     href={child.href}
                                     onClick={closeDrawer}
-                                    className="block py-1 text-sm text-muted hover:text-accent-text"
+                                    className="flex min-h-[44px] items-center py-1 text-sm text-muted hover:text-accent-text"
                                   >
                                     {child.label}
                                   </Link>

@@ -25,6 +25,7 @@ Mọi giá trị màu dưới đây khai báo một lần trong `tailwind.config
 | `--accent` | `#FF5520` | Nền nút CTA chính duy nhất (màu cam) |
 | `--accent-on` | `#0B0D11` | **Chữ trên nút cam** (chữ trắng trên nền `#FF5520` chỉ đạt ~3,2:1, không đạt AA) |
 | `--accent-text` | `#C73E0E` | Link và chữ nhấn trên nền sáng |
+| `--accent-soft` | `#FFF1EB` | Nền cam nhạt cho badge "Tạm hoãn" (tương phản AA với `--accent-text`) |
 | `--success` / `--success-bg` | `#047857` / `#ECFDF5` | Trạng thái tốt, badge "Còn chỗ" |
 | `--warning` / `--warning-bg` | `#B45309` / `#FFFBEB` | Cảnh báo, badge "Sắp đủ chỗ" |
 | `--danger` / `--danger-bg` | `#B91C1C` / `#FEF2F2` | Lỗi, badge "Đã đủ chỗ" / "Đóng đăng ký" |
@@ -40,6 +41,7 @@ Mọi giá trị màu dưới đây khai báo một lần trong `tailwind.config
 | `--muted` | `#A3ADBF` | Chữ phụ, nhãn phụ trên khối tối |
 | `--accent` | `#FF5520` | Nền nút CTA chính (chữ trên nút vẫn dùng `--accent-on`: `#0B0D11`) |
 | `--accent-text` | `#FF8A5C` | Link và chữ nhấn trên nền tối |
+| `--accent-soft` | `#2B1B17` | Nền cam trầm cho badge "Tạm hoãn" trên nền tối |
 
 ### Quy tắc màu sắc & độ tương phản
 - **Một màu nhấn duy nhất (cam)** dành cho CTA chính; không pha thêm màu nhấn thứ hai làm nhiễu phân cấp hành động.
@@ -57,7 +59,7 @@ Mọi giá trị màu dưới đây khai báo một lần trong `tailwind.config
 - Lưới 12 cột desktop (max 1200px), 4 cột mobile, lề 16px mobile.
 
 ## Component chuẩn
-- **Cơ bản**: Button (primary cam `--accent` / `--accent-on`, secondary viền, ghost) · Badge trạng thái lớp (dùng cặp `--success`/`--warning`/`--danger`) · SectionHeader · Form field có nhãn, gợi ý, lỗi · Sticky CTA mobile ("Chọn lớp"/"Đăng ký sớm") · Nút nổi Zalo/Fanpage.
+- **Cơ bản**: Button (primary cam `--accent` / `--accent-on`, secondary viền, ghost) · Badge trạng thái lớp thống nhất (Còn chỗ = xanh lá `--success`/`--success-bg`, Sắp đầy = vàng `--warning`/`--warning-bg`, Đóng đăng ký / Đã đủ chỗ = đỏ `--danger`/`--danger-bg`, Tạm hoãn = cam `--accent-text`/`--accent-soft`, Đăng ký sớm = cam viền `border-accent/45 bg-bg text-accent-text`) · Price (định dạng tiền không rơi `₫`) · SectionHeader · Form field có nhãn, gợi ý, lỗi · Sticky CTA mobile ("Chọn lớp"/"Đăng ký sớm") · Nút liên hệ nhanh thu gọn 1 nút tròn trên máy tính / thanh đáy trên di động.
 - **Thẻ nội dung**: CourseCard · ClassCard · ProductCard (GĐ2) · PostCard · TestimonialCard · Carousel vuốt ngang (Hot Trend).
 - **Video, Dự án & Niềm tin**:
   - **`VideoCard`**: hiển thị ảnh `poster` (từ `media`, có `alt`) + nút phát đạt chuẩn truy cập + nhãn thời lượng (`durationSec`). Áp dụng façade click-to-play (chỉ nạp `<iframe>` YouTube/Vimeo khi người dùng bấm phát theo `BR-VID-02`).

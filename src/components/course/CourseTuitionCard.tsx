@@ -1,6 +1,6 @@
 import React from 'react'
 
-import { Button } from '@/components/ui'
+import { Button, Price } from '@/components/ui'
 import type { CourseDetailProps } from '@/lib/course-props'
 
 import { RegistrationCta } from './RegistrationCta'
@@ -44,11 +44,8 @@ export function CourseTuitionCard({ course }: CourseTuitionCardProps) {
         <span className="block text-xs font-bold uppercase tracking-wider text-muted">
           {isFromPrice ? 'Học phí từ' : 'Học phí'}
         </span>
-        <p
-          data-testid="course-tuition-price"
-          className="mt-1 text-2xl font-extrabold tracking-tight text-text sm:text-3xl"
-        >
-          {displayPriceValue}
+        <p className="mt-1 text-2xl font-extrabold tracking-tight text-text sm:text-3xl">
+          <Price value={displayPriceValue} dataTestId="course-tuition-price" />
         </p>
       </div>
 
@@ -122,7 +119,7 @@ export function CourseTuitionCard({ course }: CourseTuitionCardProps) {
           Cần giải đáp nhanh? Gọi{' '}
           <a
             href={course.contact.hotlineHref}
-            className="font-bold text-accent-text hover:underline"
+            className="inline-flex min-h-[44px] items-center font-bold text-accent-text hover:underline sm:min-h-0"
           >
             {course.contact.hotline}
           </a>
