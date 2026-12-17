@@ -174,18 +174,15 @@ export function mapStoryToCommunityItem(doc: Record<string, unknown>): Community
     return null
   }
   const title = cleanString(doc.title)
-  if (!title) {
+  const slug = cleanString(doc.slug)
+  if (!title || !slug) {
     return null
   }
 
   const courseObj =
     doc.course && typeof doc.course === 'object' ? (doc.course as Record<string, unknown>) : null
-  const courseSlug =
-    courseObj && (courseObj._status === undefined || courseObj._status === 'published')
-      ? cleanString(courseObj.slug)
-      : null
   const courseTitle = courseObj ? cleanString(courseObj.title) : null
-  const href = courseSlug ? `/courses/${courseSlug}/#cau-chuyen-hoc-vien` : '/#student-stories'
+  const href = `/student-stories/${slug}/`
 
   const studentName = cleanString(doc.studentName)
   const outcomeHeadline = cleanString(doc.outcomeHeadline)

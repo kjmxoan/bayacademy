@@ -443,7 +443,8 @@
     opacity 0.25s ease;
 }
 
-.legacy-mobile-overlay {
+.legacy-mobile-overlay,
+.bay-search-overlay {
   position: fixed;
   inset: 0;
   width: 100%;
@@ -453,6 +454,11 @@
   z-index: 60;
   overscroll-behavior: contain;
   font-family: var(--font-body);
+}
+
+.bay-search-overlay input[type='search']::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
 }
 
 .legacy-mobile-content {

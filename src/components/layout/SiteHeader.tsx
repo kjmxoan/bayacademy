@@ -9,12 +9,12 @@ import type { SiteHeaderProps } from '@/lib/layout-props'
 
 import { BrandMark } from './BrandMark'
 import { MobileNavDrawer } from './MobileNavDrawer'
+import { SearchOverlay } from './SearchOverlay'
 
 /**
- * Toggle header search input (submits GET `/courses/?q=...`).
- * Kept `false` in UI-01 because `/courses` does not yet handle `q`; UI-05 will flip this to `true`.
+ * Toggle header search pill & full-screen black search overlay (enabled in UI-05).
  */
-export const ENABLE_HEADER_SEARCH = false
+export const ENABLE_HEADER_SEARCH = true
 
 export const HEADER_SCROLL_THRESHOLD_PX = 40
 
@@ -75,6 +75,7 @@ function isInitialDarkHeroRoute(pathname: string | null): boolean {
     normalized.startsWith('/courses/') ||
     normalized === '/community/' ||
     normalized === '/about/' ||
+    normalized === '/search/' ||
     normalized.startsWith('/projects/') ||
     (normalized.startsWith('/blog/') && normalized !== '/blog/') ||
     normalized.startsWith('/student-stories/')
@@ -148,6 +149,15 @@ export function SiteHeader({ siteName, logo, navItems }: SiteHeaderProps) {
   const pathname = usePathname() ?? ''
   const [hasDarkHero, setHasDarkHero] = useState<boolean>(() => isInitialDarkHeroRoute(pathname))
   const [scrolled, setScrolled] = useState<boolean>(false)
+  const [searchOpen, setSearchOpen] = useState<boolean>(false)
+  const desktopSearchTriggerRef = React.useRef<HTMLButtonElement>(null)
+  const mobileSearchTriggerRef = React.useRef<HTMLButtonElement>(null)
+  const activeSearchTriggerRef = React.useRef<HTMLElement | null>(null)
+
+  const openSearchFrom = (triggerEl: HTMLElement | null) => {
+    activeSearchTriggerRef.current = triggerEl
+    setSearchOpen(true)
+  }
 
   useEffect(() => {
     const checkDarkHero = () => {
@@ -211,12 +221,16 @@ export function SiteHeader({ siteName, logo, navItems }: SiteHeaderProps) {
 
         {ENABLE_HEADER_SEARCH ? (
           <div className="ml-auto hidden items-center lg:flex">
-            <form
-              action="/courses/"
-              method="get"
-              role="search"
-              data-testid="header-search-form"
-              className="legacy-search-pill"
+            <button
+              ref={desktopSearchTriggerRef}
+              type="button"
+              data-testid="header-search-trigger"
+              aria-label="Mở tìm kiếm"
+              aria-haspopup="dialog"
+              aria-expanded={searchOpen}
+              aria-controls="site-search-overlay"
+              onClick={() => openSearchFrom(desktopSearchTriggerRef.current)}
+              className="legacy-search-pill cursor-pointer text-left"
             >
               <svg
                 width="18"
@@ -224,30 +238,57 @@ export function SiteHeader({ siteName, logo, navItems }: SiteHeaderProps) {
                 viewBox="0 0 24 24"
                 fill="currentColor"
                 aria-hidden="true"
-                className="shrink-0 opacity-70"
+                className="shrink-0 opacity-75"
               >
                 <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
               </svg>
-              <input
-                type="search"
-                name="q"
-                placeholder="Tìm kiếm khóa học..."
-                aria-label="Tìm kiếm khóa học"
-              />
-            </form>
+              <span className="truncate text-sm text-muted">Tìm kiếm...</span>
+            </button>
           </div>
         ) : null}
 
-        <div className="ml-auto flex items-center gap-2 lg:hidden">
+        <div className="ml-auto flex items-center gap-1 lg:hidden">
+          {ENABLE_HEADER_SEARCH ? (
+            <button
+              ref={mobileSearchTriggerRef}
+              type="button"
+              data-testid="mobile-search-btn"
+              aria-label="Mở tìm kiếm"
+              aria-haspopup="dialog"
+              aria-expanded={searchOpen}
+              aria-controls="site-search-overlay"
+              onClick={() => openSearchFrom(mobileSearchTriggerRef.current)}
+              className="inline-flex h-11 w-11 items-center justify-center text-text"
+            >
+              <svg
+                width="22"
+                height="22"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
+              </svg>
+            </button>
+          ) : null}
+
           <MobileNavDrawer
             siteName={siteName}
             logo={logo}
             navItems={navItems}
             activePathname={pathname}
-            showSearch={ENABLE_HEADER_SEARCH}
+            showSearch={false}
           />
         </div>
       </div>
+
+      {ENABLE_HEADER_SEARCH ? (
+        <SearchOverlay
+          open={searchOpen}
+          onClose={() => setSearchOpen(false)}
+          returnFocusRef={activeSearchTriggerRef}
+        />
+      ) : null}
     </header>
   )
 }

@@ -25,7 +25,15 @@ export const SITEMAP_SPLIT_RECOMMENDED_THRESHOLD = 5_000
 
 const MAX_INTERNAL_PAGES = 20
 
-const INTERNAL_DISALLOWED_PREFIXES = ['/admin/', '/api/', '/preview/', '/_next/', '/404/'] as const
+const INTERNAL_DISALLOWED_PREFIXES = [
+  '/admin/',
+  '/api/',
+  '/preview/',
+  '/_next/',
+  '/404/',
+  '/search/',
+  '/content/',
+] as const
 
 const FEATURE_GATED_PREFIXES: ReadonlyArray<{
   flag: keyof SitemapFeatureFlags
@@ -48,6 +56,10 @@ export interface SitemapCourseRecord extends SitemapDocRecord {
   id: number | string
 }
 
+export interface SitemapStudentStoryRecord extends SitemapDocRecord {
+  consentConfirmed?: boolean | null
+}
+
 export interface SitemapClassRecord {
   course?: number | string | { id?: number | string | null } | null
   updatedAt?: string | Date | null
@@ -68,6 +80,8 @@ export interface BuildSitemapEntriesInput {
   classes: readonly SitemapClassRecord[]
   projects: readonly SitemapDocRecord[]
   posts: readonly SitemapDocRecord[]
+  /** Published & consent-confirmed student stories included at `/student-stories/<slug>/` (UI-05). */
+  studentStories?: readonly SitemapStudentStoryRecord[]
   services: readonly SitemapDocRecord[]
   pages: readonly SitemapDocRecord[]
   /** Active redirect `from` paths (e.g. `/courses/old-slug/`) that must not appear in sitemap.xml. */
@@ -319,6 +333,14 @@ export function buildSitemapEntries(input: BuildSitemapEntriesInput): MetadataRo
     priority: 0.7,
   })
 
+  const consentedStories = (input.studentStories ?? []).filter(
+    (story) => story.consentConfirmed === true,
+  )
+  const studentStoryGroup = collectCollectionItems('student-stories', consentedStories, {
+    changeFrequency: 'monthly',
+    priority: 0.7,
+  })
+
   const serviceGroup = collectCollectionItems('services', input.services, {
     changeFrequency: 'monthly',
     priority: 0.7,
@@ -334,6 +356,7 @@ export function buildSitemapEntries(input: BuildSitemapEntriesInput): MetadataRo
     courseGroup.latest,
     projectGroup.latest,
     postGroup.latest,
+    studentStoryGroup.latest,
     serviceGroup.latest,
     pageGroup.latest,
   ].reduce<Date | null>((acc, cur) => maxDate(acc, cur), null)
@@ -377,14 +400,17 @@ export function buildSitemapEntries(input: BuildSitemapEntriesInput): MetadataRo
   })
   entries.push(...postGroup.items)
 
-  // 5. Community (/community/) & About (/about/) index routes (UI-03)
+  // 5. Community (/community/), published consented student stories, & About (/about/)
   addEntry({
     url: buildCanonicalUrl('/community/', siteUrl),
     pathname: '/community/',
-    lastModified: maxDate(postGroup.latest, projectGroup.latest) ?? siteLatest,
+    lastModified:
+      maxDate(maxDate(postGroup.latest, projectGroup.latest), studentStoryGroup.latest) ??
+      siteLatest,
     changeFrequency: 'weekly',
     priority: 0.8,
   })
+  entries.push(...studentStoryGroup.items)
   addEntry({
     url: buildCanonicalUrl('/about/', siteUrl),
     pathname: '/about/',
@@ -524,7 +550,15 @@ export function extractDisabledFeaturePathsFromNavigation(
 async function fetchAllMinimalDocs<T>(
   payload: Payload,
   params: {
-    collection: 'courses' | 'classes' | 'projects' | 'posts' | 'services' | 'pages' | 'redirects'
+    collection:
+      | 'courses'
+      | 'classes'
+      | 'projects'
+      | 'posts'
+      | 'student-stories'
+      | 'services'
+      | 'pages'
+      | 'redirects'
     where?: Where
     select: Record<string, true>
   },
@@ -566,65 +600,85 @@ const PUBLISHED_CLASS_WHERE: Where = {
   ],
 }
 
+const PUBLISHED_CONSENTED_STORY_WHERE: Where = {
+  and: [{ _status: { equals: 'published' } }, { consentConfirmed: { equals: true } }],
+}
+
 /**
  * Uncached Payload loader for sitemap entries (used directly by integration tests and by the cached public wrapper).
- * Queries ONLY minimal columns (`slug`, `updatedAt`, `_status`, plus `course`/`publishStatus` for classes and `from` for redirects).
+ * Queries ONLY minimal columns (`slug`, `updatedAt`, `_status`, plus `consentConfirmed` for stories, `course`/`publishStatus` for classes, and `from` for redirects).
  */
 export async function getSitemapEntriesFromPayload(
   payload: Payload,
   options?: { siteUrl?: string | null },
 ): Promise<MetadataRoute.Sitemap> {
-  const [courses, classes, projects, posts, services, pages, redirects, siteSettings, navigation] =
-    await Promise.all([
-      fetchAllMinimalDocs<SitemapCourseRecord>(payload, {
-        collection: 'courses',
-        where: PUBLISHED_ONLY_WHERE,
-        select: { slug: true, updatedAt: true, _status: true },
-      }),
-      fetchAllMinimalDocs<SitemapClassRecord>(payload, {
-        collection: 'classes',
-        where: PUBLISHED_CLASS_WHERE,
-        select: { course: true, updatedAt: true, _status: true, publishStatus: true },
-      }),
-      fetchAllMinimalDocs<SitemapDocRecord>(payload, {
-        collection: 'projects',
-        where: PUBLISHED_ONLY_WHERE,
-        select: { slug: true, updatedAt: true, _status: true },
-      }),
-      fetchAllMinimalDocs<SitemapDocRecord>(payload, {
-        collection: 'posts',
-        where: PUBLISHED_ONLY_WHERE,
-        select: { slug: true, updatedAt: true, _status: true },
-      }),
-      fetchAllMinimalDocs<SitemapDocRecord>(payload, {
-        collection: 'services',
-        where: PUBLISHED_ONLY_WHERE,
-        select: { slug: true, updatedAt: true, _status: true },
-      }),
-      fetchAllMinimalDocs<SitemapDocRecord>(payload, {
-        collection: 'pages',
-        where: PUBLISHED_ONLY_WHERE,
-        select: { slug: true, updatedAt: true, _status: true },
-      }),
-      fetchAllMinimalDocs<{ from?: string | null }>(payload, {
-        collection: 'redirects',
-        select: { from: true },
-      }),
-      payload
-        .findGlobal({
-          slug: 'site-settings',
-          depth: 0,
-          overrideAccess: true,
-        })
-        .catch(() => null),
-      payload
-        .findGlobal({
-          slug: 'navigation',
-          depth: 1,
-          overrideAccess: true,
-        })
-        .catch(() => null),
-    ])
+  const [
+    courses,
+    classes,
+    projects,
+    posts,
+    studentStories,
+    services,
+    pages,
+    redirects,
+    siteSettings,
+    navigation,
+  ] = await Promise.all([
+    fetchAllMinimalDocs<SitemapCourseRecord>(payload, {
+      collection: 'courses',
+      where: PUBLISHED_ONLY_WHERE,
+      select: { slug: true, updatedAt: true, _status: true },
+    }),
+    fetchAllMinimalDocs<SitemapClassRecord>(payload, {
+      collection: 'classes',
+      where: PUBLISHED_CLASS_WHERE,
+      select: { course: true, updatedAt: true, _status: true, publishStatus: true },
+    }),
+    fetchAllMinimalDocs<SitemapDocRecord>(payload, {
+      collection: 'projects',
+      where: PUBLISHED_ONLY_WHERE,
+      select: { slug: true, updatedAt: true, _status: true },
+    }),
+    fetchAllMinimalDocs<SitemapDocRecord>(payload, {
+      collection: 'posts',
+      where: PUBLISHED_ONLY_WHERE,
+      select: { slug: true, updatedAt: true, _status: true },
+    }),
+    fetchAllMinimalDocs<SitemapStudentStoryRecord>(payload, {
+      collection: 'student-stories',
+      where: PUBLISHED_CONSENTED_STORY_WHERE,
+      // Strictly omit studentPhone & consentNote from sitemap reads
+      select: { slug: true, updatedAt: true, _status: true, consentConfirmed: true },
+    }),
+    fetchAllMinimalDocs<SitemapDocRecord>(payload, {
+      collection: 'services',
+      where: PUBLISHED_ONLY_WHERE,
+      select: { slug: true, updatedAt: true, _status: true },
+    }),
+    fetchAllMinimalDocs<SitemapDocRecord>(payload, {
+      collection: 'pages',
+      where: PUBLISHED_ONLY_WHERE,
+      select: { slug: true, updatedAt: true, _status: true },
+    }),
+    fetchAllMinimalDocs<{ from?: string | null }>(payload, {
+      collection: 'redirects',
+      select: { from: true },
+    }),
+    payload
+      .findGlobal({
+        slug: 'site-settings',
+        depth: 0,
+        overrideAccess: true,
+      })
+      .catch(() => null),
+    payload
+      .findGlobal({
+        slug: 'navigation',
+        depth: 1,
+        overrideAccess: true,
+      })
+      .catch(() => null),
+  ])
 
   const features: SitemapFeatureFlags | null = siteSettings?.features ?? null
   const redirectedPaths = redirects
@@ -642,6 +696,7 @@ export async function getSitemapEntriesFromPayload(
     classes,
     projects,
     posts,
+    studentStories,
     services,
     pages,
     redirectedPaths,
@@ -657,7 +712,7 @@ async function fetchSitemapEntriesUncached(): Promise<MetadataRoute.Sitemap> {
 
 const getCachedSitemapEntries = unstable_cache(
   fetchSitemapEntriesUncached,
-  ['public-sitemap-entries'],
+  ['public-sitemap-entries-v2'],
   {
     revalidate: SITEMAP_REVALIDATE_SECONDS,
     tags: [

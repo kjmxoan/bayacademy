@@ -15,6 +15,7 @@ let mockedPathname = '/'
 
 vi.mock('next/navigation', () => ({
   usePathname: () => mockedPathname,
+  useRouter: () => ({ push: vi.fn() }),
 }))
 
 vi.mock('next/link', () => ({
@@ -160,8 +161,8 @@ describe('UI-01 — Legacy shell components (Header, Mobile Menu, Footer MOIT ba
     document.body.style.overflow = ''
   })
 
-  it('SiteHeader renders all 3 menu items from admin with nested sub-menu, hides search by default constant, and omits Login/Account/VN-EN', () => {
-    expect(ENABLE_HEADER_SEARCH).toBe(false)
+  it('SiteHeader renders all 3 menu items from admin with nested sub-menu, enables search overlay triggers (UI-05), and omits Login/Account/VN-EN', () => {
+    expect(ENABLE_HEADER_SEARCH).toBe(true)
 
     act(() => {
       root.render(React.createElement(SiteHeader, BASE_HEADER_PROPS))
@@ -185,11 +186,11 @@ describe('UI-01 — Legacy shell components (Header, Mobile Menu, Footer MOIT ba
     expect(allNavLinkTexts).toContain('Hạng B')
     expect(allNavLinkTexts).toContain('Flycam')
 
-    // Search hidden via ENABLE_HEADER_SEARCH = false
-    expect(header!.querySelector('[data-testid="header-search-form"]')).toBeNull()
-    expect(header!.querySelector('[data-testid="mobile-search-btn"]')).toBeNull()
+    // Search triggers enabled in UI-05 via ENABLE_HEADER_SEARCH = true
+    expect(header!.querySelector('[data-testid="header-search-trigger"]')).not.toBeNull()
+    expect(header!.querySelector('[data-testid="mobile-search-btn"]')).not.toBeNull()
 
-    // Login, Account, VN/EN intentionally NOT rendered in UI-01
+    // Login, Account, VN/EN intentionally NOT rendered (ACC-01 / I18N-01)
     expect(header!.textContent).not.toContain('Đăng nhập')
     expect(header!.textContent).not.toContain('VN')
     expect(header!.textContent).not.toContain('EN')

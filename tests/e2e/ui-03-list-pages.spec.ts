@@ -219,7 +219,7 @@ test.describe('UI-03 — Shared ListingPage, /courses, /community, and /about', 
       // 2. Filter all 3 groups accurately & confirm cards open valid existing detail pages
       for (const [termSlug, expectedLabel, hrefPrefix] of [
         ['kien-thuc', 'KIẾN THỨC', '/blog/'],
-        ['con-nguoi', 'CON NGƯỜI', '/courses/'],
+        ['con-nguoi', 'CON NGƯỜI', '/student-stories/'],
         ['ket-noi', 'KẾT NỐI', '/projects/'],
       ] as const) {
         await page.goto(`/community/?term=${termSlug}`, { waitUntil: 'load' })

@@ -233,8 +233,8 @@ test.describe('UI-01 — Legacy public shell (Header, Mobile Overlay, Footer MOI
     await primaryNav.getByRole('link', { name: 'Khóa học', exact: true }).hover()
     await expect(primaryNav.getByRole('link', { name: 'Chứng chỉ UAV' })).toBeVisible()
 
-    // Intentionally deferred controls (UI-05 search, ACC-01 login, I18N-01 VN/EN) must NOT render
-    await expect(header.getByTestId('header-search-form')).toHaveCount(0)
+    // Header search trigger enabled in UI-05; ACC-01 login & I18N-01 VN/EN must remain hidden
+    await expect(header.getByTestId('header-search-trigger')).toBeVisible()
     await expect(header.getByRole('link', { name: /Đăng nhập/i })).toHaveCount(0)
     await expect(header.getByRole('button', { name: /Đăng nhập|VN|EN/i })).toHaveCount(0)
 

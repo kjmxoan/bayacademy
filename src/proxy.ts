@@ -66,6 +66,10 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
 
   const response = applyStagingRobotsHeader(NextResponse.next())
 
+  if (pathname === '/search' || pathname === '/search/') {
+    response.headers.set('X-Robots-Tag', 'noindex, nofollow')
+  }
+
   const cacheControl = resolveProxyCacheControl(request)
   if (cacheControl) {
     response.headers.set('Cache-Control', cacheControl)

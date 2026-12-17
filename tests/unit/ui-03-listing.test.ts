@@ -405,7 +405,7 @@ describe('UI-03 — Shared listing query, Vietnamese search, canonical URLs, /co
       // Newest first: Dec 10 (story) -> Dec 09 (project) -> Dec 08 (post)
       expect(all.items.map((item) => item.termSlug)).toEqual(['con-nguoi', 'ket-noi', 'kien-thuc'])
       expect(all.items.map((item) => item.href)).toEqual([
-        '/courses/fpv-cinematic/#cau-chuyen-hoc-vien',
+        '/student-stories/anh-minh-fpv/',
         '/projects/flycam-le-hoi-da-nang/',
         '/blog/luat-bay-uav-2026/',
       ])
