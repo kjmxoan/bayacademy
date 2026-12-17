@@ -101,7 +101,7 @@ export function HorizontalCarousel({ ariaLabel, children }: HorizontalCarouselPr
           disabled={!canScrollLeft}
           onClick={() => scrollByStep(-1)}
           aria-label="Cuộn sang trái"
-          className="inline-flex h-10 w-10 items-center justify-center rounded-btn border border-border bg-bg text-text transition-colors hover:bg-surface disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-bg"
+          className="inline-flex h-10 w-10 items-center justify-center rounded-btn border border-border bg-card text-text transition-colors hover:border-border-strong disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-border"
         >
           <span aria-hidden="true">←</span>
         </button>
@@ -111,7 +111,7 @@ export function HorizontalCarousel({ ariaLabel, children }: HorizontalCarouselPr
           disabled={!canScrollRight}
           onClick={() => scrollByStep(1)}
           aria-label="Cuộn sang phải"
-          className="inline-flex h-10 w-10 items-center justify-center rounded-btn border border-border bg-bg text-text transition-colors hover:bg-surface disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-bg"
+          className="inline-flex h-10 w-10 items-center justify-center rounded-btn border border-border bg-card text-text transition-colors hover:border-border-strong disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-border"
         >
           <span aria-hidden="true">→</span>
         </button>
@@ -134,7 +134,7 @@ export function HorizontalCarousel({ ariaLabel, children }: HorizontalCarouselPr
           aria-hidden="true"
           data-testid="carousel-fade-left"
           data-visible={canScrollLeft ? 'true' : 'false'}
-          className={`pointer-events-none absolute inset-y-0 left-0 z-10 w-10 bg-gradient-to-r from-bg to-transparent transition-opacity duration-200 sm:w-14 ${
+          className={`bay-carousel-fade-left pointer-events-none absolute inset-y-0 left-0 z-10 w-10 transition-opacity duration-200 sm:w-14 ${
             canScrollLeft ? 'opacity-100' : 'opacity-0'
           }`}
         />
@@ -143,7 +143,7 @@ export function HorizontalCarousel({ ariaLabel, children }: HorizontalCarouselPr
           aria-hidden="true"
           data-testid="carousel-fade-right"
           data-visible={canScrollRight ? 'true' : 'false'}
-          className={`pointer-events-none absolute inset-y-0 right-0 z-10 w-10 bg-gradient-to-l from-bg to-transparent transition-opacity duration-200 sm:w-14 ${
+          className={`bay-carousel-fade-right pointer-events-none absolute inset-y-0 right-0 z-10 w-10 transition-opacity duration-200 sm:w-14 ${
             canScrollRight ? 'opacity-100' : 'opacity-0'
           }`}
         />

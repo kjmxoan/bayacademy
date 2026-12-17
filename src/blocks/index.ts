@@ -1,3 +1,4 @@
+export { ClosingCtaBand, type ClosingCtaBandProps } from './ClosingCtaBand'
 export { CommunityBlock } from './CommunityBlock'
 export { CourseGridBlock } from './CourseGridBlock'
 export { HeroBlock } from './HeroBlock'

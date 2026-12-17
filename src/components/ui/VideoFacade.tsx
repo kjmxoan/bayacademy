@@ -77,13 +77,13 @@ export function VideoFacade({
           />
 
           {badgeLabel ? (
-            <span className="pointer-events-none absolute left-3 top-3 z-20 inline-flex h-7 items-center rounded-chip border border-border bg-bg/85 px-3 text-xs font-bold text-text backdrop-blur-sm">
+            <span className="bay-card-type-badge pointer-events-none absolute left-3 top-3 z-20 inline-flex h-7 items-center rounded-btn px-2.5">
               {badgeLabel}
             </span>
           ) : null}
 
           {video.durationLabel ? (
-            <span className="pointer-events-none absolute bottom-3 right-3 z-20 inline-flex items-center rounded-md bg-bg/85 px-2 py-0.5 text-xs font-semibold text-text backdrop-blur-sm">
+            <span className="bay-card-type-badge pointer-events-none absolute bottom-3 right-3 z-20 inline-flex items-center rounded-btn px-2 py-1">
               {video.durationLabel}
             </span>
           ) : null}

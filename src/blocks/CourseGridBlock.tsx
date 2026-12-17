@@ -3,13 +3,22 @@ import React from 'react'
 
 import { ClassStatusBadge, Container, Price, SectionHeader } from '@/components/ui'
 import type { CourseGridBlockProps } from '@/lib/home-props'
+import {
+  getHomepageSectionSurfaceClass,
+  getHomepageSectionThemeProps,
+  type HomepageSurfaceTone,
+} from '@/lib/home-theme'
 
 const MAX_VISIBLE_GROUP_COURSES = 2
 
+export interface CourseGridBlockComponentProps extends CourseGridBlockProps {
+  surfaceTone?: HomepageSurfaceTone
+}
+
 /**
- * E3-03 / UX-09 CourseGrid block: dynamically groups courses from CMS taxonomy tree
- * with uniform-height sub-course tiles (max 2 per group card, 2-line clamped titles,
- * bottom-aligned status badges) and BR-CRS-01 "Từ ..." pricing pinned to card bottom.
+ * E3-03 / UX-09 / UI-02 CourseGrid block: 2-column desktop / 1-column mobile BAY Return Home
+ * card grid dynamically grouped from CMS taxonomy tree, with uniform-height sub-course tiles,
+ * JetBrains Mono 13px category labels, BR-CRS-01 "Từ ..." pricing, and "Xem chi tiết →" footers.
  */
 export function CourseGridBlock({
   slotKey,
@@ -17,7 +26,8 @@ export function CourseGridBlock({
   title,
   subtitle,
   groups,
-}: CourseGridBlockProps) {
+  surfaceTone = 'dark',
+}: CourseGridBlockComponentProps) {
   if (groups.length === 0) {
     return null
   }
@@ -25,46 +35,43 @@ export function CourseGridBlock({
   const hasAnyDescription = groups.some((group) => Boolean(group.description))
 
   return (
-    <section id="courses" data-slot-key={slotKey} className="bg-surface py-14 sm:py-20">
+    <section
+      id="courses"
+      {...getHomepageSectionThemeProps(surfaceTone)}
+      data-slot-key={slotKey}
+      className={`${getHomepageSectionSurfaceClass(surfaceTone)} py-16 text-text sm:py-20`}
+    >
       <Container>
         <SectionHeader
           eyebrow={eyebrow}
           title={title}
           subtitle={subtitle ?? undefined}
-          action={{ label: 'Tất cả khóa học →', href: '/courses/' }}
+          action={{ label: 'Xem tất cả →', href: '/courses/' }}
           className="mb-8"
         />
 
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-4">
-          {groups.map((group) => {
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+          {groups.map((group, index) => {
             const visibleCourses = group.courses.slice(0, MAX_VISIBLE_GROUP_COURSES)
             const hiddenCount = Math.max(0, group.courses.length - visibleCourses.length)
+            const detailHref = group.href ?? '/courses/'
 
             return (
               <article
                 key={group.id}
                 data-testid="course-group-card"
-                className="flex flex-col rounded-card border border-border bg-bg p-5 sm:p-6"
+                className="bay-home-card flex flex-col p-6 sm:p-7"
               >
-                <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-card border border-border bg-surface text-accent-text">
-                  <svg
-                    width="22"
-                    height="22"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M12 2L2 7l10 5 10-5-10-5z" />
-                    <path d="M2 17l10 5 10-5" />
-                    <path d="M2 12l10 5 10-5" />
-                  </svg>
+                <div className="mb-3 flex items-center justify-between gap-3">
+                  <span className="bay-mono-tag uppercase">
+                    {String(index + 1).padStart(2, '0')} · {group.courses.length} khóa học
+                  </span>
+                  {hiddenCount > 0 ? (
+                    <span className="font-mono text-xs text-muted">+{hiddenCount} khóa</span>
+                  ) : null}
                 </div>
 
-                <h3 className="line-clamp-2 text-lg font-extrabold leading-snug text-text">
+                <h3 className="line-clamp-2 font-heading text-xl font-bold leading-snug text-text sm:text-2xl">
                   {group.href ? (
                     <Link
                       href={group.href}
@@ -83,19 +90,19 @@ export function CourseGridBlock({
                   </p>
                 ) : null}
 
-                <ul className="mb-4 mt-4 flex flex-col gap-2.5">
+                <ul className="mb-5 mt-5 flex flex-col gap-2.5">
                   {visibleCourses.map((course) => (
                     <li key={course.id}>
                       <Link
                         href={course.href}
                         title={course.title}
                         data-testid="course-group-item"
-                        className="flex flex-col items-start justify-between gap-2.5 rounded-btn border border-transparent bg-surface px-3.5 py-3 text-sm font-semibold text-text transition-colors hover:border-border hover:text-accent-text"
+                        className="bay-home-subtile flex flex-col items-start justify-between gap-2.5 px-4 py-3 text-sm font-semibold text-text hover:text-accent-text"
                       >
-                        <span className="line-clamp-2 min-h-[2.5rem] w-full leading-5">
+                        <span className="line-clamp-2 h-[2.5rem] w-full leading-5">
                           {course.title}
                         </span>
-                        <div className="mt-auto flex min-h-7 w-full items-end">
+                        <div className="mt-auto flex h-7 w-full items-center">
                           {course.status ? (
                             <ClassStatusBadge
                               status={course.status}
@@ -110,16 +117,14 @@ export function CourseGridBlock({
                   ))}
                 </ul>
 
-                <div className="mt-auto flex items-center justify-between gap-2 border-t border-border pt-4 text-sm text-muted">
-                  <Price value={group.priceLabel} className="font-bold text-text" />
-                  {hiddenCount > 0 && group.href ? (
-                    <Link
-                      href={group.href}
-                      className="inline-flex min-h-[44px] min-w-[44px] items-center justify-end whitespace-nowrap text-xs font-bold text-accent-text hover:underline sm:min-h-0 sm:min-w-0"
-                    >
-                      +{hiddenCount} khóa →
-                    </Link>
-                  ) : null}
+                <div className="mt-auto flex items-center justify-between gap-3 border-t border-border pt-4 text-sm">
+                  <Price value={group.priceLabel} className="font-mono font-bold text-text" />
+                  <Link
+                    href={detailHref}
+                    className="inline-flex min-h-[44px] min-w-[44px] items-center justify-end whitespace-nowrap font-mono text-[13px] font-medium text-accent-text hover:underline sm:min-h-0 sm:min-w-0"
+                  >
+                    Xem chi tiết →
+                  </Link>
                 </div>
               </article>
             )

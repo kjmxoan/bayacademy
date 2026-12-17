@@ -4,16 +4,19 @@ import React from 'react'
 import { Button, Container } from '@/components/ui'
 import type { HeroBlockProps } from '@/lib/home-props'
 
+import { HeroFpvHud } from './HeroFpvHud'
 import { HeroShowreelBackground } from './HeroShowreelMedia'
 import { HeroShowreelTrigger } from './HeroShowreelTrigger'
 
+export interface HeroBlockComponentProps extends HeroBlockProps {
+  bottomSlot?: React.ReactNode
+}
+
 function HeroStaticPosterBackground({
   poster,
-  showreelLabel,
   fallbackAlt,
 }: {
   poster: NonNullable<HeroBlockProps['poster']>
-  showreelLabel: string | null
   fallbackAlt: string
 }) {
   return (
@@ -32,27 +35,24 @@ function HeroStaticPosterBackground({
         sizes="100vw"
         className="object-cover"
       />
+      {/* Top & bottom readability scrims + subtle left vignette so copy and FPV HUD stay crisp */}
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-gradient-to-r from-bg/95 via-bg/70 to-bg/15"
+        className="absolute inset-0 bg-gradient-to-b from-bg/80 via-bg/25 to-bg/90"
       />
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-gradient-to-t from-bg/85 via-transparent to-bg/30"
+        className="absolute inset-0 bg-gradient-to-r from-bg/85 via-bg/50 to-transparent"
       />
-      {showreelLabel ? (
-        <div className="absolute bottom-4 right-4 hidden items-center gap-2 rounded-chip border border-border bg-bg/85 px-3.5 py-1.5 text-xs font-medium text-muted backdrop-blur-sm sm:inline-flex">
-          <span aria-hidden="true" className="h-2 w-2 rounded-full bg-muted" />
-          <span>{showreelLabel}</span>
-        </div>
-      ) : null}
     </div>
   )
 }
 
 /**
- * Dark-themed Hero & Showreel block (E3-03 / E3-07).
- * Reads title, subtitle, CTA, poster, clip, and showreel video exclusively from resolved CMS slots.
+ * Dark-themed BAY Return Home Hero & Showreel block (E3-03 / E3-07 / UI-02).
+ * - Full-height `100svh` camera viewport (minimum `600px`), `data-theme="dark"` so header starts transparent.
+ * - Pure HTML/CSS decorative FPV camera HUD (`aria-hidden`, zero `<canvas>`).
+ * - Optional `bottomSlot` (e.g. embedded dark TrustStrip) sits cleanly below the `100svh` HUD viewport.
  */
 export function HeroBlock({
   slotKey,
@@ -67,54 +67,59 @@ export function HeroBlock({
   clipAlt,
   showreelLabel,
   showreelVideo,
-}: HeroBlockProps) {
+  bottomSlot,
+}: HeroBlockComponentProps) {
   return (
     <section
       id="hero"
       data-theme="dark"
+      data-surface-tone="dark"
       data-slot-key={slotKey}
-      className="relative isolate min-h-[460px] overflow-hidden bg-bg text-text sm:min-h-[540px] lg:min-h-[580px]"
+      className="bay-section-dark relative isolate overflow-hidden text-text"
     >
       <span id="showreel" aria-hidden="true" className="sr-only" />
-      {poster && !clipUrl ? (
-        <HeroStaticPosterBackground
-          poster={poster}
-          showreelLabel={showreelLabel}
-          fallbackAlt={title}
-        />
-      ) : (
-        <HeroShowreelBackground
-          poster={poster}
-          clipUrl={clipUrl}
-          clipMobileUrl={clipMobileUrl ?? null}
-          clipAlt={clipAlt ?? null}
-          showreelLabel={showreelLabel}
-          fallbackAlt={title}
-        />
-      )}
 
-      <Container className="relative z-10 flex min-h-[460px] flex-col justify-center py-14 sm:min-h-[540px] sm:py-20 lg:min-h-[580px]">
-        <div className="max-w-2xl space-y-5">
-          <p className="font-mono text-xs font-medium uppercase tracking-[0.14em] text-accent-text sm:text-sm">
-            {eyebrow}
-          </p>
+      <div className="bay-hero relative flex flex-col justify-center overflow-hidden">
+        {poster && !clipUrl ? (
+          <HeroStaticPosterBackground poster={poster} fallbackAlt={title} />
+        ) : (
+          <HeroShowreelBackground
+            poster={poster}
+            clipUrl={clipUrl}
+            clipMobileUrl={clipMobileUrl ?? null}
+            clipAlt={clipAlt ?? null}
+            showreelLabel={showreelLabel}
+            fallbackAlt={title}
+          />
+        )}
 
-          <h1 className="font-heading text-hero font-bold text-text">{title}</h1>
+        <HeroFpvHud telemetryLabel={showreelLabel} />
 
-          {subtitle ? (
-            <p className="max-w-xl text-base leading-relaxed text-muted sm:text-lg">{subtitle}</p>
-          ) : null}
+        <Container className="relative z-20 flex flex-1 flex-col justify-center py-24 sm:py-28">
+          <div className="max-w-2xl space-y-5">
+            <p className="bay-mono-tag uppercase tracking-[0.14em]">{eyebrow}</p>
 
-          <div className="flex flex-wrap items-center gap-3 pt-2">
-            <Button variant="primary" size="md" href={primaryCtaHref}>
-              <span>{primaryCtaLabel}</span>
-              <span aria-hidden="true">→</span>
-            </Button>
+            <h1 className="font-heading text-hero font-bold text-text">{title}</h1>
 
-            {showreelVideo ? <HeroShowreelTrigger video={showreelVideo} /> : null}
+            {subtitle ? (
+              <p className="max-w-xl text-base leading-relaxed text-text/85 sm:text-lg">
+                {subtitle}
+              </p>
+            ) : null}
+
+            <div className="flex flex-wrap items-center gap-3 pt-3">
+              <Button variant="primary" size="md" href={primaryCtaHref}>
+                <span>{primaryCtaLabel}</span>
+                <span aria-hidden="true">→</span>
+              </Button>
+
+              {showreelVideo ? <HeroShowreelTrigger video={showreelVideo} /> : null}
+            </div>
           </div>
-        </div>
-      </Container>
+        </Container>
+      </div>
+
+      {bottomSlot ?? null}
     </section>
   )
 }

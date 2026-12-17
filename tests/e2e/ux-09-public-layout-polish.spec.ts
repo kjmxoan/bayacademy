@@ -343,7 +343,7 @@ test.describe('UX-09 — Public layout polish (equal heights, schedule buttons, 
     // Mobile (375px): verify tap targets >= 44x44px for links, filter chips, section actions, and detail tabs
     await page.setViewportSize({ width: 375, height: 812 })
 
-    // 1. Homepage: "Tất cả khóa học →", "Xem tất cả khóa học →", "Tất cả dự án →"
+    // 1. Homepage: section header "Xem tất cả →" links across courses, schedule, and projects
     await page.goto('/', { waitUntil: 'domcontentloaded' })
     const homeMetrics = await page.evaluate(() => ({
       scrollWidth: document.documentElement.scrollWidth,
@@ -351,13 +351,21 @@ test.describe('UX-09 — Public layout polish (equal heights, schedule buttons, 
     }))
     expect(homeMetrics.scrollWidth).toBe(homeMetrics.innerWidth)
 
-    for (const label of ['Tất cả khóa học →', 'Xem tất cả khóa học →', 'Tất cả dự án →']) {
-      const link = page.getByRole('link', { name: label }).first()
+    for (const slotKey of ['home.courses', 'home.schedule', 'home.projects']) {
+      const link = page
+        .locator(`section[data-slot-key="${slotKey}"]`)
+        .getByRole('link', { name: 'Xem tất cả →' })
+        .first()
       await expect(link).toBeVisible()
       const box = await link.boundingBox()
-      expect(box, `Mobile link "${label}" boundingBox`).not.toBeNull()
-      expect(box!.height, `Mobile link "${label}" height >= 44px`).toBeGreaterThanOrEqual(44)
-      expect(box!.width, `Mobile link "${label}" width >= 44px`).toBeGreaterThanOrEqual(44)
+      expect(box, `Mobile action link in "${slotKey}" boundingBox`).not.toBeNull()
+      expect(
+        box!.height,
+        `Mobile action link in "${slotKey}" height >= 44px`,
+      ).toBeGreaterThanOrEqual(44)
+      expect(box!.width, `Mobile action link in "${slotKey}" width >= 44px`).toBeGreaterThanOrEqual(
+        44,
+      )
     }
 
     // Mobile shows legacy circular floating buttons with >= 44px tap targets

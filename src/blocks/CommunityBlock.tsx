@@ -4,26 +4,49 @@ import React from 'react'
 
 import { Container, MediaPlaceholder, SectionHeader, VideoFacade } from '@/components/ui'
 import type { CommunityBlockProps } from '@/lib/home-props'
+import {
+  getHomepageSectionSurfaceClass,
+  getHomepageSectionThemeProps,
+  type HomepageSurfaceTone,
+} from '@/lib/home-theme'
+
+export interface CommunityBlockComponentProps extends CommunityBlockProps {
+  surfaceTone?: HomepageSurfaceTone
+}
 
 /**
- * E3-03 Community block: polymorphic grid supporting published `posts` and `testimonials`.
+ * E3-03 / UI-02 Community block: polymorphic grid supporting published `posts` and `testimonials`
+ * in the BAY Return Home card language.
  */
-export function CommunityBlock({ slotKey, eyebrow, title, subtitle, items }: CommunityBlockProps) {
+export function CommunityBlock({
+  slotKey,
+  eyebrow,
+  title,
+  subtitle,
+  items,
+  surfaceTone = 'dark',
+}: CommunityBlockComponentProps) {
   if (items.length === 0) {
     return null
   }
 
   return (
-    <section id="community" data-slot-key={slotKey} className="bg-surface py-14 sm:py-20">
+    <section
+      id="community"
+      {...getHomepageSectionThemeProps(surfaceTone)}
+      data-slot-key={slotKey}
+      className={`${getHomepageSectionSurfaceClass(surfaceTone)} py-16 text-text sm:py-20`}
+    >
       <Container>
         <SectionHeader
           eyebrow={eyebrow}
           title={title}
           subtitle={subtitle ?? undefined}
+          action={{ label: 'Xem tất cả →', href: '/blog/' }}
           className="mb-8"
         />
 
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
           {items.map((item) => {
             const badgeText = item.typeLabel?.trim() || null
 
@@ -32,10 +55,10 @@ export function CommunityBlock({ slotKey, eyebrow, title, subtitle, items }: Com
                 <article
                   key={item.id}
                   data-testid="community-post-card"
-                  className="flex flex-col overflow-hidden rounded-card border border-border bg-bg"
+                  className="bay-home-card flex flex-col overflow-hidden"
                 >
                   <Link href={item.href} className="group flex h-full flex-col">
-                    <div className="relative h-[180px] w-full overflow-hidden bg-surface">
+                    <div className="relative h-[184px] w-full overflow-hidden bg-surface">
                       {item.cover ? (
                         <Image
                           src={item.cover.url}
@@ -50,15 +73,15 @@ export function CommunityBlock({ slotKey, eyebrow, title, subtitle, items }: Com
                       {badgeText ? (
                         <span
                           data-testid="card-type-badge"
-                          className="absolute left-3 top-3 z-10 inline-flex h-7 items-center rounded-chip border border-border bg-bg/95 px-3 text-xs font-bold text-text shadow-sm"
+                          className="bay-card-type-badge absolute left-3 top-3 z-10 inline-flex h-7 items-center rounded-btn px-2.5"
                         >
                           {badgeText}
                         </span>
                       ) : null}
                     </div>
 
-                    <div className="flex flex-1 flex-col gap-2 p-5">
-                      <h3 className="line-clamp-2 text-base font-bold leading-snug text-text transition-colors group-hover:text-accent-text">
+                    <div className="flex flex-1 flex-col gap-2.5 p-5">
+                      <h3 className="line-clamp-2 font-heading text-lg font-bold leading-snug text-text transition-colors group-hover:text-accent-text">
                         {item.title}
                       </h3>
 
@@ -67,7 +90,7 @@ export function CommunityBlock({ slotKey, eyebrow, title, subtitle, items }: Com
                       ) : null}
 
                       {item.authorName || item.publishedLabel ? (
-                        <p className="mt-auto pt-2 text-xs text-muted">
+                        <p className="mt-auto pt-2 font-mono text-xs text-muted">
                           {[item.authorName, item.publishedLabel].filter(Boolean).join(' · ')}
                         </p>
                       ) : null}
@@ -81,7 +104,7 @@ export function CommunityBlock({ slotKey, eyebrow, title, subtitle, items }: Com
               <article
                 key={item.id}
                 data-testid="community-testimonial-card"
-                className="flex flex-col overflow-hidden rounded-card border border-border bg-bg"
+                className="bay-home-card flex flex-col overflow-hidden"
               >
                 {item.video ? (
                   <VideoFacade video={item.video} badgeLabel={badgeText} compact />
@@ -92,7 +115,7 @@ export function CommunityBlock({ slotKey, eyebrow, title, subtitle, items }: Com
                     {!item.video && badgeText ? (
                       <span
                         data-testid="card-type-badge"
-                        className="inline-flex h-7 items-center rounded-chip border border-border bg-surface px-3 text-xs font-bold text-text"
+                        className="bay-card-type-badge inline-flex h-7 items-center rounded-btn px-2.5"
                       >
                         {badgeText}
                       </span>
@@ -100,7 +123,7 @@ export function CommunityBlock({ slotKey, eyebrow, title, subtitle, items }: Com
 
                     {item.rating ? (
                       <p
-                        className="text-xs font-bold text-accent-text"
+                        className="font-mono text-xs font-bold text-accent-text"
                         aria-label={`Đánh giá ${item.rating} trên 5 sao`}
                       >
                         {'★'.repeat(item.rating)}
@@ -125,7 +148,7 @@ export function CommunityBlock({ slotKey, eyebrow, title, subtitle, items }: Com
                     ) : (
                       <span
                         aria-hidden="true"
-                        className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-text text-xs font-extrabold text-bg"
+                        className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-text font-mono text-xs font-bold text-bg"
                       >
                         {item.authorInitials}
                       </span>
@@ -137,7 +160,7 @@ export function CommunityBlock({ slotKey, eyebrow, title, subtitle, items }: Com
                         item.courseHref ? (
                           <Link
                             href={item.courseHref}
-                            className="inline-flex min-h-[44px] items-center truncate text-xs font-medium text-accent-text hover:underline sm:block sm:min-h-0"
+                            className="inline-flex min-h-[44px] items-center truncate font-mono text-xs font-medium text-accent-text hover:underline sm:block sm:min-h-0"
                           >
                             {item.courseTitle}
                           </Link>

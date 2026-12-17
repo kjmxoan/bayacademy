@@ -4,10 +4,19 @@ import React from 'react'
 
 import { Container, MediaPlaceholder, SectionHeader, VideoFacade } from '@/components/ui'
 import type { StudentStoriesBlockProps } from '@/lib/home-props'
+import {
+  getHomepageSectionSurfaceClass,
+  getHomepageSectionThemeProps,
+  type HomepageSurfaceTone,
+} from '@/lib/home-theme'
+
+export interface StudentStoriesBlockComponentProps extends StudentStoriesBlockProps {
+  surfaceTone?: HomepageSurfaceTone
+}
 
 /**
- * E3-07 StoryCard grid: showcases student journey ("khóa đã học → job đã làm")
- * with click-to-play VideoFacade (BR-VID-02 / AC-VID-03).
+ * E3-07 / UI-02 StoryCard grid: showcases student journey ("khóa đã học → job đã làm")
+ * in the BAY Return Home card language with click-to-play VideoFacade (BR-VID-02 / AC-VID-03).
  */
 export function StudentStoriesBlock({
   slotKey,
@@ -15,13 +24,19 @@ export function StudentStoriesBlock({
   title,
   subtitle,
   stories,
-}: StudentStoriesBlockProps) {
+  surfaceTone = 'light',
+}: StudentStoriesBlockComponentProps) {
   if (stories.length === 0) {
     return null
   }
 
   return (
-    <section id="student-stories" data-slot-key={slotKey} className="bg-surface py-14 sm:py-20">
+    <section
+      id="student-stories"
+      {...getHomepageSectionThemeProps(surfaceTone)}
+      data-slot-key={slotKey}
+      className={`${getHomepageSectionSurfaceClass(surfaceTone)} py-16 text-text sm:py-20`}
+    >
       <Container>
         <SectionHeader
           eyebrow={eyebrow}
@@ -35,7 +50,7 @@ export function StudentStoriesBlock({
             <article
               key={story.id}
               data-testid="student-story-card"
-              className="grid grid-cols-1 overflow-hidden rounded-card border border-border bg-bg sm:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]"
+              className="bay-home-card grid grid-cols-1 overflow-hidden sm:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]"
             >
               <div className="relative min-h-[220px] bg-surface sm:h-full">
                 {story.video ? (
@@ -62,25 +77,27 @@ export function StudentStoriesBlock({
               </div>
 
               <div className="flex flex-col p-5 sm:p-6">
-                <div className="mb-3 flex flex-wrap items-center gap-2 text-xs font-bold">
+                <div className="mb-3 flex flex-wrap items-center gap-2">
                   {story.courseHref ? (
                     <Link
                       href={story.courseHref}
                       className="inline-flex min-h-[44px] min-w-[44px] items-center sm:min-h-0 sm:min-w-0"
                     >
-                      <span className="inline-flex items-center rounded-chip bg-surface px-2.5 py-1 text-text transition-colors hover:text-accent-text">
+                      <span className="bay-mono-tag inline-flex items-center rounded-btn border border-border px-2.5 py-1 hover:border-border-strong">
                         {story.courseTitle}
                       </span>
                     </Link>
                   ) : (
-                    <span className="inline-flex items-center rounded-chip bg-surface px-2.5 py-1 text-text">
+                    <span className="bay-mono-tag inline-flex items-center rounded-btn border border-border px-2.5 py-1">
                       {story.courseTitle}
                     </span>
                   )}
-                  <span className="text-accent-text">→ {story.outcomeHeadline}</span>
+                  <span className="bay-mono-tag">→ {story.outcomeHeadline}</span>
                 </div>
 
-                <h3 className="text-lg font-extrabold leading-snug text-text">{story.title}</h3>
+                <h3 className="font-heading text-lg font-bold leading-snug text-text">
+                  {story.title}
+                </h3>
 
                 {story.summary ? (
                   <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-muted">
@@ -100,7 +117,7 @@ export function StudentStoriesBlock({
                   ) : (
                     <span
                       aria-hidden="true"
-                      className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-text text-xs font-extrabold text-bg"
+                      className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-text font-mono text-xs font-bold text-bg"
                     >
                       {story.studentInitials}
                     </span>
