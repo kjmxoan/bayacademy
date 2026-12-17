@@ -68,6 +68,7 @@ export interface Config {
   blocks: {};
   collections: {
     registrations: Registration;
+    'contact-requests': ContactRequest;
     payments: Payment;
     courses: Course;
     classes: Class;
@@ -98,6 +99,7 @@ export interface Config {
   collectionsJoins: {};
   collectionsSelect: {
     registrations: RegistrationsSelect<false> | RegistrationsSelect<true>;
+    'contact-requests': ContactRequestsSelect<false> | ContactRequestsSelect<true>;
     payments: PaymentsSelect<false> | PaymentsSelect<true>;
     courses: CoursesSelect<false> | CoursesSelect<true>;
     classes: ClassesSelect<false> | ClassesSelect<true>;
@@ -909,6 +911,130 @@ export interface User {
     | null;
   password?: string | null;
   collection: 'users';
+}
+/**
+ * Tiếp nhận yêu cầu liên hệ và khiếu nại gửi từ website, phân công tư vấn viên và ghi nhật ký xử lý.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "contact-requests".
+ */
+export interface ContactRequest {
+  id: number;
+  /**
+   * Mã yêu cầu tự động sinh theo định dạng LH-YYMM-XXXX.
+   */
+  code: string;
+  /**
+   * Phân loại yêu cầu liên hệ chung hoặc khiếu nại dịch vụ.
+   */
+  type: 'contact' | 'complaint';
+  /**
+   * Mọi lần đổi trạng thái đều được tự động ghi vào nhật ký bên dưới.
+   */
+  status: 'new' | 'in_progress' | 'resolved' | 'closed';
+  /**
+   * Họ và tên đầy đủ của khách hàng gửi yêu cầu.
+   */
+  fullName: string;
+  /**
+   * Số điện thoại di động Việt Nam đã chuẩn hóa.
+   */
+  phone: string;
+  /**
+   * Địa chỉ email liên hệ (nếu khách hàng cung cấp).
+   */
+  email?: string | null;
+  /**
+   * Chỉ áp dụng cho yêu cầu khiếu nại (ví dụ: BAY-2612-ABCD).
+   */
+  relatedRegistrationCode?: string | null;
+  /**
+   * Tóm tắt ngắn gọn nội dung liên hệ hoặc khiếu nại.
+   */
+  subject: string;
+  /**
+   * Nội dung chi tiết khách hàng gửi (tối đa 2.000 ký tự).
+   */
+  message: string;
+  /**
+   * Ghi chú xử lý dành riêng cho tư vấn viên và quản trị viên.
+   */
+  internalNote?: string | null;
+  /**
+   * Quản trị viên có thể phân công nhân viên phụ trách xử lý yêu cầu này.
+   */
+  assignedTo?: (number | null) | User;
+  /**
+   * Tự động ghi nhận khi chuyển sang trạng thái Đã giải quyết hoặc Đã đóng.
+   */
+  resolvedAt?: string | null;
+  /**
+   * Tự động ghi nhận khi dữ liệu cá nhân được ẩn danh theo yêu cầu chủ thể.
+   */
+  anonymizedAt?: string | null;
+  /**
+   * Xác nhận khách hàng đã đồng ý chính sách xử lý dữ liệu cá nhân.
+   */
+  consentConfirmed: boolean;
+  /**
+   * Thời điểm hệ thống ghi nhận sự đồng ý của khách hàng.
+   */
+  consentAt?: string | null;
+  /**
+   * Kênh tiếp nhận yêu cầu từ khách hàng.
+   */
+  source: 'web' | 'phone' | 'zalo' | 'facebook' | 'manual' | 'walk_in' | 'other';
+  /**
+   * Thông số đo lường nguồn truy cập kèm theo đường dẫn nếu có.
+   */
+  utm?: {
+    /**
+     * Giá trị nguồn truy cập (ví dụ: facebook, google).
+     */
+    source?: string | null;
+    /**
+     * Giá trị kênh tiếp thị (ví dụ: cpc, organic).
+     */
+    medium?: string | null;
+    /**
+     * Tên chiến dịch quảng bá đang theo dõi.
+     */
+    campaign?: string | null;
+  };
+  /**
+   * Tự động ghi lại mỗi khi yêu cầu được tạo hoặc thay đổi trạng thái xử lý.
+   */
+  statusHistory?:
+    | {
+        /**
+         * Trạng thái trước khi cập nhật.
+         */
+        fromStatus?: ('new' | 'in_progress' | 'resolved' | 'closed') | null;
+        /**
+         * Trạng thái mới sau khi cập nhật.
+         */
+        toStatus: 'new' | 'in_progress' | 'resolved' | 'closed';
+        /**
+         * Tài khoản quản trị hoặc tư vấn viên thực hiện thao tác.
+         */
+        actor?: (number | null) | User;
+        /**
+         * Tên hiển thị của người tạo hoặc người cập nhật trạng thái.
+         */
+        actorName?: string | null;
+        /**
+         * Thời điểm ghi nhận thay đổi trạng thái.
+         */
+        at: string;
+        /**
+         * Tóm tắt tự động về bước chuyển trạng thái.
+         */
+        note?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * Ghi nhận từng khoản thu học phí theo phiếu đăng ký. Không cho phép xóa; Quản trị viên chỉ có thể hủy kèm lý do.
@@ -2071,6 +2197,10 @@ export interface PayloadLockedDocument {
         value: number | Registration;
       } | null)
     | ({
+        relationTo: 'contact-requests';
+        value: number | ContactRequest;
+      } | null)
+    | ({
         relationTo: 'payments';
         value: number | Payment;
       } | null)
@@ -2241,6 +2371,48 @@ export interface RegistrationsSelect<T extends boolean = true> {
   cancelReasonType?: T;
   cancelReason?: T;
   anonymizedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "contact-requests_select".
+ */
+export interface ContactRequestsSelect<T extends boolean = true> {
+  code?: T;
+  type?: T;
+  status?: T;
+  fullName?: T;
+  phone?: T;
+  email?: T;
+  relatedRegistrationCode?: T;
+  subject?: T;
+  message?: T;
+  internalNote?: T;
+  assignedTo?: T;
+  resolvedAt?: T;
+  anonymizedAt?: T;
+  consentConfirmed?: T;
+  consentAt?: T;
+  source?: T;
+  utm?:
+    | T
+    | {
+        source?: T;
+        medium?: T;
+        campaign?: T;
+      };
+  statusHistory?:
+    | T
+    | {
+        fromStatus?: T;
+        toStatus?: T;
+        actor?: T;
+        actorName?: T;
+        at?: T;
+        note?: T;
+        id?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
 }

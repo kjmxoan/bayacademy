@@ -4,10 +4,13 @@ import React from 'react'
 import { isSafeNavigationUrl } from '@/domain/navigation'
 import { normalizePublicInternalHref } from '@/domain/redirects'
 import { extractMediaAsset } from '@/lib/media-asset'
+import { createHeadingIdAllocator, extractNodePlainText } from '@/lib/policy-routes'
 
 export interface RichTextProps {
   content: unknown
   className?: string
+  /** Assign deterministic anchor IDs + scroll margin to h2/h3 headings for in-page ToC links. */
+  enableHeadingAnchors?: boolean
 }
 
 interface LexicalNode {
@@ -46,7 +49,11 @@ function renderFormattedText(text: string, format: number | string | undefined):
   return node
 }
 
-function renderNodes(nodes: readonly LexicalNode[], keyPrefix: string): React.ReactNode[] {
+function renderNodes(
+  nodes: readonly LexicalNode[],
+  keyPrefix: string,
+  allocateHeadingId?: (rawText: string) => string,
+): React.ReactNode[] {
   return nodes.map((node, index) => {
     const key = `${keyPrefix}-${index}`
 
@@ -62,7 +69,9 @@ function renderNodes(nodes: readonly LexicalNode[], keyPrefix: string): React.Re
       return <br key={key} />
     }
 
-    const children = Array.isArray(node.children) ? renderNodes(node.children, key) : null
+    const children = Array.isArray(node.children)
+      ? renderNodes(node.children, key, allocateHeadingId)
+      : null
 
     if (node.type === 'paragraph') {
       return (
@@ -74,16 +83,30 @@ function renderNodes(nodes: readonly LexicalNode[], keyPrefix: string): React.Re
 
     if (node.type === 'heading') {
       const tag = node.tag
+      const headingText = extractNodePlainText(node).replace(/\s+/g, ' ').trim()
+      const anchorId =
+        allocateHeadingId && (tag === 'h2' || tag === 'h3') && headingText
+          ? allocateHeadingId(headingText)
+          : undefined
+
       if (tag === 'h2') {
         return (
-          <h2 key={key} className="font-heading pt-2 text-2xl font-bold tracking-tight text-text">
+          <h2
+            key={key}
+            id={anchorId}
+            className="font-heading scroll-mt-24 pt-2 text-2xl font-bold tracking-tight text-text"
+          >
             {children}
           </h2>
         )
       }
       if (tag === 'h3') {
         return (
-          <h3 key={key} className="font-heading pt-2 text-xl font-bold text-text">
+          <h3
+            key={key}
+            id={anchorId}
+            className="font-heading scroll-mt-24 pt-2 text-xl font-bold text-text"
+          >
             {children}
           </h3>
         )
@@ -181,7 +204,7 @@ function renderNodes(nodes: readonly LexicalNode[], keyPrefix: string): React.Re
 /**
  * Renders Payload Lexical JSON rich text safely without innerHTML injection.
  */
-export function RichText({ content, className = '' }: RichTextProps) {
+export function RichText({ content, className = '', enableHeadingAnchors = false }: RichTextProps) {
   if (!content || typeof content !== 'object') {
     return null
   }
@@ -193,9 +216,11 @@ export function RichText({ content, className = '' }: RichTextProps) {
     return null
   }
 
+  const allocateHeadingId = enableHeadingAnchors ? createHeadingIdAllocator() : undefined
+
   return (
     <div className={`bay-article-prose space-y-4 ${className}`.trim()}>
-      {renderNodes(root.children, 'rt')}
+      {renderNodes(root.children, 'rt', allocateHeadingId)}
     </div>
   )
 }

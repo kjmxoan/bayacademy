@@ -46,6 +46,7 @@ export function hideUnlessConsultantOrAdmin({ user }: { user?: unknown }): boole
  */
 export const ADMIN_ENTITY_DESCRIPTIONS: Record<string, string> = {
   registrations: 'Theo dõi phiếu đăng ký mới, gọi tư vấn, giữ chỗ và xác nhận học phí.',
+  'contact-requests': 'Tiếp nhận và theo dõi xử lý yêu cầu liên hệ và khiếu nại gửi từ website.',
   payments: 'Lịch sử các khoản chuyển khoản và thu tiền mặt của học viên.',
   courses: 'Thông tin chương trình đào tạo, học phí tham khảo và lộ trình học.',
   classes: 'Lịch khai giảng từng đợt, sĩ số còn trống và học phí thực tế.',

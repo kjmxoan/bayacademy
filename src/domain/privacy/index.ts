@@ -23,6 +23,7 @@ export {
   type PrivacyExecutionMode,
   type PrivacyExportActivityRow,
   type PrivacyExportBundle,
+  type PrivacyExportContactRequestRow,
   type PrivacyExportPaymentRow,
   type PrivacyExportRegistrationRow,
   type PrivacyExportStudentStoryRow,

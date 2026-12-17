@@ -1,5 +1,11 @@
 import { after } from 'next/server'
 
+import { CONTACT_REQUEST_TYPE_LABELS, type ContactRequestType } from '@/domain/contact/constants'
+import {
+  formatMaskedPhoneForAudit,
+  isMaskedAuditPhone,
+  redactPhonesInText,
+} from '@/domain/privacy/types'
 import type { RegistrationSource, RegistrationType } from '@/domain/registration'
 import { DEFAULT_PUBLIC_SITE_URL, getPublicSiteUrl, resolveSiteName } from '@/lib/seo'
 import { formatVnDateTime, toUtcIso } from '@/lib/time'
@@ -134,6 +140,65 @@ export function buildRegistrationAdminUrl(
 ): string {
   const base = normalizeSiteUrl(siteUrl)
   return `${base}/admin/collections/registrations/${encodeURIComponent(String(registrationId))}`
+}
+
+export interface ContactRequestTelegramEvent {
+  contactRequestId: number
+  code: string
+  type: ContactRequestType
+  /** Masked phone ONLY (`09xx xxx 683`). Any raw phone passed here is automatically masked. */
+  maskedPhone: string
+  subject: string
+  relatedRegistrationCode?: string | null
+  siteName?: string | null
+}
+
+export function buildContactRequestAdminUrl(
+  contactRequestId: number | string,
+  siteUrl?: string,
+): string {
+  const base = normalizeSiteUrl(siteUrl)
+  return `${base}/admin/collections/contact-requests/${encodeURIComponent(String(contactRequestId))}`
+}
+
+/**
+ * Formats a concise Vietnamese HTML notification for Contact / Complaint requests.
+ * Strictly masks customer phone (`09xx xxx 683`) and redacts any phone pasted into the subject.
+ */
+export function formatContactRequestTelegramMessage(
+  event: ContactRequestTelegramEvent,
+  siteUrl?: string,
+): string {
+  const brand = escapeTelegramHtml(resolveSiteName(event.siteName))
+  const typeLabel = CONTACT_REQUEST_TYPE_LABELS[event.type] ?? 'Liên hệ'
+  const header =
+    event.type === 'complaint'
+      ? `⚠️ <b>[${brand}] Khiếu nại mới từ website</b>`
+      : `📩 <b>[${brand}] Yêu cầu liên hệ mới</b>`
+
+  const rawMasked = event.maskedPhone.trim()
+  const safeMaskedPhone = isMaskedAuditPhone(rawMasked)
+    ? rawMasked
+    : formatMaskedPhoneForAudit(rawMasked)
+  const safeSubject = redactPhonesInText(event.subject.trim()).slice(0, 160)
+
+  const lines: string[] = [
+    header,
+    `• Mã yêu cầu: <code>${escapeTelegramHtml(event.code.trim())}</code>`,
+    `• Phân loại: ${escapeTelegramHtml(typeLabel)}`,
+    `• SĐT khách: <code>${escapeTelegramHtml(safeMaskedPhone)}</code>`,
+    `• Tiêu đề: ${escapeTelegramHtml(safeSubject)}`,
+  ]
+
+  const relatedCode = event.relatedRegistrationCode?.trim()
+  if (relatedCode) {
+    lines.push(`• Mã phiếu liên quan: <code>${escapeTelegramHtml(relatedCode)}</code>`)
+  }
+
+  const adminUrl = buildContactRequestAdminUrl(event.contactRequestId, siteUrl)
+  lines.push(`🔗 <a href="${escapeTelegramHtmlAttr(adminUrl)}">Mở yêu cầu trong quản trị</a>`)
+
+  return lines.join('\n')
 }
 
 function formatPreferredMonthLabel(rawMonth?: string | null): string | null {
@@ -387,6 +452,86 @@ export function scheduleRegistrationTelegramNotification(
 
   const runTask = async (): Promise<void> => {
     await notifyRegistrationViaTelegram(event, options)
+  }
+
+  const scheduleTracked = (): Promise<void> => {
+    const promise = runTask()
+      .catch(() => {})
+      .finally(() => {
+        pendingNotifications.delete(promise)
+      })
+    pendingNotifications.add(promise)
+    return promise
+  }
+
+  try {
+    after(() => scheduleTracked())
+  } catch {
+    const promise = Promise.resolve()
+      .then(() => runTask())
+      .catch(() => {})
+      .finally(() => {
+        pendingNotifications.delete(promise)
+      })
+    pendingNotifications.add(promise)
+  }
+}
+
+/**
+ * Sends a masked-phone Contact/Complaint alert via Telegram. Never throws.
+ */
+export async function notifyContactRequestViaTelegram(
+  event: ContactRequestTelegramEvent,
+  options?: NotifyRegistrationTelegramOptions,
+): Promise<SendTelegramMessageResult> {
+  try {
+    if (!isTelegramConfigured(options)) {
+      return { ok: true, skipped: true, attempts: 0 }
+    }
+
+    const text = formatContactRequestTelegramMessage(event, options?.siteUrl)
+    const result = await sendTelegramMessage({
+      text,
+      token: options?.token,
+      chatId: options?.chatId,
+      timeoutMs: options?.timeoutMs,
+      maxRetries: options?.maxRetries,
+      retryDelayMs: options?.retryDelayMs,
+      fetchImpl: options?.fetchImpl,
+    })
+
+    recordTelegramDelivery(result, 'notification')
+
+    if (!result.ok) {
+      console.warn(
+        `[notify:telegram] Failed contact_request type=${event.type} code=${event.code} attempts=${result.attempts} status=${result.status ?? 'network'} reason=${result.reason ?? 'unknown'}`,
+      )
+    }
+
+    return result
+  } catch (error) {
+    const errorName = error instanceof Error && error.name ? error.name : 'UnexpectedError'
+    console.warn(
+      `[notify:telegram] Unexpected error contact_request type=${event.type} code=${event.code} reason=${errorName}`,
+    )
+    return { ok: false, skipped: false, attempts: 1, reason: errorName }
+  }
+}
+
+/**
+ * Schedules a non-blocking post-save Telegram alert for Contact/Complaint requests.
+ * Failures never interrupt saving or bubble up to the HTTP response.
+ */
+export function scheduleContactRequestTelegramNotification(
+  event: ContactRequestTelegramEvent,
+  options?: NotifyRegistrationTelegramOptions,
+): void {
+  if (!isTelegramConfigured(options)) {
+    return
+  }
+
+  const runTask = async (): Promise<void> => {
+    await notifyContactRequestViaTelegram(event, options)
   }
 
   const scheduleTracked = (): Promise<void> => {

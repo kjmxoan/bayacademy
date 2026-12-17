@@ -92,8 +92,12 @@ export function evaluatePrivacyActionEligibility(counts: {
   registrationCount: number
   paymentCount: number
   studentStoryCount: number
+  contactRequestCount?: number
 }): PrivacyActionEligibility {
-  const hasData = counts.registrationCount > 0 || counts.studentStoryCount > 0
+  const hasData =
+    counts.registrationCount > 0 ||
+    counts.studentStoryCount > 0 ||
+    (counts.contactRequestCount ?? 0) > 0
   if (!hasData) {
     return {
       hasData: false,
@@ -306,6 +310,23 @@ export interface PrivacyExportStudentStoryRow {
   consentNote: string | null
 }
 
+export interface PrivacyExportContactRequestRow {
+  id: number
+  code: string
+  type: string
+  status: string
+  fullName: string
+  phone: string
+  email: string | null
+  subject: string
+  message: string
+  relatedRegistrationCode: string | null
+  source: string
+  consentConfirmed: boolean
+  consentAt: string | null
+  createdAt: string | null
+}
+
 export interface PrivacyExportBundle {
   exportedAtUtc: string
   exportedAtVn: string
@@ -316,11 +337,13 @@ export interface PrivacyExportBundle {
     activities: number
     payments: number
     studentStories: number
+    contactRequests?: number
   }
   registrations: PrivacyExportRegistrationRow[]
   activities: PrivacyExportActivityRow[]
   payments: PrivacyExportPaymentRow[]
   studentStories: PrivacyExportStudentStoryRow[]
+  contactRequests?: PrivacyExportContactRequestRow[]
 }
 
 export interface PrivacyLookupSummary {
@@ -332,6 +355,7 @@ export interface PrivacyLookupSummary {
     activities: number
     payments: number
     studentStories: number
+    contactRequests?: number
     total: number
   }
   registrations: Array<{
@@ -493,6 +517,33 @@ export function buildPrivacyExportCsv(bundle: PrivacyExportBundle): string {
         '',
         '',
         story.consentConfirmed ? `Đồng ý: ${story.consentNote ?? 'Có'}` : 'Chưa đồng ý / Đã gỡ',
+      ]),
+    )
+  }
+
+  for (const cr of bundle.contactRequests ?? []) {
+    lines.push(
+      toCsvLine([
+        'Yêu cầu liên hệ',
+        cr.id,
+        cr.code,
+        `${cr.status} (${cr.type})`,
+        cr.fullName,
+        cr.phone,
+        cr.email,
+        '',
+        [cr.subject, cr.relatedRegistrationCode ? `Phiếu: ${cr.relatedRegistrationCode}` : null]
+          .filter(Boolean)
+          .join(' · '),
+        '',
+        cr.createdAt,
+        [
+          cr.message,
+          cr.consentConfirmed ? `Đã đồng ý lúc ${cr.consentAt ?? ''}` : 'Chưa đồng ý',
+          `Nguồn: ${cr.source}`,
+        ]
+          .filter(Boolean)
+          .join(' | '),
       ]),
     )
   }
