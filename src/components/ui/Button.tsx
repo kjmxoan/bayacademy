@@ -21,9 +21,9 @@ export interface ButtonProps {
 }
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  primary: 'bg-accent text-accent-on hover:opacity-90 active:opacity-85',
-  secondary: 'border border-border-strong bg-card text-text hover:bg-surface',
-  ghost: 'bg-transparent text-text hover:bg-surface',
+  primary: 'bay-btn-primary',
+  secondary: 'bay-btn-secondary',
+  ghost: 'bay-btn-ghost',
 }
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
@@ -57,10 +57,9 @@ export function ArrowUpRightIcon({ className = 'h-5 w-5 shrink-0' }: { className
 }
 
 /**
- * Base CTA button adhering to legacy monochrome design tokens (UI-01):
- * - Primary uses --accent / --accent-on (black on light, white on dark), 3px radius
- * - Secondary uses --card / --border-strong / --text
- * - Ghost uses transparent / --text with --surface hover
+ * Base CTA button adhering to BAY Return Home design tokens (UI-01):
+ * - Primary uses accent orange background with black text (WCAG AA), 600 weight, 2px radius, >= 48px height
+ * - Secondary / Ghost adapt automatically across dark (white hairline border + white text) and light (black border/text) surfaces
  */
 export function Button({
   children,

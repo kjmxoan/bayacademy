@@ -1,5 +1,8 @@
+'use client'
+
 import Link from 'next/link'
-import React from 'react'
+import { usePathname } from 'next/navigation'
+import React, { useEffect, useState } from 'react'
 
 import type { ResolvedNavigationItem } from '@/domain/navigation'
 import type { SiteHeaderProps } from '@/lib/layout-props'
@@ -13,11 +16,71 @@ import { MobileNavDrawer } from './MobileNavDrawer'
  */
 export const ENABLE_HEADER_SEARCH = false
 
+export const HEADER_SCROLL_THRESHOLD_PX = 40
+
 function isExternalHref(item: ResolvedNavigationItem): boolean {
   return item.openInNewTab || item.href.startsWith('http://') || item.href.startsWith('https://')
 }
 
-function NavLink({ item, className }: { item: ResolvedNavigationItem; className?: string }) {
+export function normalizePathname(raw: string | null | undefined): string {
+  if (!raw) {
+    return '/'
+  }
+  const withoutHash = raw.split('#')[0] ?? ''
+  const withoutQuery = withoutHash.split('?')[0] ?? ''
+  if (!withoutQuery || withoutQuery === '/') {
+    return '/'
+  }
+  const withLeading = withoutQuery.startsWith('/') ? withoutQuery : `/${withoutQuery}`
+  return withLeading.endsWith('/') ? withLeading : `${withLeading}/`
+}
+
+function isHrefActive(href: string, currentPath: string): boolean {
+  if (
+    !href ||
+    href.startsWith('http://') ||
+    href.startsWith('https://') ||
+    href.startsWith('tel:') ||
+    href.startsWith('mailto:') ||
+    href.startsWith('#')
+  ) {
+    return false
+  }
+  const targetPath = normalizePathname(href)
+  if (targetPath === '/') {
+    return currentPath === '/'
+  }
+  return currentPath === targetPath || currentPath.startsWith(targetPath)
+}
+
+export function isNavItemActive(item: ResolvedNavigationItem, pathname: string | null): boolean {
+  if (!pathname) {
+    return false
+  }
+  const currentPath = normalizePathname(pathname)
+  if (isHrefActive(item.href, currentPath)) {
+    return true
+  }
+  return item.children.some((child) => isNavItemActive(child, currentPath))
+}
+
+function isInitialDarkHeroRoute(pathname: string | null): boolean {
+  if (!pathname) {
+    return false
+  }
+  const normalized = normalizePathname(pathname)
+  return normalized === '/' || normalized.startsWith('/projects/')
+}
+
+function NavLink({
+  item,
+  className,
+  active = false,
+}: {
+  item: ResolvedNavigationItem
+  className?: string
+  active?: boolean
+}) {
   if (isExternalHref(item)) {
     return (
       <a href={item.href} target="_blank" rel="noopener noreferrer" className={className}>
@@ -27,7 +90,12 @@ function NavLink({ item, className }: { item: ResolvedNavigationItem; className?
   }
 
   return (
-    <Link href={item.href} className={className}>
+    <Link
+      href={item.href}
+      className={className}
+      data-active={active ? 'true' : undefined}
+      aria-current={active ? 'page' : undefined}
+    >
       {item.label}
     </Link>
   )
@@ -35,40 +103,82 @@ function NavLink({ item, className }: { item: ResolvedNavigationItem; className?
 
 function DesktopSubnavList({
   items,
+  pathname,
   isRoot = false,
 }: {
   items: readonly ResolvedNavigationItem[]
+  pathname: string | null
   isRoot?: boolean
 }) {
   return (
     <ul className={isRoot ? 'legacy-subnav' : undefined}>
-      {items.map((node) => (
-        <li key={`${node.label}-${node.href}`}>
-          <NavLink item={node} />
-          {node.children.length > 0 ? <DesktopSubnavList items={node.children} /> : null}
-        </li>
-      ))}
+      {items.map((node) => {
+        const active = isNavItemActive(node, pathname)
+        return (
+          <li key={`${node.label}-${node.href}`}>
+            <NavLink item={node} active={active} />
+            {node.children.length > 0 ? (
+              <DesktopSubnavList items={node.children} pathname={pathname} />
+            ) : null}
+          </li>
+        )
+      })}
     </ul>
   )
 }
 
 /**
- * Fixed black legacy site header (UI-01):
- * - White logo 46px tall (CMS `logoOnDark ?? logo` or `/legacy/logo-white.svg` fallback)
- * - Uppercase Oswald menu items with recursive multi-level black dropdown read dynamically from CMS
- * - Pill search slot gated by `ENABLE_HEADER_SEARCH` (UI-05)
- * - Intentionally omits Login, Account icon, and VN/EN switcher (ACC-01 / I18N-01)
+ * Fixed 64px header (UI-01: BAY Return Home):
+ * - Transparent at top of pages with a dark hero, transitions to `rgba(0,0,0,0.9)` + hairline border when scrolled > 40px
+ * - Always solid on pages without a dark hero
+ * - Sentence-case 15px/500 Be Vietnam Pro menu items from CMS `navigation.header` with 2px orange active underline
+ * - Multi-level black dropdown with hairline border; pure black full-screen mobile overlay
+ * - Search pill gated by `ENABLE_HEADER_SEARCH` (UI-05); Login/Account/VN-EN omitted (ACC-01/I18N-01)
  */
 export function SiteHeader({ siteName, logo, navItems }: SiteHeaderProps) {
+  const pathname = usePathname() ?? ''
+  const [hasDarkHero, setHasDarkHero] = useState<boolean>(() => isInitialDarkHeroRoute(pathname))
+  const [scrolled, setScrolled] = useState<boolean>(false)
+
+  useEffect(() => {
+    const checkDarkHero = () => {
+      const mainEl = document.querySelector('main')
+      if (!mainEl) {
+        setHasDarkHero(isInitialDarkHeroRoute(pathname))
+        return
+      }
+      const firstSection = mainEl.querySelector(':scope > section')
+      const darkHero = Boolean(
+        mainEl.querySelector(':scope > #hero[data-theme="dark"]') ||
+        firstSection?.getAttribute('data-theme') === 'dark',
+      )
+      setHasDarkHero(darkHero)
+    }
+
+    const onScroll = () => {
+      setScrolled(window.scrollY > HEADER_SCROLL_THRESHOLD_PX)
+    }
+
+    checkDarkHero()
+    onScroll()
+
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+    }
+  }, [pathname])
+
+  const headerState: 'transparent' | 'solid' = hasDarkHero && !scrolled ? 'transparent' : 'solid'
+
   return (
-    <header data-theme="dark" className="legacy-navbar">
+    <header data-theme="dark" data-header-state={headerState} className="legacy-navbar">
       <div className="legacy-navbar-container">
         <Link href="/" className="legacy-navbar-logo-link">
           <BrandMark
             siteName={siteName}
             logo={logo}
-            heightPx={46}
-            maxWidthPx={220}
+            heightPx={40}
+            maxWidthPx={200}
             imgTestId="site-header-logo-img"
             fallbackTestId="site-header-brand-fallback"
           />
@@ -76,14 +186,17 @@ export function SiteHeader({ siteName, logo, navItems }: SiteHeaderProps) {
 
         <nav aria-label="Điều hướng chính" className="hidden lg:block">
           <ul className="legacy-navbar-links flex">
-            {navItems.map((item) => (
-              <li key={`${item.label}-${item.href}`} className="legacy-navbar-item group">
-                <NavLink item={item} className="legacy-navbar-link" />
-                {item.children.length > 0 ? (
-                  <DesktopSubnavList items={item.children} isRoot />
-                ) : null}
-              </li>
-            ))}
+            {navItems.map((item) => {
+              const active = isNavItemActive(item, pathname)
+              return (
+                <li key={`${item.label}-${item.href}`} className="legacy-navbar-item group">
+                  <NavLink item={item} className="legacy-navbar-link" active={active} />
+                  {item.children.length > 0 ? (
+                    <DesktopSubnavList items={item.children} pathname={pathname} isRoot />
+                  ) : null}
+                </li>
+              )
+            })}
           </ul>
         </nav>
 
@@ -121,6 +234,7 @@ export function SiteHeader({ siteName, logo, navItems }: SiteHeaderProps) {
             siteName={siteName}
             logo={logo}
             navItems={navItems}
+            activePathname={pathname}
             showSearch={ENABLE_HEADER_SEARCH}
           />
         </div>

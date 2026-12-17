@@ -11,6 +11,12 @@ import type { SiteFooterProps, SiteHeaderProps } from '@/lib/layout-props'
 // React 19 testing flag for act()
 ;(globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
+let mockedPathname = '/'
+
+vi.mock('next/navigation', () => ({
+  usePathname: () => mockedPathname,
+}))
+
 vi.mock('next/link', () => ({
   default: ({
     href,
@@ -138,10 +144,12 @@ describe('UI-01 — Legacy shell components (Header, Mobile Menu, Footer MOIT ba
   let root: Root
 
   beforeEach(() => {
+    mockedPathname = '/'
     container = document.createElement('div')
     document.body.appendChild(container)
     root = createRoot(container)
     document.body.style.overflow = ''
+    Object.defineProperty(window, 'scrollY', { value: 0, writable: true, configurable: true })
   })
 
   afterEach(() => {
@@ -185,6 +193,59 @@ describe('UI-01 — Legacy shell components (Header, Mobile Menu, Footer MOIT ba
     expect(header!.textContent).not.toContain('Đăng nhập')
     expect(header!.textContent).not.toContain('VN')
     expect(header!.textContent).not.toContain('EN')
+  })
+
+  it('SiteHeader is transparent at top on dark-hero pages, turns solid when scrolled > 40px, stays solid on light pages, and marks active menu item', () => {
+    // 1. Dark-hero page (`/`): transparent at scrollY = 0 -> solid at scrollY = 50
+    mockedPathname = '/'
+    const main = document.createElement('main')
+    const hero = document.createElement('section')
+    hero.id = 'hero'
+    hero.setAttribute('data-theme', 'dark')
+    main.appendChild(hero)
+    document.body.appendChild(main)
+
+    try {
+      act(() => {
+        root.render(React.createElement(SiteHeader, BASE_HEADER_PROPS))
+      })
+
+      const header = container.querySelector('header')
+      expect(header?.getAttribute('data-header-state')).toBe('transparent')
+
+      act(() => {
+        Object.defineProperty(window, 'scrollY', { value: 60, writable: true, configurable: true })
+        window.dispatchEvent(new Event('scroll'))
+      })
+      expect(header?.getAttribute('data-header-state')).toBe('solid')
+    } finally {
+      main.remove()
+    }
+
+    // 2. Non-dark-hero page (`/courses/`): always solid and highlights "Khóa học" as active
+    mockedPathname = '/courses/'
+    Object.defineProperty(window, 'scrollY', { value: 0, writable: true, configurable: true })
+    const lightMain = document.createElement('main')
+    const lightSection = document.createElement('section')
+    lightMain.appendChild(lightSection)
+    document.body.appendChild(lightMain)
+
+    try {
+      act(() => {
+        root.render(React.createElement(SiteHeader, BASE_HEADER_PROPS))
+      })
+
+      const header = container.querySelector('header')
+      expect(header?.getAttribute('data-header-state')).toBe('solid')
+
+      const coursesLink = header!.querySelector<HTMLAnchorElement>(
+        'nav[aria-label="Điều hướng chính"] > ul > li > a[href="/courses/"]',
+      )
+      expect(coursesLink?.getAttribute('data-active')).toBe('true')
+      expect(coursesLink?.getAttribute('aria-current')).toBe('page')
+    } finally {
+      lightMain.remove()
+    }
   })
 
   it('Mobile menu opens full-screen dark overlay on trigger button click, locks body scroll, and closes via close button and Escape key', () => {

@@ -22,8 +22,8 @@ const SOCIAL_ICON_SRC: Record<SocialPlatform, string> = {
 }
 
 /**
- * Legacy black site footer (UI-01):
- * - Pure black chrome surface with top gradient accent hairline
+ * Pure black site footer (UI-01: BAY Return Home):
+ * - Pure black surface with hairline top border, muted gray body text, white column headings & link hover
  * - Brand block: white logo, legal company name, "BAY ACADEMY / Get Ready To Fly", collapsible mobile ĐKKD table
  * - Dynamic CMS link columns (Hỗ trợ / chính sách)
  * - Contact block: address, formatted phone chip (`0919 789 683`), email chip, Zalo chip
@@ -47,7 +47,7 @@ export function SiteFooter({
     : 'lg:grid-cols-[minmax(0,1.35fr)_minmax(0,0.9fr)_minmax(0,1.15fr)]'
 
   return (
-    <footer id="footer" data-theme="dark" className="legacy-footer text-text">
+    <footer id="footer" data-theme="dark" className="legacy-footer text-muted">
       <Container className="pb-8 pt-14 sm:pt-16">
         <div
           className={`grid grid-cols-1 gap-8 border-b border-border pb-10 md:grid-cols-2 ${desktopGridColsClass}`}

@@ -1,6 +1,6 @@
 # 07 — Design system
 
-Phong cách: **BAY Legacy Monochrome** (cập nhật ở UI-01 theo giao diện web cũ `bayacademy.com.vn`) — kết hợp nền sáng xám Apple (`#F5F5F7` / `#EAEAEC`) cho khối thông tin với đầu trang, chân trang đen tuyệt đối (`#000000`) và các khối tối (`#171717` / `#151515`) cho Hero, Dự án thực tế và dải số liệu.
+Phong cách: **BAY Return Home** (cập nhật ở UI-01 trên nhánh `feat/UI-01-legacy-shell`) — kết hợp khung tối đen tuyệt đối (`#000000`, đường kẻ `rgba(255,255,255,0.14)`, chữ phụ `#A3A3A3`) với màu nhấn cam kỹ thuật (`#FF4800`, hover `#E04000`, chữ đen `#000000` đạt chuẩn AA) và các khối sáng xen kẽ `#FFFFFF` / `#E9E9E9` (chữ `#111111`).
 
 Mọi giá trị màu dưới đây khai báo một lần trong `src/lib/design-tokens.ts`, `tailwind.config.ts` và `src/app/(site)/styles.css` theo 2 chế độ (`:root` mặc định cho Light và `[data-theme="dark"]` cho Dark). **Component chỉ đọc token theo theme, tuyệt đối không viết mã màu hex trực tiếp trong component.**
 
@@ -8,8 +8,8 @@ Mọi giá trị màu dưới đây khai báo một lần trong `src/lib/design-
 
 | Chế độ | Phạm vi áp dụng |
 | --- | --- |
-| Light (mặc định) | Trang thông tin: danh sách và chi tiết khóa học, lịch khai giảng, câu chuyện học viên, cảm nhận, bài viết, dịch vụ, trang nội dung tự do, form đăng ký |
-| Dark (`data-theme="dark"`) | Đầu trang cố định (`#000000`), menu di động toàn màn hình (`#090909`), Hero / Showreel (`#171717`), khối Dự án thực tế (`ProjectFeatureGrid`), dải số liệu uy tín (`TrustStrip`, `#151515`), chân trang (`#000000`) |
+| Light (mặc định) | Trang thông tin: danh sách và chi tiết khóa học, lịch khai giảng, câu chuyện học viên, cảm nhận, bài viết, dịch vụ, trang nội dung tự do, form đăng ký (xen kẽ `#FFFFFF` và `#E9E9E9`) |
+| Dark (`data-theme="dark"`) | Đầu trang cố định `64px` (trong suốt trên hero tối → `rgba(0,0,0,0.9)` + viền khi cuộn `> 40px`), menu di động toàn màn hình (`#000000`), Hero / Showreel (`#000000`), khối Dự án thực tế (`ProjectFeatureGrid`), dải số liệu uy tín (`TrustStrip`, `#0D0D0D`), chân trang (`#000000`) |
 
 ## Bộ token màu 2 chế độ
 
@@ -17,17 +17,18 @@ Mọi giá trị màu dưới đây khai báo một lần trong `src/lib/design-
 
 | Token | Giá trị | Dùng cho |
 | --- | --- | --- |
-| `--bg` | `#F5F5F7` | Nền trang mặc định |
-| `--surface` | `#EAEAEC` | Khối xen kẽ, panel, khung bài viết |
+| `--bg` | `#FFFFFF` | Nền khối sáng chính |
+| `--surface` | `#E9E9E9` | Khối sáng xen kẽ, panel, vùng danh sách |
 | `--card` | `#FFFFFF` | Thẻ nội dung trên nền sáng |
-| `--border` | `#DCDCDE` | Viền thẻ, đường phân cách, viền ô nhập |
-| `--border-strong` | `#BEBEC3` | Viền đậm khi tương tác |
-| `--text` | `#1C1C1E` | Chữ chính (tiêu đề, đoạn văn) |
-| `--muted` | `#626268` | Chữ phụ, chú thích, nhãn phụ |
-| `--accent` | `#171717` | Nền nút chính đơn sắc (đen) |
-| `--accent-on` | `#FFFFFF` | Chữ trên nút chính |
-| `--accent-text` | `#1C1C1E` | Link và chữ nhấn trên nền sáng |
-| `--accent-soft` | `#EAEAEC` | Nền trung tính nhạt cho nhãn nổi bật |
+| `--border` | `#D4D4D4` | Viền thẻ, đường phân cách, viền ô nhập |
+| `--border-strong` | `#111111` | Viền đậm, viền nút phụ trên nền sáng |
+| `--text` | `#111111` | Chữ chính (tiêu đề, đoạn văn) |
+| `--muted` | `#525252` | Chữ phụ, chú thích, nhãn phụ |
+| `--accent` | `#FF4800` | Nền nút CTA chính |
+| `--accent-hover` | `#E04000` | Nền nút CTA chính khi hover |
+| `--accent-on` | `#000000` | **Chữ trên nút cam** (chữ trắng trên `#FF4800` chỉ đạt ~3,40:1, không đạt AA nên tuyệt đối không dùng) |
+| `--accent-text` | `#111111` | Link và chữ nhấn trên nền sáng (không dùng chữ cam nhỏ trên nền trắng) |
+| `--accent-soft` | `#FFE5DA` | Nền cam nhạt cho badge "Tạm hoãn" (tương phản AA với `--accent-text`) |
 | `--success` / `--success-bg` | `#047857` / `#ECFDF5` | Trạng thái tốt, badge "Còn chỗ" |
 | `--warning` / `--warning-bg` | `#B45309` / `#FFFBEB` | Cảnh báo, badge "Sắp đủ chỗ" |
 | `--danger` / `--danger-bg` | `#B91C1C` / `#FEF2F2` | Lỗi, badge "Đã đủ chỗ" / "Đóng đăng ký" |
@@ -36,45 +37,45 @@ Mọi giá trị màu dưới đây khai báo một lần trong `src/lib/design-
 
 | Token | Giá trị | Dùng cho |
 | --- | --- | --- |
-| `--bg` | `#171717` | Nền khối tối (Hero/Showreel, Dự án thực tế) |
-| `--surface` | `#151515` | Khối tối xen kẽ (dải số liệu, closing CTA) |
-| `--chrome` | `#000000` | Đầu trang cố định và chân trang đen |
-| `--card` | `#1F1F1F` | Thẻ, panel trên khối tối |
-| `--border` | `#2E2E30` | Viền thẻ, đường phân cách trên khối tối |
-| `--text` | `#FFFFFF` | Chữ chính trên khối tối |
-| `--muted` | `#A8A8AE` | Chữ phụ, nhãn phụ trên khối tối |
-| `--accent` | `#FFFFFF` | Nền nút chính trên nền tối (trắng) |
-| `--accent-on` | `#171717` | Chữ trên nút trắng |
-| `--accent-text` | `#FFFFFF` | Link và chữ nhấn trên nền tối |
-| `--accent-soft` | `#262629` | Nền trầm trên khối tối |
+| `--bg` | `#000000` | Nền khung tối (Hero/Showreel, Dự án thực tế, Footer, Menu di động) |
+| `--surface` | `#0D0D0D` | Khối tối xen kẽ (dải số liệu, panel phụ) |
+| `--chrome` | `#000000` | Nền đầu trang & chân trang |
+| `--card` | `#111111` | Thẻ nội dung trên nền tối |
+| `--border` | `rgba(255, 255, 255, 0.14)` | Đường kẻ phân cách trên nền tối |
+| `--border-strong` | `rgba(255, 255, 255, 0.5)` | Viền nút ghost/phụ trên nền tối |
+| `--text` | `#FFFFFF` | Chữ chính trên nền tối |
+| `--muted` | `#A3A3A3` | Chữ phụ, chú thích, nội dung chân trang |
+| `--accent` / `--accent-hover` | `#FF4800` / `#E04000` | Nền nút CTA chính (chữ đen `#000000`), gạch chân mục menu đang chọn, focus outline |
+| `--accent-on` | `#000000` | Chữ trên nút cam |
+| `--accent-text` | `#FF7A45` | Nhãn kỹ thuật / điểm nhấn trên nền tối (đạt AA >= 7:1 trên `#000`) |
+| `--accent-soft` | `#29150D` | Nền cam trầm cho badge trên nền tối |
 
-### Quy tắc màu sắc & độ tương phản
-- **Đơn sắc đen/trắng cho hành động chính** (`#171717` / `#FFFFFF`); chỉ dùng màu ngữ nghĩa cho trạng thái lớp học (xanh lá, vàng, đỏ) và nhận diện kênh liên hệ (Zalo, Messenger, mạng xã hội).
-- **Mọi cặp chữ/nền đều phải đạt chuẩn WCAG AA** (tối thiểu `4,5:1` cho chữ thường, `3:1` cho chữ lớn / biểu tượng giao diện). Kiểm tra tự động bằng unit test theo **AC-A11Y-01**.
-- **Không hard-code mã màu trong component**: component dùng biến CSS/class token (`bg-surface`, `text-text`, v.v.) để tự thích nghi khi đặt trong vùng Light hoặc `data-theme="dark"`.
+### Quy tắc màu sắc, focus & độ tương phản
+- **Không dùng chữ trắng trên `#FF4800`** (3,40:1 < 4,5:1); nút chính luôn dùng chữ đen `#000000` (6,18:1, hover `#E04000` đạt 4,90:1).
+- **Không dùng chữ cam nhỏ trên nền sáng/trắng**; mọi chữ nhấn nhỏ trên nền sáng dùng `#111111`.
+- **Focus keyboard**: `outline: 2px solid #FF4800; outline-offset: 2px;` áp dụng thống nhất toàn trang.
+- **Mọi cặp chữ/nền đều đạt chuẩn WCAG AA** (`>= 4,5:1`) và được kiểm tra tự động trong `tests/unit/design-tokens-a11y.test.ts` (**AC-A11Y-01**).
+- **Không hard-code mã màu hex trong component** (`src/components/**/*.tsx`, `src/blocks/**/*.tsx`).
 
-## Chữ
-- **Menu đầu trang**: `Oswald` (tự host qua `next/font/local` với tập ký tự `latin` và `vietnamese`), in hoa, `letter-spacing: 1px`.
-- **Nội dung trang**: `"SF Pro Display", "SF Pro Icons", "Helvetica Neue", Helvetica, Arial, sans-serif`, dòng `1.5`.
-- **Tiêu đề chính (`h1` / `.legacy-h1`)**: `clamp(2.8rem, 6vw, 6rem)`, `line-height: 1.04`, `letter-spacing: -0.055em` (thu gọn tại điểm ngắt `1024px` và `520px`).
-- **Nhãn nhỏ (eyebrow / `.legacy-eyebrow`)**: `0.72rem`, in hoa, `letter-spacing: 0.17em`, `font-weight: 700`.
-- **Bài viết dài**: nền `--surface`, độ rộng tối đa 72 ký tự/dòng.
+## Chữ (`next/font/google`, tự host, subset `latin` + `vietnamese`)
+- **Tiêu đề (`h1`–`h3`)**: `Chakra Petch` (weights `600`, `700`), `h1` = `clamp(40px, 5.6vw, 78px)`, `h2` = `clamp(30px, 4vw, 48px)`, `line-height: 1.05`.
+- **Nội dung & Menu**: `Be Vietnam Pro` (weights `400`, `500`, `600`, `700`), dòng `1.5`.
+- **Nhãn kỹ thuật & số liệu nhỏ**: `JetBrains Mono` (weights `500`, `700`).
+- **Bài viết dài**: độ rộng tối đa 72 ký tự/dòng.
 
-## Khoảng cách, bo góc, điểm ngắt, lưới
-- Bội số 4px. Bo góc nút `3px` (`rounded-btn`), bo góc thẻ `3px` (`rounded-card`), chip `999px`.
-- Điểm ngắt chính: `1024px` (chuyển header desktop/mobile & cỡ chữ tiêu đề) và `520px` (di động nhỏ).
-- Lưới 12 cột desktop (container tối đa 1200px, riêng đầu trang tối đa 1400px), lề 16px mobile.
+## Khoảng cách, bo góc, lưới
+- Bội số 4px. Bo góc nút `2px` (`rounded-btn`), bo góc thẻ `2px` (`rounded-card`), chip `999px`.
+- Nút chính: cao tối thiểu `48px`, đậm `600`, bo `2px`. Nút phụ/ghost trên nền tối: nền trong suốt, viền `rgba(255,255,255,0.5)`, chữ trắng. Trên nền sáng: viền đen `#111111` (hover nền đen chữ trắng).
+- Lưới 12 cột desktop (container tối đa `1200px`, riêng đầu trang tối đa `1400px`), lề `16px` mobile.
 
 ## Khung trang & Component chuẩn (UI-01)
-- **Đầu trang cố định (`SiteHeader`)**: nền đen `#000000`, cao `72px`, logo trắng cao `46px` (mặc định `/legacy/logo-white.png` khi chưa tải logo riêng), các mục menu động từ CMS `navigation.header` hiển thị bằng `Oswald` in hoa kèm dropdown đen nhiều cấp. Ô tìm kiếm dạng pill tạm ẩn qua cờ `ENABLE_HEADER_SEARCH = false` (bật lại ở UI-05); nút Đăng nhập / Tài khoản (ACC-01) và chuyển ngôn ngữ VN/EN (I18N-01) chưa hiển thị.
-- **Menu di động (`MobileNavDrawer`)**: kích hoạt dưới `1024px` bằng nút 3 gạch, mở lớp phủ toàn màn hình nền đen `#090909` qua React Portal, khóa cuộn nền, giữ focus trap bằng bàn phím và đóng bằng nút đóng hoặc phím `Escape`.
-- **Chân trang đen (`SiteFooter`)**: nền đen `#000000` kèm đường chỉ đỉnh cam mảnh; khối thương hiệu (logo trắng, tên công ty, dòng `<Tên web> / Get Ready To Fly`, bảng ĐKKD thu gọn trên di động), các cột menu hỗ trợ động từ CMS, khối Liên hệ (địa chỉ, điện thoại định dạng `0919 789 683`, email, Zalo), khối Vị trí (bản đồ Google Maps cao `200px`, tự ẩn nếu trống), dải biểu tượng mạng xã hội màu, logo **Đã thông báo Bộ Công Thương** (chỉ hiện khi cấu hình `moitNoticeUrl` HTTPS hợp lệ, mở tab mới `rel="noopener noreferrer"`) và dòng bản quyền `©`.
-- **Nút liên hệ nổi (`FloatingContacts`)**: 2 nút tròn nền trắng cố định góc phải dưới gồm **Messenger** (chỉ hiện khi cấu hình `messengerUrl` hợp lệ từ `https://m.me/...` hoặc `https://www.messenger.com/...`) và **Zalo** (dùng `zaloUrl`). Bỏ nút gọi điện và Facebook nổi.
-- **Cơ bản**: Button (đen/trắng đơn sắc bo `3px`, hỗ trợ mũi tên `↗` qua prop `arrow`) · Badge trạng thái lớp thống nhất (Còn chỗ = xanh lá, Sắp đầy = vàng, Đóng đăng ký / Đã đủ chỗ = đỏ, Tạm hoãn / Đăng ký sớm) · Price (định dạng tiền không rơi `₫`) · SectionHeader · Form field có nhãn, gợi ý, lỗi.
-- **Thẻ nội dung & Video**: CourseCard · ClassCard · PostCard · TestimonialCard · HorizontalCarousel (Hot Trend) · VideoCard (façade click-to-play theo `BR-VID-02`) · StoryCard · ProjectFeatureGrid (`data-theme="dark"`) · TrustStrip (`data-theme="dark"`).
+- **Đầu trang cố định (`SiteHeader`)**: cao `64px`; trong suốt ở đầu trang có hero tối và chuyển sang `rgba(0,0,0,0.9)` kèm đường kẻ đáy `rgba(255,255,255,0.14)` khi cuộn quá `40px` (tôn trọng `prefers-reduced-motion`). Trang không có hero tối luôn ở trạng thái đặc. Logo trắng cao `40px` (mặc định `/legacy/logo-white.png`), mục menu chữ thường `15px` trọng lượng `500` đọc động từ CMS `navigation.header`, mục đang chọn có gạch dưới `2px` màu `#FF4800`, dropdown con nền `#000000` có viền đường kẻ. Ô tìm kiếm tạm ẩn qua `ENABLE_HEADER_SEARCH = false` (UI-05); nút Đăng nhập / Tài khoản (ACC-01) và VN/EN (I18N-01) chưa hiển thị.
+- **Menu di động (`MobileNavDrawer`)**: kích hoạt dưới `1024px`, mở toàn màn hình nền `#000000` qua React Portal, khóa cuộn nền, giữ focus trap bàn phím và đóng bằng nút đóng hoặc `Escape`.
+- **Chân trang đen (`SiteFooter`)**: nền `#000000`, viền trên `rgba(255,255,255,0.14)`, chữ `#A3A3A3`, tiêu đề cột chữ trắng, link hover chữ trắng; giữ đủ khối thương hiệu + ĐKKD thu gọn mobile, các cột hỗ trợ động, khối Liên hệ (`0919 789 683`, email, Zalo), bản đồ Google Maps (`200px`), mạng xã hội màu, logo **Đã thông báo Bộ Công Thương** (`moitNoticeUrl` HTTPS hợp lệ, mở tab mới `rel="noopener noreferrer"`) và dòng `©`.
+- **Nút liên hệ nổi (`FloatingContacts`)**: 2 nút tròn nền trắng cố định góc phải dưới gồm **Messenger** (`messengerUrl` từ `https://m.me/...` hoặc `https://www.messenger.com/...`, tự ẩn khi trống) và **Zalo** (`zaloUrl`). Bỏ nút gọi điện và Facebook nổi.
 
-## Quy tắc UI
-- Mobile trước: kiểm thử chuẩn tại `375px` / `390px`, `768px`, `1024px`, `1280px` và `1440px`, không tràn ngang, vùng bấm tối thiểu `44×44px`.
-- Mọi danh sách có trạng thái rỗng, đang tải, lỗi.
-- Hero / Showreel: ảnh poster tải trước, video nhúng không tự phát trên mạng chậm, tôn trọng `prefers-reduced-motion` (`BR-VID-02`).
+## Quy tắc UI & truy cập
+- Mobile trước: kiểm thử chuẩn tại `375px` / `390px`, `768px`, `1280px` và `1440px`, không tràn ngang, vùng bấm tối thiểu `44×44px`.
+- `prefers-reduced-motion: reduce`: tắt mọi hiệu ứng chuyển động header, menu và nút nổi.
+- Hero / Showreel: ảnh poster tải trước, video nhúng không tự phát trên mạng chậm (`BR-VID-02`).
 - Ảnh luôn có `alt`. Biểu tượng kèm nhãn chữ hoặc `aria-label`.

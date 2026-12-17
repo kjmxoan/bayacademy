@@ -31,7 +31,20 @@ export interface MobileNavDrawerProps {
   siteName: string
   logo?: BrandAssetInfo | null
   navItems: ResolvedNavigationItem[]
+  activePathname?: string | null
   showSearch?: boolean
+}
+
+function isActiveMobileHref(href: string, activePathname: string | null | undefined): boolean {
+  if (!activePathname || !href || !href.startsWith('/')) {
+    return false
+  }
+  const cleanActive = (activePathname.split('?')[0] ?? '/').replace(/\/?$/, '/')
+  const cleanHref = (href.split('?')[0] ?? '/').replace(/\/?$/, '/')
+  if (cleanHref === '/') {
+    return cleanActive === '/'
+  }
+  return cleanActive === cleanHref || cleanActive.startsWith(cleanHref)
 }
 
 function isExternalHref(item: ResolvedNavigationItem): boolean {
@@ -42,10 +55,12 @@ function MobileItemLink({
   item,
   className,
   onNavigate,
+  active = false,
 }: {
   item: ResolvedNavigationItem
   className: string
   onNavigate: () => void
+  active?: boolean
 }) {
   if (isExternalHref(item)) {
     return (
@@ -62,7 +77,13 @@ function MobileItemLink({
   }
 
   return (
-    <Link href={item.href} onClick={onNavigate} className={className}>
+    <Link
+      href={item.href}
+      onClick={onNavigate}
+      className={className}
+      data-active={active ? 'true' : undefined}
+      aria-current={active ? 'page' : undefined}
+    >
       {item.label}
     </Link>
   )
@@ -71,16 +92,19 @@ function MobileItemLink({
 function MobileSubnavTree({
   items,
   onNavigate,
+  activePathname,
   isBranch = false,
 }: {
   items: readonly ResolvedNavigationItem[]
   onNavigate: () => void
+  activePathname?: string | null
   isBranch?: boolean
 }) {
   return (
     <ul className={isBranch ? 'legacy-mobile-branch' : 'legacy-mobile-subnav'}>
       {items.map((node) => {
         const hasChildren = node.children.length > 0
+        const active = isActiveMobileHref(node.href, activePathname)
         return (
           <li
             key={`${node.label}-${node.href}`}
@@ -89,10 +113,16 @@ function MobileSubnavTree({
             <MobileItemLink
               item={node}
               onNavigate={onNavigate}
+              active={active}
               className="legacy-mobile-subnav-link"
             />
             {hasChildren ? (
-              <MobileSubnavTree items={node.children} onNavigate={onNavigate} isBranch />
+              <MobileSubnavTree
+                items={node.children}
+                onNavigate={onNavigate}
+                activePathname={activePathname}
+                isBranch
+              />
             ) : null}
           </li>
         )
@@ -111,6 +141,7 @@ export function MobileNavDrawer({
   siteName,
   logo,
   navItems,
+  activePathname = null,
   showSearch = false,
 }: MobileNavDrawerProps) {
   const [open, setOpen] = useState(false)
@@ -210,7 +241,7 @@ export function MobileNavDrawer({
             <div className="legacy-mobile-content">
               <div className="legacy-mobile-header">
                 <span className="inline-flex items-center">
-                  <BrandMark siteName={siteName} logo={logo} heightPx={38} maxWidthPx={150} />
+                  <BrandMark siteName={siteName} logo={logo} heightPx={36} maxWidthPx={150} />
                 </span>
                 <button
                   ref={closeButtonRef}
@@ -252,6 +283,12 @@ export function MobileNavDrawer({
                             <MobileItemLink
                               item={item}
                               onNavigate={closeDrawer}
+                              active={
+                                isActiveMobileHref(item.href, activePathname) ||
+                                item.children.some((c) =>
+                                  isActiveMobileHref(c.href, activePathname),
+                                )
+                              }
                               className="legacy-mobile-section-link"
                             />
                             {hasChildren ? (
@@ -282,7 +319,11 @@ export function MobileNavDrawer({
 
                           {hasChildren && isExpanded ? (
                             <div id={subnavId}>
-                              <MobileSubnavTree items={item.children} onNavigate={closeDrawer} />
+                              <MobileSubnavTree
+                                items={item.children}
+                                onNavigate={closeDrawer}
+                                activePathname={activePathname}
+                              />
                             </div>
                           ) : null}
                         </li>

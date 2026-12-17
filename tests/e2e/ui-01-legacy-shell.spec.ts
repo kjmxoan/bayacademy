@@ -147,34 +147,89 @@ test.describe('UI-01 — Legacy public shell (Header, Mobile Overlay, Footer MOI
     })
     expect(updateNavRes.ok()).toBe(true)
 
-    // 1. Desktop 1440px: fixed black header, 46px logo, all 3 CMS menu items in Oswald uppercase
+    // 1. Desktop 1440px: 64px fixed header, transparent over dark hero -> rgba(0,0,0,0.9) + border on scroll > 40px
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto('/', { waitUntil: 'load' })
+    await page.evaluate(() => document.fonts.ready)
 
     const header = page.locator('header').first()
     await expect(header).toBeVisible()
-    const headerStyles = await header.evaluate((el) => {
+    await expect(header).toHaveAttribute('data-header-state', 'transparent')
+
+    const headerTopStyles = await header.evaluate((el) => {
       const cs = window.getComputedStyle(el)
+      const rect = el.getBoundingClientRect()
       return {
         position: cs.position,
+        height: Math.round(rect.height),
         backgroundColor: cs.backgroundColor,
       }
     })
-    expect(headerStyles.position).toBe('fixed')
-    expect(headerStyles.backgroundColor).toBe('rgb(0, 0, 0)')
+    expect(headerTopStyles.position).toBe('fixed')
+    expect(headerTopStyles.height).toBeGreaterThanOrEqual(63)
+    expect(headerTopStyles.height).toBeLessThanOrEqual(66)
+    expect(headerTopStyles.backgroundColor).toBe('rgba(0, 0, 0, 0)')
 
+    // Scroll past 40px -> solid rgba(0, 0, 0, 0.9) with hairline bottom border (auto-waits 250ms transition)
+    await page.evaluate(() => window.scrollTo(0, 120))
+    await expect(header).toHaveAttribute('data-header-state', 'solid')
+    await expect(header).toHaveCSS('background-color', 'rgba(0, 0, 0, 0.9)')
+    await expect(header).toHaveCSS('border-bottom-style', 'solid')
+
+    // Reduced motion disables header transitions immediately
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const reducedTransition = await header.evaluate(
+      (el) => window.getComputedStyle(el).transitionProperty,
+    )
+    expect(reducedTransition).toBe('none')
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+
+    // All 3 CMS menu items render sentence-case 15px weight 500 (Be Vietnam Pro, no Oswald/uppercase)
     const primaryNav = header.getByRole('navigation', { name: 'Điều hướng chính' })
     await expect(primaryNav).toBeVisible()
     for (const label of ['Khóa học', 'Cộng đồng', 'Về BAY']) {
       const navLink = primaryNav.getByRole('link', { name: label, exact: true })
       await expect(navLink).toBeVisible()
-      const textTransform = await navLink.evaluate(
-        (el) => window.getComputedStyle(el).textTransform,
-      )
-      expect(textTransform).toBe('uppercase')
+      const linkStyles = await navLink.evaluate((el) => {
+        const cs = window.getComputedStyle(el)
+        return {
+          textTransform: cs.textTransform,
+          fontSize: cs.fontSize,
+          fontWeight: cs.fontWeight,
+          fontFamily: cs.fontFamily.toLowerCase(),
+        }
+      })
+      expect(linkStyles.textTransform).toBe('none')
+      expect(linkStyles.fontSize).toBe('15px')
+      expect(linkStyles.fontWeight).toBe('500')
+      expect(linkStyles.fontFamily).not.toContain('oswald')
     }
 
-    // Hovering "Khóa học" reveals multi-level dark dropdown
+    // Verify BAY Return Home typography (Chakra Petch headings, Be Vietnam Pro body) & primary CTA (#FF4800 bg + #000 text, >= 48px)
+    const typographyCheck = await page.evaluate(() => {
+      const h1 = document.querySelector('h1')
+      const body = document.body
+      const heroCta = document.querySelector<HTMLElement>('#hero a.bay-btn-primary')
+      const h1Cs = h1 ? window.getComputedStyle(h1) : null
+      const bodyCs = window.getComputedStyle(body)
+      const ctaCs = heroCta ? window.getComputedStyle(heroCta) : null
+      const ctaRect = heroCta?.getBoundingClientRect() ?? null
+      return {
+        h1Font: h1Cs?.fontFamily.toLowerCase() ?? '',
+        bodyFont: bodyCs.fontFamily.toLowerCase(),
+        ctaBg: ctaCs?.backgroundColor ?? '',
+        ctaColor: ctaCs?.color ?? '',
+        ctaHeight: ctaRect ? Math.round(ctaRect.height) : 0,
+      }
+    })
+    expect(typographyCheck.h1Font).toContain('chakra petch')
+    expect(typographyCheck.bodyFont).toContain('be vietnam pro')
+    expect(typographyCheck.bodyFont).not.toContain('sf pro')
+    expect(typographyCheck.ctaBg).toBe('rgb(255, 72, 0)')
+    expect(typographyCheck.ctaColor).toBe('rgb(0, 0, 0)')
+    expect(typographyCheck.ctaHeight).toBeGreaterThanOrEqual(48)
+
+    // Hovering "Khóa học" reveals multi-level #000 dropdown with hairline border
     await primaryNav.getByRole('link', { name: 'Khóa học', exact: true }).hover()
     await expect(primaryNav.getByRole('link', { name: 'Chứng chỉ UAV' })).toBeVisible()
 
@@ -183,7 +238,18 @@ test.describe('UI-01 — Legacy public shell (Header, Mobile Overlay, Footer MOI
     await expect(header.getByRole('link', { name: /Đăng nhập/i })).toHaveCount(0)
     await expect(header.getByRole('button', { name: /Đăng nhập|VN|EN/i })).toHaveCount(0)
 
-    // 2. Mobile 390px: open full-screen dark menu overlay, lock body scroll, close via button and Escape
+    // Non-dark-hero page (/courses/): header is always solid and marks "Khóa học" active with 2px orange underline
+    await page.goto('/courses/', { waitUntil: 'load' })
+    await expect(header).toHaveAttribute('data-header-state', 'solid')
+    const activeCoursesLink = primaryNav.getByRole('link', { name: 'Khóa học', exact: true })
+    await expect(activeCoursesLink).toHaveAttribute('data-active', 'true')
+    await expect(activeCoursesLink).toHaveAttribute('aria-current', 'page')
+    const activeUnderlineBg = await activeCoursesLink.evaluate(
+      (el) => window.getComputedStyle(el, '::after').backgroundColor,
+    )
+    expect(activeUnderlineBg).toBe('rgb(255, 72, 0)')
+
+    // 2. Mobile 390px: open full-screen #000 menu overlay, lock body scroll, close via button and Escape
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/', { waitUntil: 'load' })
 
@@ -193,6 +259,8 @@ test.describe('UI-01 — Legacy public shell (Header, Mobile Overlay, Footer MOI
 
     const drawer = page.locator('#mobile-nav-drawer')
     await expect(drawer).toBeVisible()
+    const drawerBg = await drawer.evaluate((el) => window.getComputedStyle(el).backgroundColor)
+    expect(drawerBg).toBe('rgb(0, 0, 0)')
     await expect(drawer.getByRole('link', { name: 'Khóa học', exact: true })).toBeVisible()
     await expect(drawer.getByRole('link', { name: 'Cộng đồng', exact: true })).toBeVisible()
     await expect(drawer.getByRole('link', { name: 'Về BAY', exact: true })).toBeVisible()
