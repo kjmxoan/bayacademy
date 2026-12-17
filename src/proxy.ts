@@ -47,10 +47,14 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
 
     // 2. Enforce canonical trailing slash for public GET/HEAD pages in 1 single 308 hop
     // while preserving query strings (utm_source, filter params, etc.).
+    // Legacy `/content/[slug]` redirect route resolves directly in 1 hop (308 to canonical detail or 404).
     // NOTE: Build from standard `new URL(request.url)` rather than `request.nextUrl.clone()`,
     // because `NextURL` caches its initial `trailingSlash: false` flag and strips `/` back off
     // during serialization even after `.pathname` is updated.
-    if (request.method === 'GET' || request.method === 'HEAD') {
+    if (
+      (request.method === 'GET' || request.method === 'HEAD') &&
+      !pathname.startsWith('/content/')
+    ) {
       const canonicalPathname = getTrailingSlashRedirectPath(pathname)
       if (canonicalPathname) {
         const targetUrl = new URL(request.url)

@@ -9,6 +9,11 @@ import {
 } from '@/domain/class'
 import { isSafeNavigationUrl } from '@/domain/navigation'
 import type { ResolvedPlacementItem } from '@/domain/placement'
+import type { ListingCardItem } from '@/components/listing'
+import {
+  type CourseCertificateInfo,
+  extractCourseCertificateInfo,
+} from '@/lib/course-detail-helpers'
 import {
   computeCourseDisplayPrice,
   mapStudentStoriesBlockProps,
@@ -293,6 +298,7 @@ export interface CourseDetailProps {
   audienceNote: unknown
   prerequisites: unknown
   curriculum: unknown
+  certificateInfo: CourseCertificateInfo | null
   instructors: CourseInstructorProps[]
   faq: CourseFaqItemProps[]
   classes: CourseClassRowProps[]
@@ -300,6 +306,7 @@ export interface CourseDetailProps {
   waitlistGroups: CoursePublicWaitlistGroup[]
   stories: CourseStoriesSectionProps | null
   testimonials: CourseTestimonialsSectionProps | null
+  relatedProjects: ListingCardItem[]
   contact: CourseContactConfig
 }
 
@@ -689,6 +696,7 @@ export function mapCourseDetailProps(params: {
   storiesItems?: readonly ResolvedPlacementItem<Record<string, unknown>>[]
   testimonialsSlot?: SlotHeadingMeta | null
   testimonialsItems?: readonly ResolvedPlacementItem<Record<string, unknown>>[]
+  relatedProjects?: readonly ListingCardItem[]
   contact: CourseContactConfig
   now: DateInput
   almostFullSeats?: number
@@ -879,6 +887,7 @@ export function mapCourseDetailProps(params: {
     audienceNote: hasLexicalContent(doc.audienceNote) ? doc.audienceNote : null,
     prerequisites: hasLexicalContent(doc.prerequisites) ? doc.prerequisites : null,
     curriculum: hasLexicalContent(doc.curriculum) ? doc.curriculum : null,
+    certificateInfo: extractCourseCertificateInfo(doc),
     instructors,
     faq,
     classes: listedClasses,
@@ -886,6 +895,7 @@ export function mapCourseDetailProps(params: {
     waitlistGroups: [...(params.waitlistGroups ?? [])],
     stories,
     testimonials,
+    relatedProjects: [...(params.relatedProjects ?? [])],
     contact: params.contact,
   }
 }

@@ -8,7 +8,9 @@ import {
   groupWaitlistRegistrations,
   type WaitlistRegistrationInput,
 } from '@/domain/waitlist'
+import type { ListingCardItem } from '@/components/listing'
 import { CACHE_TAGS, HOME_REVALIDATE_SECONDS } from '@/lib/cache'
+import { mapProjectToCommunityItem } from '@/lib/community-props'
 import {
   buildCourseContactConfig,
   buildCourseSeoMetadata,
@@ -267,30 +269,54 @@ async function fetchCourseDetailFromDb(params: {
     return null
   }
 
-  const [classesQuery, storiesSlotResult, testimonialsSlotResult] = await Promise.all([
-    payload.find({
-      collection: 'classes',
-      where: {
-        and: [{ course: { equals: courseDoc.id } }, { _status: { equals: 'published' } }],
-      },
-      sort: 'startDate',
-      limit: 100,
-      depth: 1,
-      overrideAccess: true,
-    }),
-    resolveSlotFromDb(payload, 'course.stories', {
-      courseId: courseDoc.id,
-      now,
-      depth: 2,
-      preloadedSettings: settings,
-    }),
-    resolveSlotFromDb(payload, 'course.testimonials', {
-      courseId: courseDoc.id,
-      now,
-      depth: 2,
-      preloadedSettings: settings,
-    }),
-  ])
+  const [classesQuery, storiesSlotResult, testimonialsSlotResult, relatedProjectsQuery] =
+    await Promise.all([
+      payload.find({
+        collection: 'classes',
+        where: {
+          and: [{ course: { equals: courseDoc.id } }, { _status: { equals: 'published' } }],
+        },
+        sort: 'startDate',
+        limit: 100,
+        depth: 1,
+        overrideAccess: true,
+      }),
+      resolveSlotFromDb(payload, 'course.stories', {
+        courseId: courseDoc.id,
+        now,
+        depth: 2,
+        preloadedSettings: settings,
+      }),
+      resolveSlotFromDb(payload, 'course.testimonials', {
+        courseId: courseDoc.id,
+        now,
+        depth: 2,
+        preloadedSettings: settings,
+      }),
+      payload
+        .find({
+          collection: 'projects',
+          where: {
+            and: [
+              { _status: { equals: 'published' } },
+              { relatedCourses: { contains: courseDoc.id } },
+            ],
+          },
+          sort: '-projectDate',
+          limit: 3,
+          depth: 1,
+          overrideAccess: true,
+        })
+        .catch(() => ({ docs: [] })),
+    ])
+
+  const relatedProjects: ListingCardItem[] = []
+  for (const rawProject of relatedProjectsQuery.docs) {
+    const mapped = mapProjectToCommunityItem(rawProject as unknown as Record<string, unknown>)
+    if (mapped) {
+      relatedProjects.push(mapped)
+    }
+  }
 
   const classIds = classesQuery.docs.map((cls) => cls.id)
   const seatsTakenMap = await loadSeatsTakenByClassIds(payload, classIds)
@@ -369,6 +395,7 @@ async function fetchCourseDetailFromDb(params: {
     storiesItems: storiesSlotResult.items,
     testimonialsSlot: testimonialsSlotResult.slot,
     testimonialsItems: testimonialsSlotResult.items,
+    relatedProjects,
     contact: buildCourseContactConfig(settings.contact),
     now,
     almostFullSeats,
@@ -483,6 +510,7 @@ const getCachedCourseDetail = unstable_cache(
     tags: [
       CACHE_TAGS.courses,
       CACHE_TAGS.classes,
+      CACHE_TAGS.projects,
       CACHE_TAGS.people,
       CACHE_TAGS.studentStories,
       CACHE_TAGS.testimonials,

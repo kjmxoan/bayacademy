@@ -14,6 +14,7 @@
   --mobile-drawer-bg: #000000;
   --mobile-drawer-close-bg: #0d0d0d;
   --border: #d4d4d4;
+  --input-border: #bdbdbd;
   --border-strong: #111111;
   --text: #111111;
   --muted: #525252;
@@ -53,6 +54,7 @@
   --card: #111111;
   --card-rgb: 17 17 17;
   --border: rgba(255, 255, 255, 0.14);
+  --input-border: rgba(255, 255, 255, 0.28);
   --border-strong: rgba(255, 255, 255, 0.5);
   --text: #ffffff;
   --muted: #a3a3a3;
@@ -186,6 +188,55 @@
 
 .bay-btn-ghost:hover {
   background-color: var(--btn-ghost-hover-bg);
+}
+
+/* --- UI-04 Form input token (white bg, #BDBDBD border, orange #FF4800 focus, AA red error) --- */
+.bay-input {
+  background-color: var(--bg);
+  border: 1px solid var(--input-border);
+  border-radius: 2px;
+  color: var(--text);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.bay-input:hover {
+  border-color: var(--border-strong);
+}
+
+.bay-input:focus,
+.bay-input:focus-visible {
+  border-color: var(--accent);
+  outline: 2px solid var(--accent);
+  outline-offset: 0;
+}
+
+.bay-input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+/* --- UI-04 Detail article body (max 1000px container, ~72ch prose, preserved media aspect ratio) --- */
+.bay-article-prose > p,
+.bay-article-prose > ul,
+.bay-article-prose > ol,
+.bay-article-prose > blockquote,
+.bay-article-prose > h2,
+.bay-article-prose > h3,
+.bay-article-prose > h4 {
+  max-width: 72ch;
+}
+
+.bay-article-prose img {
+  max-width: 100%;
+  height: auto;
+}
+
+.bay-article-prose iframe,
+.bay-article-prose video {
+  max-width: 100%;
+  aspect-ratio: 16 / 9;
+  height: auto;
 }
 
 /* --- Fixed 64px Header (transparent over dark hero -> rgba(0,0,0,0.9) + hairline on scroll > 40px) --- */

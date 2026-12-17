@@ -9,7 +9,7 @@ Mọi giá trị màu dưới đây khai báo một lần trong `src/lib/design-
 | Chế độ | Phạm vi áp dụng |
 | --- | --- |
 | Light (mặc định) | Trang thông tin: danh sách và chi tiết khóa học, lịch khai giảng, câu chuyện học viên, cảm nhận, bài viết, dịch vụ, trang nội dung tự do, form đăng ký (xen kẽ `#FFFFFF` và `#E9E9E9`) |
-| Dark (`data-theme="dark"`) | Đầu trang cố định `64px` (trong suốt trên hero tối → `rgba(0,0,0,0.9)` + viền khi cuộn `> 40px`), menu di động toàn màn hình (`#000000`), Hero / Showreel (`#000000`), đầu trang danh sách dùng chung (`/courses/`, `/community/`, `/about/`), khối Dự án thực tế (`ProjectFeatureGrid`), dải số liệu uy tín (`TrustStrip`, `#0D0D0D`), chân trang (`#000000`) |
+| Dark (`data-theme="dark"`) | Đầu trang cố định `64px` (trong suốt trên hero tối → `rgba(0,0,0,0.9)` + viền khi cuộn `> 40px`), menu di động toàn màn hình (`#000000`), Hero / Showreel (`#000000`), đầu trang danh sách dùng chung (`/courses/`, `/community/`, `/about/`), đầu trang chi tiết (`/courses/[slug]/`, `/blog/[slug]/`, `/projects/[slug]/`, `/student-stories/[slug]/`), khối Dự án thực tế (`ProjectFeatureGrid`), dải số liệu uy tín (`TrustStrip`, `#0D0D0D`), chân trang (`#000000`) |
 
 ## Bộ token màu 2 chế độ
 
@@ -20,7 +20,8 @@ Mọi giá trị màu dưới đây khai báo một lần trong `src/lib/design-
 | `--bg` | `#FFFFFF` | Nền khối sáng chính |
 | `--surface` | `#E9E9E9` | Khối sáng xen kẽ, panel, vùng danh sách |
 | `--card` | `#FFFFFF` | Thẻ nội dung trên nền sáng |
-| `--border` | `#D4D4D4` | Viền thẻ, đường phân cách, viền ô nhập |
+| `--border` | `#D4D4D4` | Viền thẻ, đường phân cách |
+| `--input-border` | `#BDBDBD` | Viền ô nhập biểu mẫu trên nền sáng (focus viền cam `#FF4800`, lỗi viền đỏ `#B91C1C`) |
 | `--border-strong` | `#111111` | Viền đậm, viền nút phụ trên nền sáng |
 | `--text` | `#111111` | Chữ chính (tiêu đề, đoạn văn) |
 | `--muted` | `#525252` | Chữ phụ, chú thích, nhãn phụ |
@@ -68,7 +69,7 @@ Mọi giá trị màu dưới đây khai báo một lần trong `src/lib/design-
 - Nút chính: cao tối thiểu `48px`, đậm `600`, bo `2px`. Nút phụ/ghost trên nền tối: nền trong suốt, viền `rgba(255,255,255,0.5)`, chữ trắng. Trên nền sáng: viền đen `#111111` (hover nền đen chữ trắng).
 - Lưới 12 cột desktop (container tối đa `1200px`, riêng đầu trang tối đa `1400px`), lề `16px` mobile.
 
-## Khung trang & Component chuẩn (UI-01, UI-02 & UI-03)
+## Khung trang & Component chuẩn (UI-01, UI-02, UI-03 & UI-04)
 - **Đầu trang cố định (`SiteHeader`)**: cao `64px`; trong suốt ở đầu trang có hero tối và chuyển sang `rgba(0,0,0,0.9)` kèm đường kẻ đáy `rgba(255,255,255,0.14)` khi cuộn quá `40px` (tôn trọng `prefers-reduced-motion`). Trang không có hero tối luôn ở trạng thái đặc. Logo trắng cao `40px` (mặc định `/legacy/logo-white.png`), mục menu chữ thường `15px` trọng lượng `500` đọc động từ CMS `navigation.header`, mục đang chọn có gạch dưới `2px` màu `#FF4800`, dropdown con nền `#000000` có viền đường kẻ. Ô tìm kiếm tạm ẩn qua `ENABLE_HEADER_SEARCH = false` (UI-05); nút Đăng nhập / Tài khoản (ACC-01) và VN/EN (I18N-01) chưa hiển thị.
 - **Menu di động (`MobileNavDrawer`)**: kích hoạt dưới `1024px`, mở toàn màn hình nền `#000000` qua React Portal, khóa cuộn nền, giữ focus trap bàn phím và đóng bằng nút đóng hoặc `Escape`.
 - **Trang chủ BAY Return Home (UI-02)**:
@@ -81,6 +82,11 @@ Mọi giá trị màu dưới đây khai báo một lần trong `src/lib/design-
   - **Đầu trang tối (`data-theme="dark"`, `#000000`)**: cho phép đầu trang cố định `64px` ở trạng thái trong suốt khi ở đỉnh trang; gồm đường dẫn phân cấp, nhãn `JetBrains Mono` màu cam sáng đạt AA (`#FF7A45`), tiêu đề `h1` `Chakra Petch` và mô tả ngắn.
   - **Thanh lọc trên nền sáng (`#E9E9E9`)**: biểu mẫu `GET` giữ `?q=` và `?term=` trên URL khi tải lại/chia sẻ link, gồm ô Tìm kiếm (tìm phía máy chủ không phân biệt dấu tiếng Việt), ô Phân loại dạng `select` (ẩn trên `/about/`), nút `"Tìm kiếm"` cam `#FF4800` chữ đen `#000000` cao tối thiểu `48px` và nút `"Xóa lọc"` hiện khi có bộ lọc đang bật.
   - **Lưới thẻ & phân trang**: lưới 3 cột desktop / 2 cột tablet / 1 cột mobile dùng kiểu thẻ sáng đồng bộ UI-02 (`#FFFFFF`, viền `#D4D4D4`, hover `#111111`, nhãn mono đen); trạng thái rỗng kèm thông điệp và nút xóa lọc; phân trang `"← Trước"` / `"Trang x/y"` / `"Tiếp →"` dùng `?page=` giữ nguyên bộ lọc và bỏ `?page=1` khỏi URL chuẩn (`canonical` giữ `?term=`, bỏ `?page=1`).
+- **Trang chi tiết (UI-04 — `DetailHero` / `RelatedItemsSection` / `/courses/[slug]/`, `/blog/[slug]/`, `/projects/[slug]/`, `/student-stories/[slug]/`)**:
+  - **Đầu trang chi tiết tối (`data-theme="dark"`, `#000000`)**: liên kết `"← Khám phá BAY"`, nhãn `JetBrains Mono` màu cam sáng đạt AA (`#FF7A45`) theo từng loại (`BAY ACADEMY / KHÓA HỌC`, `BAY ACADEMY / KIẾN THỨC`, `BAY ACADEMY / DỰ ÁN`, `BAY ACADEMY / CÂU CHUYỆN`), tiêu đề `h1` `Chakra Petch`, mô tả ngắn, thông tin ngày/tác giả/đối tác/học viên bằng chữ mono và ảnh/video ưu tiên tải (`next/image` / `VideoFacade`).
+  - **Trang chi tiết khóa học (`/courses/[slug]/`)**: thân trang nền sáng bố cục 2 cột desktop — cột trái gồm `"Bạn sẽ học gì?"`, `"Nội dung chương trình"` dạng mở/đóng bàn phím (`<details>/<summary>`), `"Về chứng chỉ"` (chỉ hiện khi có dữ liệu từ CMS), lịch khai giảng, biểu mẫu đăng ký (ô nhập nền `#FFFFFF`, viền `#BDBDBD`, focus `#FF4800`, nút gửi `#FF4800` chữ `#000000`, lỗi `#B91C1C` đạt AA), giảng viên, FAQ, câu chuyện học viên, dự án liên quan (`ListingCard`) và cảm nhận học viên; cột phải dính (`sticky`) là hộp `"Học phí tham chiếu"` + `"Lớp học sắp tới"` (nhãn trạng thái pill đồng bộ UI-02) + nút `"Tư vấn khóa học"` cuộn mượt tôn trọng `prefers-reduced-motion` và đưa focus vào biểu mẫu. Trên mobile (`390px`), chuyển thành 1 cột và đưa hộp học phí lên trước chương trình.
+  - **Trang bài viết, dự án, câu chuyện học viên**: thân bài nền trắng `#FFFFFF`, độ rộng cột nội dung tối đa `1000px` với đoạn văn tối đa `72ch`, giữ tỷ lệ ảnh và video trong rich text; cuối trang có khối `"Bài liên quan"` gồm tối đa 3 thẻ cùng loại dùng `ListingCard`.
+  - **Đường dẫn cũ `/content/[slug]`**: tìm theo thứ tự bài viết → dự án → câu chuyện học viên đã xuất bản (có xác nhận đồng ý) và chuyển hướng vĩnh viễn `308` 1 bước tới URL chi tiết tương ứng; trả `404` với slug không tồn tại hoặc bản nháp và không đưa vào `/sitemap.xml`.
 - **Chân trang đen (`SiteFooter`)**: nền `#000000`, viền trên `rgba(255,255,255,0.14)`, chữ `#A3A3A3`, tiêu đề cột chữ trắng, link hover chữ trắng; giữ đủ khối thương hiệu + ĐKKD thu gọn mobile, các cột hỗ trợ động, khối Liên hệ (`0919 789 683`, email, Zalo), bản đồ Google Maps (`200px`), mạng xã hội màu, logo **Đã thông báo Bộ Công Thương** (`moitNoticeUrl` HTTPS hợp lệ, mở tab mới `rel="noopener noreferrer"`) và dòng `©`.
 - **Nút liên hệ nổi (`FloatingContacts`)**: 2 nút tròn nền trắng cố định góc phải dưới gồm **Messenger** (`messengerUrl` từ `https://m.me/...` hoặc `https://www.messenger.com/...`, tự ẩn khi trống) và **Zalo** (`zaloUrl`). Bỏ nút gọi điện và Facebook nổi.
 

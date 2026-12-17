@@ -17,11 +17,11 @@ export function CourseFaqAccordion({ items }: CourseFaqAccordionProps) {
   return (
     <div
       data-testid="course-faq-accordion"
-      className="divide-y divide-border overflow-hidden rounded-card border border-border bg-surface"
+      className="divide-y divide-border overflow-hidden rounded-[2px] border border-border bg-bg"
     >
       {items.map((item) => (
         <details key={item.id} data-testid="course-faq-item" className="group">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-left text-base font-bold text-text transition-colors hover:bg-bg [&::-webkit-details-marker]:hidden">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-left font-heading text-base font-bold text-text transition-colors hover:bg-surface [&::-webkit-details-marker]:hidden">
             <span>{item.question}</span>
             <svg
               aria-hidden="true"

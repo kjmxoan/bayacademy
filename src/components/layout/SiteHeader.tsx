@@ -72,9 +72,12 @@ function isInitialDarkHeroRoute(pathname: string | null): boolean {
   return (
     normalized === '/' ||
     normalized === '/courses/' ||
+    normalized.startsWith('/courses/') ||
     normalized === '/community/' ||
     normalized === '/about/' ||
-    normalized.startsWith('/projects/')
+    normalized.startsWith('/projects/') ||
+    (normalized.startsWith('/blog/') && normalized !== '/blog/') ||
+    normalized.startsWith('/student-stories/')
   )
 }
 

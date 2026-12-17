@@ -1,12 +1,11 @@
 import type { Metadata } from 'next'
 import Image from 'next/image'
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import React from 'react'
 
+import { DetailHero, type DetailHeroMetaItem, RelatedItemsSection } from '@/components/detail'
 import { JsonLd } from '@/components/seo/JsonLd'
 import {
-  Button,
   Container,
   DraftPreviewBanner,
   MediaPlaceholder,
@@ -76,6 +75,35 @@ export default async function BlogDetailPage(props: { params: Promise<{ slug: st
     { name: post.title, path: `/blog/${post.slug}/` },
   ])
 
+  const metaItems: DetailHeroMetaItem[] = []
+  if (post.author) {
+    metaItems.push({
+      label: 'Tác giả',
+      value: post.author.roleTitle
+        ? `${post.author.name} · ${post.author.roleTitle}`
+        : post.author.name,
+    })
+  }
+  if (post.publishedLabel) {
+    metaItems.push({ label: 'Đăng ngày', value: post.publishedLabel })
+  }
+
+  const heroMedia = post.cover ? (
+    <div className="relative aspect-[16/9] w-full">
+      <Image
+        src={post.cover.url}
+        alt={post.cover.alt || post.title}
+        fill
+        loading="eager"
+        fetchPriority="high"
+        sizes="(max-width: 1024px) 100vw, 1000px"
+        className="object-cover"
+      />
+    </div>
+  ) : (
+    <MediaPlaceholder alt={post.title} aspectClassName="aspect-[16/9] w-full" />
+  )
+
   return (
     <>
       <JsonLd data={breadcrumbJsonLd} />
@@ -84,119 +112,37 @@ export default async function BlogDetailPage(props: { params: Promise<{ slug: st
       ))}
       {post.isDraft ? <DraftPreviewBanner exitRedirectPath={`/blog/${post.slug}/`} /> : null}
 
-      <article className="bg-bg py-10 text-text sm:py-14">
-        <Container className="max-w-4xl space-y-8">
-          <header className="space-y-4">
-            <nav aria-label="Breadcrumb" className="text-xs text-muted">
-              <ol className="flex flex-wrap items-center gap-2">
-                <li>
-                  <Link href="/" className="transition-colors hover:text-accent-text">
-                    Trang chủ
-                  </Link>
-                </li>
-                <li aria-hidden="true">/</li>
-                <li>
-                  <Link href="/blog/" className="transition-colors hover:text-accent-text">
-                    Bài viết
-                  </Link>
-                </li>
-                <li aria-hidden="true">/</li>
-                <li className="font-semibold text-text">{post.title}</li>
-              </ol>
-            </nav>
+      <DetailHero
+        backHref="/blog/"
+        backLabel="← Khám phá BAY"
+        eyebrow="BAY ACADEMY / KIẾN THỨC"
+        title={post.title}
+        summary={post.excerpt}
+        tags={post.terms.map((term) => ({ id: term.id, label: term.name }))}
+        metaItems={metaItems}
+        media={heroMedia}
+        mediaLayout="stacked"
+        containerSize="detail"
+      />
 
-            {post.terms.length > 0 ? (
-              <div className="flex flex-wrap gap-2">
-                {post.terms.map((term) => (
-                  <span
-                    key={term.id}
-                    className="inline-flex h-7 items-center rounded-chip border border-border bg-surface px-3 text-xs font-bold text-text"
-                  >
-                    {term.name}
-                  </span>
-                ))}
-              </div>
-            ) : null}
-
-            <h1 className="text-3xl font-extrabold tracking-tight text-text sm:text-4xl">
-              {post.title}
-            </h1>
-
-            {post.excerpt ? (
-              <p className="text-base leading-relaxed text-muted sm:text-lg">{post.excerpt}</p>
-            ) : null}
-
-            {post.author || post.publishedLabel ? (
-              <div className="flex flex-wrap items-center gap-4 border-y border-border py-4">
-                {post.author ? (
-                  <div className="flex items-center gap-3">
-                    {post.author.avatar ? (
-                      <Image
-                        src={post.author.avatar.url}
-                        alt={post.author.avatar.alt || post.author.name}
-                        width={40}
-                        height={40}
-                        className="h-10 w-10 shrink-0 rounded-full object-cover"
-                      />
-                    ) : (
-                      <span
-                        aria-hidden="true"
-                        className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-text text-xs font-extrabold text-bg"
-                      >
-                        {post.author.initials}
-                      </span>
-                    )}
-                    <div>
-                      <p className="text-sm font-bold text-text">{post.author.name}</p>
-                      {post.author.roleTitle ? (
-                        <p className="text-xs text-muted">{post.author.roleTitle}</p>
-                      ) : null}
-                    </div>
-                  </div>
-                ) : null}
-
-                {post.publishedLabel ? (
-                  <time className="text-sm text-muted">Đăng ngày {post.publishedLabel}</time>
-                ) : null}
-              </div>
-            ) : null}
-          </header>
-
-          <div className="overflow-hidden rounded-card border border-border bg-surface">
-            {post.cover ? (
-              <div className="relative aspect-[16/9] w-full">
-                <Image
-                  src={post.cover.url}
-                  alt={post.cover.alt || post.title}
-                  fill
-                  loading="eager"
-                  fetchPriority="high"
-                  sizes="(max-width: 1024px) 100vw, 896px"
-                  className="object-cover"
-                />
-              </div>
-            ) : (
-              <MediaPlaceholder alt={post.title} aspectClassName="aspect-[16/9] w-full" />
-            )}
-          </div>
-
+      <article className="bg-bg py-12 text-text sm:py-16">
+        <Container size="detail" className="space-y-10">
           {post.body ? (
-            <div
-              data-testid="blog-detail-body"
-              className="rounded-card border border-border bg-surface p-6 sm:p-8"
-            >
+            <div data-testid="blog-detail-body">
               <RichText content={post.body} />
             </div>
           ) : null}
 
           {post.videos.length > 0 ? (
             <section data-testid="blog-videos-section" className="space-y-5">
-              <h2 className="text-2xl font-extrabold tracking-tight text-text">Video minh họa</h2>
+              <h2 className="font-heading text-2xl font-bold tracking-tight text-text">
+                Video minh họa
+              </h2>
               <div className="grid grid-cols-1 gap-6">
                 {post.videos.map((video) => (
                   <div
                     key={`${video.provider}-${video.videoId}`}
-                    className="overflow-hidden rounded-card border border-border bg-surface"
+                    className="bay-home-card overflow-hidden"
                   >
                     <VideoFacade video={video} />
                     <div className="p-4">
@@ -210,17 +156,10 @@ export default async function BlogDetailPage(props: { params: Promise<{ slug: st
               </div>
             </section>
           ) : null}
-
-          <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-6">
-            <Button variant="secondary" size="sm" href="/blog/">
-              ← Quay lại danh sách bài viết
-            </Button>
-            <Button variant="primary" size="sm" href="/courses/">
-              Khám phá khóa học
-            </Button>
-          </div>
         </Container>
       </article>
+
+      <RelatedItemsSection title="Bài liên quan" viewAllHref="/blog/" items={data.relatedItems} />
     </>
   )
 }

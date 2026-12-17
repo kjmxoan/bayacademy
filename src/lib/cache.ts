@@ -115,6 +115,7 @@ export function getRevalidationTargets(
       tags.add(CACHE_TAGS.sitemap)
       paths.push({ path: '/projects' })
       paths.push({ path: '/community' })
+      paths.push({ path: '/courses/[slug]', type: 'page' })
       paths.push({ path: '/projects/[slug]', type: 'page' })
       paths.push({ path: '/sitemap.xml' })
       if (slug) {
@@ -126,7 +127,11 @@ export function getRevalidationTargets(
       tags.add(CACHE_TAGS.sitemap)
       paths.push({ path: '/community' })
       paths.push({ path: '/courses/[slug]', type: 'page' })
+      paths.push({ path: '/student-stories/[slug]', type: 'page' })
       paths.push({ path: '/sitemap.xml' })
+      if (slug) {
+        paths.push({ path: `/student-stories/${slug}` })
+      }
       break
     case 'posts':
       tags.add(CACHE_TAGS.posts)
