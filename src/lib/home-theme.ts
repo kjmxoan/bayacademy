@@ -1,5 +1,7 @@
 export type HomepageSurfaceTone = 'dark' | 'dark-alt' | 'light' | 'light-alt'
 
+export type HomepageSurfaceGroup = 'dark' | 'light'
+
 export type HomepageSectionKind =
   | 'hero'
   | 'trust_strip'
@@ -36,6 +38,14 @@ export function isDarkHomepageSurface(tone: HomepageSurfaceTone): boolean {
   return tone === 'dark' || tone === 'dark-alt'
 }
 
+/**
+ * Classifies surface tone into its contrast polarity group:
+ * `dark` and `dark-alt` both belong to `'dark'`; `light` and `light-alt` both belong to `'light'`.
+ */
+export function getHomepageSurfaceGroup(tone: HomepageSurfaceTone): HomepageSurfaceGroup {
+  return isDarkHomepageSurface(tone) ? 'dark' : 'light'
+}
+
 export function getHomepageSectionSurfaceClass(tone: HomepageSurfaceTone): string {
   switch (tone) {
     case 'dark':
@@ -59,39 +69,37 @@ export function getHomepageSectionThemeProps(tone: HomepageSurfaceTone): {
   }
 }
 
-const ALLOWED_TONES_BY_KIND: Record<HomepageSectionKind, readonly HomepageSurfaceTone[]> = {
-  hero: ['dark'],
-  trust_strip: ['dark-alt'],
-  hot_trend: ['light', 'dark', 'dark-alt'],
-  courses: ['dark', 'light', 'dark-alt'],
-  schedule: ['light', 'light-alt'],
-  projects: ['dark', 'dark-alt'],
-  student_stories: ['light', 'dark', 'dark-alt'],
-  why_bay: ['dark', 'light', 'dark-alt'],
-  community: ['dark', 'light', 'dark-alt'],
-  closing_cta: ['light'],
-}
-
-const NODE_COST: Record<HomepageSurfaceTone, number> = {
-  dark: 0,
-  light: 0,
-  'dark-alt': 2,
-  'light-alt': 100,
-}
-
-function transitionCost(prev: HomepageSurfaceTone, curr: HomepageSurfaceTone): number {
-  if (prev === curr) {
-    return Number.POSITIVE_INFINITY
+function resolveToneForGroup(
+  kind: HomepageSectionKind,
+  group: HomepageSurfaceGroup,
+): HomepageSurfaceTone {
+  if (group === 'light') {
+    return 'light'
   }
-  const prevDark = isDarkHomepageSurface(prev)
-  const currDark = isDarkHomepageSurface(curr)
-  return prevDark === currDark ? 10 : 0
+  if (kind === 'closing_cta' || kind === 'trust_strip') {
+    return 'dark-alt'
+  }
+  return 'dark'
+}
+
+function resolveInitialGroup(kind: HomepageSectionKind): HomepageSurfaceGroup {
+  if (kind === 'hero' || kind === 'trust_strip' || kind === 'projects') {
+    return 'dark'
+  }
+  if (kind === 'schedule') {
+    return 'light'
+  }
+  return 'dark'
 }
 
 /**
- * Dynamically assigns BAY Return Home alternating surface tones (`#000000`, `#0A0A0A`, `#E9E9E9`,
- * with `#FFFFFF` emergency fallback only when two pinned-light sections become adjacent) across
- * the currently visible homepage sections so no two consecutive sections share a background color.
+ * Dynamically assigns BAY Return Home surface tones across the currently enabled homepage
+ * sections so no two consecutive sections EVER share the same polarity group (`dark`/`dark-alt`
+ * count as dark; `light`/`light-alt` count as light).
+ *
+ * Colors are computed purely from the live enabled section sequence — never fixed by slot
+ * position — so toggling any block off/on in Admin immediately preserves strict dark ↔ light
+ * alternation across all remaining blocks (including `student_stories` and `closing_cta`).
  */
 export function assignHomepageSectionThemes(
   sections: readonly HomepageSectionThemeInput[],
@@ -100,73 +108,19 @@ export function assignHomepageSectionThemes(
     return []
   }
 
-  const dp: Array<Map<HomepageSurfaceTone, { cost: number; prev: HomepageSurfaceTone | null }>> = []
+  const assigned: AssignedHomepageSectionTheme[] = []
+  let currentGroup = resolveInitialGroup(sections[0]!.kind)
 
-  const first = sections[0]!
-  const firstMap = new Map<
-    HomepageSurfaceTone,
-    { cost: number; prev: HomepageSurfaceTone | null }
-  >()
-  for (const tone of ALLOWED_TONES_BY_KIND[first.kind]) {
-    firstMap.set(tone, { cost: NODE_COST[tone], prev: null })
-  }
-  dp.push(firstMap)
-
-  for (let i = 1; i < sections.length; i += 1) {
+  for (let i = 0; i < sections.length; i += 1) {
     const section = sections[i]!
-    const prevMap = dp[i - 1]!
-    const currMap = new Map<
-      HomepageSurfaceTone,
-      { cost: number; prev: HomepageSurfaceTone | null }
-    >()
-
-    for (const currTone of ALLOWED_TONES_BY_KIND[section.kind]) {
-      let bestCost = Number.POSITIVE_INFINITY
-      let bestPrev: HomepageSurfaceTone | null = null
-
-      for (const [prevTone, prevEntry] of prevMap.entries()) {
-        if (!Number.isFinite(prevEntry.cost)) {
-          continue
-        }
-        const candidateCost =
-          prevEntry.cost + transitionCost(prevTone, currTone) + NODE_COST[currTone]
-        if (candidateCost < bestCost) {
-          bestCost = candidateCost
-          bestPrev = prevTone
-        }
-      }
-
-      if (bestPrev !== null) {
-        currMap.set(currTone, { cost: bestCost, prev: bestPrev })
-      }
+    if (i > 0) {
+      currentGroup = currentGroup === 'dark' ? 'light' : 'dark'
     }
-
-    dp.push(currMap)
+    assigned.push({
+      ...section,
+      tone: resolveToneForGroup(section.kind, currentGroup),
+    })
   }
 
-  const lastMap = dp[dp.length - 1]!
-  let bestEndTone: HomepageSurfaceTone | null = null
-  let bestEndCost = Number.POSITIVE_INFINITY
-  for (const [tone, entry] of lastMap.entries()) {
-    if (entry.cost < bestEndCost) {
-      bestEndCost = entry.cost
-      bestEndTone = tone
-    }
-  }
-
-  const chosenTones = new Array<HomepageSurfaceTone>(sections.length)
-  let cursor = bestEndTone ?? ALLOWED_TONES_BY_KIND[sections[sections.length - 1]!.kind][0]!
-
-  for (let i = sections.length - 1; i >= 0; i -= 1) {
-    chosenTones[i] = cursor
-    const prevTone = dp[i]?.get(cursor)?.prev ?? null
-    if (prevTone) {
-      cursor = prevTone
-    }
-  }
-
-  return sections.map((section, index) => ({
-    ...section,
-    tone: chosenTones[index]!,
-  }))
+  return assigned
 }

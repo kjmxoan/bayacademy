@@ -121,6 +121,10 @@
 }
 
 .site-main:has(> #hero[data-theme='dark']) > #hero[data-theme='dark'] {
+  padding-top: 0;
+}
+
+.site-main:has(> #hero[data-theme='dark']) > #hero[data-theme='dark'] .bay-hero {
   padding-top: var(--header-height);
 }
 
@@ -917,6 +921,28 @@
 }
 
 /* --- UI-02 Schedule table (desktop) -> stacked cards (mobile < 1024px) & status pills --- */
+@media (min-width: 1024px) {
+  .bay-schedule-shell {
+    overflow: hidden;
+    border-radius: 2px;
+    border: 1px solid #d4d4d4;
+    background-color: #ffffff;
+  }
+
+  [data-theme='dark'] .bay-schedule-shell {
+    border-color: rgba(255, 255, 255, 0.14);
+    background-color: #0a0a0a;
+  }
+}
+
+.bay-schedule-thead {
+  background-color: rgba(233, 233, 233, 0.6);
+}
+
+[data-theme='dark'] .bay-schedule-thead {
+  background-color: #141414;
+}
+
 .bay-schedule-pill-almost-full {
   background-color: #ff4800;
   color: #000000;
@@ -929,16 +955,31 @@
   border: 1px solid #111111;
 }
 
+[data-theme='dark'] .bay-schedule-pill-enrolling {
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
 .bay-schedule-pill-full {
   background-color: #e5e5e5;
   color: #262626;
   border: 1px solid #d4d4d4;
 }
 
+[data-theme='dark'] .bay-schedule-pill-full {
+  background-color: #262626;
+  color: #e5e5e5;
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
 .bay-schedule-pill-postponed {
   background-color: var(--accent-soft);
   color: var(--accent-text);
   border: 1px solid #d4d4d4;
+}
+
+[data-theme='dark'] .bay-schedule-pill-postponed {
+  border-color: rgba(255, 122, 69, 0.35);
 }
 
 .bay-schedule-table {
@@ -967,6 +1008,11 @@
     border: 1px solid #d4d4d4;
     border-radius: 2px;
     padding: 18px;
+  }
+
+  [data-theme='dark'] .bay-schedule-table tr {
+    background-color: #0a0a0a;
+    border-color: rgba(255, 255, 255, 0.14);
   }
 
   .bay-schedule-table td {

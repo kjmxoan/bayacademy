@@ -15,9 +15,9 @@ export interface ScheduleListBlockComponentProps extends ScheduleListBlockProps 
 
 /**
  * E3-03 / UX-09 / UI-02 ScheduleList block:
- * - Desktop (`>= 1024px`): semantic table on light surface with columns
- *   (Khóa, Ngày mở, Hình thức, Trạng thái, CTA) and BAY Return Home status pills.
- * - Mobile (`< 1024px`): CSS transforms rows cleanly into stacked white cards with zero horizontal overflow.
+ * - Desktop (`>= 1024px`): semantic table with columns (Khóa, Ngày mở, Hình thức, Trạng thái, CTA),
+ *   full wrapping in the Hình thức column (zero truncation/ellipsis), and BAY Return Home status pills.
+ * - Mobile (`< 1024px`): CSS transforms rows cleanly into stacked cards with zero horizontal overflow.
  */
 export function ScheduleListBlock({
   slotKey,
@@ -47,23 +47,23 @@ export function ScheduleListBlock({
           className="mb-8"
         />
 
-        <div className="lg:overflow-hidden lg:rounded-card lg:border lg:border-border lg:bg-card">
+        <div className="bay-schedule-shell">
           <table data-testid="schedule-table" className="bay-schedule-table text-left">
-            <thead className="border-b border-border bg-surface/60">
+            <thead className="bay-schedule-thead border-b border-border">
               <tr className="font-mono text-xs font-bold uppercase tracking-wider text-muted">
-                <th scope="col" className="px-6 py-3.5">
+                <th scope="col" className="px-6 py-3.5 lg:w-[34%]">
                   Khóa
                 </th>
-                <th scope="col" className="w-[140px] px-4 py-3.5">
+                <th scope="col" className="px-4 py-3.5 lg:w-[120px]">
                   Ngày mở
                 </th>
-                <th scope="col" className="px-4 py-3.5">
+                <th scope="col" className="px-4 py-3.5 lg:w-[24%]">
                   Hình thức
                 </th>
-                <th scope="col" className="w-[164px] px-4 py-3.5">
+                <th scope="col" className="px-4 py-3.5 lg:w-[152px]">
                   Trạng thái
                 </th>
-                <th scope="col" className="w-[208px] px-6 py-3.5">
+                <th scope="col" className="px-6 py-3.5 lg:w-[208px]">
                   <span className="sr-only">Hành động</span>
                 </th>
               </tr>
@@ -108,7 +108,7 @@ export function ScheduleListBlock({
                   </td>
 
                   <td className="lg:px-4 lg:py-4">
-                    <div className="space-y-0.5 text-sm">
+                    <div className="space-y-1 text-sm">
                       <div className="font-medium text-text">
                         <span className="font-mono text-xs font-medium uppercase text-muted lg:hidden">
                           Hình thức:{' '}
@@ -118,7 +118,7 @@ export function ScheduleListBlock({
                       <div
                         data-testid="schedule-note"
                         title={row.scheduleNote ?? 'Theo thông báo lớp'}
-                        className="line-clamp-2 text-xs text-muted lg:line-clamp-1"
+                        className="whitespace-normal break-words text-xs leading-relaxed text-muted"
                       >
                         {row.scheduleNote ?? 'Theo thông báo lớp'}
                       </div>

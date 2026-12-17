@@ -80,12 +80,12 @@ export default async function HomePage() {
   const [layoutProps, homeData] = await Promise.all([loadSiteLayoutProps(), loadHomePageData()])
 
   const hasTrustStrip = layoutProps.trustStrip.stats.length > 0
+  const embedTrustStripInHero = Boolean(homeData.hero && hasTrustStrip)
 
   const themeSequenceInput: HomepageSectionThemeInput[] = []
   if (homeData.hero) {
     themeSequenceInput.push({ key: homeData.hero.slotKey, kind: 'hero' })
-  }
-  if (hasTrustStrip) {
+  } else if (hasTrustStrip) {
     themeSequenceInput.push({ key: 'trust-strip', kind: 'trust_strip' })
   }
   for (const section of homeData.sections) {
@@ -101,8 +101,14 @@ export default async function HomePage() {
       {homeData.videoJsonLdList.map((videoJsonLd, index) => (
         <JsonLd key={`home-video-jsonld-${index}`} data={videoJsonLd} />
       ))}
-      {homeData.hero ? <HeroBlock {...homeData.hero} /> : null}
-      {hasTrustStrip ? (
+      {homeData.hero ? (
+        <HeroBlock
+          {...homeData.hero}
+          bottomSlot={
+            embedTrustStripInHero ? <TrustStrip {...layoutProps.trustStrip} embedded /> : null
+          }
+        />
+      ) : hasTrustStrip ? (
         <TrustStrip
           {...layoutProps.trustStrip}
           surfaceTone={toneByKey.get('trust-strip') ?? 'dark-alt'}
@@ -113,7 +119,7 @@ export default async function HomePage() {
       )}
       <ClosingCtaBand
         eyebrow={homeData.siteName}
-        surfaceTone={toneByKey.get('home.closing_cta') ?? 'light'}
+        surfaceTone={toneByKey.get('home.closing_cta') ?? 'dark-alt'}
       />
     </>
   )

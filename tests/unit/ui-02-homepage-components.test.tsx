@@ -272,30 +272,41 @@ describe('UI-02 — Homepage BAY Return Home components', () => {
     expect(container.querySelector('[data-pill-state="enrolling"]')).not.toBeNull()
     expect(container.querySelector('[data-pill-state="almost_full"]')).not.toBeNull()
     expect(container.querySelector('[data-pill-state="full"]')).not.toBeNull()
+
+    const scheduleNotes = Array.from(container.querySelectorAll('[data-testid="schedule-note"]'))
+    expect(scheduleNotes.length).toBe(3)
+    for (const note of scheduleNotes) {
+      expect(note.className).not.toMatch(/line-clamp-|truncate/)
+    }
   })
 
-  it('ClosingCtaBand renders default "Sẵn sàng cất cánh?" headline and /courses/ button on #E9E9E9 light surface, and supports custom CMS overrides', async () => {
+  it('ClosingCtaBand supports both light (#E9E9E9) and dark-alt (#0A0A0A) surfaces with orange primary CTA to /courses/ and custom CMS overrides', async () => {
     await act(async () => {
-      root.render(<ClosingCtaBand />)
+      root.render(<ClosingCtaBand surfaceTone="dark-alt" />)
     })
 
     const band = container.querySelector('section#closing-cta')
-    expect(band?.getAttribute('data-surface-tone')).toBe('light')
+    expect(band?.getAttribute('data-theme')).toBe('dark')
+    expect(band?.getAttribute('data-surface-tone')).toBe('dark-alt')
     expect(band?.getAttribute('data-slot-key')).toBeNull()
     expect(band?.querySelector('h2')?.textContent?.trim()).toBe('Sẵn sàng cất cánh?')
 
     const defaultLink = band?.querySelector('a')
     expect(defaultLink?.getAttribute('href')).toBe('/courses/')
+    expect(defaultLink?.className).toContain('bay-btn-primary')
 
     await act(async () => {
       root.render(
         <ClosingCtaBand
+          surfaceTone="light"
           title="Đăng ký bay thử ngay hôm nay"
           ctaLabel="Chọn lớp phù hợp"
           ctaHref="/courses/?linh-vuc=fpv"
         />,
       )
     })
+    expect(band?.getAttribute('data-theme')).toBeNull()
+    expect(band?.getAttribute('data-surface-tone')).toBe('light')
     expect(band?.querySelector('h2')?.textContent?.trim()).toBe('Đăng ký bay thử ngay hôm nay')
     expect(band?.querySelector('a')?.textContent).toContain('Chọn lớp phù hợp')
     expect(band?.querySelector('a')?.getAttribute('href')).toBe('/courses/?linh-vuc=fpv')

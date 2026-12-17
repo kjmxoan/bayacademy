@@ -34,11 +34,23 @@ function parseUserJson(output: string): StaffAccount {
   return JSON.parse(line.slice(marker.length)) as StaffAccount
 }
 
-async function assertAdjacentSectionsHaveDistinctBackgrounds(
+function classifyRgbSurfaceGroup(rgb: string): 'dark' | 'light' {
+  const match = /rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/.exec(rgb)
+  if (!match) {
+    throw new Error(`Unable to parse RGB backgroundColor: ${rgb}`)
+  }
+  const r = Number(match[1])
+  const g = Number(match[2])
+  const b = Number(match[3])
+  const avg = (r + g + b) / 3
+  return avg < 128 ? 'dark' : 'light'
+}
+
+async function assertAdjacentSectionsStrictlyAlternateDarkAndLight(
   page: Page,
   contextLabel: string,
-): Promise<Array<{ id: string; slotKey: string | null; bg: string }>> {
-  const sections = await page.locator('main > section').evaluateAll((elements) =>
+): Promise<Array<{ id: string; slotKey: string | null; bg: string; group: 'dark' | 'light' }>> {
+  const rawSections = await page.locator('main > section').evaluateAll((elements) =>
     elements
       .filter((el) => {
         const rect = el.getBoundingClientRect()
@@ -53,9 +65,14 @@ async function assertAdjacentSectionsHaveDistinctBackgrounds(
   )
 
   expect(
-    sections.length,
+    rawSections.length,
     `${contextLabel}: expected multiple visible homepage sections`,
   ).toBeGreaterThanOrEqual(4)
+
+  const sections = rawSections.map((section) => ({
+    ...section,
+    group: classifyRgbSurfaceGroup(section.bg),
+  }))
 
   for (let i = 1; i < sections.length; i += 1) {
     const prev = sections[i - 1]!
@@ -64,12 +81,16 @@ async function assertAdjacentSectionsHaveDistinctBackgrounds(
       curr.bg,
       `${contextLabel}: adjacent sections #${prev.id} (${prev.bg}) and #${curr.id} (${curr.bg}) must not share the same background`,
     ).not.toBe(prev.bg)
+    expect(
+      curr.group,
+      `${contextLabel}: adjacent sections #${prev.id} (${prev.group}, ${prev.bg}) and #${curr.id} (${curr.group}, ${curr.bg}) must not belong to the same dark/light surface group`,
+    ).not.toBe(prev.group)
   }
 
   return sections
 }
 
-test.describe('UI-02 — BAY Return Home Homepage (Hero FPV HUD, alternating surfaces, 2-col courses, schedule table/cards, closing CTA)', () => {
+test.describe('UI-02 — BAY Return Home Homepage (Hero FPV HUD, strict alternating dark/light surfaces, 2-col courses, full schedule table/cards, closing CTA)', () => {
   let admin: StaffAccount | null = null
   let adminToken = ''
   let projectsSlotId: number | null = null
@@ -193,7 +214,7 @@ test.describe('UI-02 — BAY Return Home Homepage (Hero FPV HUD, alternating sur
     await expect(page.getByTestId('hero-fpv-bottom-right')).toBeHidden()
   })
 
-  test('alternates adjacent section backgrounds dynamically (even when an Admin slot is disabled), renders 2-col desktop courses, light #E9E9E9 closing CTA, and converts schedule table to cards at 390px', async ({
+  test('strictly alternates dark/light groups (including light StudentStories, dynamic re-alternation when disabling an Admin slot), displays full unwrapped schedule hours at 1440px, and switches schedule to cards at 390px', async ({
     page,
     request,
   }, testInfo) => {
@@ -204,27 +225,59 @@ test.describe('UI-02 — BAY Return Home Homepage (Hero FPV HUD, alternating sur
 
     const authHeaders = { Authorization: `JWT ${adminToken}` }
 
-    // 1. Default seeded homepage at 1440px
+    // 1. Default seeded homepage at 1440px: strict dark <-> light group alternation
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto('/', { waitUntil: 'load' })
 
-    const defaultSections = await assertAdjacentSectionsHaveDistinctBackgrounds(
+    const defaultSections = await assertAdjacentSectionsStrictlyAlternateDarkAndLight(
       page,
       'Default seeded homepage',
     )
 
-    // Schedule is light #E9E9E9, Closing CTA is light #E9E9E9 with "Sẵn sàng cất cánh?" + /courses/
-    const scheduleInfo = defaultSections.find((s) => s.slotKey === 'home.schedule')
-    expect(scheduleInfo?.bg).toBe('rgb(233, 233, 233)')
+    // Schedule & StudentStories land on light #E9E9E9; Projects lands on dark #000000
+    expect(defaultSections.find((s) => s.slotKey === 'home.schedule')?.bg).toBe(
+      'rgb(233, 233, 233)',
+    )
+    expect(defaultSections.find((s) => s.slotKey === 'home.projects')?.group).toBe('dark')
+    expect(defaultSections.find((s) => s.slotKey === 'home.student_stories')?.bg).toBe(
+      'rgb(233, 233, 233)',
+    )
 
+    // StudentStories on light surface: white card, #D4D4D4 border, black labels & text (no small orange text on white)
+    const storyCard = page
+      .locator('section[data-slot-key="home.student_stories"] [data-testid="student-story-card"]')
+      .first()
+    await expect(storyCard).toBeVisible()
+    const storyStyles = await storyCard.evaluate((card) => {
+      const cardCs = window.getComputedStyle(card)
+      const tags = Array.from(card.querySelectorAll('.bay-mono-tag')).map(
+        (el) => window.getComputedStyle(el).color,
+      )
+      return {
+        bg: cardCs.backgroundColor,
+        borderColor: cardCs.borderColor,
+        tagColors: tags,
+      }
+    })
+    expect(storyStyles.bg).toBe('rgb(255, 255, 255)')
+    expect(storyStyles.borderColor).toBe('rgb(212, 212, 212)')
+    expect(storyStyles.tagColors.length).toBeGreaterThan(0)
+    for (const color of storyStyles.tagColors) {
+      expect(color).toBe('rgb(17, 17, 17)')
+    }
+
+    // Closing CTA adapts to dark #0A0A0A after light Community, with orange #FF4800 + black #000 button
     const closingCta = page.getByTestId('closing-cta')
     await expect(closingCta).toBeVisible()
-    await expect(closingCta).toHaveCSS('background-color', 'rgb(233, 233, 233)')
+    await expect(closingCta).toHaveCSS('background-color', 'rgb(10, 10, 10)')
     await expect(
       closingCta.getByRole('heading', { level: 2, name: 'Sẵn sàng cất cánh?' }),
     ).toBeVisible()
-    await expect(closingCta.locator('a[href="/courses/"]').first()).toBeVisible()
+    const closingCtaBtn = closingCta.locator('a[href="/courses/"]').first()
+    await expect(closingCtaBtn).toBeVisible()
+    await expect(closingCtaBtn).toHaveCSS('background-color', 'rgb(255, 72, 0)')
+    await expect(closingCtaBtn).toHaveCSS('color', 'rgb(0, 0, 0)')
 
     // CourseGrid uses a 2-column grid on desktop with "Xem chi tiết →" card footers
     const courseGrid = page.locator('section[data-slot-key="home.courses"]')
@@ -239,7 +292,7 @@ test.describe('UI-02 — BAY Return Home Homepage (Hero FPV HUD, alternating sur
     expect(courseGridCols).toBe(2)
     await expect(courseGrid.getByRole('link', { name: 'Xem chi tiết →' }).first()).toBeVisible()
 
-    // Schedule renders semantic table on desktop (1440px)
+    // Schedule renders semantic table on desktop (1440px) AND shows full schedule hours without truncation/ellipsis
     const scheduleTable = page.getByTestId('schedule-table')
     await expect(scheduleTable).toBeVisible()
     await expect(scheduleTable.locator('thead')).toBeVisible()
@@ -248,6 +301,41 @@ test.describe('UI-02 — BAY Return Home Homepage (Hero FPV HUD, alternating sur
       .first()
       .evaluate((el) => window.getComputedStyle(el).display)
     expect(desktopRowDisplay).toBe('table-row')
+
+    const scheduleNotes = await scheduleTable
+      .locator('[data-testid="schedule-note"]')
+      .evaluateAll((els) =>
+        els.map((el) => {
+          const cs = window.getComputedStyle(el)
+          return {
+            text: (el.textContent ?? '').trim(),
+            title: el.getAttribute('title') ?? '',
+            textOverflow: cs.textOverflow,
+            overflow: cs.overflow,
+            webkitLineClamp: cs.webkitLineClamp,
+            scrollWidth: el.scrollWidth,
+            clientWidth: el.clientWidth,
+            scrollHeight: el.scrollHeight,
+            clientHeight: el.clientHeight,
+          }
+        }),
+      )
+    expect(scheduleNotes.length).toBeGreaterThanOrEqual(2)
+    for (const note of scheduleNotes) {
+      expect(note.text.length).toBeGreaterThan(0)
+      expect(note.text).toBe(note.title)
+      expect(note.textOverflow).not.toBe('ellipsis')
+      expect(note.overflow).not.toBe('hidden')
+      expect(note.webkitLineClamp).toBe('none')
+      expect(
+        note.scrollWidth,
+        `Schedule hours "${note.text}" must not clip horizontally`,
+      ).toBeLessThanOrEqual(note.clientWidth + 1)
+      expect(
+        note.scrollHeight,
+        `Schedule hours "${note.text}" must not clip vertically`,
+      ).toBeLessThanOrEqual(note.clientHeight + 1)
+    }
 
     // Verify BAY Return Home status pill contrast & styling
     const enrollingPill = scheduleTable.locator('[data-pill-state="enrolling"]').first()
@@ -292,7 +380,7 @@ test.describe('UI-02 — BAY Return Home Homepage (Hero FPV HUD, alternating sur
     )
     expect(mobileOverflow).toBe(false)
 
-    // 3. Disable a slot in Admin -> hidden on homepage AND adjacent visible sections still never share a background
+    // 3. Disable a slot in Admin -> hidden on homepage AND remaining sections STILL strictly alternate dark/light (ClosingCta flips to light #E9E9E9!)
     expect(projectsSlotId).not.toBeNull()
     const disableRes = await request.patch(`/api/slots/${projectsSlotId}`, {
       headers: authHeaders,
@@ -305,16 +393,19 @@ test.describe('UI-02 — BAY Return Home Homepage (Hero FPV HUD, alternating sur
       await page.goto('/', { waitUntil: 'load' })
 
       await expect(page.locator('section[data-slot-key="home.projects"]')).toHaveCount(0)
-      await assertAdjacentSectionsHaveDistinctBackgrounds(
+      const afterDisableSections = await assertAdjacentSectionsStrictlyAlternateDarkAndLight(
         page,
         'Homepage with home.projects disabled',
       )
+      expect(afterDisableSections[afterDisableSections.length - 1]?.bg).toBe('rgb(233, 233, 233)')
     } finally {
       const restoreRes = await request.patch(`/api/slots/${projectsSlotId}`, {
         headers: authHeaders,
         data: { enabled: true },
       })
       expect(restoreRes.ok()).toBe(true)
+      await page.goto('/', { waitUntil: 'load' })
+      await expect(page.locator('section[data-slot-key="home.projects"]')).toHaveCount(1)
     }
   })
 })

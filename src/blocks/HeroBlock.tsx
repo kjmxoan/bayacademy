@@ -8,6 +8,10 @@ import { HeroFpvHud } from './HeroFpvHud'
 import { HeroShowreelBackground } from './HeroShowreelMedia'
 import { HeroShowreelTrigger } from './HeroShowreelTrigger'
 
+export interface HeroBlockComponentProps extends HeroBlockProps {
+  bottomSlot?: React.ReactNode
+}
+
 function HeroStaticPosterBackground({
   poster,
   fallbackAlt,
@@ -46,9 +50,9 @@ function HeroStaticPosterBackground({
 
 /**
  * Dark-themed BAY Return Home Hero & Showreel block (E3-03 / E3-07 / UI-02).
- * - Full-height `100svh` (minimum `600px`), `data-theme="dark"` so header starts transparent.
+ * - Full-height `100svh` camera viewport (minimum `600px`), `data-theme="dark"` so header starts transparent.
  * - Pure HTML/CSS decorative FPV camera HUD (`aria-hidden`, zero `<canvas>`).
- * - Reads title, subtitle, CTA, poster, clip, and showreel video exclusively from resolved CMS slots.
+ * - Optional `bottomSlot` (e.g. embedded dark TrustStrip) sits cleanly below the `100svh` HUD viewport.
  */
 export function HeroBlock({
   slotKey,
@@ -63,51 +67,59 @@ export function HeroBlock({
   clipAlt,
   showreelLabel,
   showreelVideo,
-}: HeroBlockProps) {
+  bottomSlot,
+}: HeroBlockComponentProps) {
   return (
     <section
       id="hero"
       data-theme="dark"
       data-surface-tone="dark"
       data-slot-key={slotKey}
-      className="bay-hero bay-section-dark relative isolate flex flex-col justify-center overflow-hidden text-text"
+      className="bay-section-dark relative isolate overflow-hidden text-text"
     >
       <span id="showreel" aria-hidden="true" className="sr-only" />
-      {poster && !clipUrl ? (
-        <HeroStaticPosterBackground poster={poster} fallbackAlt={title} />
-      ) : (
-        <HeroShowreelBackground
-          poster={poster}
-          clipUrl={clipUrl}
-          clipMobileUrl={clipMobileUrl ?? null}
-          clipAlt={clipAlt ?? null}
-          showreelLabel={showreelLabel}
-          fallbackAlt={title}
-        />
-      )}
 
-      <HeroFpvHud telemetryLabel={showreelLabel} />
+      <div className="bay-hero relative flex flex-col justify-center overflow-hidden">
+        {poster && !clipUrl ? (
+          <HeroStaticPosterBackground poster={poster} fallbackAlt={title} />
+        ) : (
+          <HeroShowreelBackground
+            poster={poster}
+            clipUrl={clipUrl}
+            clipMobileUrl={clipMobileUrl ?? null}
+            clipAlt={clipAlt ?? null}
+            showreelLabel={showreelLabel}
+            fallbackAlt={title}
+          />
+        )}
 
-      <Container className="relative z-20 flex flex-1 flex-col justify-center py-24 sm:py-28">
-        <div className="max-w-2xl space-y-5">
-          <p className="bay-mono-tag uppercase tracking-[0.14em]">{eyebrow}</p>
+        <HeroFpvHud telemetryLabel={showreelLabel} />
 
-          <h1 className="font-heading text-hero font-bold text-text">{title}</h1>
+        <Container className="relative z-20 flex flex-1 flex-col justify-center py-24 sm:py-28">
+          <div className="max-w-2xl space-y-5">
+            <p className="bay-mono-tag uppercase tracking-[0.14em]">{eyebrow}</p>
 
-          {subtitle ? (
-            <p className="max-w-xl text-base leading-relaxed text-text/85 sm:text-lg">{subtitle}</p>
-          ) : null}
+            <h1 className="font-heading text-hero font-bold text-text">{title}</h1>
 
-          <div className="flex flex-wrap items-center gap-3 pt-3">
-            <Button variant="primary" size="md" href={primaryCtaHref}>
-              <span>{primaryCtaLabel}</span>
-              <span aria-hidden="true">→</span>
-            </Button>
+            {subtitle ? (
+              <p className="max-w-xl text-base leading-relaxed text-text/85 sm:text-lg">
+                {subtitle}
+              </p>
+            ) : null}
 
-            {showreelVideo ? <HeroShowreelTrigger video={showreelVideo} /> : null}
+            <div className="flex flex-wrap items-center gap-3 pt-3">
+              <Button variant="primary" size="md" href={primaryCtaHref}>
+                <span>{primaryCtaLabel}</span>
+                <span aria-hidden="true">→</span>
+              </Button>
+
+              {showreelVideo ? <HeroShowreelTrigger video={showreelVideo} /> : null}
+            </div>
           </div>
-        </div>
-      </Container>
+        </Container>
+      </div>
+
+      {bottomSlot ?? null}
     </section>
   )
 }
