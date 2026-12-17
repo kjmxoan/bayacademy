@@ -122,7 +122,7 @@ async function waitForHealth(baseUrl: string, timeoutMs = 30_000): Promise<void>
 }
 
 test.describe('UX-05 — Mobile drawer portal/focus trap, staging noindex, and public Cache-Control', () => {
-  test('mobile drawer renders above FloatingContacts at 375px, traps focus, closes on Escape, and bottom CTA is unobstructed & clickable', async ({
+  test('mobile drawer renders above FloatingContacts at 375px, traps focus, closes on Escape, and bottom nav link is unobstructed & clickable', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 375, height: 812 })
@@ -130,7 +130,7 @@ test.describe('UX-05 — Mobile drawer portal/focus trap, staging noindex, and p
 
     const menuButton = page.getByRole('button', { name: 'Mở menu điều hướng' })
     await expect(menuButton).toBeVisible()
-    await expect(page.locator('[data-testid="mobile-contact-bar"]')).toBeVisible()
+    await expect(page.locator('[data-testid="floating-contacts"]')).toBeVisible()
 
     // 1. Open mobile drawer
     await menuButton.click()
@@ -141,11 +141,12 @@ test.describe('UX-05 — Mobile drawer portal/focus trap, staging noindex, and p
     const isOutsideHeader = await drawer.evaluate((el) => !el.closest('header'))
     expect(isOutsideHeader).toBe(true)
 
-    // 3. Verify bottom CTA is visible and NOT obscured by FloatingContacts / mobile contact bar
-    const bottomCta = drawer.locator('[data-testid="mobile-drawer-cta"]')
-    await expect(bottomCta).toBeVisible()
-    const ctaBox = await bottomCta.boundingBox()
-    expect(ctaBox).not.toBeNull()
+    // 3. Verify last focusable nav link inside drawer is visible and NOT obscured by FloatingContacts
+    const lastDrawerLink = drawer.locator('nav a[href]:visible').last()
+    await expect(lastDrawerLink).toBeVisible()
+    await lastDrawerLink.scrollIntoViewIfNeeded()
+    const linkBox = await lastDrawerLink.boundingBox()
+    expect(linkBox).not.toBeNull()
 
     const hitTest = await page.evaluate(
       ({ x, y }) => {
@@ -157,8 +158,8 @@ test.describe('UX-05 — Mobile drawer portal/focus trap, staging noindex, and p
         }
       },
       {
-        x: ctaBox!.x + ctaBox!.width / 2,
-        y: ctaBox!.y + ctaBox!.height / 2,
+        x: linkBox!.x + linkBox!.width / 2,
+        y: linkBox!.y + linkBox!.height / 2,
       },
     )
     expect(hitTest.inFloatingContacts).toBe(false)
@@ -168,8 +169,9 @@ test.describe('UX-05 — Mobile drawer portal/focus trap, staging noindex, and p
     const closeButton = drawer.getByRole('button', { name: 'Đóng menu điều hướng' })
     await expect(closeButton).toBeFocused()
 
+    const lastFocusable = drawer.locator('a[href], button:not([disabled])').last()
     await page.keyboard.press('Shift+Tab')
-    await expect(bottomCta).toBeFocused()
+    await expect(lastFocusable).toBeFocused()
 
     await page.keyboard.press('Tab')
     await expect(closeButton).toBeFocused()
@@ -179,12 +181,12 @@ test.describe('UX-05 — Mobile drawer portal/focus trap, staging noindex, and p
     await expect(drawer).toBeHidden()
     await expect(menuButton).toBeFocused()
 
-    // 6. Re-open drawer and click bottom CTA cleanly (real Playwright hit-test, NO force: true)
+    // 6. Re-open drawer and click last nav link cleanly (real Playwright hit-test, NO force: true)
     await menuButton.click()
-    await expect(bottomCta).toBeVisible()
-    const expectedHref = await bottomCta.getAttribute('href')
+    await expect(lastDrawerLink).toBeVisible()
+    const expectedHref = await lastDrawerLink.getAttribute('href')
     expect(expectedHref).toBeTruthy()
-    await bottomCta.click()
+    await lastDrawerLink.click()
     await expect(drawer).toBeHidden()
     if (expectedHref && expectedHref.startsWith('/')) {
       const expectedPathname = new URL(expectedHref, 'http://localhost').pathname

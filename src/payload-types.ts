@@ -1236,7 +1236,7 @@ export interface Project {
   _status?: ('draft' | 'published') | null;
 }
 /**
- * Hành trình học viên đi làm thực tế sau khóa học. Chỉ xuất bản được khi đã có xác nhận đồng ý của học viên.
+ * Bài dài, có trang riêng
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "student-stories".
@@ -1399,7 +1399,7 @@ export interface StudentStory {
   _status?: ('draft' | 'published') | null;
 }
 /**
- * Lời chia sẻ, đánh giá thực tế của học viên (chỉ hiển thị công khai khi đã xuất bản).
+ * 1–2 câu cảm nhận, hiện trong khối trên trang chủ/khóa học
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "testimonials".
@@ -1659,7 +1659,7 @@ export interface BackgroundVideo {
   height?: number | null;
 }
 /**
- * Quản lý các khu vực hiển thị nội dung trên trang chủ và trang khóa học.
+ * Khối trang chủ sửa ở màn Trang chủ. Ở đây chỉ dùng cho khối trang khóa học.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "slots".
@@ -1751,7 +1751,7 @@ export interface Slot {
   createdAt: string;
 }
 /**
- * Gắn nội dung vào một khối hiển thị kèm thứ tự ưu tiên và khung thời gian hẹn giờ theo giờ Việt Nam.
+ * Khối trang chủ sửa ở màn Trang chủ. Ở đây chỉ dùng cho khối trang khóa học.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "placement-items".
@@ -2877,7 +2877,7 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
   createdAt?: T;
 }
 /**
- * Cấu hình chung toàn hệ thống: logo, thông tin liên hệ, tài khoản nhận chuyển khoản và ngưỡng nhắc việc.
+ * Cấu hình chung toàn hệ thống: thương hiệu, chân trang, bản đồ, số liệu, tài khoản nhận chuyển khoản và vận hành.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "site-settings".
@@ -2914,39 +2914,6 @@ export interface SiteSetting {
     defaultOgImage?: (number | null) | Media;
   };
   /**
-   * Hiển thị ở chân trang, nút nổi Zalo/Fanpage và trang liên hệ.
-   */
-  contact?: {
-    /**
-     * Số điện thoại tư vấn chính thức của học viện.
-     */
-    hotline?: string | null;
-    /**
-     * Địa chỉ email nhận phản hồi và liên hệ đối tác.
-     */
-    email?: string | null;
-    /**
-     * Địa chỉ trụ sở hoặc văn phòng tiếp đón học viên.
-     */
-    address?: string | null;
-    /**
-     * Đường dẫn Zalo OA hoặc Zalo tư vấn (ví dụ: https://zalo.me/...).
-     */
-    zaloUrl?: string | null;
-    /**
-     * Đường dẫn trang Facebook chính thức của BAY Academy.
-     */
-    fanpageUrl?: string | null;
-    /**
-     * Đường dẫn kênh YouTube của học viện (tùy chọn).
-     */
-    youtubeUrl?: string | null;
-    /**
-     * Đường dẫn kênh TikTok của học viện (tùy chọn).
-     */
-    tiktokUrl?: string | null;
-  };
-  /**
    * Tên pháp nhân, câu khẩu hiệu và thông tin Giấy chứng nhận ĐKKD hiển thị ở chân trang. Các mục để trống sẽ tự ẩn.
    */
   company?: {
@@ -2963,21 +2930,62 @@ export interface SiteSetting {
      */
     businessRegNumber?: string | null;
     /**
-     * Ngày cấp Giấy chứng nhận ĐKKD lần đầu (hiển thị dạng dd/MM/yyyy).
-     */
-    firstIssuedDate?: string | null;
-    /**
-     * Ngày cấp giấy chứng nhận đăng ký thay đổi gần nhất (dd/MM/yyyy).
-     */
-    lastAmendedDate?: string | null;
-    /**
      * Số lần đăng ký thay đổi (số nguyên từ 1 trở lên, ví dụ: 1, 2, 3).
      */
     amendmentCount?: number | null;
     /**
+     * Ngày cấp Giấy chứng nhận ĐKKD lần đầu (hiển thị dạng dd/MM/yyyy).
+     */
+    firstIssuedDate?: string | null;
+    /**
+     * Ngày cấp giấy chứng nhận đăng ký thay đổi gần nhất (không ở tương lai, không trước ngày cấp lần đầu).
+     */
+    lastAmendedDate?: string | null;
+    /**
      * Tên cơ quan cấp giấy chứng nhận (ví dụ: Sở Kế hoạch và Đầu tư TP. Hà Nội).
      */
     issuingAuthority?: string | null;
+  };
+  /**
+   * Hiển thị ở khối Liên hệ chân trang, nút nổi Messenger/Zalo, logo Bộ Công Thương và trang liên hệ.
+   */
+  contact?: {
+    /**
+     * Số điện thoại tư vấn chính thức của học viện.
+     */
+    hotline?: string | null;
+    /**
+     * Địa chỉ email nhận phản hồi và liên hệ đối tác.
+     */
+    email?: string | null;
+    /**
+     * Địa chỉ trụ sở hoặc văn phòng tiếp đón học viên.
+     */
+    address?: string | null;
+    /**
+     * Đường dẫn Zalo OA hoặc Zalo tư vấn (tự thêm https:// nếu thiếu).
+     */
+    zaloUrl?: string | null;
+    /**
+     * Đường dẫn trang Facebook chính thức của BAY Academy (tự thêm https:// nếu thiếu).
+     */
+    fanpageUrl?: string | null;
+    /**
+     * Đường dẫn kênh YouTube của học viện (tùy chọn).
+     */
+    youtubeUrl?: string | null;
+    /**
+     * Đường dẫn kênh TikTok của học viện (tùy chọn).
+     */
+    tiktokUrl?: string | null;
+    /**
+     * Nút nổi Messenger (tùy chọn). Chỉ chấp nhận https://m.me/... hoặc https://www.messenger.com/...
+     */
+    messengerUrl?: string | null;
+    /**
+     * Đường dẫn HTTPS trang xác nhận thông báo Bộ Công Thương. Để trống sẽ ẩn logo "Đã thông báo Bộ Công Thương" ở chân trang.
+     */
+    moitNoticeUrl?: string | null;
   };
   /**
    * Bản đồ Google Maps hiển thị ở chân trang. Để trống sẽ tự ẩn khối bản đồ.
@@ -3325,6 +3333,17 @@ export interface SiteSettingsSelect<T extends boolean = true> {
         defaultDescription?: T;
         defaultOgImage?: T;
       };
+  company?:
+    | T
+    | {
+        companyName?: T;
+        tagline?: T;
+        businessRegNumber?: T;
+        amendmentCount?: T;
+        firstIssuedDate?: T;
+        lastAmendedDate?: T;
+        issuingAuthority?: T;
+      };
   contact?:
     | T
     | {
@@ -3335,17 +3354,8 @@ export interface SiteSettingsSelect<T extends boolean = true> {
         fanpageUrl?: T;
         youtubeUrl?: T;
         tiktokUrl?: T;
-      };
-  company?:
-    | T
-    | {
-        companyName?: T;
-        tagline?: T;
-        businessRegNumber?: T;
-        firstIssuedDate?: T;
-        lastAmendedDate?: T;
-        amendmentCount?: T;
-        issuingAuthority?: T;
+        messengerUrl?: T;
+        moitNoticeUrl?: T;
       };
   map?:
     | T

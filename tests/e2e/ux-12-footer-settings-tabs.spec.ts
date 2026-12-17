@@ -288,24 +288,32 @@ test.describe('UX-12 — Uniform 4-block Footer & 7-tab SiteSettings', () => {
         await expect(contactBlock).toBeVisible()
         await expect(mapBlock).toBeVisible()
 
-        // Block 1: max 2 ĐKKD cards, NO plain address inside company block
+        // Block 1: ĐKKD table (collapsible on mobile <= 768px) with 4 rows, NO plain address inside company block
         await expect(companyBlock.getByTestId('footer-company-name')).toHaveText(
           'Công ty TNHH Đào tạo Bay UAV BAY Academy',
         )
-        const regCards = companyBlock.locator('[data-testid^="footer-business-reg-"]')
-        await expect(regCards).toHaveCount(2)
-        await expect(companyBlock.getByTestId('footer-business-reg-registration')).toContainText(
-          'Giấy chứng nhận ĐKKD',
+        const regDetails = companyBlock.getByTestId('footer-business-reg')
+        await expect(regDetails).toBeVisible()
+        if (vp.width <= 768) {
+          const isOpen = await regDetails.evaluate((el) => (el as HTMLDetailsElement).open)
+          if (!isOpen) {
+            await regDetails.locator('summary').click()
+          }
+        }
+        const regRows = companyBlock.locator('[data-testid^="footer-business-reg-"]')
+        await expect(regRows).toHaveCount(4)
+        await expect(
+          companyBlock.getByTestId('footer-business-reg-businessRegNumber'),
+        ).toContainText('0109876543')
+        await expect(companyBlock.getByTestId('footer-business-reg-firstIssuedDate')).toContainText(
+          '15/05/2020',
         )
-        await expect(companyBlock.getByTestId('footer-business-reg-registration')).toContainText(
-          '0109876543',
+        await expect(companyBlock.getByTestId('footer-business-reg-lastAmendedDate')).toContainText(
+          '20/11/2025',
         )
-        await expect(companyBlock.getByTestId('footer-business-reg-registration')).toContainText(
-          'Cấp lần đầu 15/05/2020 · Thay đổi lần 3 20/11/2025',
-        )
-        await expect(companyBlock.getByTestId('footer-business-reg-authority')).toContainText(
-          'Cơ quan cấp',
-        )
+        await expect(
+          companyBlock.getByTestId('footer-business-reg-issuingAuthority'),
+        ).toContainText('Cơ quan cấp')
         await expect(companyBlock.getByTestId('footer-address')).toHaveCount(0)
 
         // Block 3: Address card FIRST in Contact block, then Phone & Email, then circular social icons
@@ -322,11 +330,12 @@ test.describe('UX-12 — Uniform 4-block Footer & 7-tab SiteSettings', () => {
         ])
         expect(addrBox!.y).toBeLessThan(phoneBox!.y)
 
-        // Circular social icon buttons with exact aria-labels (TikTok hidden since unconfigured)
-        await expect(contactBlock.getByRole('link', { name: 'Facebook' })).toBeVisible()
-        await expect(contactBlock.getByRole('link', { name: 'YouTube' })).toBeVisible()
-        await expect(contactBlock.getByRole('link', { name: 'Zalo' })).toBeVisible()
-        await expect(contactBlock.getByRole('link', { name: 'TikTok' })).toHaveCount(0)
+        // Circular social icon buttons in footer bottom bar with exact aria-labels (TikTok hidden since unconfigured)
+        const socialBar = footer.getByTestId('footer-social-links')
+        await expect(socialBar.getByRole('link', { name: 'Facebook' })).toBeVisible()
+        await expect(socialBar.getByRole('link', { name: 'YouTube' })).toBeVisible()
+        await expect(socialBar.getByRole('link', { name: 'Zalo' })).toBeVisible()
+        await expect(socialBar.getByRole('link', { name: 'TikTok' })).toHaveCount(0)
 
         // Desktop 1440px: 4 blocks sit horizontally across 1 row
         if (vp.width === 1440) {

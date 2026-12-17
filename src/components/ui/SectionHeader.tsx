@@ -35,9 +35,7 @@ export function SectionHeader({
       className={`flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between ${className}`.trim()}
     >
       <div className="space-y-2">
-        {eyebrow ? (
-          <p className="text-xs font-bold uppercase tracking-widest text-accent-text">{eyebrow}</p>
-        ) : null}
+        {eyebrow ? <p className="legacy-eyebrow text-text">{eyebrow}</p> : null}
         <Heading className={headingClass}>{title}</Heading>
         {subtitle ? <p className="max-w-2xl text-base text-muted">{subtitle}</p> : null}
       </div>

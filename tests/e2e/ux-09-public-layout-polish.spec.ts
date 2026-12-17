@@ -222,10 +222,10 @@ test.describe('UX-09 — Public layout polish (equal heights, schedule buttons, 
     await expect(paramotorCard.locator('[data-badge-tone="info"]')).toContainText('Đăng ký sớm')
 
     if (!isMobile) {
-      // Desktop FloatingContacts starts collapsed into 1 toggle button and opens 2 links on click
-      const toggleBtn = page.locator('[data-testid="floating-contacts-toggle"]')
-      await expect(toggleBtn).toBeVisible()
-      await expect(toggleBtn).toHaveAttribute('aria-expanded', 'false')
+      // UI-01: FloatingContacts shows direct circular Zalo (and optional Messenger) button
+      const floating = page.locator('[data-testid="floating-contacts"]')
+      await expect(floating).toBeVisible()
+      await expect(floating.getByTestId('floating-zalo')).toBeVisible()
 
       // Check elementFromPoint at center of every "Xem chi tiết" button at 1440px -> NEVER obscured by FloatingContacts
       const ctaButtons = page.locator(
@@ -303,9 +303,7 @@ test.describe('UX-09 — Public layout polish (equal heights, schedule buttons, 
       expect(cardHit.inCard).toBe(true)
 
       // Also verify the sticky card's bottom-right corner doesn't overlap FloatingContacts
-      const floatingBox = await page
-        .locator('[data-testid="floating-contacts-desktop"]')
-        .boundingBox()
+      const floatingBox = await page.locator('[data-testid="floating-contacts"]').boundingBox()
       expect(floatingBox).not.toBeNull()
       const overlapsCard =
         cardBox!.x < floatingBox!.x + floatingBox!.width &&
@@ -362,8 +360,10 @@ test.describe('UX-09 — Public layout polish (equal heights, schedule buttons, 
       expect(box!.width, `Mobile link "${label}" width >= 44px`).toBeGreaterThanOrEqual(44)
     }
 
-    // Mobile keeps bottom contact bar
-    await expect(page.locator('[data-testid="mobile-contact-bar"]')).toBeVisible()
+    // Mobile shows legacy circular floating buttons with >= 44px tap targets
+    const mobileFloating = page.locator('[data-testid="floating-contacts"]')
+    await expect(mobileFloating).toBeVisible()
+    await expect(mobileFloating.getByTestId('floating-zalo')).toBeVisible()
 
     // 2. /courses/: filter chips >= 44x44px
     await page.goto('/courses/', { waitUntil: 'domcontentloaded' })

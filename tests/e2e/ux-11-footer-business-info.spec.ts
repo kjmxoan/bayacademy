@@ -194,10 +194,12 @@ test.describe('UX-11 — Footer business registration info, Google Maps embed & 
 
       const regBlock = footer.getByTestId('footer-business-reg')
       await expect(regBlock).toBeVisible()
-      await expect(regBlock).toContainText('Giấy chứng nhận ĐKKD')
+      await expect(regBlock).toContainText('Giấy chứng nhận ĐKKD số')
       await expect(regBlock).toContainText('0109876543')
-      await expect(regBlock).toContainText('Cấp lần đầu 15/05/2020')
-      await expect(regBlock).toContainText('Thay đổi lần 3 20/11/2025')
+      await expect(regBlock).toContainText('Cấp lần đầu ngày')
+      await expect(regBlock).toContainText('15/05/2020')
+      await expect(regBlock).toContainText('Đăng ký thay đổi lần thứ 3 ngày')
+      await expect(regBlock).toContainText('20/11/2025')
       await expect(regBlock).toContainText('Cơ quan cấp')
       await expect(regBlock).toContainText('Sở Kế hoạch và Đầu tư TP. Hà Nội')
 

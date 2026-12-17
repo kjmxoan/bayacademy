@@ -416,31 +416,50 @@ describe('UX-01 — Public UX unit helpers (filters, sorting, seat progress, cou
       expect(parseAnimatedMetricValue('Toàn quốc')).toBeNull()
     })
 
-    it('maps fanpageUrl safely into FloatingContactsProps and rejects unsafe URLs', () => {
+    it('maps messengerUrl and zaloUrl safely into FloatingContactsProps and rejects unsafe URLs', () => {
       const safe = buildSiteLayoutProps({
         navigation: { header: [], footer: [] },
         settings: {
           siteName: 'BAY Academy',
           contact: {
             zaloUrl: 'https://zalo.me/0900000000',
+            messengerUrl: 'https://m.me/bayacademy.vn',
             hotline: '0900 000 000',
             fanpageUrl: 'https://facebook.com/bayacademy.vn',
           },
         },
       })
-      expect(safe.floating.fanpageUrl).toBe('https://facebook.com/bayacademy.vn')
+      expect(safe.floating.messengerUrl).toBe('https://m.me/bayacademy.vn')
+      expect(safe.floating.zaloUrl).toBe('https://zalo.me/0900000000')
+      expect(safe.floating.visible).toBe(true)
 
       const unsafe = buildSiteLayoutProps({
         navigation: { header: [], footer: [] },
         settings: {
           siteName: 'BAY Academy',
           contact: {
-            fanpageUrl: 'javascript:alert(1)',
+            messengerUrl: 'javascript:alert(1)',
+            zaloUrl: 'http://evil.example/zalo',
           },
         },
       })
-      expect(unsafe.floating.fanpageUrl).toBeNull()
-      expect(unsafe.floating.visible).toBe(false)
+      expect(unsafe.floating.messengerUrl).toBeNull()
+      expect(unsafe.floating.zaloUrl).toBe('http://evil.example/zalo')
+      expect(unsafe.floating.visible).toBe(true)
+
+      const unsafeAll = buildSiteLayoutProps({
+        navigation: { header: [], footer: [] },
+        settings: {
+          siteName: 'BAY Academy',
+          contact: {
+            messengerUrl: 'http://m.me/bayacademy',
+            zaloUrl: 'javascript:alert(1)',
+          },
+        },
+      })
+      expect(unsafeAll.floating.messengerUrl).toBeNull()
+      expect(unsafeAll.floating.zaloUrl).toBeNull()
+      expect(unsafeAll.floating.visible).toBe(false)
     })
   })
 })

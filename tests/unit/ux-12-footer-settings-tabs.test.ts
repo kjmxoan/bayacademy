@@ -35,6 +35,8 @@ const BASELINE_SITE_SETTINGS_DATA_PATHS = [
   'contact.fanpageUrl',
   'contact.youtubeUrl',
   'contact.tiktokUrl',
+  'contact.messengerUrl',
+  'contact.moitNoticeUrl',
   'company',
   'company.companyName',
   'company.tagline',
@@ -407,6 +409,7 @@ describe('UX-12 — SiteSettings 7 unnamed tabs, rows, hints, role-gating, and z
     expect(hasRowWithFields(siteSettings!.fields, ['hotline', 'email'])).toBe(true)
     expect(hasRowWithFields(siteSettings!.fields, ['zaloUrl', 'fanpageUrl'])).toBe(true)
     expect(hasRowWithFields(siteSettings!.fields, ['youtubeUrl', 'tiktokUrl'])).toBe(true)
+    expect(hasRowWithFields(siteSettings!.fields, ['messengerUrl', 'moitNoticeUrl'])).toBe(true)
     expect(hasRowWithFields(siteSettings!.fields, ['businessRegNumber', 'amendmentCount'])).toBe(
       true,
     )

@@ -12,16 +12,17 @@ export interface BrandMarkProps {
   fallbackTestId?: string
 }
 
+const LEGACY_LOGO_ASPECT = 521 / 184
+
 /**
  * Renders the CMS-configured brand logo at fixed dimensions (zero CLS) with `alt={siteName}`,
- * or falls back cleanly to the default BAY Academy geometric emblem + siteName text.
+ * or falls back cleanly to the self-hosted solid-white BAY Academy legacy logo PNG.
  */
 export function BrandMark({
   siteName,
   logo,
   heightPx,
   maxWidthPx = 220,
-  emblemSize = 'md',
   imgTestId,
   fallbackTestId,
 }: BrandMarkProps) {
@@ -45,29 +46,23 @@ export function BrandMark({
     )
   }
 
-  const boxClass = emblemSize === 'sm' ? 'h-8 w-8' : 'h-9 w-9'
-  const svgSize = emblemSize === 'sm' ? 18 : 20
+  const fallbackHeight = Math.max(20, Math.round(heightPx))
+  const fallbackWidth = Math.min(maxWidthPx, Math.round(fallbackHeight * LEGACY_LOGO_ASPECT))
 
   return (
-    <span className="inline-flex items-center gap-2.5" data-testid={fallbackTestId}>
-      <span
-        className={`grid ${boxClass} shrink-0 place-items-center rounded-btn bg-accent text-accent-on`}
-        aria-hidden="true"
-      >
-        <svg
-          width={svgSize}
-          height={svgSize}
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.4"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M12 3l9 15h-6l-3-5-3 5H3l9-15z" />
-        </svg>
-      </span>
-      <span>{siteName}</span>
+    <span className="inline-flex items-center" data-testid={fallbackTestId}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/legacy/logo-white.png"
+        alt={siteName}
+        width={fallbackWidth}
+        height={fallbackHeight}
+        style={{ height: `${fallbackHeight}px`, width: 'auto', maxWidth: `${maxWidthPx}px` }}
+        loading="eager"
+        decoding="async"
+        className="block shrink-0 object-contain"
+      />
+      <span className="sr-only">{siteName}</span>
     </span>
   )
 }

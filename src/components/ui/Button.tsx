@@ -10,6 +10,7 @@ export interface ButtonProps {
   size?: ButtonSize
   href?: string
   external?: boolean
+  arrow?: boolean
   className?: string
   type?: 'button' | 'submit' | 'reset'
   disabled?: boolean
@@ -20,21 +21,45 @@ export interface ButtonProps {
 }
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  primary: 'bg-accent text-accent-on hover:opacity-95 active:opacity-90',
-  secondary: 'border border-border bg-surface text-text hover:bg-bg',
+  primary: 'bg-accent text-accent-on hover:opacity-90 active:opacity-85',
+  secondary: 'border border-border-strong bg-card text-text hover:bg-surface',
   ghost: 'bg-transparent text-text hover:bg-surface',
 }
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
   sm: 'min-h-[44px] px-4 text-sm',
-  md: 'h-12 px-5 text-base',
-  lg: 'h-[52px] px-6 text-base',
+  md: 'min-h-[48px] px-6 text-[0.9375rem]',
+  lg: 'min-h-[52px] px-6 text-[0.9375rem]',
 }
 
 /**
- * Base CTA button adhering to docs/07-design-system.md:
- * - Primary uses --accent / --accent-on (the single orange CTA color)
- * - Secondary uses --surface / --border / --text
+ * Legacy diagonal arrow (↗) icon used on primary/action buttons.
+ */
+export function ArrowUpRightIcon({ className = 'h-5 w-5 shrink-0' }: { className?: string }) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      width="20"
+      height="20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+      className={className}
+    >
+      <path d="M7 17 17 7M7 7h10v10" />
+    </svg>
+  )
+}
+
+/**
+ * Base CTA button adhering to legacy monochrome design tokens (UI-01):
+ * - Primary uses --accent / --accent-on (black on light, white on dark), 3px radius
+ * - Secondary uses --card / --border-strong / --text
  * - Ghost uses transparent / --text with --surface hover
  */
 export function Button({
@@ -43,6 +68,7 @@ export function Button({
   size = 'md',
   href,
   external = false,
+  arrow = false,
   className = '',
   type = 'button',
   disabled = false,
@@ -52,9 +78,16 @@ export function Button({
   dataTestId,
 }: ButtonProps) {
   const baseClass =
-    'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-btn font-bold transition disabled:pointer-events-none disabled:opacity-50'
+    'inline-flex items-center justify-center gap-3 whitespace-nowrap rounded-btn font-semibold transition disabled:pointer-events-none disabled:opacity-50'
   const mergedClass =
     `${baseClass} ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`.trim()
+
+  const content = (
+    <>
+      {children}
+      {arrow ? <ArrowUpRightIcon /> : null}
+    </>
+  )
 
   if (href) {
     const isAnchorOnly =
@@ -75,7 +108,7 @@ export function Button({
           onClick={onNavigate}
           {...(openInNewTab ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
         >
-          {children}
+          {content}
         </a>
       )
     }
@@ -88,7 +121,7 @@ export function Button({
         data-testid={dataTestId}
         onClick={onNavigate}
       >
-        {children}
+        {content}
       </Link>
     )
   }
@@ -102,7 +135,7 @@ export function Button({
       aria-label={ariaLabel}
       data-testid={dataTestId}
     >
-      {children}
+      {content}
     </button>
   )
 }

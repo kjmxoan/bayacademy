@@ -29,18 +29,20 @@ function collectTsxFiles(dir: string): string[] {
   return files
 }
 
-describe('E3-06 — Design tokens & AC-A11Y-01 WCAG AA contrast verification', () => {
-  it('matches exact Light & Dark Tech-Aviation Hybrid hex values from docs/07-design-system.md', () => {
+describe('E3-06 / UI-01 — Design tokens & AC-A11Y-01 WCAG AA contrast verification', () => {
+  it('matches exact Light & Dark legacy monochrome hex values from docs/07-design-system.md', () => {
     expect(LIGHT_TOKENS).toMatchObject({
-      bg: '#FFFFFF',
-      surface: '#F6F7F9',
-      border: '#E3E6EC',
-      text: '#0F1B2D',
-      muted: '#5B6475',
-      accent: '#FF5520',
-      accentOn: '#0B0D11',
-      accentText: '#C73E0E',
-      accentSoft: '#FFF1EB',
+      bg: '#F5F5F7',
+      surface: '#EAEAEC',
+      card: '#FFFFFF',
+      border: '#DCDCDE',
+      borderStrong: '#BEBEC3',
+      text: '#1C1C1E',
+      muted: '#626268',
+      accent: '#171717',
+      accentOn: '#FFFFFF',
+      accentText: '#1C1C1E',
+      accentSoft: '#EAEAEC',
       success: '#047857',
       successBg: '#ECFDF5',
       warning: '#B45309',
@@ -50,15 +52,17 @@ describe('E3-06 — Design tokens & AC-A11Y-01 WCAG AA contrast verification', (
     })
 
     expect(DARK_TOKENS).toMatchObject({
-      bg: '#0E1622',
-      surface: '#172233',
-      border: '#26344A',
-      text: '#F5F6F8',
-      muted: '#A3ADBF',
-      accent: '#FF5520',
-      accentOn: '#0B0D11',
-      accentText: '#FF8A5C',
-      accentSoft: '#2B1B17',
+      bg: '#171717',
+      surface: '#151515',
+      chrome: '#000000',
+      card: '#1F1F1F',
+      border: '#2E2E30',
+      text: '#FFFFFF',
+      muted: '#A8A8AE',
+      accent: '#FFFFFF',
+      accentOn: '#171717',
+      accentText: '#FFFFFF',
+      accentSoft: '#262629',
     })
   })
 
@@ -67,6 +71,7 @@ describe('E3-06 — Design tokens & AC-A11Y-01 WCAG AA contrast verification', (
       // Light mode pairs
       { label: 'light text on bg', fg: LIGHT_TOKENS.text, bg: LIGHT_TOKENS.bg },
       { label: 'light text on surface', fg: LIGHT_TOKENS.text, bg: LIGHT_TOKENS.surface },
+      { label: 'light text on card', fg: LIGHT_TOKENS.text, bg: LIGHT_TOKENS.card },
       { label: 'light muted on bg', fg: LIGHT_TOKENS.muted, bg: LIGHT_TOKENS.bg },
       { label: 'light muted on surface', fg: LIGHT_TOKENS.muted, bg: LIGHT_TOKENS.surface },
       {
@@ -84,7 +89,7 @@ describe('E3-06 — Design tokens & AC-A11Y-01 WCAG AA contrast verification', (
       { label: 'light warning badge', fg: LIGHT_TOKENS.warning, bg: LIGHT_TOKENS.warningBg },
       { label: 'light danger badge', fg: LIGHT_TOKENS.danger, bg: LIGHT_TOKENS.dangerBg },
       {
-        label: 'light orange postponed badge',
+        label: 'light postponed badge',
         fg: LIGHT_TOKENS.accentText,
         bg: LIGHT_TOKENS.accentSoft,
       },
@@ -92,8 +97,10 @@ describe('E3-06 — Design tokens & AC-A11Y-01 WCAG AA contrast verification', (
       // Dark mode pairs
       { label: 'dark text on bg', fg: DARK_TOKENS.text, bg: DARK_TOKENS.bg },
       { label: 'dark text on surface', fg: DARK_TOKENS.text, bg: DARK_TOKENS.surface },
+      { label: 'dark text on chrome', fg: DARK_TOKENS.text, bg: DARK_TOKENS.chrome },
       { label: 'dark muted on bg', fg: DARK_TOKENS.muted, bg: DARK_TOKENS.bg },
       { label: 'dark muted on surface', fg: DARK_TOKENS.muted, bg: DARK_TOKENS.surface },
+      { label: 'dark muted on chrome', fg: DARK_TOKENS.muted, bg: DARK_TOKENS.chrome },
       {
         label: 'dark primary CTA accentOn on accent',
         fg: DARK_TOKENS.accentOn,
@@ -102,7 +109,7 @@ describe('E3-06 — Design tokens & AC-A11Y-01 WCAG AA contrast verification', (
       { label: 'dark accentText on bg', fg: DARK_TOKENS.accentText, bg: DARK_TOKENS.bg },
       { label: 'dark accentText on surface', fg: DARK_TOKENS.accentText, bg: DARK_TOKENS.surface },
       {
-        label: 'dark orange postponed badge',
+        label: 'dark postponed badge',
         fg: DARK_TOKENS.accentText,
         bg: DARK_TOKENS.accentSoft,
       },
@@ -115,11 +122,6 @@ describe('E3-06 — Design tokens & AC-A11Y-01 WCAG AA contrast verification', (
         `Expected ${pair.label} (${pair.fg} on ${pair.bg}) to achieve >= ${WCAG_AA_NORMAL_TEXT_RATIO}:1, got ${ratio.toFixed(2)}:1`,
       ).toBeGreaterThanOrEqual(WCAG_AA_NORMAL_TEXT_RATIO)
     }
-
-    // Confirm #FF5520 as text on white fails AA (reinforcing docs/07 prohibition)
-    expect(computeContrastRatio(LIGHT_TOKENS.accent, LIGHT_TOKENS.bg)).toBeLessThan(
-      WCAG_AA_NORMAL_TEXT_RATIO,
-    )
   })
 
   it('keeps CSS custom properties in src/app/(site)/styles.css synchronized with LIGHT_TOKENS and DARK_TOKENS', () => {
@@ -129,7 +131,9 @@ describe('E3-06 — Design tokens & AC-A11Y-01 WCAG AA contrast verification', (
     const lightCssVars: Record<string, string> = {
       '--bg': LIGHT_TOKENS.bg,
       '--surface': LIGHT_TOKENS.surface,
+      '--card': LIGHT_TOKENS.card,
       '--border': LIGHT_TOKENS.border,
+      '--border-strong': LIGHT_TOKENS.borderStrong,
       '--text': LIGHT_TOKENS.text,
       '--muted': LIGHT_TOKENS.muted,
       '--accent': LIGHT_TOKENS.accent,
@@ -157,6 +161,7 @@ describe('E3-06 — Design tokens & AC-A11Y-01 WCAG AA contrast verification', (
     const darkCssVars: Record<string, string> = {
       '--bg': DARK_TOKENS.bg,
       '--surface': DARK_TOKENS.surface,
+      '--card': DARK_TOKENS.card,
       '--border': DARK_TOKENS.border,
       '--text': DARK_TOKENS.text,
       '--muted': DARK_TOKENS.muted,
@@ -171,11 +176,11 @@ describe('E3-06 — Design tokens & AC-A11Y-01 WCAG AA contrast verification', (
     }
 
     // Verify RGB channel tokens exist for Tailwind opacity modifiers (e.g. bg-bg/95, from-bg/90)
-    expect(css).toContain('--bg-rgb: 255 255 255;')
-    expect(css).toContain('--surface-rgb: 246 247 249;')
-    expect(css).toContain('--accent-rgb: 255 85 32;')
-    expect(darkCss).toContain('--bg-rgb: 14 22 34;')
-    expect(darkCss).toContain('--surface-rgb: 23 34 51;')
+    expect(css).toContain('--bg-rgb: 245 245 247;')
+    expect(css).toContain('--surface-rgb: 234 234 236;')
+    expect(css).toContain('--accent-rgb: 23 23 23;')
+    expect(darkCss).toContain('--bg-rgb: 23 23 23;')
+    expect(darkCss).toContain('--surface-rgb: 21 21 21;')
   })
 
   it('enforces zero hardcoded hex color literals in src/components/**/*.tsx and src/blocks/**/*.tsx', () => {

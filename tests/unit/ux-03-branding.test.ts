@@ -533,7 +533,8 @@ describe('UX-03 — Configurable Branding & Gravatar-free User Avatar', () => {
           logoOnDark: seo.logoOnDark,
         },
       })
-      expect(layout.header.logo?.url).toBe('/api/media/file/logo-original.png')
+      // UI-01: Both header and footer now use a pure black surface, so both prefer logoOnDark.
+      expect(layout.header.logo?.url).toBe('/api/media/file/logo-dark-original.svg')
       expect(layout.footer.logo?.url).toBe('/api/media/file/logo-dark-original.svg')
     })
 
