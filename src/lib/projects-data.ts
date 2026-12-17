@@ -1,9 +1,11 @@
 import { unstable_cache } from 'next/cache'
 import { getPayload, type Where } from 'payload'
 
+import type { ListingCardItem } from '@/components/listing'
 import { computeClassStatus, isClassPubliclyListed } from '@/domain/class'
 import { getTermWithDescendantIdsBySlug } from '@/domain/taxonomy'
 import { CACHE_TAGS, HOME_REVALIDATE_SECONDS } from '@/lib/cache'
+import { mapProjectToCommunityItem } from '@/lib/community-props'
 import type { ContentSeoMetaFields } from '@/lib/course-data'
 import { mapProjectRecordToCard, type ProjectCardProps } from '@/lib/home-secondary-props'
 import { buildVideoObjectJsonLdList, extractCmsVideoJsonLdInputs } from '@/lib/jsonld'
@@ -47,6 +49,7 @@ export interface ProjectDetailPageData {
   seo: ProjectSeoMetadataResult
   seoMeta: ContentSeoMetaFields
   videoJsonLdList: Array<Record<string, unknown>>
+  relatedItems: ListingCardItem[]
 }
 
 const EMPTY_PROJECTS_LIST: ProjectsListData = {
@@ -224,6 +227,25 @@ async function fetchProjectDetailUncached(
     return null
   }
 
+  const relatedProjectsQuery = await payload.find({
+    collection: 'projects',
+    where: {
+      and: [{ _status: { equals: 'published' } }, { id: { not_equals: projectDoc.id } }],
+    },
+    sort: '-projectDate',
+    limit: 3,
+    depth: 1,
+    overrideAccess: true,
+  })
+
+  const relatedItems: ListingCardItem[] = []
+  for (const rawRelated of relatedProjectsQuery.docs) {
+    const card = mapProjectToCommunityItem(rawRelated as unknown as Record<string, unknown>)
+    if (card) {
+      relatedItems.push(card)
+    }
+  }
+
   const projectRecord = projectDoc as unknown as Record<string, unknown>
   const relatedCourseIds: Array<number | string> = []
   if (Array.isArray(projectDoc.relatedCourses)) {
@@ -328,12 +350,13 @@ async function fetchProjectDetailUncached(
       metaImage,
     },
     videoJsonLdList,
+    relatedItems,
   }
 }
 
 const getCachedProjectDetail = unstable_cache(
   async (slug: string): Promise<ProjectDetailPageData | null> => fetchProjectDetailUncached(slug),
-  ['project-detail-data-v2'],
+  ['project-detail-data-v3'],
   {
     revalidate: HOME_REVALIDATE_SECONDS,
     tags: [

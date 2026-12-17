@@ -76,20 +76,20 @@ function renderNodes(nodes: readonly LexicalNode[], keyPrefix: string): React.Re
       const tag = node.tag
       if (tag === 'h2') {
         return (
-          <h2 key={key} className="pt-2 text-2xl font-extrabold tracking-tight text-text">
+          <h2 key={key} className="font-heading pt-2 text-2xl font-bold tracking-tight text-text">
             {children}
           </h2>
         )
       }
       if (tag === 'h3') {
         return (
-          <h3 key={key} className="pt-2 text-xl font-bold text-text">
+          <h3 key={key} className="font-heading pt-2 text-xl font-bold text-text">
             {children}
           </h3>
         )
       }
       return (
-        <h4 key={key} className="pt-1 text-lg font-bold text-text">
+        <h4 key={key} className="font-heading pt-1 text-lg font-bold text-text">
           {children}
         </h4>
       )
@@ -135,13 +135,13 @@ function renderNodes(nodes: readonly LexicalNode[], keyPrefix: string): React.Re
           ? node.fields.caption.trim()
           : null
       return (
-        <figure key={key} className="overflow-hidden rounded-card border border-border bg-surface">
+        <figure key={key} className="overflow-hidden rounded-[2px] border border-border bg-surface">
           <Image
             src={asset.url}
             alt={asset.alt || caption || 'Hình ảnh minh họa'}
             width={asset.width}
             height={asset.height}
-            sizes="(max-width: 768px) 100vw, 760px"
+            sizes="(max-width: 1024px) 100vw, 936px"
             className="h-auto w-full object-cover"
           />
           {caption ? (
@@ -194,7 +194,7 @@ export function RichText({ content, className = '' }: RichTextProps) {
   }
 
   return (
-    <div className={`max-w-article space-y-4 ${className}`.trim()}>
+    <div className={`bay-article-prose space-y-4 ${className}`.trim()}>
       {renderNodes(root.children, 'rt')}
     </div>
   )

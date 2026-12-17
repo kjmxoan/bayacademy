@@ -356,7 +356,7 @@ export function RegistrationFormView({
   }
 
   const inputBaseClass =
-    'w-full scroll-mb-28 rounded-btn border bg-bg px-3.5 py-2.5 text-base text-text placeholder:text-muted/70 focus:outline-none focus:ring-2 focus:ring-accent/40 sm:text-sm'
+    'bay-input w-full scroll-mb-28 px-3.5 py-2.5 text-base placeholder:text-muted/70 sm:text-sm'
 
   const submitButtonLabel = isSubmitting
     ? 'Đang gửi...'
@@ -606,7 +606,7 @@ export function RegistrationFormView({
                   setPreferredMonth(event.target.value)
                   clearFieldError('preferredMonth')
                 }}
-                className={`${inputBaseClass} border-border`}
+                className={inputBaseClass}
               >
                 <option value="">Bất kỳ tháng nào</option>
                 {monthOptions.map((option) => (
@@ -670,7 +670,7 @@ export function RegistrationFormView({
                     setSelectedClassId(event.target.value)
                     clearFieldError('classId')
                   }}
-                  className={`${inputBaseClass} border-border`}
+                  className={inputBaseClass}
                 >
                   {acceptingClasses.map((cls) => (
                     <option key={cls.id} value={cls.id}>
@@ -740,9 +740,7 @@ export function RegistrationFormView({
               }}
               placeholder="Nguyễn Văn An"
               aria-invalid={Boolean(fieldErrors.fullName)}
-              className={`${inputBaseClass} ${
-                fieldErrors.fullName ? 'border-danger' : 'border-border'
-              }`}
+              className={inputBaseClass}
             />
             {fieldErrors.fullName ? (
               <p
@@ -775,9 +773,7 @@ export function RegistrationFormView({
               }}
               placeholder="0912 345 678"
               aria-invalid={Boolean(fieldErrors.phone)}
-              className={`${inputBaseClass} ${
-                fieldErrors.phone ? 'border-danger' : 'border-border'
-              }`}
+              className={inputBaseClass}
             />
             {fieldErrors.phone ? (
               <p
@@ -808,9 +804,7 @@ export function RegistrationFormView({
               }}
               placeholder="email@vidu.com"
               aria-invalid={Boolean(fieldErrors.email)}
-              className={`${inputBaseClass} ${
-                fieldErrors.email ? 'border-danger' : 'border-border'
-              }`}
+              className={inputBaseClass}
             />
             {fieldErrors.email ? (
               <p
@@ -840,9 +834,7 @@ export function RegistrationFormView({
               }}
               placeholder="Để trống nếu dùng cùng số điện thoại ở trên"
               aria-invalid={Boolean(fieldErrors.zalo)}
-              className={`${inputBaseClass} ${
-                fieldErrors.zalo ? 'border-danger' : 'border-border'
-              }`}
+              className={inputBaseClass}
             />
             {fieldErrors.zalo ? (
               <p role="alert" className="text-xs font-medium text-danger">
@@ -869,9 +861,7 @@ export function RegistrationFormView({
             }}
             placeholder="Trình độ hiện tại, thiết bị đang có..."
             aria-invalid={Boolean(fieldErrors.note)}
-            className={`${inputBaseClass} resize-y ${
-              fieldErrors.note ? 'border-danger' : 'border-border'
-            }`}
+            className={`${inputBaseClass} resize-y`}
           />
           {fieldErrors.note ? (
             <p role="alert" className="text-xs font-medium text-danger">

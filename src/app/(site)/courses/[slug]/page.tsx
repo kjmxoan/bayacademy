@@ -1,10 +1,10 @@
 import type { Metadata } from 'next'
 import Image from 'next/image'
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import React from 'react'
 
 import { CourseClassList } from '@/components/course/CourseClassList'
+import { CourseCurriculumAccordion } from '@/components/course/CourseCurriculumAccordion'
 import { CourseFaqAccordion } from '@/components/course/CourseFaqAccordion'
 import { CourseRegistrationProvider } from '@/components/course/CourseRegistrationContext'
 import { type CourseSectionTabItem, CourseSectionTabs } from '@/components/course/CourseSectionTabs'
@@ -12,7 +12,10 @@ import { CourseStoriesSection } from '@/components/course/CourseStoriesSection'
 import { CourseTestimonialsSection } from '@/components/course/CourseTestimonialsSection'
 import { CourseTuitionCard } from '@/components/course/CourseTuitionCard'
 import { CourseWaitlistGroups } from '@/components/course/CourseWaitlistGroups'
+import { EarlySignupLazyForm } from '@/components/course/EarlySignupLazyForm'
 import { RegistrationCta } from '@/components/course/RegistrationCta'
+import { DetailHero, type DetailHeroTagItem } from '@/components/detail'
+import { ListingCard } from '@/components/listing'
 import { JsonLd } from '@/components/seo/JsonLd'
 import {
   Button,
@@ -87,7 +90,7 @@ export default async function CourseDetailPage(props: { params: Promise<{ slug: 
   ])
   const overviewSections: Array<{ id: string; title: string; content: unknown }> = [
     { id: 'gioi-thieu', title: 'Giới thiệu khóa học', content: course.intro },
-    { id: 'dau-ra', title: 'Đầu ra sau khóa học', content: course.outcomes },
+    { id: 'dau-ra', title: 'Bạn sẽ học', content: course.outcomes },
     { id: 'doi-tuong', title: 'Đối tượng phù hợp', content: course.audienceNote },
     { id: 'dieu-kien', title: 'Điều kiện đầu vào', content: course.prerequisites },
   ].filter((section) => section.content !== null)
@@ -99,6 +102,14 @@ export default async function CourseDetailPage(props: { params: Promise<{ slug: 
     ...(course.instructors.length > 0 ? [{ id: 'giang-vien', label: 'Giảng viên' }] : []),
     ...(course.faq.length > 0 ? [{ id: 'cau-hoi-thuong-gap', label: 'FAQ' }] : []),
   ]
+
+  const heroTags: DetailHeroTagItem[] = [
+    ...course.terms.map((term) => ({ id: term.id, label: term.name, href: term.href })),
+    ...(course.learningModeLabel ? [{ id: 'learning-mode', label: course.learningModeLabel }] : []),
+  ]
+
+  const showInlineConsultationForm =
+    course.hasDisplayedClasses && (course.hasAcceptingClasses || course.acceptsWaitlist)
 
   return (
     <CourseRegistrationProvider
@@ -125,203 +136,150 @@ export default async function CourseDetailPage(props: { params: Promise<{ slug: 
         />
       ) : null}
 
-      {/* Light-theme Course Hero (Tech-Aviation Hybrid: light for information, single orange CTA) */}
-      <section className="border-b border-border bg-bg py-10 text-text sm:py-14">
-        <Container>
-          <nav aria-label="Breadcrumb" className="mb-5 text-xs text-muted">
-            <ol className="flex flex-wrap items-center gap-2">
-              <li>
-                <Link
-                  href="/"
-                  className="inline-flex min-h-[44px] min-w-[44px] items-center transition-colors hover:text-accent-text sm:min-h-0 sm:min-w-0"
-                >
-                  Trang chủ
-                </Link>
-              </li>
-              <li aria-hidden="true">/</li>
-              <li>
-                <Link
-                  href="/courses/"
-                  className="inline-flex min-h-[44px] min-w-[44px] items-center transition-colors hover:text-accent-text sm:min-h-0 sm:min-w-0"
-                >
-                  Khóa học
-                </Link>
-              </li>
-              <li aria-hidden="true">/</li>
-              <li className="font-semibold text-text">{course.title}</li>
-            </ol>
-          </nav>
-
-          <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-10">
-            <div className="space-y-5 lg:col-span-7">
-              {course.terms.length > 0 || course.learningModeLabel ? (
-                <div className="flex flex-wrap items-center gap-2">
-                  {course.terms.map((term) => (
-                    <Link
-                      key={term.id}
-                      href={term.href}
-                      className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center sm:min-h-0 sm:min-w-0"
-                    >
-                      <span className="inline-flex h-7 items-center rounded-chip border border-border bg-surface px-3 text-xs font-bold text-text transition-colors hover:border-accent-text hover:text-accent-text">
-                        {term.name}
-                      </span>
-                    </Link>
-                  ))}
-                  {course.learningModeLabel ? (
-                    <span className="inline-flex h-7 items-center rounded-chip border border-border bg-surface px-3 text-xs font-semibold text-muted">
-                      {course.learningModeLabel}
-                    </span>
-                  ) : null}
-                </div>
-              ) : null}
-
-              <h1 className="text-3xl font-extrabold tracking-tight text-text sm:text-4xl">
-                {course.title}
-              </h1>
-
-              {course.summary ? (
-                <p className="max-w-2xl text-base leading-relaxed text-muted sm:text-lg">
-                  {course.summary}
-                </p>
-              ) : null}
-
-              <div
-                data-testid="course-hero-pricing"
-                className="flex flex-col gap-1.5 border-y border-border py-4"
-              >
-                <span className="text-xs font-semibold uppercase tracking-wider text-muted">
-                  Học phí
-                </span>
-                <Price
-                  value={course.priceLabel}
-                  dataTestId="course-display-price"
-                  className="text-2xl font-extrabold leading-tight text-text sm:text-3xl"
-                />
-                {course.hasDisplayedClasses ? (
-                  <p className="text-sm text-muted">
-                    Hiện có <strong className="font-bold text-text">{course.classes.length}</strong>{' '}
-                    đợt khai giảng sắp tới
-                  </p>
-                ) : course.acceptsWaitlist ? (
-                  <p className="text-sm text-muted">Đang mở đăng ký sớm đợt khai giảng tiếp theo</p>
-                ) : (
-                  <p className="text-sm text-muted">Hiện chưa có lịch khai giảng</p>
-                )}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-3">
-                {course.hasAcceptingClasses ? (
-                  <RegistrationCta
-                    mode="course"
-                    courseId={course.id}
-                    courseSlug={course.slug}
-                    courseTitle={course.title}
-                    label="Đăng ký học ngay"
-                    variant="primary"
-                    size="lg"
-                    contact={course.contact}
-                  />
-                ) : course.acceptsWaitlist ? (
-                  <RegistrationCta
-                    mode={course.hasDisplayedClasses ? 'waitlist' : 'early_bird'}
-                    courseId={course.id}
-                    courseSlug={course.slug}
-                    courseTitle={course.title}
-                    label={course.hasDisplayedClasses ? 'Đăng ký chờ đợt sau' : 'Đăng ký sớm'}
-                    variant="primary"
-                    size="lg"
-                    contact={course.contact}
-                  />
-                ) : (
-                  <>
-                    {course.contact.zaloUrl ? (
-                      <a
-                        href={course.contact.zaloUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        data-testid="course-hero-zalo-cta"
-                        className="inline-flex h-12 items-center justify-center rounded-btn bg-zalo px-6 text-base font-bold text-zalo-on transition-opacity hover:opacity-95"
-                      >
-                        Nhắn Zalo tư vấn
-                      </a>
-                    ) : null}
-                    {course.contact.hotlineHref ? (
-                      <Button
-                        variant={course.contact.zaloUrl ? 'secondary' : 'primary'}
-                        size="lg"
-                        href={course.contact.hotlineHref}
-                      >
-                        {course.contact.hotline ? `Gọi ${course.contact.hotline}` : 'Gọi tư vấn'}
-                      </Button>
-                    ) : null}
-                    {!course.contact.zaloUrl && !course.contact.hotlineHref ? (
-                      <Button variant="primary" size="lg" href="#lich-khai-giang">
-                        Liên hệ tư vấn
-                      </Button>
-                    ) : null}
-                  </>
-                )}
-                {course.hasDisplayedClasses ? (
-                  <Button variant="secondary" size="lg" href="#lich-khai-giang">
-                    Xem lịch khai giảng
-                  </Button>
-                ) : course.acceptsWaitlist ? (
-                  <Button variant="secondary" size="lg" href="#lich-khai-giang">
-                    Điền form bên dưới
-                  </Button>
-                ) : null}
-              </div>
+      {/* UI-04 Dark Course Hero (`data-theme="dark"` enables transparent 64px navbar) */}
+      <DetailHero
+        backHref="/courses/"
+        backLabel="← Khám phá BAY"
+        eyebrow="BAY ACADEMY / KHÓA HỌC"
+        title={course.title}
+        summary={course.summary}
+        tags={heroTags}
+        mediaLayout="split"
+        media={
+          course.heroImage ? (
+            <div className="relative aspect-[16/10] w-full">
+              <Image
+                src={course.heroImage.url}
+                alt={course.heroImage.alt || course.title}
+                fill
+                loading="eager"
+                decoding="sync"
+                fetchPriority="high"
+                sizes="(max-width: 1024px) 100vw, 480px"
+                className="object-cover"
+              />
             </div>
+          ) : (
+            <MediaPlaceholder alt={course.title} aspectClassName="aspect-[16/10] w-full" />
+          )
+        }
+      >
+        <div
+          data-testid="course-hero-pricing"
+          className="flex flex-col gap-1.5 border-y border-border py-4"
+        >
+          <span className="font-mono text-xs font-medium uppercase tracking-wider text-muted">
+            Học phí
+          </span>
+          <Price
+            value={course.priceLabel}
+            dataTestId="course-display-price"
+            className="font-mono text-2xl font-bold leading-tight text-text sm:text-3xl"
+          />
+          {course.hasDisplayedClasses ? (
+            <p className="text-sm text-muted">
+              Hiện có <strong className="font-bold text-text">{course.classes.length}</strong> đợt
+              khai giảng sắp tới
+            </p>
+          ) : course.acceptsWaitlist ? (
+            <p className="text-sm text-muted">Đang mở đăng ký sớm đợt khai giảng tiếp theo</p>
+          ) : (
+            <p className="text-sm text-muted">Hiện chưa có lịch khai giảng</p>
+          )}
+        </div>
 
-            <div className="overflow-hidden rounded-card border border-border bg-surface lg:col-span-5">
-              {course.heroImage ? (
-                <div className="relative aspect-[16/10] w-full">
-                  <Image
-                    src={course.heroImage.url}
-                    alt={course.heroImage.alt || course.title}
-                    fill
-                    loading="eager"
-                    decoding="sync"
-                    fetchPriority="high"
-                    sizes="(max-width: 1024px) 100vw, 480px"
-                    className="object-cover"
-                  />
-                </div>
-              ) : (
-                <MediaPlaceholder alt={course.title} aspectClassName="aspect-[16/10] w-full" />
-              )}
-            </div>
-          </div>
-        </Container>
-      </section>
+        <div className="flex flex-wrap items-center gap-3">
+          {course.hasAcceptingClasses ? (
+            <RegistrationCta
+              mode="course"
+              courseId={course.id}
+              courseSlug={course.slug}
+              courseTitle={course.title}
+              label="Đăng ký học ngay"
+              variant="primary"
+              size="lg"
+              contact={course.contact}
+            />
+          ) : course.acceptsWaitlist ? (
+            <RegistrationCta
+              mode={course.hasDisplayedClasses ? 'waitlist' : 'early_bird'}
+              courseId={course.id}
+              courseSlug={course.slug}
+              courseTitle={course.title}
+              label={course.hasDisplayedClasses ? 'Đăng ký chờ đợt sau' : 'Đăng ký sớm'}
+              variant="primary"
+              size="lg"
+              contact={course.contact}
+            />
+          ) : (
+            <>
+              {course.contact.zaloUrl ? (
+                <a
+                  href={course.contact.zaloUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-testid="course-hero-zalo-cta"
+                  className="inline-flex h-12 items-center justify-center rounded-btn bg-zalo px-6 text-base font-bold text-zalo-on transition-opacity hover:opacity-95"
+                >
+                  Nhắn Zalo tư vấn
+                </a>
+              ) : null}
+              {course.contact.hotlineHref ? (
+                <Button
+                  variant={course.contact.zaloUrl ? 'secondary' : 'primary'}
+                  size="lg"
+                  href={course.contact.hotlineHref}
+                >
+                  {course.contact.hotline ? `Gọi ${course.contact.hotline}` : 'Gọi tư vấn'}
+                </Button>
+              ) : null}
+              {!course.contact.zaloUrl && !course.contact.hotlineHref ? (
+                <Button variant="primary" size="lg" href="#lich-khai-giang">
+                  Liên hệ tư vấn
+                </Button>
+              ) : null}
+            </>
+          )}
+          {course.hasDisplayedClasses ? (
+            <Button variant="secondary" size="lg" href="#lich-khai-giang">
+              Xem lịch khai giảng
+            </Button>
+          ) : course.acceptsWaitlist ? (
+            <Button variant="secondary" size="lg" href="#lich-khai-giang">
+              Điền form bên dưới
+            </Button>
+          ) : null}
+        </div>
+      </DetailHero>
 
-      {/* UX-01 #2a: Sticky section tabs beneath header */}
+      {/* Sticky section tabs beneath 64px header */}
       <CourseSectionTabs tabs={sectionTabs} />
 
-      {/* Main light-theme content body + sticky tuition card (mobile below hero, desktop sticky right col) */}
-      <section className="bg-bg py-10 sm:py-14">
+      {/* Light 2-column desktop body / 1-column mobile with sticky tuition box above curriculum */}
+      <section data-surface-tone="light" className="bay-section-light py-10 text-text sm:py-14">
         <Container>
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start lg:gap-10">
-            {/* Sticky tuition card: below hero on mobile, sticky right column on desktop */}
-            <div className="order-first lg:sticky lg:top-[136px] lg:order-last lg:col-span-4">
-              <CourseTuitionCard course={course} />
-            </div>
+            {/* Sticky tuition box: ABOVE curriculum on mobile (`order-first`), sticky right column on desktop (`lg:order-last`) */}
+            <CourseTuitionCard
+              course={course}
+              className="order-first lg:sticky lg:top-[128px] lg:order-last lg:col-span-4"
+            />
 
-            {/* Primary course sections column */}
+            {/* Left column: Overview, Collapsible Curriculum, Certificate, Schedule, Inline Form, Related blocks */}
             <div className="space-y-12 lg:col-span-8">
-              {/* Overview sections (#tong-quan) */}
+              {/* Overview & "Bạn sẽ học" (#tong-quan) */}
               {overviewSections.length > 0 ? (
                 <div id="tong-quan" className="scroll-mt-32 space-y-6">
-                  <SectionHeader eyebrow="Tổng quan" title="Thông tin khóa học" />
-                  <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+                  <SectionHeader eyebrow="Tổng quan" title="Bạn sẽ học gì?" />
+                  <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
                     {overviewSections.map((section) => (
                       <article
                         key={section.id}
                         id={section.id}
                         data-testid={`course-section-${section.id}`}
-                        className="rounded-card border border-border bg-surface p-6"
+                        className="bay-home-card p-6"
                       >
-                        <h3 className="mb-3 text-lg font-extrabold tracking-tight text-text">
+                        <h3 className="mb-3 font-heading text-lg font-bold tracking-tight text-text">
                           {section.title}
                         </h3>
                         <RichText content={section.content} />
@@ -331,21 +289,39 @@ export default async function CourseDetailPage(props: { params: Promise<{ slug: 
                 </div>
               ) : null}
 
-              {/* Curriculum (#lo-trinh) */}
+              {/* Collapsible Curriculum (#lo-trinh) */}
               {course.curriculum !== null ? (
-                <article
+                <div
                   id="lo-trinh"
                   data-testid="course-section-lo-trinh"
-                  className="scroll-mt-32 rounded-card border border-border bg-surface p-6 sm:p-7"
+                  className="scroll-mt-32 space-y-5"
                 >
-                  <h2 className="mb-4 text-xl font-extrabold tracking-tight text-text">
-                    Lộ trình & nội dung chương trình
+                  <SectionHeader
+                    eyebrow="Nội dung chương trình"
+                    title="Lộ trình & nội dung chương trình"
+                  />
+                  <CourseCurriculumAccordion content={course.curriculum} />
+                </div>
+              ) : null}
+
+              {/* Conditional Certificate Info ("Về chứng chỉ" — rendered only when CMS data exists) */}
+              {course.certificateInfo ? (
+                <article
+                  id="ve-chung-chi"
+                  data-testid="course-section-certificate"
+                  className="bay-home-card p-6 sm:p-7"
+                >
+                  <p className="bay-mono-tag uppercase">Về chứng chỉ</p>
+                  <h2 className="mt-2 font-heading text-2xl font-bold tracking-tight text-text">
+                    {course.certificateInfo.title}
                   </h2>
-                  <RichText content={course.curriculum} />
+                  <p className="mt-3 max-w-article text-base leading-relaxed text-muted">
+                    {course.certificateInfo.description}
+                  </p>
                 </article>
               ) : null}
 
-              {/* E4-02, E4-03 & UX-01 #3/#4: Upcoming class schedule + seat progress + waitlist groups */}
+              {/* Upcoming class schedule + seat progress + waitlist groups (#lich-khai-giang) */}
               <div id="lich-khai-giang" className="scroll-mt-32 space-y-6">
                 {course.hasDisplayedClasses ? (
                   <SectionHeader
@@ -380,6 +356,42 @@ export default async function CourseDetailPage(props: { params: Promise<{ slug: 
                 ) : null}
               </div>
 
+              {/* Inline Registration & Consultation Form target for sticky "Tư vấn khóa học" CTA */}
+              {showInlineConsultationForm ? (
+                <section
+                  id="dang-ky-khoa-hoc"
+                  data-testid="course-registration-section"
+                  tabIndex={-1}
+                  className="scroll-mt-32 outline-none"
+                >
+                  <div className="bay-home-card overflow-hidden">
+                    <div className="space-y-1.5 border-b border-border bg-bg px-5 py-5 sm:px-6">
+                      <p className="bay-mono-tag uppercase">Đăng ký & Tư vấn</p>
+                      <h2 className="font-heading text-2xl font-bold tracking-tight text-text">
+                        Tư vấn & đăng ký khóa học
+                      </h2>
+                      <p className="max-w-article text-sm leading-relaxed text-muted">
+                        Chọn đợt khai giảng phù hợp hoặc để lại thông tin để tư vấn viên BAY Academy
+                        liên hệ xác nhận lịch học và giữ chỗ.
+                      </p>
+                    </div>
+                    <EarlySignupLazyForm
+                      mode={course.hasAcceptingClasses ? 'course' : 'waitlist'}
+                      layout="inline"
+                      courseId={course.id}
+                      courseTitle={course.title}
+                      classes={course.classes}
+                      availableLocations={course.availableLocations}
+                      waitlistThreshold={course.waitlistThreshold}
+                      consentText={course.consentText}
+                      privacyPolicyHref={course.privacyPolicyHref}
+                      nowIso={course.nowIso}
+                      contact={course.contact}
+                    />
+                  </div>
+                </section>
+              ) : null}
+
               {/* Instructors (#giang-vien) */}
               {course.instructors.length > 0 ? (
                 <div
@@ -393,7 +405,7 @@ export default async function CourseDetailPage(props: { params: Promise<{ slug: 
                       <article
                         key={instructor.id}
                         data-testid="course-instructor-card"
-                        className="flex flex-col gap-4 rounded-card border border-border bg-surface p-5"
+                        className="bay-home-card flex flex-col gap-4 p-5"
                       >
                         <div className="flex items-center gap-3.5">
                           {instructor.avatar ? (
@@ -408,13 +420,13 @@ export default async function CourseDetailPage(props: { params: Promise<{ slug: 
                           ) : (
                             <span
                               aria-hidden="true"
-                              className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-text text-sm font-extrabold text-bg"
+                              className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-text font-heading text-sm font-bold text-bg"
                             >
                               {instructor.initials}
                             </span>
                           )}
                           <div className="min-w-0">
-                            <h3 className="truncate text-base font-extrabold text-text">
+                            <h3 className="truncate font-heading text-base font-bold text-text">
                               {instructor.name}
                             </h3>
                             {instructor.roleTitle ? (
@@ -443,6 +455,18 @@ export default async function CourseDetailPage(props: { params: Promise<{ slug: 
 
               {/* E4-05: Slot-backed Student Stories (`course.stories`) */}
               <CourseStoriesSection section={course.stories} />
+
+              {/* Related Projects (reuses ListingCard from src/components/listing) */}
+              {course.relatedProjects.length > 0 ? (
+                <section data-testid="course-related-projects" className="space-y-6">
+                  <SectionHeader eyebrow="Dự án thực tế" title="Dự án ứng dụng kỹ năng khóa học" />
+                  <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+                    {course.relatedProjects.map((projectItem) => (
+                      <ListingCard key={projectItem.id} item={projectItem} />
+                    ))}
+                  </div>
+                </section>
+              ) : null}
 
               {/* Slot-backed Testimonials (`course.testimonials`) */}
               <CourseTestimonialsSection section={course.testimonials} />

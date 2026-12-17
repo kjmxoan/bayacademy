@@ -35,9 +35,9 @@ export function CourseStoriesSection({ section }: CourseStoriesSectionComponentP
           <article
             key={story.id}
             data-testid="course-story-card"
-            className="grid grid-cols-1 overflow-hidden rounded-card border border-border bg-surface sm:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]"
+            className="bay-home-card grid grid-cols-1 overflow-hidden sm:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)]"
           >
-            <div className="relative min-h-[210px] bg-bg sm:h-full">
+            <div className="relative min-h-[210px] bg-surface sm:h-full">
               {story.video ? (
                 <VideoFacade
                   video={story.video}
@@ -62,9 +62,11 @@ export function CourseStoriesSection({ section }: CourseStoriesSectionComponentP
             </div>
 
             <div className="flex flex-col p-5 sm:p-6">
-              <p className="mb-2 text-xs font-bold text-accent-text">→ {story.outcomeHeadline}</p>
+              <p className="bay-mono-tag mb-2 uppercase">→ {story.outcomeHeadline}</p>
 
-              <h3 className="text-lg font-extrabold leading-snug text-text">{story.title}</h3>
+              <h3 className="font-heading text-lg font-bold leading-snug text-text">
+                {story.title}
+              </h3>
 
               {story.summary ? (
                 <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-muted">
@@ -72,7 +74,7 @@ export function CourseStoriesSection({ section }: CourseStoriesSectionComponentP
                 </p>
               ) : null}
 
-              <div className="mt-auto flex items-center gap-3 pt-5">
+              <div className="mt-auto flex items-center gap-3 border-t border-border pt-4">
                 {story.avatar ? (
                   <Image
                     src={story.avatar.url}

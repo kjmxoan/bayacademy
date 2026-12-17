@@ -2,6 +2,7 @@ import { unstable_cache } from 'next/cache'
 import { getPayload } from 'payload'
 
 import { isStaffUser } from '@/access'
+import type { ListingCardItem } from '@/components/listing'
 import {
   BLOG_PAGE_SIZE,
   type BlogCardProps,
@@ -16,6 +17,7 @@ import {
   serializeBlogListCacheKey,
 } from '@/lib/blog-props'
 import { CACHE_TAGS, HOME_REVALIDATE_SECONDS } from '@/lib/cache'
+import { mapPostToCommunityItem } from '@/lib/community-props'
 import type { ContentSeoMetaFields } from '@/lib/course-data'
 import { buildVideoObjectJsonLdList, extractCmsVideoJsonLdInputs } from '@/lib/jsonld'
 import { deserializeFilterQuery } from '@/lib/list-query'
@@ -43,6 +45,7 @@ export interface BlogDetailPageData {
   seo: BlogPostSeoMetadataResult
   seoMeta: ContentSeoMetaFields
   videoJsonLdList: Array<Record<string, unknown>>
+  relatedItems: ListingCardItem[]
 }
 
 const EMPTY_BLOG_LIST: BlogListData = {
@@ -154,6 +157,25 @@ async function fetchBlogDetailFromDb(params: {
     return null
   }
 
+  const relatedQuery = await payload.find({
+    collection: 'posts',
+    where: {
+      and: [{ _status: { equals: 'published' } }, { id: { not_equals: postDoc.id } }],
+    },
+    sort: '-publishedAt',
+    limit: 3,
+    depth: 1,
+    overrideAccess: true,
+  })
+
+  const relatedItems: ListingCardItem[] = []
+  for (const rawRelated of relatedQuery.docs) {
+    const card = mapPostToCommunityItem(rawRelated as unknown as Record<string, unknown>)
+    if (card) {
+      relatedItems.push(card)
+    }
+  }
+
   const record = postDoc as unknown as Record<string, unknown>
   const siteSeo = mapSiteSeoSettings(settings as unknown as SiteSettingsSeoSource)
   const rawMeta =
@@ -193,6 +215,7 @@ async function fetchBlogDetailFromDb(params: {
       metaImage,
     },
     videoJsonLdList,
+    relatedItems,
   }
 }
 
@@ -200,7 +223,7 @@ const getCachedBlogDetail = unstable_cache(
   async (slug: string): Promise<BlogDetailPageData | null> => {
     return fetchBlogDetailFromDb({ slug, draft: false })
   },
-  ['blog-detail-data-v2'],
+  ['blog-detail-data-v3'],
   {
     revalidate: HOME_REVALIDATE_SECONDS,
     tags: [CACHE_TAGS.posts, CACHE_TAGS.people, CACHE_TAGS.taxonomy, CACHE_TAGS.layout],

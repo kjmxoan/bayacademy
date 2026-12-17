@@ -30,7 +30,7 @@ export function CourseTestimonialsSection({ section }: CourseTestimonialsSection
           <article
             key={item.id}
             data-testid="course-testimonial-card"
-            className="flex flex-col justify-between gap-4 rounded-card border border-border bg-surface p-6"
+            className="bay-home-card flex flex-col justify-between gap-4 p-6"
           >
             <div className="space-y-3">
               {item.rating !== null ? (
