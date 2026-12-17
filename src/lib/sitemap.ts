@@ -377,7 +377,23 @@ export function buildSitemapEntries(input: BuildSitemapEntriesInput): MetadataRo
   })
   entries.push(...postGroup.items)
 
-  // 5. Published services & static pages
+  // 5. Community (/community/) & About (/about/) index routes (UI-03)
+  addEntry({
+    url: buildCanonicalUrl('/community/', siteUrl),
+    pathname: '/community/',
+    lastModified: maxDate(postGroup.latest, projectGroup.latest) ?? siteLatest,
+    changeFrequency: 'weekly',
+    priority: 0.8,
+  })
+  addEntry({
+    url: buildCanonicalUrl('/about/', siteUrl),
+    pathname: '/about/',
+    lastModified: pageGroup.latest ?? siteLatest,
+    changeFrequency: 'monthly',
+    priority: 0.7,
+  })
+
+  // 6. Published services & static pages
   entries.push(...serviceGroup.items)
   entries.push(...pageGroup.items)
 
@@ -650,6 +666,8 @@ const getCachedSitemapEntries = unstable_cache(
       CACHE_TAGS.classes,
       CACHE_TAGS.projects,
       CACHE_TAGS.posts,
+      CACHE_TAGS.studentStories,
+      CACHE_TAGS.people,
       CACHE_TAGS.services,
       CACHE_TAGS.pages,
       CACHE_TAGS.layout,

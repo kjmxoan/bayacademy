@@ -88,6 +88,7 @@ export function getRevalidationTargets(
       tags.add(CACHE_TAGS.projects)
       tags.add(CACHE_TAGS.sitemap)
       paths.push({ path: '/courses' })
+      paths.push({ path: '/community' })
       paths.push({ path: '/courses/[slug]', type: 'page' })
       paths.push({ path: '/projects/[slug]', type: 'page' })
       paths.push({ path: '/sitemap.xml' })
@@ -113,6 +114,7 @@ export function getRevalidationTargets(
       tags.add(CACHE_TAGS.layout)
       tags.add(CACHE_TAGS.sitemap)
       paths.push({ path: '/projects' })
+      paths.push({ path: '/community' })
       paths.push({ path: '/projects/[slug]', type: 'page' })
       paths.push({ path: '/sitemap.xml' })
       if (slug) {
@@ -121,13 +123,17 @@ export function getRevalidationTargets(
       break
     case 'student-stories':
       tags.add(CACHE_TAGS.studentStories)
+      tags.add(CACHE_TAGS.sitemap)
+      paths.push({ path: '/community' })
       paths.push({ path: '/courses/[slug]', type: 'page' })
+      paths.push({ path: '/sitemap.xml' })
       break
     case 'posts':
       tags.add(CACHE_TAGS.posts)
       tags.add(CACHE_TAGS.layout)
       tags.add(CACHE_TAGS.sitemap)
       paths.push({ path: '/blog' })
+      paths.push({ path: '/community' })
       paths.push({ path: '/blog/[slug]', type: 'page' })
       paths.push({ path: '/sitemap.xml' })
       if (slug) {
@@ -142,10 +148,14 @@ export function getRevalidationTargets(
       tags.add(CACHE_TAGS.people)
       tags.add(CACHE_TAGS.projects)
       tags.add(CACHE_TAGS.posts)
+      tags.add(CACHE_TAGS.sitemap)
+      paths.push({ path: '/about' })
+      paths.push({ path: '/community' })
       paths.push({ path: '/courses/[slug]', type: 'page' })
       paths.push({ path: '/projects/[slug]', type: 'page' })
       paths.push({ path: '/blog' })
       paths.push({ path: '/blog/[slug]', type: 'page' })
+      paths.push({ path: '/sitemap.xml' })
       break
     case 'services':
       tags.add(CACHE_TAGS.services)
@@ -161,6 +171,7 @@ export function getRevalidationTargets(
       tags.add(CACHE_TAGS.pages)
       tags.add(CACHE_TAGS.layout)
       tags.add(CACHE_TAGS.sitemap)
+      paths.push({ path: '/about' })
       paths.push({ path: '/p/[slug]', type: 'page' })
       paths.push({ path: '/sitemap.xml' })
       if (slug) {
@@ -173,6 +184,7 @@ export function getRevalidationTargets(
       tags.add(CACHE_TAGS.layout)
       tags.add(CACHE_TAGS.projects)
       paths.push({ path: '/courses' })
+      paths.push({ path: '/community' })
       paths.push({ path: '/courses/[slug]', type: 'page' })
       paths.push({ path: '/projects' })
       paths.push({ path: '/blog' })
@@ -186,6 +198,8 @@ export function getRevalidationTargets(
       tags.add(CACHE_TAGS.courses)
       paths.push({ path: '/', type: 'layout' })
       paths.push({ path: '/courses' })
+      paths.push({ path: '/community' })
+      paths.push({ path: '/about' })
       paths.push({ path: '/courses/[slug]', type: 'page' })
       paths.push({ path: '/projects' })
       paths.push({ path: '/blog' })

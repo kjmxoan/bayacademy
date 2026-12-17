@@ -26,6 +26,7 @@ import {
 import { computeCourseCardPriceLabel, type CourseClassSummaryInput } from '@/lib/home-props'
 import { type ClassStatusBadgeSpec, getClassStatusBadgeSpec } from '@/lib/layout-props'
 import { sanitizeFilterQueryParams } from '@/lib/list-query'
+import { matchesVietnameseSearch } from '@/lib/listing-query'
 import { extractMediaAsset, type MediaAssetProps } from '@/lib/media-asset'
 import { isValidVnd } from '@/lib/money'
 import { extractRelationId } from '@/lib/seo'
@@ -40,6 +41,8 @@ export {
   type CourseSortKey,
 }
 
+export const COURSES_PAGE_SIZE = 9
+
 export const COURSE_LEVEL_FILTER_OPTIONS: ReadonlyArray<{
   value: CourseLevelValue
   label: string
@@ -47,6 +50,11 @@ export const COURSE_LEVEL_FILTER_OPTIONS: ReadonlyArray<{
   value,
   label: COURSE_LEVEL_LABELS[value],
 }))
+
+export interface CourseTermSelectOption {
+  value: string
+  label: string
+}
 
 export interface CoursesCatalogVocabularyInput {
   id: number | string
@@ -96,6 +104,7 @@ export interface CourseCatalogFilterResolution {
   activeTerm: CoursesCatalogTermInput | null
   activeRootTerm: CoursesCatalogTermInput | null
   activeTermSlug: string | null
+  activeTermParamKey: string | null
   hasFilter: boolean
   matchingTermIds: TaxonomyId[]
   rootFilters: CourseCatalogFilterPill[]
@@ -214,8 +223,58 @@ export function parseCoursesCatalogExtraParams(params: {
 }
 
 /**
+ * Builds `<select name="term">` options dynamically from visible CMS course taxonomy terms
+ * (root groups ordered by `order`, followed by indented child terms). Never hard-codes group names.
+ */
+export function buildCoursesTermSelectOptions(params: {
+  vocabularies: readonly CoursesCatalogVocabularyInput[]
+  terms: readonly CoursesCatalogTermInput[]
+}): CourseTermSelectOption[] {
+  const primaryVocab = params.vocabularies[0] ?? null
+  if (!primaryVocab) {
+    return []
+  }
+
+  const visibleTerms = params.terms
+    .filter(
+      (term) =>
+        term.visible !== false && String(term.vocabularyId) === String(primaryVocab.id),
+    )
+    .sort(sortTerms)
+
+  const roots = visibleTerms.filter((term) => term.parentId === null || term.parentId === undefined)
+  const childrenByParentId = new Map<string, CoursesCatalogTermInput[]>()
+  for (const term of visibleTerms) {
+    if (term.parentId !== null && term.parentId !== undefined) {
+      const key = String(term.parentId)
+      const list = childrenByParentId.get(key) ?? []
+      list.push(term)
+      childrenByParentId.set(key, list)
+    }
+  }
+
+  const options: CourseTermSelectOption[] = []
+  const seen = new Set<string>()
+  for (const root of roots) {
+    if (!seen.has(root.slug)) {
+      seen.add(root.slug)
+      options.push({ value: root.slug, label: root.name })
+    }
+    const children = childrenByParentId.get(String(root.id)) ?? []
+    for (const child of children) {
+      if (!seen.has(child.slug)) {
+        seen.add(child.slug)
+        options.push({ value: child.slug, label: `— ${child.name}` })
+      }
+    }
+  }
+
+  return options
+}
+
+/**
  * BR-TAX-03: Resolves active taxonomy filter for `/courses/` using ONLY valid visible
- * course vocabulary keys from CMS and slug-validated values.
+ * course vocabulary keys from CMS (or unified `?term=<slug>` from UI-03) and slug-validated values.
  * Unknown keys and invalid slugs are ignored cleanly (unfiltered 200 result).
  * Returns the selected term ID plus ALL visible descendant term IDs.
  */
@@ -224,6 +283,7 @@ export function resolveCourseCatalogFilter(params: {
   vocabularies: readonly CoursesCatalogVocabularyInput[]
   terms: readonly CoursesCatalogTermInput[]
   extraFilters?: {
+    q?: string | null
     locationSlug?: string | null
     level?: CourseLevelValue | null
     sort?: CourseSortKey | null
@@ -247,20 +307,46 @@ export function resolveCourseCatalogFilter(params: {
 
   const sanitizedParams = sanitizeFilterQueryParams({
     searchParams: params.searchParams,
-    allowedVocabularyKeys: vocabByKey.keys(),
+    allowedVocabularyKeys: [...vocabByKey.keys(), 'term'],
   })
 
   let matchedVocabulary: CoursesCatalogVocabularyInput | null = null
   let activeTermSlug: string | null = null
+  let activeTermParamKey: string | null = null
   let hasFilter = false
 
-  for (const [key, slug] of Object.entries(sanitizedParams)) {
-    const vocab = vocabByKey.get(key)
-    if (vocab) {
-      matchedVocabulary = vocab
-      activeTermSlug = slug
-      hasFilter = true
-      break
+  // Prefer unified UI-03 `?term=<slug>` when supplied, otherwise match CMS vocabulary keys (e.g. `?linh-vuc=`)
+  if (typeof sanitizedParams.term === 'string' && sanitizedParams.term.length > 0) {
+    const slug = sanitizedParams.term
+    const matchingVisibleTerm =
+      visibleTerms.find(
+        (term) =>
+          term.slug === slug &&
+          primaryVocab !== null &&
+          String(term.vocabularyId) === String(primaryVocab.id),
+      ) ?? visibleTerms.find((term) => term.slug === slug)
+
+    matchedVocabulary = matchingVisibleTerm
+      ? (vocabById.get(String(matchingVisibleTerm.vocabularyId)) ?? primaryVocab)
+      : primaryVocab
+    activeTermSlug = slug
+    activeTermParamKey = 'term'
+    hasFilter = matchedVocabulary !== null
+  }
+
+  if (!hasFilter) {
+    for (const [key, slug] of Object.entries(sanitizedParams)) {
+      if (key === 'term') {
+        continue
+      }
+      const vocab = vocabByKey.get(key)
+      if (vocab) {
+        matchedVocabulary = vocab
+        activeTermSlug = slug
+        activeTermParamKey = vocab.key
+        hasFilter = true
+        break
+      }
     }
   }
 
@@ -322,6 +408,7 @@ export function resolveCourseCatalogFilter(params: {
           href: buildCoursesFilterHref({
             vocabKey: displayVocab.key,
             termSlug: term.slug,
+            q: params.extraFilters?.q,
             locationSlug: params.extraFilters?.locationSlug,
             level: params.extraFilters?.level,
             sort: params.extraFilters?.sort,
@@ -349,6 +436,7 @@ export function resolveCourseCatalogFilter(params: {
             href: buildCoursesFilterHref({
               vocabKey: displayVocab.key,
               termSlug: term.slug,
+              q: params.extraFilters?.q,
               locationSlug: params.extraFilters?.locationSlug,
               level: params.extraFilters?.level,
               sort: params.extraFilters?.sort,
@@ -364,6 +452,7 @@ export function resolveCourseCatalogFilter(params: {
     activeTerm,
     activeRootTerm,
     activeTermSlug,
+    activeTermParamKey,
     hasFilter,
     matchingTermIds,
     rootFilters,
@@ -684,7 +773,7 @@ export function mapCourseCatalogCard(params: {
 }
 
 /**
- * UX-01 #5: Pure filter + sort pipeline for `/courses/` cards.
+ * UX-01 #5 & UI-03: Pure filter + search + sort pipeline for `/courses/` cards.
  */
 export function filterAndSortCourseCatalogCards(
   cards: readonly CourseCatalogCardProps[],
@@ -692,6 +781,7 @@ export function filterAndSortCourseCatalogCards(
     locationId: string | null
     level: CourseLevelValue | null
     sort: CourseSortKey
+    query?: string | null
   },
 ): CourseCatalogCardProps[] {
   const filtered = cards.filter((card) => {
@@ -699,6 +789,22 @@ export function filterAndSortCourseCatalogCards(
       return false
     }
     if (options.level && card.level !== options.level) {
+      return false
+    }
+    if (
+      options.query &&
+      !matchesVietnameseSearch(
+        [
+          card.title,
+          card.summary,
+          card.learningModeLabel,
+          card.levelLabel,
+          card.durationLabel,
+          ...card.terms.map((t) => t.name),
+        ],
+        options.query,
+      )
+    ) {
       return false
     }
     return true

@@ -69,6 +69,8 @@ export interface BuildPublicPageMetadataInput {
   metaDescription?: string | null
   summary?: string | null
   pathname: string
+  /** Optional pre-built canonical URL override (e.g. listing pages preserving `?term=` while stripping `?page=1`). */
+  canonicalUrl?: string | null
   siteSeo: SiteSeoSettings
   siteUrl?: string | null
   ogType?: 'website' | 'article'
@@ -295,7 +297,7 @@ export function hasNonEmptyQueryParams(
 export function buildPublicPageMetadata(input: BuildPublicPageMetadataInput): Metadata {
   const siteName = resolveSiteName(input.siteSeo.siteName)
   const siteUrl = getPublicSiteUrl(input.siteUrl)
-  const canonical = buildCanonicalUrl(input.pathname, siteUrl)
+  const canonical = input.canonicalUrl?.trim() || buildCanonicalUrl(input.pathname, siteUrl)
   const title = resolveDynamicSeoTitle({
     metaTitle: input.metaTitle,
     pageTitle: input.pageTitle,

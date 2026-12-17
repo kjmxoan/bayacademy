@@ -69,7 +69,13 @@ function isInitialDarkHeroRoute(pathname: string | null): boolean {
     return false
   }
   const normalized = normalizePathname(pathname)
-  return normalized === '/' || normalized.startsWith('/projects/')
+  return (
+    normalized === '/' ||
+    normalized === '/courses/' ||
+    normalized === '/community/' ||
+    normalized === '/about/' ||
+    normalized.startsWith('/projects/')
+  )
 }
 
 function NavLink({

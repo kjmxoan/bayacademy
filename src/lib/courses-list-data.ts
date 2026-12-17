@@ -8,12 +8,15 @@ import { loadSeatsTakenByClassIds } from '@/lib/course-data'
 import type { CourseLevelValue } from '@/lib/course-props'
 import {
   buildCoursesFilterHref,
+  buildCoursesTermSelectOptions,
   COURSE_LEVEL_FILTER_OPTIONS,
   COURSE_SORT_OPTIONS,
+  COURSES_PAGE_SIZE,
   type CourseCatalogCardProps,
   type CourseCatalogFilterPill,
   type CoursesCatalogLocationOption,
   type CourseSortKey,
+  type CourseTermSelectOption,
   filterAndSortCourseCatalogCards,
   mapCourseCatalogCard,
   parseCoursesCatalogExtraParams,
@@ -21,20 +24,35 @@ import {
 } from '@/lib/courses-list-props'
 import type { CourseClassSummaryInput } from '@/lib/home-props'
 import { deserializeFilterQuery, serializeFilterQuery } from '@/lib/list-query'
+import {
+  buildListingPagination,
+  type ListingPaginationProps,
+  matchesVietnameseSearch,
+  paginateListingItems,
+  parseListingPageParam,
+  sanitizeListingSearchQuery,
+} from '@/lib/listing-query'
 import { resolveSlotFromDb } from '@/lib/placement'
 import { DEFAULT_SITE_NAME, extractRelationId, resolveSiteName } from '@/lib/seo'
 import config from '@/payload.config'
 
-const EXTRA_COURSE_FILTER_KEYS = ['dia-diem', 'trinh-do', 'sap-xep'] as const
+const EXTRA_COURSE_FILTER_KEYS = ['term', 'dia-diem', 'trinh-do', 'sap-xep'] as const
 
 export interface CoursesListData {
   siteName: string
   courses: CourseCatalogCardProps[]
+  totalCount: number
+  pagination: ListingPaginationProps
+  activeQuery: string | null
   activeVocabKey: string | null
   activeTermName: string | null
   activeTermDescription: string | null
   activeTermSlug: string | null
+  /** Valid matched CMS term slug (null if unknown/invalid slug). Used for canonical URLs. */
+  validActiveTermSlug: string | null
+  activeTermParamKey: string | null
   activeRootTermName: string | null
+  activeRootTermSlug: string | null
   activeRootTermHref: string | null
   activeLocationSlug: string | null
   activeLocationLabel: string | null
@@ -46,6 +64,7 @@ export interface CoursesListData {
   allCategoryHref: string
   rootFilters: CourseCatalogFilterPill[]
   childFilters: CourseCatalogFilterPill[]
+  termSelectOptions: CourseTermSelectOption[]
   locationOptions: CoursesCatalogLocationOption[]
   levelOptions: ReadonlyArray<{ value: CourseLevelValue; label: string }>
   sortOptions: ReadonlyArray<{ value: CourseSortKey; label: string }>
@@ -54,11 +73,21 @@ export interface CoursesListData {
 const EMPTY_COURSES_LIST: CoursesListData = {
   siteName: DEFAULT_SITE_NAME,
   courses: [],
+  totalCount: 0,
+  pagination: buildListingPagination({
+    pathname: '/courses/',
+    currentPage: 1,
+    totalPages: 1,
+  }),
+  activeQuery: null,
   activeVocabKey: null,
   activeTermName: null,
   activeTermDescription: null,
   activeTermSlug: null,
+  validActiveTermSlug: null,
+  activeTermParamKey: null,
   activeRootTermName: null,
+  activeRootTermSlug: null,
   activeRootTermHref: null,
   activeLocationSlug: null,
   activeLocationLabel: null,
@@ -70,6 +99,7 @@ const EMPTY_COURSES_LIST: CoursesListData = {
   allCategoryHref: '/courses/',
   rootFilters: [],
   childFilters: [],
+  termSelectOptions: [],
   locationOptions: [],
   levelOptions: COURSE_LEVEL_FILTER_OPTIONS,
   sortOptions: COURSE_SORT_OPTIONS,
@@ -195,6 +225,11 @@ const getCachedCoursesList = unstable_cache(
       })
       .filter((item): item is NonNullable<typeof item> => item !== null)
 
+    const termSelectOptions = buildCoursesTermSelectOptions({
+      vocabularies: courseVocabs,
+      terms: termInputs,
+    })
+
     const filterResolution = resolveCourseCatalogFilter({
       searchParams,
       vocabularies: courseVocabs,
@@ -238,11 +273,21 @@ const getCachedCoursesList = unstable_cache(
       return {
         siteName,
         courses: [],
+        totalCount: 0,
+        pagination: buildListingPagination({
+          pathname: '/courses/',
+          currentPage: 1,
+          totalPages: 1,
+        }),
+        activeQuery: null,
         activeVocabKey,
         activeTermName: null,
         activeTermDescription: null,
         activeTermSlug: filterResolution.activeTermSlug,
+        validActiveTermSlug: null,
+        activeTermParamKey: filterResolution.activeTermParamKey,
         activeRootTermName: null,
+        activeRootTermSlug: null,
         activeRootTermHref: null,
         activeLocationSlug: extraParams.locationSlug,
         activeLocationLabel: extraParams.locationLabel,
@@ -254,6 +299,7 @@ const getCachedCoursesList = unstable_cache(
         allCategoryHref,
         rootFilters: filterResolution.rootFilters,
         childFilters: [],
+        termSelectOptions,
         locationOptions,
         levelOptions: COURSE_LEVEL_FILTER_OPTIONS,
         sortOptions: COURSE_SORT_OPTIONS,
@@ -392,11 +438,21 @@ const getCachedCoursesList = unstable_cache(
     return {
       siteName,
       courses,
+      totalCount: courses.length,
+      pagination: buildListingPagination({
+        pathname: '/courses/',
+        currentPage: 1,
+        totalPages: Math.max(1, Math.ceil(courses.length / COURSES_PAGE_SIZE)),
+      }),
+      activeQuery: null,
       activeVocabKey,
       activeTermName: filterResolution.activeTerm?.name ?? null,
       activeTermDescription: filterResolution.activeTerm?.description ?? null,
       activeTermSlug: filterResolution.activeTermSlug,
+      validActiveTermSlug: filterResolution.activeTerm?.slug ?? null,
+      activeTermParamKey: filterResolution.activeTermParamKey,
       activeRootTermName: filterResolution.activeRootTerm?.name ?? null,
+      activeRootTermSlug: filterResolution.activeRootTerm?.slug ?? null,
       activeRootTermHref,
       activeLocationSlug: extraParams.locationSlug,
       activeLocationLabel: extraParams.locationLabel,
@@ -408,12 +464,13 @@ const getCachedCoursesList = unstable_cache(
       allCategoryHref,
       rootFilters: filterResolution.rootFilters,
       childFilters: filterResolution.childFilters,
+      termSelectOptions,
       locationOptions,
       levelOptions: COURSE_LEVEL_FILTER_OPTIONS,
       sortOptions: COURSE_SORT_OPTIONS,
     }
   },
-  ['courses-list-data-v2'],
+  ['courses-list-data-v3'],
   {
     revalidate: HOME_REVALIDATE_SECONDS,
     tags: [
@@ -447,7 +504,90 @@ export async function loadCoursesListData(
       searchParams,
       allowedVocabularyKeys: [...allowedVocabularyKeys, ...EXTRA_COURSE_FILTER_KEYS],
     })
-    return await loadCachedCoursesListByKey(cacheKey)
+    const base = await loadCachedCoursesListByKey(cacheKey)
+    const activeQuery = sanitizeListingSearchQuery(searchParams.q)
+    const requestedPage = parseListingPageParam(searchParams.page)
+
+    const matchedCourses = activeQuery
+      ? base.courses.filter((course) =>
+          matchesVietnameseSearch(
+            [
+              course.title,
+              course.summary,
+              course.learningModeLabel,
+              course.levelLabel,
+              course.durationLabel,
+              ...course.terms.map((t) => t.name),
+            ],
+            activeQuery,
+          ),
+        )
+      : base.courses
+
+    const paged = paginateListingItems(matchedCourses, {
+      page: requestedPage,
+      pageSize: COURSES_PAGE_SIZE,
+    })
+
+    const extraPaginationParams: Record<string, string | null> = {
+      'dia-diem': base.activeLocationSlug,
+      'trinh-do': base.activeLevel,
+      'sap-xep': base.activeSort !== 'noi-bat' ? base.activeSort : null,
+    }
+
+    const pagination = buildListingPagination({
+      pathname: '/courses/',
+      currentPage: paged.currentPage,
+      totalPages: paged.totalPages,
+      q: activeQuery,
+      term: base.activeTermSlug,
+      termParamKey: base.activeTermParamKey ?? base.activeVocabKey ?? 'term',
+      extraParams: extraPaginationParams,
+    })
+
+    const rebuildPillHref = (pill: CourseCatalogFilterPill): CourseCatalogFilterPill => ({
+      ...pill,
+      href: buildCoursesFilterHref({
+        vocabKey: pill.vocabKey,
+        termSlug: pill.slug,
+        q: activeQuery,
+        locationSlug: base.activeLocationSlug,
+        level: base.activeLevel,
+        sort: base.activeSort,
+      }),
+    })
+
+    const allCategoryHref = buildCoursesFilterHref({
+      q: activeQuery,
+      locationSlug: base.activeLocationSlug,
+      level: base.activeLevel,
+      sort: base.activeSort,
+    })
+
+    const activeRootTermHref =
+      base.activeRootTermSlug && base.activeVocabKey
+        ? buildCoursesFilterHref({
+            vocabKey: base.activeVocabKey,
+            termSlug: base.activeRootTermSlug,
+            q: activeQuery,
+            locationSlug: base.activeLocationSlug,
+            level: base.activeLevel,
+            sort: base.activeSort,
+          })
+        : base.activeRootTermHref
+
+    return {
+      ...base,
+      courses: paged.items,
+      totalCount: paged.totalItems,
+      pagination,
+      activeQuery,
+      hasAnyActiveFilter: base.hasAnyActiveFilter || Boolean(activeQuery),
+      allCategoryHref,
+      activeRootTermHref,
+      rootFilters: activeQuery ? base.rootFilters.map(rebuildPillHref) : base.rootFilters,
+      childFilters: activeQuery ? base.childFilters.map(rebuildPillHref) : base.childFilters,
+    }
   } catch {
     return EMPTY_COURSES_LIST
   }
