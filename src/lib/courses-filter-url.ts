@@ -38,15 +38,21 @@ export function isCourseSortKey(value: string | null): value is CourseSortKey {
 export function buildCoursesFilterHref(params: {
   vocabKey?: string | null
   termSlug?: string | null
+  q?: string | null
   locationSlug?: string | null
   level?: CourseFilterLevelValue | null
   sort?: CourseSortKey | null
+  page?: number | null
 }): string {
   const query = new URLSearchParams()
   const vocabKey = cleanString(params.vocabKey)
   const termSlug = cleanString(params.termSlug)
   if (vocabKey && termSlug) {
     query.set(vocabKey, termSlug)
+  }
+  const q = cleanString(params.q)
+  if (q) {
+    query.set('q', q)
   }
   const locationSlug = cleanString(params.locationSlug)
   if (locationSlug) {
@@ -57,6 +63,9 @@ export function buildCoursesFilterHref(params: {
   }
   if (params.sort && params.sort !== 'noi-bat' && isCourseSortKey(params.sort)) {
     query.set('sap-xep', params.sort)
+  }
+  if (typeof params.page === 'number' && Number.isInteger(params.page) && params.page > 1) {
+    query.set('page', String(params.page))
   }
 
   const qs = query.toString()

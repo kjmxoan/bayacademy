@@ -238,9 +238,9 @@ test.describe('UI-01 — Legacy public shell (Header, Mobile Overlay, Footer MOI
     await expect(header.getByRole('link', { name: /Đăng nhập/i })).toHaveCount(0)
     await expect(header.getByRole('button', { name: /Đăng nhập|VN|EN/i })).toHaveCount(0)
 
-    // Non-dark-hero page (/courses/): header is always solid and marks "Khóa học" active with 2px orange underline
+    // Dark-hero list page (/courses/ — UI-03): header starts transparent over dark hero, turns solid on scroll, and marks "Khóa học" active with 2px orange underline
     await page.goto('/courses/', { waitUntil: 'load' })
-    await expect(header).toHaveAttribute('data-header-state', 'solid')
+    await expect(header).toHaveAttribute('data-header-state', 'transparent')
     const activeCoursesLink = primaryNav.getByRole('link', { name: 'Khóa học', exact: true })
     await expect(activeCoursesLink).toHaveAttribute('data-active', 'true')
     await expect(activeCoursesLink).toHaveAttribute('aria-current', 'page')
@@ -248,6 +248,10 @@ test.describe('UI-01 — Legacy public shell (Header, Mobile Overlay, Footer MOI
       (el) => window.getComputedStyle(el, '::after').backgroundColor,
     )
     expect(activeUnderlineBg).toBe('rgb(255, 72, 0)')
+
+    // Non-dark-hero page (/blog/): header is always solid at top of page
+    await page.goto('/blog/', { waitUntil: 'load' })
+    await expect(header).toHaveAttribute('data-header-state', 'solid')
 
     // 2. Mobile 390px: open full-screen #000 menu overlay, lock body scroll, close via button and Escape
     await page.setViewportSize({ width: 390, height: 844 })

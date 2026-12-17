@@ -49,7 +49,7 @@ export function CourseCard({ course, priority = false }: CourseCardProps) {
   return (
     <article
       data-testid="course-catalog-card"
-      className="flex flex-col overflow-hidden rounded-card border border-border bg-bg"
+      className="bay-home-card flex flex-col overflow-hidden"
     >
       <Link
         href={course.href}
@@ -74,7 +74,7 @@ export function CourseCard({ course, priority = false }: CourseCardProps) {
         <div
           className={
             course.terms.length > 0 || course.learningModeLabel
-              ? 'flex min-h-[28px] flex-wrap items-center gap-1.5'
+              ? 'flex min-h-[28px] flex-wrap items-center gap-2'
               : 'hidden min-h-[28px] md:flex'
           }
         >
@@ -84,20 +84,20 @@ export function CourseCard({ course, priority = false }: CourseCardProps) {
               href={term.href}
               className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center sm:min-h-0 sm:min-w-0"
             >
-              <span className="inline-flex h-6 items-center rounded-chip border border-border bg-surface px-2.5 text-xs font-bold text-text transition-colors hover:border-accent-text hover:text-accent-text">
+              <span className="bay-mono-tag uppercase transition-opacity hover:opacity-75">
                 {term.name}
               </span>
             </Link>
           ))}
           {course.learningModeLabel ? (
-            <span className="inline-flex h-6 items-center rounded-chip border border-border bg-surface px-2.5 text-xs font-semibold text-muted">
-              {course.learningModeLabel}
+            <span className="font-mono text-xs font-medium text-muted">
+              · {course.learningModeLabel}
             </span>
           ) : null}
         </div>
 
-        <h2 className="line-clamp-2 min-h-[3rem] text-lg font-extrabold leading-6 text-text">
-          <Link href={course.href} className="transition-colors hover:text-accent-text">
+        <h2 className="line-clamp-2 min-h-[3.25rem] font-heading text-xl font-bold leading-snug text-text">
+          <Link href={course.href} className="transition-opacity hover:opacity-75">
             {course.title}
           </Link>
         </h2>
@@ -117,7 +117,7 @@ export function CourseCard({ course, priority = false }: CourseCardProps) {
           <p
             data-testid="course-card-schedule-summary"
             className={`min-h-[1.25rem] truncate text-xs leading-5 ${
-              scheduleSummary.accent ? 'font-bold text-accent-text' : 'font-semibold text-muted'
+              scheduleSummary.accent ? 'font-bold text-text' : 'font-semibold text-muted'
             }`}
           >
             {scheduleSummary.text}
@@ -133,14 +133,14 @@ export function CourseCard({ course, priority = false }: CourseCardProps) {
                   <Price
                     value={priceDisplay.amountText}
                     dataTestId="course-card-price-amount"
-                    className="text-base font-extrabold text-text"
+                    className="font-mono text-base font-bold text-text"
                   />
                 </>
               ) : (
                 <Price
                   value={priceDisplay.amountText}
                   dataTestId="course-card-price-amount"
-                  className="text-base font-extrabold text-text"
+                  className="font-mono text-base font-bold text-text"
                 />
               )}
             </span>
@@ -156,7 +156,7 @@ export function CourseCard({ course, priority = false }: CourseCardProps) {
           </div>
 
           <Button variant="primary" size="sm" href={course.href} className="w-full">
-            Xem chi tiết
+            Xem chi tiết →
           </Button>
         </div>
       </div>

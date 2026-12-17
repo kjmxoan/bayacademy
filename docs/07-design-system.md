@@ -9,7 +9,7 @@ Mọi giá trị màu dưới đây khai báo một lần trong `src/lib/design-
 | Chế độ | Phạm vi áp dụng |
 | --- | --- |
 | Light (mặc định) | Trang thông tin: danh sách và chi tiết khóa học, lịch khai giảng, câu chuyện học viên, cảm nhận, bài viết, dịch vụ, trang nội dung tự do, form đăng ký (xen kẽ `#FFFFFF` và `#E9E9E9`) |
-| Dark (`data-theme="dark"`) | Đầu trang cố định `64px` (trong suốt trên hero tối → `rgba(0,0,0,0.9)` + viền khi cuộn `> 40px`), menu di động toàn màn hình (`#000000`), Hero / Showreel (`#000000`), khối Dự án thực tế (`ProjectFeatureGrid`), dải số liệu uy tín (`TrustStrip`, `#0D0D0D`), chân trang (`#000000`) |
+| Dark (`data-theme="dark"`) | Đầu trang cố định `64px` (trong suốt trên hero tối → `rgba(0,0,0,0.9)` + viền khi cuộn `> 40px`), menu di động toàn màn hình (`#000000`), Hero / Showreel (`#000000`), đầu trang danh sách dùng chung (`/courses/`, `/community/`, `/about/`), khối Dự án thực tế (`ProjectFeatureGrid`), dải số liệu uy tín (`TrustStrip`, `#0D0D0D`), chân trang (`#000000`) |
 
 ## Bộ token màu 2 chế độ
 
@@ -68,7 +68,7 @@ Mọi giá trị màu dưới đây khai báo một lần trong `src/lib/design-
 - Nút chính: cao tối thiểu `48px`, đậm `600`, bo `2px`. Nút phụ/ghost trên nền tối: nền trong suốt, viền `rgba(255,255,255,0.5)`, chữ trắng. Trên nền sáng: viền đen `#111111` (hover nền đen chữ trắng).
 - Lưới 12 cột desktop (container tối đa `1200px`, riêng đầu trang tối đa `1400px`), lề `16px` mobile.
 
-## Khung trang & Component chuẩn (UI-01 & UI-02)
+## Khung trang & Component chuẩn (UI-01, UI-02 & UI-03)
 - **Đầu trang cố định (`SiteHeader`)**: cao `64px`; trong suốt ở đầu trang có hero tối và chuyển sang `rgba(0,0,0,0.9)` kèm đường kẻ đáy `rgba(255,255,255,0.14)` khi cuộn quá `40px` (tôn trọng `prefers-reduced-motion`). Trang không có hero tối luôn ở trạng thái đặc. Logo trắng cao `40px` (mặc định `/legacy/logo-white.png`), mục menu chữ thường `15px` trọng lượng `500` đọc động từ CMS `navigation.header`, mục đang chọn có gạch dưới `2px` màu `#FF4800`, dropdown con nền `#000000` có viền đường kẻ. Ô tìm kiếm tạm ẩn qua `ENABLE_HEADER_SEARCH = false` (UI-05); nút Đăng nhập / Tài khoản (ACC-01) và VN/EN (I18N-01) chưa hiển thị.
 - **Menu di động (`MobileNavDrawer`)**: kích hoạt dưới `1024px`, mở toàn màn hình nền `#000000` qua React Portal, khóa cuộn nền, giữ focus trap bàn phím và đóng bằng nút đóng hoặc `Escape`.
 - **Trang chủ BAY Return Home (UI-02)**:
@@ -77,6 +77,10 @@ Mọi giá trị màu dưới đây khai báo một lần trong `src/lib/design-
   - **Hệ thẻ & nhãn kỹ thuật**: tiêu đề khối `h2` `Chakra Petch` bên trái kèm liên kết `Xem tất cả →` bên phải (nếu khối có liên kết); thẻ trên nền tối có nền `#0A0A0A`, viền `rgba(255,255,255,0.14)`, hover viền `#FF4800`; thẻ trên nền sáng có nền `#FFFFFF`, viền `#D4D4D4`, hover viền `#111111`; nhãn nhỏ dùng `JetBrains Mono 13px` màu cam sáng đạt AA (`#FF7A45`) trên nền tối và đen `#111111` trên nền sáng.
   - **Khối Khóa học & Lịch khai giảng**: Khóa học dùng lưới 2 cột desktop / 1 cột mobile với chân thẻ `Xem chi tiết →`; Lịch khai giảng dùng bảng ngữ nghĩa trên desktop (`Khóa`, `Ngày mở`, `Hình thức`, `Trạng thái`, nút hành động) — cột `Hình thức` cho phép xuống dòng để hiển thị đầy đủ chuỗi giờ học (không cắt chữ bằng dấu `...`), và chuyển sang danh sách thẻ xếp dọc dưới `1024px` không cuộn ngang, nhãn trạng thái dạng pill (còn ít chỗ: nền `#FF4800` chữ `#000000`; đang tuyển: viền; đã đầy/đóng: nền xám).
   - **Dải kêu gọi cuối trang (`ClosingCtaBand`)**: nằm cuối trang chủ với tiêu đề mặc định `"Sẵn sàng cất cánh?"` và nút chính cam `#FF4800` chữ đen `#000000` tới `/courses/` (nhận dữ liệu ghi đè từ CMS nếu có); tự đổi nền tối `#0A0A0A` hoặc sáng `#E9E9E9` theo nhịp xen kẽ với khối ngay trước nó.
+- **Trang danh sách dùng chung (UI-03 — `ListingPage` / `ListingFilterForm` / `ListingCard`)**: áp dụng thống nhất cho `/courses/`, `/community/` và `/about/`:
+  - **Đầu trang tối (`data-theme="dark"`, `#000000`)**: cho phép đầu trang cố định `64px` ở trạng thái trong suốt khi ở đỉnh trang; gồm đường dẫn phân cấp, nhãn `JetBrains Mono` màu cam sáng đạt AA (`#FF7A45`), tiêu đề `h1` `Chakra Petch` và mô tả ngắn.
+  - **Thanh lọc trên nền sáng (`#E9E9E9`)**: biểu mẫu `GET` giữ `?q=` và `?term=` trên URL khi tải lại/chia sẻ link, gồm ô Tìm kiếm (tìm phía máy chủ không phân biệt dấu tiếng Việt), ô Phân loại dạng `select` (ẩn trên `/about/`), nút `"Tìm kiếm"` cam `#FF4800` chữ đen `#000000` cao tối thiểu `48px` và nút `"Xóa lọc"` hiện khi có bộ lọc đang bật.
+  - **Lưới thẻ & phân trang**: lưới 3 cột desktop / 2 cột tablet / 1 cột mobile dùng kiểu thẻ sáng đồng bộ UI-02 (`#FFFFFF`, viền `#D4D4D4`, hover `#111111`, nhãn mono đen); trạng thái rỗng kèm thông điệp và nút xóa lọc; phân trang `"← Trước"` / `"Trang x/y"` / `"Tiếp →"` dùng `?page=` giữ nguyên bộ lọc và bỏ `?page=1` khỏi URL chuẩn (`canonical` giữ `?term=`, bỏ `?page=1`).
 - **Chân trang đen (`SiteFooter`)**: nền `#000000`, viền trên `rgba(255,255,255,0.14)`, chữ `#A3A3A3`, tiêu đề cột chữ trắng, link hover chữ trắng; giữ đủ khối thương hiệu + ĐKKD thu gọn mobile, các cột hỗ trợ động, khối Liên hệ (`0919 789 683`, email, Zalo), bản đồ Google Maps (`200px`), mạng xã hội màu, logo **Đã thông báo Bộ Công Thương** (`moitNoticeUrl` HTTPS hợp lệ, mở tab mới `rel="noopener noreferrer"`) và dòng `©`.
 - **Nút liên hệ nổi (`FloatingContacts`)**: 2 nút tròn nền trắng cố định góc phải dưới gồm **Messenger** (`messengerUrl` từ `https://m.me/...` hoặc `https://www.messenger.com/...`, tự ẩn khi trống) và **Zalo** (`zaloUrl`). Bỏ nút gọi điện và Facebook nổi.
 
