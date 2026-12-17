@@ -58,6 +58,139 @@ const INVALID_SOCIAL_SCHEME_MESSAGE =
 const INVALID_SOCIAL_URL_MESSAGE =
   'Đường dẫn mạng xã hội không hợp lệ (ví dụ: https://facebook.com/... hoặc zalo.me/...).'
 
+const INVALID_MOIT_URL_MESSAGE =
+  'Liên kết xác nhận Bộ Công Thương phải là đường dẫn HTTPS hợp lệ (ví dụ: https://online.gov.vn/...).'
+
+const INVALID_MESSENGER_URL_MESSAGE =
+  'Liên kết Messenger chỉ chấp nhận đường dẫn HTTPS bắt đầu bằng https://m.me/... hoặc https://www.messenger.com/...'
+
+function hasValidPublicHost(parsed: URL): boolean {
+  const host = parsed.hostname
+  return Boolean(
+    host &&
+    host.includes('.') &&
+    !host.startsWith('.') &&
+    !host.endsWith('.') &&
+    parsed.username === '' &&
+    parsed.password === '',
+  )
+}
+
+/**
+ * Strict server-side validator for MOIT (Bộ Công Thương) notification confirmation URLs (UI-01).
+ * Optional; when provided, MUST use `https://` with a valid public hostname and zero embedded credentials.
+ */
+export function validateMoitNoticeUrl(value: string | null | undefined): true | string {
+  if (value === null || value === undefined || value.trim() === '') {
+    return true
+  }
+
+  const trimmed = value.trim()
+  if (/[\s\u0000-\u001F\u007F]/.test(trimmed) || trimmed.startsWith('//')) {
+    return INVALID_MOIT_URL_MESSAGE
+  }
+
+  let parsed: URL
+  try {
+    parsed = new URL(trimmed)
+  } catch {
+    return INVALID_MOIT_URL_MESSAGE
+  }
+
+  if (parsed.protocol !== 'https:' || !hasValidPublicHost(parsed)) {
+    return INVALID_MOIT_URL_MESSAGE
+  }
+
+  return true
+}
+
+export function normalizeMoitNoticeUrl(value: string | null | undefined): string | null {
+  if (!value || value.trim() === '') {
+    return null
+  }
+  return validateMoitNoticeUrl(value) === true ? value.trim() : null
+}
+
+/**
+ * Strict server-side validator for Facebook Messenger floating button URLs (UI-01).
+ * Optional; when provided, MUST be `https://m.me/<path>` or `https://www.messenger.com/<path>`.
+ */
+export function validateMessengerUrl(value: string | null | undefined): true | string {
+  if (value === null || value === undefined || value.trim() === '') {
+    return true
+  }
+
+  const trimmed = value.trim()
+  if (/[\s\u0000-\u001F\u007F]/.test(trimmed) || trimmed.startsWith('//')) {
+    return INVALID_MESSENGER_URL_MESSAGE
+  }
+
+  let parsed: URL
+  try {
+    parsed = new URL(trimmed)
+  } catch {
+    return INVALID_MESSENGER_URL_MESSAGE
+  }
+
+  if (
+    parsed.protocol !== 'https:' ||
+    parsed.port !== '' ||
+    parsed.username !== '' ||
+    parsed.password !== ''
+  ) {
+    return INVALID_MESSENGER_URL_MESSAGE
+  }
+
+  const host = parsed.hostname.toLowerCase()
+  if (host !== 'm.me' && host !== 'www.messenger.com') {
+    return INVALID_MESSENGER_URL_MESSAGE
+  }
+
+  if (
+    !parsed.pathname ||
+    parsed.pathname === '/' ||
+    parsed.pathname.replace(/\//g, '').length === 0
+  ) {
+    return INVALID_MESSENGER_URL_MESSAGE
+  }
+
+  return true
+}
+
+export function normalizeMessengerUrl(value: string | null | undefined): string | null {
+  if (!value || value.trim() === '') {
+    return null
+  }
+  return validateMessengerUrl(value) === true ? value.trim() : null
+}
+
+/**
+ * Formats 10-digit Vietnamese phone numbers as `0919 789 683` while preserving other hotline formats.
+ */
+export function formatDisplayPhone(rawPhone: string | null | undefined): string | null {
+  if (!rawPhone) {
+    return null
+  }
+  const trimmed = rawPhone.trim()
+  if (!trimmed) {
+    return null
+  }
+
+  const digits = trimmed.replace(/[^\d+]/g, '')
+  let normalized = digits
+  if (normalized.startsWith('+84') && normalized.length === 12) {
+    normalized = `0${normalized.slice(3)}`
+  } else if (normalized.startsWith('84') && normalized.length === 11) {
+    normalized = `0${normalized.slice(2)}`
+  }
+
+  if (/^0\d{9}$/.test(normalized)) {
+    return `${normalized.slice(0, 4)} ${normalized.slice(4, 7)} ${normalized.slice(7)}`
+  }
+
+  return trimmed
+}
+
 /**
  * Strict server-side validator for Google Maps embed iframe URLs (UX-11).
  * Accepts empty values (optional field) or HTTPS URLs strictly starting with

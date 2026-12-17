@@ -9,14 +9,12 @@ test.describe('E3-06 — Public layout (Header, Mobile Drawer, Dark Footer, Trus
 
     const header = page.locator('header').first()
     await expect(header).toBeVisible()
-    await expect(header.getByText('BAY Academy')).toBeVisible()
+    await expect(header.getByText('BAY Academy')).toBeAttached()
     await expect(header.getByRole('link', { name: 'Khóa học' })).toBeVisible()
     await expect(header.getByRole('link', { name: 'Dự án thực tế' })).toBeVisible()
     await expect(header.getByRole('link', { name: 'Cộng đồng' })).toBeVisible()
     // Store flag is OFF by default -> BAY Store must NOT render
     await expect(header.getByRole('link', { name: 'BAY Store' })).toHaveCount(0)
-    await expect(header.getByText('0900 000 000')).toBeVisible()
-    await expect(header.getByRole('link', { name: 'Đăng ký tư vấn' })).toBeVisible()
 
     // TrustStrip rendered in dark theme from site-settings.trustStats
     const trustStrip = page.locator('[data-testid="trust-strip"]')
@@ -37,20 +35,14 @@ test.describe('E3-06 — Public layout (Header, Mobile Drawer, Dark Footer, Trus
     await expect(footer.getByText('0900 000 000')).toBeVisible()
     await expect(footer.getByText('lienhe@bayacademy.com.vn')).toBeVisible()
 
-    // Floating Zalo & Call buttons (UX-09: collapsed into a single toggle FAB on desktop)
+    // Floating buttons (UI-01: direct circular Zalo + optional Messenger; Call/Facebook removed)
     const floating = page.locator('[data-testid="floating-contacts"]')
     await expect(floating).toBeVisible()
-    const floatingToggle = floating.locator('[data-testid="floating-contacts-toggle"]')
-    await expect(floatingToggle).toBeVisible()
-    await floatingToggle.click()
-    await expect(floating.getByRole('link', { name: /Zalo/i })).toHaveAttribute(
+    await expect(floating.getByTestId('floating-zalo')).toHaveAttribute(
       'href',
       'https://zalo.me/0900000000',
     )
-    await expect(floating.getByRole('link', { name: /Gọi/i })).toHaveAttribute(
-      'href',
-      'tel:0900000000',
-    )
+    await expect(floating.locator('a[href^="tel:"]')).toHaveCount(0)
 
     const hasHorizontalOverflow = await page.evaluate(
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
@@ -67,7 +59,7 @@ test.describe('E3-06 — Public layout (Header, Mobile Drawer, Dark Footer, Trus
     const menuButton = page.getByRole('button', { name: 'Mở menu điều hướng' })
     await expect(menuButton).toBeVisible()
 
-    // Open mobile drawer and verify seeded 2-level nav items + hotline + CTA
+    // Open mobile drawer and verify seeded 2-level nav items
     await menuButton.click()
     const drawer = page.getByRole('dialog', { name: 'Menu điều hướng di động' })
     await expect(drawer).toBeVisible()
@@ -75,7 +67,6 @@ test.describe('E3-06 — Public layout (Header, Mobile Drawer, Dark Footer, Trus
     await expect(drawer.getByRole('link', { name: 'Chứng chỉ UAV' })).toBeVisible()
     await expect(drawer.getByRole('link', { name: 'Dự án thực tế' })).toBeVisible()
     await expect(drawer.getByRole('link', { name: 'BAY Store' })).toHaveCount(0)
-    await expect(drawer.getByRole('link', { name: 'Đăng ký tư vấn' })).toBeVisible()
 
     // Close drawer
     await drawer.getByRole('button', { name: 'Đóng menu điều hướng' }).click()

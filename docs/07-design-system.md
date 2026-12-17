@@ -1,15 +1,15 @@
 # 07 — Design system
 
-Phong cách: **Tech-Aviation Hybrid** — kết hợp nền sáng mặc định cho nội dung thông tin (dễ đọc khóa học, lịch khai giảng, bài viết, biểu mẫu) với các khối tối (`data-theme="dark"`) tạo chiều sâu điện ảnh cho nội dung hình ảnh và điểm nhấn chuyển đổi.
+Phong cách: **BAY Return Home** (cập nhật ở UI-01 trên nhánh `feat/UI-01-legacy-shell`) — kết hợp khung tối đen tuyệt đối (`#000000`, đường kẻ `rgba(255,255,255,0.14)`, chữ phụ `#A3A3A3`) với màu nhấn cam kỹ thuật (`#FF4800`, hover `#E04000`, chữ đen `#000000` đạt chuẩn AA) và các khối sáng xen kẽ `#FFFFFF` / `#E9E9E9` (chữ `#111111`).
 
-Mọi giá trị màu dưới đây khai báo một lần trong `tailwind.config.ts` / CSS variables theo 2 chế độ (`:root` mặc định cho Light và `[data-theme="dark"]` cho Dark). **Component chỉ đọc token theo theme, tuyệt đối không viết mã màu trực tiếp trong component.**
+Mọi giá trị màu dưới đây khai báo một lần trong `src/lib/design-tokens.ts`, `tailwind.config.ts` và `src/app/(site)/styles.css` theo 2 chế độ (`:root` mặc định cho Light và `[data-theme="dark"]` cho Dark). **Component chỉ đọc token theo theme, tuyệt đối không viết mã màu hex trực tiếp trong component.**
 
 ## Phân vùng sáng / tối
 
 | Chế độ | Phạm vi áp dụng |
 | --- | --- |
-| Light (mặc định) | Trang thông tin: danh sách và chi tiết khóa học, lịch khai giảng, câu chuyện học viên, cảm nhận, bài viết, dịch vụ, trang nội dung tự do, form đăng ký |
-| Dark (`data-theme="dark"`) | Hero / Showreel, khối Dự án thực tế (`ProjectFeatureGrid`), dải số liệu uy tín (`TrustStrip`), dải kêu gọi hành động (CTA band), Footer |
+| Light (mặc định) | Trang thông tin: danh sách và chi tiết khóa học, lịch khai giảng, câu chuyện học viên, cảm nhận, bài viết, dịch vụ, trang nội dung tự do, form đăng ký (xen kẽ `#FFFFFF` và `#E9E9E9`) |
+| Dark (`data-theme="dark"`) | Đầu trang cố định `64px` (trong suốt trên hero tối → `rgba(0,0,0,0.9)` + viền khi cuộn `> 40px`), menu di động toàn màn hình (`#000000`), Hero / Showreel (`#000000`), khối Dự án thực tế (`ProjectFeatureGrid`), dải số liệu uy tín (`TrustStrip`, `#0D0D0D`), chân trang (`#000000`) |
 
 ## Bộ token màu 2 chế độ
 
@@ -17,15 +17,18 @@ Mọi giá trị màu dưới đây khai báo một lần trong `tailwind.config
 
 | Token | Giá trị | Dùng cho |
 | --- | --- | --- |
-| `--bg` | `#FFFFFF` | Nền trang mặc định |
-| `--surface` | `#F6F7F9` | Thẻ, panel, khung bài viết, khối phụ |
-| `--border` | `#E3E6EC` | Viền thẻ, đường phân cách, viền ô nhập |
-| `--text` | `#0F1B2D` | Chữ chính (tiêu đề, đoạn văn) |
-| `--muted` | `#5B6475` | Chữ phụ, chú thích, nhãn phụ |
-| `--accent` | `#FF5520` | Nền nút CTA chính duy nhất (màu cam) |
-| `--accent-on` | `#0B0D11` | **Chữ trên nút cam** (chữ trắng trên nền `#FF5520` chỉ đạt ~3,2:1, không đạt AA) |
-| `--accent-text` | `#C73E0E` | Link và chữ nhấn trên nền sáng |
-| `--accent-soft` | `#FFF1EB` | Nền cam nhạt cho badge "Tạm hoãn" (tương phản AA với `--accent-text`) |
+| `--bg` | `#FFFFFF` | Nền khối sáng chính |
+| `--surface` | `#E9E9E9` | Khối sáng xen kẽ, panel, vùng danh sách |
+| `--card` | `#FFFFFF` | Thẻ nội dung trên nền sáng |
+| `--border` | `#D4D4D4` | Viền thẻ, đường phân cách, viền ô nhập |
+| `--border-strong` | `#111111` | Viền đậm, viền nút phụ trên nền sáng |
+| `--text` | `#111111` | Chữ chính (tiêu đề, đoạn văn) |
+| `--muted` | `#525252` | Chữ phụ, chú thích, nhãn phụ |
+| `--accent` | `#FF4800` | Nền nút CTA chính |
+| `--accent-hover` | `#E04000` | Nền nút CTA chính khi hover |
+| `--accent-on` | `#000000` | **Chữ trên nút cam** (chữ trắng trên `#FF4800` chỉ đạt ~3,40:1, không đạt AA nên tuyệt đối không dùng) |
+| `--accent-text` | `#111111` | Link và chữ nhấn trên nền sáng (không dùng chữ cam nhỏ trên nền trắng) |
+| `--accent-soft` | `#FFE5DA` | Nền cam nhạt cho badge "Tạm hoãn" (tương phản AA với `--accent-text`) |
 | `--success` / `--success-bg` | `#047857` / `#ECFDF5` | Trạng thái tốt, badge "Còn chỗ" |
 | `--warning` / `--warning-bg` | `#B45309` / `#FFFBEB` | Cảnh báo, badge "Sắp đủ chỗ" |
 | `--danger` / `--danger-bg` | `#B91C1C` / `#FEF2F2` | Lỗi, badge "Đã đủ chỗ" / "Đóng đăng ký" |
@@ -34,42 +37,45 @@ Mọi giá trị màu dưới đây khai báo một lần trong `tailwind.config
 
 | Token | Giá trị | Dùng cho |
 | --- | --- | --- |
-| `--bg` | `#0E1622` | Nền khối tối (Hero/Showreel, Dự án thực tế, dải số liệu, CTA band, Footer) |
-| `--surface` | `#172233` | Thẻ, panel trên khối tối |
-| `--border` | `#26344A` | Viền thẻ, đường phân cách trên khối tối |
-| `--text` | `#F5F6F8` | Chữ chính trên khối tối |
-| `--muted` | `#A3ADBF` | Chữ phụ, nhãn phụ trên khối tối |
-| `--accent` | `#FF5520` | Nền nút CTA chính (chữ trên nút vẫn dùng `--accent-on`: `#0B0D11`) |
-| `--accent-text` | `#FF8A5C` | Link và chữ nhấn trên nền tối |
-| `--accent-soft` | `#2B1B17` | Nền cam trầm cho badge "Tạm hoãn" trên nền tối |
+| `--bg` | `#000000` | Nền khung tối (Hero/Showreel, Dự án thực tế, Footer, Menu di động) |
+| `--surface` | `#0D0D0D` | Khối tối xen kẽ (dải số liệu, panel phụ) |
+| `--chrome` | `#000000` | Nền đầu trang & chân trang |
+| `--card` | `#111111` | Thẻ nội dung trên nền tối |
+| `--border` | `rgba(255, 255, 255, 0.14)` | Đường kẻ phân cách trên nền tối |
+| `--border-strong` | `rgba(255, 255, 255, 0.5)` | Viền nút ghost/phụ trên nền tối |
+| `--text` | `#FFFFFF` | Chữ chính trên nền tối |
+| `--muted` | `#A3A3A3` | Chữ phụ, chú thích, nội dung chân trang |
+| `--accent` / `--accent-hover` | `#FF4800` / `#E04000` | Nền nút CTA chính (chữ đen `#000000`), gạch chân mục menu đang chọn, focus outline |
+| `--accent-on` | `#000000` | Chữ trên nút cam |
+| `--accent-text` | `#FF7A45` | Nhãn kỹ thuật / điểm nhấn trên nền tối (đạt AA >= 7:1 trên `#000`) |
+| `--accent-soft` | `#29150D` | Nền cam trầm cho badge trên nền tối |
 
-### Quy tắc màu sắc & độ tương phản
-- **Một màu nhấn duy nhất (cam)** dành cho CTA chính; không pha thêm màu nhấn thứ hai làm nhiễu phân cấp hành động.
-- **Không dùng `#FF5520` làm màu chữ trên nền sáng.** Luôn dùng `--accent-text` (`#C73E0E` trên Light, `#FF8A5C` trên Dark) cho link và chữ nhấn.
-- **Mọi cặp chữ/nền đều phải đạt chuẩn WCAG AA** (tối thiểu `4,5:1` cho chữ thường, `3:1` cho chữ lớn / biểu tượng giao diện). Kiểm tra tự động bằng unit test theo **AC-A11Y-01**.
-- **Không hard-code mã màu trong component**: component dùng biến CSS/class token (`bg-[var(--surface)]`, `text-[var(--text)]`, v.v.) để tự thích nghi khi đặt trong vùng Light hoặc `data-theme="dark"`.
+### Quy tắc màu sắc, focus & độ tương phản
+- **Không dùng chữ trắng trên `#FF4800`** (3,40:1 < 4,5:1); nút chính luôn dùng chữ đen `#000000` (6,18:1, hover `#E04000` đạt 4,90:1).
+- **Không dùng chữ cam nhỏ trên nền sáng/trắng**; mọi chữ nhấn nhỏ trên nền sáng dùng `#111111`.
+- **Focus keyboard**: `outline: 2px solid #FF4800; outline-offset: 2px;` áp dụng thống nhất toàn trang.
+- **Mọi cặp chữ/nền đều đạt chuẩn WCAG AA** (`>= 4,5:1`) và được kiểm tra tự động trong `tests/unit/design-tokens-a11y.test.ts` (**AC-A11Y-01**).
+- **Không hard-code mã màu hex trong component** (`src/components/**/*.tsx`, `src/blocks/**/*.tsx`).
 
-## Chữ
-- Font: Be Vietnam Pro (hỗ trợ tiếng Việt tốt), tự host qua `next/font`.
-- Thang: 12 · 14 · 16 (body) · 18 · 20 · 24 · 32 · 40 · 56 (hero). Dòng 1,5 cho body.
-- Bài viết dài: nền `--surface`, độ rộng tối đa 72 ký tự/dòng.
+## Chữ (`next/font/google`, tự host, subset `latin` + `vietnamese`)
+- **Tiêu đề (`h1`–`h3`)**: `Chakra Petch` (weights `600`, `700`), `h1` = `clamp(40px, 5.6vw, 78px)`, `h2` = `clamp(30px, 4vw, 48px)`, `line-height: 1.05`.
+- **Nội dung & Menu**: `Be Vietnam Pro` (weights `400`, `500`, `600`, `700`), dòng `1.5`.
+- **Nhãn kỹ thuật & số liệu nhỏ**: `JetBrains Mono` (weights `500`, `700`).
+- **Bài viết dài**: độ rộng tối đa 72 ký tự/dòng.
 
 ## Khoảng cách, bo góc, lưới
-- Bội số 4px. Bo góc thẻ 12px, nút 10px, chip 999px.
-- Lưới 12 cột desktop (max 1200px), 4 cột mobile, lề 16px mobile.
+- Bội số 4px. Bo góc nút `2px` (`rounded-btn`), bo góc thẻ `2px` (`rounded-card`), chip `999px`.
+- Nút chính: cao tối thiểu `48px`, đậm `600`, bo `2px`. Nút phụ/ghost trên nền tối: nền trong suốt, viền `rgba(255,255,255,0.5)`, chữ trắng. Trên nền sáng: viền đen `#111111` (hover nền đen chữ trắng).
+- Lưới 12 cột desktop (container tối đa `1200px`, riêng đầu trang tối đa `1400px`), lề `16px` mobile.
 
-## Component chuẩn
-- **Cơ bản**: Button (primary cam `--accent` / `--accent-on`, secondary viền, ghost) · Badge trạng thái lớp thống nhất (Còn chỗ = xanh lá `--success`/`--success-bg`, Sắp đầy = vàng `--warning`/`--warning-bg`, Đóng đăng ký / Đã đủ chỗ = đỏ `--danger`/`--danger-bg`, Tạm hoãn = cam `--accent-text`/`--accent-soft`, Đăng ký sớm = cam viền `border-accent/45 bg-bg text-accent-text`) · Price (định dạng tiền không rơi `₫`) · SectionHeader · Form field có nhãn, gợi ý, lỗi · Sticky CTA mobile ("Chọn lớp"/"Đăng ký sớm") · Nút liên hệ nhanh thu gọn 1 nút tròn trên máy tính / thanh đáy trên di động.
-- **Thẻ nội dung**: CourseCard · ClassCard · ProductCard (GĐ2) · PostCard · TestimonialCard · Carousel vuốt ngang (Hot Trend).
-- **Video, Dự án & Niềm tin**:
-  - **`VideoCard`**: hiển thị ảnh `poster` (từ `media`, có `alt`) + nút phát đạt chuẩn truy cập + nhãn thời lượng (`durationSec`). Áp dụng façade click-to-play (chỉ nạp `<iframe>` YouTube/Vimeo khi người dùng bấm phát theo `BR-VID-02`).
-  - **`StoryCard`**: thể hiện hành trình **"khóa đã học → job đã làm"** của học viên (ảnh/tên học viên, nhãn khóa đã học, kết quả/job thực tế đạt được, kèm `VideoCard` hoặc ảnh sản phẩm nếu có).
-  - **`ProjectFeatureGrid`**: bố cục nổi bật **1 lớn + 2 nhỏ** (desktop: 1 dự án tiêu điểm lớn + 2 dự án phụ xếp gọn; mobile: xếp dọc dễ thao tác) đặt trên khối `data-theme="dark"`.
-  - **`TrustStrip`**: dải số liệu uy tín đặt trên khối `data-theme="dark"`, đọc động danh sách `{nhãn, số}` từ `site-settings.trustStats` (bổ sung ở E3-06), **không hard-code** số liệu trong code giao diện.
+## Khung trang & Component chuẩn (UI-01)
+- **Đầu trang cố định (`SiteHeader`)**: cao `64px`; trong suốt ở đầu trang có hero tối và chuyển sang `rgba(0,0,0,0.9)` kèm đường kẻ đáy `rgba(255,255,255,0.14)` khi cuộn quá `40px` (tôn trọng `prefers-reduced-motion`). Trang không có hero tối luôn ở trạng thái đặc. Logo trắng cao `40px` (mặc định `/legacy/logo-white.png`), mục menu chữ thường `15px` trọng lượng `500` đọc động từ CMS `navigation.header`, mục đang chọn có gạch dưới `2px` màu `#FF4800`, dropdown con nền `#000000` có viền đường kẻ. Ô tìm kiếm tạm ẩn qua `ENABLE_HEADER_SEARCH = false` (UI-05); nút Đăng nhập / Tài khoản (ACC-01) và VN/EN (I18N-01) chưa hiển thị.
+- **Menu di động (`MobileNavDrawer`)**: kích hoạt dưới `1024px`, mở toàn màn hình nền `#000000` qua React Portal, khóa cuộn nền, giữ focus trap bàn phím và đóng bằng nút đóng hoặc `Escape`.
+- **Chân trang đen (`SiteFooter`)**: nền `#000000`, viền trên `rgba(255,255,255,0.14)`, chữ `#A3A3A3`, tiêu đề cột chữ trắng, link hover chữ trắng; giữ đủ khối thương hiệu + ĐKKD thu gọn mobile, các cột hỗ trợ động, khối Liên hệ (`0919 789 683`, email, Zalo), bản đồ Google Maps (`200px`), mạng xã hội màu, logo **Đã thông báo Bộ Công Thương** (`moitNoticeUrl` HTTPS hợp lệ, mở tab mới `rel="noopener noreferrer"`) và dòng `©`.
+- **Nút liên hệ nổi (`FloatingContacts`)**: 2 nút tròn nền trắng cố định góc phải dưới gồm **Messenger** (`messengerUrl` từ `https://m.me/...` hoặc `https://www.messenger.com/...`, tự ẩn khi trống) và **Zalo** (`zaloUrl`). Bỏ nút gọi điện và Facebook nổi.
 
-## Quy tắc UI
-- Mobile trước: thiết kế 375px rồi mới mở rộng.
-- Mọi danh sách có trạng thái rỗng, đang tải, lỗi.
-- Hero / Showreel: ảnh poster tải trước, video nhúng không tự phát trên mạng chậm, tôn trọng `prefers-reduced-motion` (`BR-VID-02`).
-- Thẻ trong Hot Trend cùng kích thước, có nhãn loại (Khóa học / Bài viết / Dự án / Thiết bị).
+## Quy tắc UI & truy cập
+- Mobile trước: kiểm thử chuẩn tại `375px` / `390px`, `768px`, `1280px` và `1440px`, không tràn ngang, vùng bấm tối thiểu `44×44px`.
+- `prefers-reduced-motion: reduce`: tắt mọi hiệu ứng chuyển động header, menu và nút nổi.
+- Hero / Showreel: ảnh poster tải trước, video nhúng không tự phát trên mạng chậm (`BR-VID-02`).
 - Ảnh luôn có `alt`. Biểu tượng kèm nhãn chữ hoặc `aria-label`.

@@ -5,6 +5,7 @@ import { Container } from '@/components/ui'
 import type { SiteFooterProps, SocialPlatform } from '@/lib/layout-props'
 
 import { BrandMark } from './BrandMark'
+import { FooterLegalDetails } from './FooterLegalDetails'
 
 function getVietnamYear(): string {
   return new Intl.DateTimeFormat('en-CA', {
@@ -13,247 +14,21 @@ function getVietnamYear(): string {
   }).format(new Date())
 }
 
-function CertificateCardIcon() {
-  return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" />
-      <path d="M14 2v6h6" />
-      <path d="m9 15 2 2 4-4" />
-    </svg>
-  )
-}
-
-function AuthorityCardIcon() {
-  return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M3 21h18" />
-      <path d="M5 21V7l7-4 7 4v14" />
-      <path d="M9 21v-4h6v4" />
-      <path d="M9 10h.01M15 10h.01M9 14h.01M15 14h.01" />
-    </svg>
-  )
-}
-
-function MapPinCardIcon() {
-  return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10Z" />
-      <circle cx="12" cy="11" r="2.2" />
-    </svg>
-  )
-}
-
-function PhoneCardIcon() {
-  return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92Z" />
-    </svg>
-  )
-}
-
-function MailCardIcon() {
-  return (
-    <svg
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <rect x="2" y="4" width="20" height="16" rx="2" />
-      <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-    </svg>
-  )
-}
-
-function SocialIcon({ platform }: { platform: SocialPlatform }) {
-  switch (platform) {
-    case 'facebook':
-      return (
-        <svg
-          width="18"
-          height="18"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
-        </svg>
-      )
-    case 'youtube':
-      return (
-        <svg
-          width="18"
-          height="18"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <rect x="2.5" y="5" width="19" height="14" rx="4" />
-          <path d="m10 9 5 3-5 3V9Z" fill="currentColor" stroke="none" />
-        </svg>
-      )
-    case 'tiktok':
-      return (
-        <svg
-          width="18"
-          height="18"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5" />
-        </svg>
-      )
-    case 'zalo':
-      return (
-        <svg
-          width="18"
-          height="18"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L4 20l1.2-4.1A8.5 8.5 0 1 1 21 11.5Z" />
-          <path d="M9 9h6l-6 6h6" />
-        </svg>
-      )
-  }
-}
-
-interface FooterInfoCardProps {
-  icon: React.ReactNode
-  label: string
-  value: string
-  detail?: string | null
-  href?: string | null
-  breakAllValue?: boolean
-  testId?: string
+const SOCIAL_ICON_SRC: Record<SocialPlatform, string> = {
+  facebook: '/legacy/facebook.svg',
+  youtube: '/legacy/youtube.svg',
+  tiktok: '/legacy/tiktok.svg',
+  zalo: '/legacy/zalo.svg',
 }
 
 /**
- * Shared dark-surface info card used across both "Doanh nghiệp" (ĐKKD) and "Liên hệ" blocks (UX-12).
- */
-function FooterInfoCard({
-  icon,
-  label,
-  value,
-  detail,
-  href,
-  breakAllValue = false,
-  testId,
-}: FooterInfoCardProps) {
-  const inner = (
-    <>
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-btn border border-border bg-bg text-accent-text">
-        {icon}
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block whitespace-nowrap text-[11px] font-medium leading-tight text-muted">
-          {label}
-        </span>
-        <span
-          className={`mt-0.5 block text-sm font-semibold leading-snug text-text ${
-            breakAllValue ? '[overflow-wrap:anywhere]' : 'break-words'
-          }${href ? ' transition-colors group-hover:text-accent-text' : ''}`}
-        >
-          {value}
-        </span>
-        {detail ? (
-          <span className="mt-1 block text-xs leading-relaxed text-muted">{detail}</span>
-        ) : null}
-      </span>
-    </>
-  )
-
-  if (href) {
-    return (
-      <a
-        href={href}
-        data-testid={testId}
-        className="group flex min-h-[48px] items-start gap-3 rounded-card border border-border bg-surface px-3.5 py-2.5 transition-colors hover:border-accent-text"
-      >
-        {inner}
-      </a>
-    )
-  }
-
-  return (
-    <div
-      data-testid={testId}
-      className="flex items-start gap-3 rounded-card border border-border bg-surface px-3.5 py-2.5"
-    >
-      {inner}
-    </div>
-  )
-}
-
-/**
- * UX-12: Dark-themed 4-block uniform site footer reading company info, menu columns,
- * contact cards, social icon links, and optional Google Maps embed exclusively from CMS.
- * - Desktop: 4 columns (Doanh nghiệp | Menu | Liên hệ | Vị trí), or 3 columns when Vị trí is hidden.
- * - Tablet (768px): 2 columns.
- * - Mobile (375px): 1 column.
+ * Pure black site footer (UI-01: BAY Return Home):
+ * - Pure black surface with hairline top border, muted gray body text, white column headings & link hover
+ * - Brand block: white logo, legal company name, "BAY ACADEMY / Get Ready To Fly", collapsible mobile ĐKKD table
+ * - Dynamic CMS link columns (Hỗ trợ / chính sách)
+ * - Contact block: address, formatted phone chip (`0919 789 683`), email chip, Zalo chip
+ * - Location block: Google Maps iframe (hidden when unconfigured)
+ * - Bottom bar: legacy color social icons, optional MOIT badge (`moitNoticeUrl`), copyright
  */
 export function SiteFooter({
   siteName,
@@ -261,90 +36,73 @@ export function SiteFooter({
   address,
   company,
   map,
+  moitNoticeUrl,
   columns,
   contact,
 }: SiteFooterProps) {
   const year = getVietnamYear()
-  const hasCompanyBlock = Boolean(
-    company.companyName || company.tagline || company.businessRegCards.length > 0,
-  )
 
   const desktopGridColsClass = map
-    ? 'lg:grid-cols-[minmax(0,1.22fr)_minmax(0,0.92fr)_minmax(0,1.18fr)_minmax(0,0.96fr)]'
-    : 'lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1.1fr)]'
+    ? 'lg:grid-cols-[minmax(0,1.28fr)_minmax(0,0.82fr)_minmax(0,1.15fr)_minmax(0,1.15fr)]'
+    : 'lg:grid-cols-[minmax(0,1.35fr)_minmax(0,0.9fr)_minmax(0,1.15fr)]'
 
   return (
-    <footer id="footer" data-theme="dark" className="border-t border-border bg-bg text-text">
-      <Container className="py-12 pb-16 sm:py-14 md:pb-24">
-        <div className={`grid grid-cols-1 gap-7 md:grid-cols-2 ${desktopGridColsClass}`}>
-          {/* Block 1: Doanh nghiệp */}
-          <div className="min-w-0 space-y-4" data-testid="footer-block-company">
-            <Link
-              href="/"
-              className="inline-flex items-center gap-2.5 text-base font-extrabold tracking-tight text-text"
-            >
+    <footer id="footer" data-theme="dark" className="legacy-footer text-muted">
+      <Container className="pb-8 pt-14 sm:pt-16">
+        <div
+          className={`grid grid-cols-1 gap-8 border-b border-border pb-10 md:grid-cols-2 ${desktopGridColsClass}`}
+        >
+          {/* Block 1: Brand + Company legal info */}
+          <div className="min-w-0 text-center md:text-left" data-testid="footer-block-company">
+            <Link href="/" className="mb-4 inline-flex items-center">
               <BrandMark
                 siteName={siteName}
                 logo={logo}
-                heightPx={32}
-                maxWidthPx={180}
-                emblemSize="sm"
+                heightPx={48}
+                maxWidthPx={170}
                 imgTestId="site-footer-logo-img"
                 fallbackTestId="site-footer-brand-fallback"
               />
             </Link>
 
-            {hasCompanyBlock ? (
-              <div className="space-y-3" data-testid="footer-company-block">
-                {company.companyName ? (
-                  <p
-                    className="text-sm font-bold leading-snug text-text"
-                    data-testid="footer-company-name"
-                  >
-                    {company.companyName}
-                  </p>
-                ) : null}
+            <div className="space-y-2" data-testid="footer-company-block">
+              {company.companyName ? (
+                <p
+                  className="text-lg font-bold leading-snug text-text"
+                  data-testid="footer-company-name"
+                >
+                  {company.companyName}
+                </p>
+              ) : null}
 
-                {company.tagline ? (
-                  <p
-                    className="text-sm leading-relaxed text-muted"
-                    data-testid="footer-company-tagline"
-                  >
-                    {company.tagline}
-                  </p>
-                ) : null}
+              <p className="text-sm leading-relaxed text-muted" data-testid="footer-brand-motto">
+                <span className="uppercase">{siteName}</span> / Get Ready To Fly
+              </p>
 
-                {company.businessRegCards.length > 0 ? (
-                  <div className="space-y-2.5" data-testid="footer-business-reg">
-                    {company.businessRegCards.map((card) => (
-                      <FooterInfoCard
-                        key={card.key}
-                        icon={
-                          card.key === 'registration' ? (
-                            <CertificateCardIcon />
-                          ) : (
-                            <AuthorityCardIcon />
-                          )
-                        }
-                        label={card.label}
-                        value={card.value}
-                        detail={card.detail}
-                        testId={`footer-business-reg-${card.key}`}
-                      />
-                    ))}
-                  </div>
-                ) : null}
-              </div>
-            ) : null}
+              {company.tagline ? (
+                <p
+                  className="text-sm leading-relaxed text-muted"
+                  data-testid="footer-company-tagline"
+                >
+                  {company.tagline}
+                </p>
+              ) : null}
+
+              <FooterLegalDetails rows={company.businessRegRows} />
+            </div>
           </div>
 
-          {/* Block 2: Menu (dynamic CMS columns) */}
+          {/* Block 2: Support / Menu columns (dynamic from CMS navigation.footer) */}
           <div className="min-w-0" data-testid="footer-block-menu">
-            <div className={`grid grid-cols-1 gap-6 ${columns.length > 1 ? 'sm:grid-cols-2' : ''}`}>
+            <div
+              className={`legacy-footer-panel-mobile grid grid-cols-1 gap-6 ${
+                columns.length > 1 ? 'sm:grid-cols-2' : ''
+              }`}
+            >
               {columns.map((column) => (
-                <div key={column.title} className="min-w-0 space-y-3">
-                  <h2 className="text-sm font-bold text-text">{column.title}</h2>
-                  <ul className="space-y-0 text-sm text-muted sm:space-y-2">
+                <div key={column.title} className="min-w-0 space-y-4">
+                  <h2 className="text-base font-bold text-text">{column.title}</h2>
+                  <ul className="space-y-1 text-sm text-muted sm:space-y-2.5">
                     {column.items.map((item) => {
                       const isExternal =
                         item.openInNewTab ||
@@ -379,71 +137,74 @@ export function SiteFooter({
             </div>
           </div>
 
-          {/* Block 3: Liên hệ (Địa chỉ -> Điện thoại -> Email -> Circular Social Icons) */}
-          <div className="min-w-0 space-y-3" data-testid="footer-block-contact">
-            <h2 className="text-sm font-bold text-text">Liên hệ</h2>
+          {/* Block 3: Contact (Address -> Phone, Email, Zalo chips) */}
+          <div
+            className="legacy-footer-panel-mobile min-w-0 space-y-4"
+            data-testid="footer-block-contact"
+          >
+            <h2 className="text-base font-bold text-text">Liên hệ</h2>
 
-            <div className="space-y-2.5">
-              {address ? (
-                <FooterInfoCard
-                  icon={<MapPinCardIcon />}
-                  label="Địa chỉ"
-                  value={address}
-                  testId="footer-contact-address"
-                />
-              ) : null}
+            {address ? (
+              <p
+                data-testid="footer-contact-address"
+                className="break-words text-sm leading-relaxed text-muted"
+              >
+                {address}
+              </p>
+            ) : null}
 
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               {contact.hotline && contact.hotlineHref ? (
-                <FooterInfoCard
-                  icon={<PhoneCardIcon />}
-                  label="Điện thoại"
-                  value={contact.hotline}
+                <a
                   href={contact.hotlineHref}
-                  testId="footer-contact-phone"
-                />
+                  data-testid="footer-contact-phone"
+                  className="legacy-footer-chip"
+                >
+                  <span className="text-[11px] font-medium uppercase tracking-wider text-muted">
+                    Điện thoại
+                  </span>
+                  <span className="text-sm font-semibold text-text">{contact.hotline}</span>
+                </a>
               ) : null}
 
               {contact.email ? (
-                <FooterInfoCard
-                  icon={<MailCardIcon />}
-                  label="Email"
-                  value={contact.email}
+                <a
                   href={`mailto:${contact.email}`}
-                  breakAllValue
-                  testId="footer-contact-email"
-                />
+                  data-testid="footer-contact-email"
+                  className="legacy-footer-chip"
+                >
+                  <span className="text-[11px] font-medium uppercase tracking-wider text-muted">
+                    Email
+                  </span>
+                  <span className="text-sm font-semibold text-text [overflow-wrap:anywhere]">
+                    {contact.email}
+                  </span>
+                </a>
+              ) : null}
+
+              {contact.zaloUrl ? (
+                <a
+                  href={contact.zaloUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-testid="footer-contact-zalo"
+                  className="legacy-footer-chip sm:col-span-2"
+                >
+                  <span className="text-[11px] font-medium uppercase tracking-wider text-muted">
+                    Zalo
+                  </span>
+                  <span className="text-sm font-semibold text-text">Nhắn Zalo tư vấn</span>
+                </a>
               ) : null}
             </div>
-
-            {contact.socialLinks.length > 0 ? (
-              <div
-                className="flex flex-wrap items-center gap-2.5 pt-1"
-                data-testid="footer-social-links"
-              >
-                {contact.socialLinks.map((social) => (
-                  <a
-                    key={social.platform}
-                    href={social.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={social.ariaLabel}
-                    title={social.ariaLabel}
-                    data-testid={`footer-social-${social.platform}`}
-                    className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-border bg-surface text-text transition-colors hover:border-accent-text hover:text-accent-text"
-                  >
-                    <SocialIcon platform={social.platform} />
-                  </a>
-                ))}
-              </div>
-            ) : null}
           </div>
 
-          {/* Block 4: Vị trí (Google Maps embed — hidden when unconfigured) */}
+          {/* Block 4: Location (Google Maps embed — hidden when unconfigured) */}
           {map ? (
-            <div className="min-w-0 space-y-3" data-testid="footer-block-map">
+            <div className="min-w-0 space-y-4" data-testid="footer-block-map">
               <div className="space-y-3" data-testid="footer-map">
-                <h2 className="text-sm font-bold text-text">{map.title}</h2>
-                <div className="overflow-hidden rounded-card border border-border bg-surface">
+                <h2 className="text-base font-bold text-text">{map.title}</h2>
+                <div className="overflow-hidden rounded-lg border border-border bg-surface">
                   <iframe
                     src={map.embedUrl}
                     title={`Bản đồ ${map.title} ${siteName}`}
@@ -458,8 +219,66 @@ export function SiteFooter({
           ) : null}
         </div>
 
-        <div className="mt-10 border-t border-border pt-6 text-xs text-muted">
-          © {year} {siteName}
+        {/* Footer Bottom: Social icons + optional MOIT badge + copyright */}
+        <div className="mt-7 flex flex-col items-center gap-4">
+          {contact.socialLinks.length > 0 ? (
+            <div
+              className="flex w-full flex-wrap items-center justify-center gap-3.5 md:justify-start"
+              data-testid="footer-social-links"
+            >
+              {contact.socialLinks.map((social) => (
+                <a
+                  key={social.platform}
+                  href={social.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={social.ariaLabel}
+                  title={social.ariaLabel}
+                  data-testid={`footer-social-${social.platform}`}
+                  className="legacy-footer-social-btn"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={SOCIAL_ICON_SRC[social.platform]}
+                    alt=""
+                    width={20}
+                    height={20}
+                    loading="lazy"
+                    decoding="async"
+                    className="h-5 w-5 object-contain"
+                  />
+                </a>
+              ))}
+            </div>
+          ) : null}
+
+          {moitNoticeUrl ? (
+            <div className="flex justify-center" data-testid="footer-moit-badge">
+              <a
+                href={moitNoticeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Đã thông báo Bộ Công Thương"
+                className="inline-block opacity-95 transition-opacity hover:opacity-100"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/legacy/dathongbao_bocongthuong.png"
+                  alt="Đã thông báo Bộ Công Thương"
+                  width={160}
+                  height={60}
+                  loading="lazy"
+                  decoding="async"
+                  className="block h-auto w-[160px]"
+                />
+              </a>
+            </div>
+          ) : null}
+
+          <p className="w-full text-center text-xs leading-relaxed text-muted">
+            © {year} {siteName}
+            {company.companyName ? ` — ${company.companyName}` : ''}. Tất cả quyền được bảo lưu.
+          </p>
         </div>
       </Container>
     </footer>

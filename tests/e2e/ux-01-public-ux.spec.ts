@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 test.describe('UX-01 — Public UX upgrades (mobile bottom bar, sticky course tabs & tuition card, /courses filters)', () => {
-  test('mobile (<768px) shows 4-button fixed contact bar with contextual registration; desktop keeps floating contacts', async ({
+  test('floating circular contact buttons render cleanly on mobile and desktop with >= 44px tap targets and course registration modal works', async ({
     page,
   }, testInfo) => {
     const isMobile = testInfo.project.name === 'mobile'
@@ -14,50 +14,28 @@ test.describe('UX-01 — Public UX upgrades (mobile bottom bar, sticky course ta
     await expect(trustStrip).toContainText('1.200+')
     await expect(trustStrip).toContainText('350+')
 
-    const mobileBar = page.locator('[data-testid="mobile-contact-bar"]')
-    const desktopFloating = page.locator('[data-testid="floating-contacts-desktop"]')
+    const floating = page.locator('[data-testid="floating-contacts"]')
+    await expect(floating).toBeVisible()
+    const zaloBtn = floating.getByTestId('floating-zalo')
+    await expect(zaloBtn).toBeVisible()
+    await expect(zaloBtn).toHaveAttribute('href', 'https://zalo.me/0900000000')
+    await expect(floating.locator('a[href^="tel:"]')).toHaveCount(0)
+
+    const zaloBox = await zaloBtn.boundingBox()
+    expect(zaloBox).not.toBeNull()
+    expect(zaloBox!.height).toBeGreaterThanOrEqual(44)
+    expect(zaloBox!.width).toBeGreaterThanOrEqual(44)
+
+    const hasOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    )
+    expect(hasOverflow).toBe(false)
 
     if (isMobile) {
-      await expect(mobileBar).toBeVisible()
-      await expect(desktopFloating).toBeHidden()
-
-      const zaloBtn = mobileBar.locator('[data-testid="mobile-bar-zalo"]')
-      const callBtn = mobileBar.locator('[data-testid="mobile-bar-call"]')
-      const fanpageBtn = mobileBar.locator('[data-testid="mobile-bar-fanpage"]')
-      const registerBtn = mobileBar.locator('[data-testid="mobile-bar-register"]')
-
-      await expect(zaloBtn).toBeVisible()
-      await expect(zaloBtn).toHaveAttribute('href', 'https://zalo.me/0900000000')
-      await expect(callBtn).toBeVisible()
-      await expect(callBtn).toHaveAttribute('href', 'tel:0900000000')
-      await expect(fanpageBtn).toBeVisible()
-      await expect(fanpageBtn).toHaveAttribute('href', 'https://facebook.com/bayacademy.vn')
-      await expect(registerBtn).toBeVisible()
-
-      // Tap targets >= 44px height
-      const registerBox = await registerBtn.boundingBox()
-      expect(registerBox).not.toBeNull()
-      expect(registerBox!.height).toBeGreaterThanOrEqual(44)
-
-      // Zero horizontal overflow on 375px mobile
-      const hasHomeOverflow = await page.evaluate(
-        () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
-      )
-      expect(hasHomeOverflow).toBe(false)
-
-      // Contextual registration button on a course page opens that course's registration modal
+      // Registration CTA on a course page opens that course's registration modal cleanly on mobile
       await page.goto('/courses/chung-chi-uav-hang-a/')
-      await expect(mobileBar).toBeVisible()
-      await mobileBar.locator('[data-testid="mobile-bar-register"]').click()
+      await page.getByRole('button', { name: 'Đăng ký học ngay' }).first().click()
       await expect(page.locator('[data-testid="registration-dialog"]')).toBeVisible()
-    } else {
-      await expect(desktopFloating).toBeVisible()
-      await expect(mobileBar).toBeHidden()
-
-      const hasDesktopOverflow = await page.evaluate(
-        () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
-      )
-      expect(hasDesktopOverflow).toBe(false)
     }
   })
 

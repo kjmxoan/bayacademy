@@ -1,18 +1,86 @@
-import Link from 'next/link'
-import React from 'react'
+'use client'
 
-import { Button, Container } from '@/components/ui'
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
+import React, { useEffect, useState } from 'react'
+
 import type { ResolvedNavigationItem } from '@/domain/navigation'
 import type { SiteHeaderProps } from '@/lib/layout-props'
 
 import { BrandMark } from './BrandMark'
 import { MobileNavDrawer } from './MobileNavDrawer'
 
+/**
+ * Toggle header search input (submits GET `/courses/?q=...`).
+ * Kept `false` in UI-01 because `/courses` does not yet handle `q`; UI-05 will flip this to `true`.
+ */
+export const ENABLE_HEADER_SEARCH = false
+
+export const HEADER_SCROLL_THRESHOLD_PX = 40
+
 function isExternalHref(item: ResolvedNavigationItem): boolean {
   return item.openInNewTab || item.href.startsWith('http://') || item.href.startsWith('https://')
 }
 
-function NavLink({ item, className }: { item: ResolvedNavigationItem; className: string }) {
+export function normalizePathname(raw: string | null | undefined): string {
+  if (!raw) {
+    return '/'
+  }
+  const withoutHash = raw.split('#')[0] ?? ''
+  const withoutQuery = withoutHash.split('?')[0] ?? ''
+  if (!withoutQuery || withoutQuery === '/') {
+    return '/'
+  }
+  const withLeading = withoutQuery.startsWith('/') ? withoutQuery : `/${withoutQuery}`
+  return withLeading.endsWith('/') ? withLeading : `${withLeading}/`
+}
+
+function isHrefActive(href: string, currentPath: string): boolean {
+  if (
+    !href ||
+    href.startsWith('http://') ||
+    href.startsWith('https://') ||
+    href.startsWith('tel:') ||
+    href.startsWith('mailto:') ||
+    href.startsWith('#')
+  ) {
+    return false
+  }
+  const targetPath = normalizePathname(href)
+  if (targetPath === '/') {
+    return currentPath === '/'
+  }
+  return currentPath === targetPath || currentPath.startsWith(targetPath)
+}
+
+export function isNavItemActive(item: ResolvedNavigationItem, pathname: string | null): boolean {
+  if (!pathname) {
+    return false
+  }
+  const currentPath = normalizePathname(pathname)
+  if (isHrefActive(item.href, currentPath)) {
+    return true
+  }
+  return item.children.some((child) => isNavItemActive(child, currentPath))
+}
+
+function isInitialDarkHeroRoute(pathname: string | null): boolean {
+  if (!pathname) {
+    return false
+  }
+  const normalized = normalizePathname(pathname)
+  return normalized === '/' || normalized.startsWith('/projects/')
+}
+
+function NavLink({
+  item,
+  className,
+  active = false,
+}: {
+  item: ResolvedNavigationItem
+  className?: string
+  active?: boolean
+}) {
   if (isExternalHref(item)) {
     return (
       <a href={item.href} target="_blank" rel="noopener noreferrer" className={className}>
@@ -22,120 +90,155 @@ function NavLink({ item, className }: { item: ResolvedNavigationItem; className:
   }
 
   return (
-    <Link href={item.href} className={className}>
+    <Link
+      href={item.href}
+      className={className}
+      data-active={active ? 'true' : undefined}
+      aria-current={active ? 'page' : undefined}
+    >
       {item.label}
     </Link>
   )
 }
 
-/**
- * Sticky public site header reading brand, navigation (max 2 levels), hotline, and CTA from CMS.
- */
-export function SiteHeader({
-  siteName,
-  logo,
-  navItems,
-  hotline,
-  hotlineHref,
-  ctaLabel,
-  ctaHref,
-  ctaExternal,
-}: SiteHeaderProps) {
+function DesktopSubnavList({
+  items,
+  pathname,
+  isRoot = false,
+}: {
+  items: readonly ResolvedNavigationItem[]
+  pathname: string | null
+  isRoot?: boolean
+}) {
   return (
-    <header className="sticky top-0 z-30 border-b border-border bg-bg">
-      <Container className="flex h-[72px] items-center justify-between gap-4 lg:gap-8">
-        <Link
-          href="/"
-          className="inline-flex shrink-0 items-center gap-2.5 text-base font-extrabold tracking-tight text-text"
-        >
+    <ul className={isRoot ? 'legacy-subnav' : undefined}>
+      {items.map((node) => {
+        const active = isNavItemActive(node, pathname)
+        return (
+          <li key={`${node.label}-${node.href}`}>
+            <NavLink item={node} active={active} />
+            {node.children.length > 0 ? (
+              <DesktopSubnavList items={node.children} pathname={pathname} />
+            ) : null}
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+/**
+ * Fixed 64px header (UI-01: BAY Return Home):
+ * - Transparent at top of pages with a dark hero, transitions to `rgba(0,0,0,0.9)` + hairline border when scrolled > 40px
+ * - Always solid on pages without a dark hero
+ * - Sentence-case 15px/500 Be Vietnam Pro menu items from CMS `navigation.header` with 2px orange active underline
+ * - Multi-level black dropdown with hairline border; pure black full-screen mobile overlay
+ * - Search pill gated by `ENABLE_HEADER_SEARCH` (UI-05); Login/Account/VN-EN omitted (ACC-01/I18N-01)
+ */
+export function SiteHeader({ siteName, logo, navItems }: SiteHeaderProps) {
+  const pathname = usePathname() ?? ''
+  const [hasDarkHero, setHasDarkHero] = useState<boolean>(() => isInitialDarkHeroRoute(pathname))
+  const [scrolled, setScrolled] = useState<boolean>(false)
+
+  useEffect(() => {
+    const checkDarkHero = () => {
+      const mainEl = document.querySelector('main')
+      if (!mainEl) {
+        setHasDarkHero(isInitialDarkHeroRoute(pathname))
+        return
+      }
+      const firstSection = mainEl.querySelector(':scope > section')
+      const darkHero = Boolean(
+        mainEl.querySelector(':scope > #hero[data-theme="dark"]') ||
+        firstSection?.getAttribute('data-theme') === 'dark',
+      )
+      setHasDarkHero(darkHero)
+    }
+
+    const onScroll = () => {
+      setScrolled(window.scrollY > HEADER_SCROLL_THRESHOLD_PX)
+    }
+
+    checkDarkHero()
+    onScroll()
+
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+    }
+  }, [pathname])
+
+  const headerState: 'transparent' | 'solid' = hasDarkHero && !scrolled ? 'transparent' : 'solid'
+
+  return (
+    <header data-theme="dark" data-header-state={headerState} className="legacy-navbar">
+      <div className="legacy-navbar-container">
+        <Link href="/" className="legacy-navbar-logo-link">
           <BrandMark
             siteName={siteName}
             logo={logo}
-            heightPx={36}
+            heightPx={40}
             maxWidthPx={200}
-            emblemSize="md"
             imgTestId="site-header-logo-img"
             fallbackTestId="site-header-brand-fallback"
           />
         </Link>
 
-        <nav aria-label="Điều hướng chính" className="hidden items-center gap-6 lg:flex">
-          {navItems.map((item) =>
-            item.children.length > 0 ? (
-              <div key={`${item.label}-${item.href}`} className="group relative">
-                <div className="inline-flex items-center gap-1">
-                  <NavLink
-                    item={item}
-                    className="py-2 text-sm font-medium text-muted transition-colors hover:text-text"
-                  />
-                  <svg
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                    className="text-muted"
-                  >
-                    <polyline points="6 9 12 15 18 9" />
-                  </svg>
-                </div>
-
-                <div className="absolute left-0 top-full hidden min-w-[220px] pt-2 group-focus-within:block group-hover:block">
-                  <ul className="space-y-1 rounded-card border border-border bg-bg p-2 shadow-lg">
-                    {item.children.map((child) => (
-                      <li key={`${child.label}-${child.href}`}>
-                        <NavLink
-                          item={child}
-                          className="block rounded-btn px-3 py-2 text-sm font-medium text-text transition-colors hover:bg-surface hover:text-accent-text"
-                        />
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-            ) : (
-              <NavLink
-                key={`${item.label}-${item.href}`}
-                item={item}
-                className="py-2 text-sm font-medium text-muted transition-colors hover:text-text"
-              />
-            ),
-          )}
+        <nav aria-label="Điều hướng chính" className="hidden lg:block">
+          <ul className="legacy-navbar-links flex">
+            {navItems.map((item) => {
+              const active = isNavItemActive(item, pathname)
+              return (
+                <li key={`${item.label}-${item.href}`} className="legacy-navbar-item group">
+                  <NavLink item={item} className="legacy-navbar-link" active={active} />
+                  {item.children.length > 0 ? (
+                    <DesktopSubnavList items={item.children} pathname={pathname} isRoot />
+                  ) : null}
+                </li>
+              )
+            })}
+          </ul>
         </nav>
 
-        <div className="hidden items-center gap-4 lg:flex">
-          {hotline && hotlineHref ? (
-            <div className="text-right leading-tight">
-              <span className="block text-xs text-muted">Hotline</span>
-              <a
-                href={hotlineHref}
-                className="whitespace-nowrap text-sm font-bold text-text transition-colors hover:text-accent-text"
+        {ENABLE_HEADER_SEARCH ? (
+          <div className="ml-auto hidden items-center lg:flex">
+            <form
+              action="/courses/"
+              method="get"
+              role="search"
+              data-testid="header-search-form"
+              className="legacy-search-pill"
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                aria-hidden="true"
+                className="shrink-0 opacity-70"
               >
-                {hotline}
-              </a>
-            </div>
-          ) : null}
+                <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
+              </svg>
+              <input
+                type="search"
+                name="q"
+                placeholder="Tìm kiếm khóa học..."
+                aria-label="Tìm kiếm khóa học"
+              />
+            </form>
+          </div>
+        ) : null}
 
-          <Button variant="primary" size="sm" href={ctaHref} external={ctaExternal}>
-            {ctaLabel}
-          </Button>
+        <div className="ml-auto flex items-center gap-2 lg:hidden">
+          <MobileNavDrawer
+            siteName={siteName}
+            logo={logo}
+            navItems={navItems}
+            activePathname={pathname}
+            showSearch={ENABLE_HEADER_SEARCH}
+          />
         </div>
-
-        <MobileNavDrawer
-          siteName={siteName}
-          logo={logo}
-          navItems={navItems}
-          hotline={hotline}
-          hotlineHref={hotlineHref}
-          ctaLabel={ctaLabel}
-          ctaHref={ctaHref}
-          ctaExternal={ctaExternal}
-        />
-      </Container>
+      </div>
     </header>
   )
 }

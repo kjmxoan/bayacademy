@@ -8,13 +8,20 @@ const config: Config = {
   ],
   theme: {
     extend: {
+      screens: {
+        xs: '520px',
+      },
       colors: {
         bg: 'rgb(var(--bg-rgb) / <alpha-value>)',
         surface: 'rgb(var(--surface-rgb) / <alpha-value>)',
+        card: 'rgb(var(--card-rgb) / <alpha-value>)',
+        chrome: 'var(--chrome)',
         border: 'var(--border)',
+        'border-strong': 'var(--border-strong)',
         text: 'var(--text)',
         muted: 'var(--muted)',
         accent: 'rgb(var(--accent-rgb) / <alpha-value>)',
+        'accent-hover': 'var(--accent-hover)',
         'accent-on': 'var(--accent-on)',
         'accent-text': 'var(--accent-text)',
         'accent-soft': 'var(--accent-soft)',
@@ -29,8 +36,11 @@ const config: Config = {
       },
       fontFamily: {
         sans: ['var(--font-be-vietnam-pro)', 'system-ui', '-apple-system', 'sans-serif'],
+        heading: ['var(--font-chakra-petch)', 'var(--font-be-vietnam-pro)', 'sans-serif'],
+        mono: ['var(--font-jetbrains-mono)', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
       fontSize: {
+        eyebrow: ['0.75rem', { lineHeight: '1.6', letterSpacing: '0.14em', fontWeight: '500' }],
         xs: ['0.75rem', { lineHeight: '1.4' }],
         sm: ['0.875rem', { lineHeight: '1.5' }],
         base: ['1rem', { lineHeight: '1.5' }],
@@ -38,16 +48,18 @@ const config: Config = {
         xl: ['1.25rem', { lineHeight: '1.35' }],
         '2xl': ['1.5rem', { lineHeight: '1.3' }],
         '3xl': ['2rem', { lineHeight: '1.2' }],
-        '4xl': ['2.5rem', { lineHeight: '1.15' }],
-        hero: ['3.5rem', { lineHeight: '1.1' }],
+        '4xl': ['2.5rem', { lineHeight: '1.1' }],
+        hero: ['clamp(40px, 5.6vw, 78px)', { lineHeight: '1.05', fontWeight: '700' }],
+        display: ['clamp(30px, 4vw, 48px)', { lineHeight: '1.05', fontWeight: '700' }],
       },
       borderRadius: {
-        card: '12px',
-        btn: '10px',
+        card: '2px',
+        btn: '2px',
         chip: '999px',
       },
       maxWidth: {
         container: '1200px',
+        navbar: '1400px',
         article: '72ch',
       },
     },

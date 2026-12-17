@@ -1,17 +1,21 @@
 /**
- * Single source of truth for BAY Academy 2.0 Tech-Aviation Hybrid color tokens (docs/07-design-system.md).
+ * Single source of truth for BAY Return Home color tokens (UI-01 / docs/07-design-system.md).
  * All components must read CSS variables / Tailwind token classes — never hard-code hex values.
  */
 export const LIGHT_TOKENS = {
   bg: '#FFFFFF',
-  surface: '#F6F7F9',
-  border: '#E3E6EC',
-  text: '#0F1B2D',
-  muted: '#5B6475',
-  accent: '#FF5520',
-  accentOn: '#0B0D11',
-  accentText: '#C73E0E',
-  accentSoft: '#FFF1EB',
+  surface: '#E9E9E9',
+  card: '#FFFFFF',
+  border: '#D4D4D4',
+  borderStrong: '#111111',
+  text: '#111111',
+  muted: '#525252',
+  accent: '#FF4800',
+  accentHover: '#E04000',
+  accentOn: '#000000',
+  // Orange on white is ~3.40:1 (< 4.5:1 AA), so small accent text on light surfaces stays deep black (#111111).
+  accentText: '#111111',
+  accentSoft: '#FFE5DA',
   success: '#047857',
   successBg: '#ECFDF5',
   warning: '#B45309',
@@ -23,15 +27,19 @@ export const LIGHT_TOKENS = {
 } as const
 
 export const DARK_TOKENS = {
-  bg: '#0E1622',
-  surface: '#172233',
-  border: '#26344A',
-  text: '#F5F6F8',
-  muted: '#A3ADBF',
-  accent: '#FF5520',
-  accentOn: '#0B0D11',
-  accentText: '#FF8A5C',
-  accentSoft: '#2B1B17',
+  bg: '#000000',
+  surface: '#0D0D0D',
+  chrome: '#000000',
+  card: '#111111',
+  border: 'rgba(255, 255, 255, 0.14)',
+  borderStrong: 'rgba(255, 255, 255, 0.5)',
+  text: '#FFFFFF',
+  muted: '#A3A3A3',
+  accent: '#FF4800',
+  accentHover: '#E04000',
+  accentOn: '#000000',
+  accentText: '#FF7A45',
+  accentSoft: '#29150D',
 } as const
 
 export const WCAG_AA_NORMAL_TEXT_RATIO = 4.5

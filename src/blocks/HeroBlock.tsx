@@ -95,13 +95,11 @@ export function HeroBlock({
 
       <Container className="relative z-10 flex min-h-[460px] flex-col justify-center py-14 sm:min-h-[540px] sm:py-20 lg:min-h-[580px]">
         <div className="max-w-2xl space-y-5">
-          <p className="text-xs font-bold uppercase tracking-widest text-accent-text sm:text-sm">
+          <p className="font-mono text-xs font-medium uppercase tracking-[0.14em] text-accent-text sm:text-sm">
             {eyebrow}
           </p>
 
-          <h1 className="text-3xl font-extrabold leading-tight tracking-tight text-text sm:text-4xl lg:text-hero">
-            {title}
-          </h1>
+          <h1 className="font-heading text-hero font-bold text-text">{title}</h1>
 
           {subtitle ? (
             <p className="max-w-xl text-base leading-relaxed text-muted sm:text-lg">{subtitle}</p>

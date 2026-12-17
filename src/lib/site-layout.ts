@@ -45,7 +45,7 @@ const getCachedSiteLayoutProps = unstable_cache(
       },
     })
   },
-  ['site-layout-props-v4'],
+  ['site-layout-props-v5'],
   {
     revalidate: HOME_REVALIDATE_SECONDS,
     tags: [

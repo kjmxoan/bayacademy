@@ -13,6 +13,9 @@ import {
   type FooterCompanyProps,
   type FooterMapInput,
   type FooterMapProps,
+  formatDisplayPhone,
+  normalizeMessengerUrl,
+  normalizeMoitNoticeUrl,
 } from '@/lib/footer-business'
 import { resolveSiteName } from '@/lib/seo'
 
@@ -28,6 +31,8 @@ export interface SiteSettingsLayoutInput {
     fanpageUrl?: string | null
     youtubeUrl?: string | null
     tiktokUrl?: string | null
+    messengerUrl?: string | null
+    moitNoticeUrl?: string | null
   } | null
   trustStats?: ReadonlyArray<{
     value?: string | null
@@ -68,20 +73,20 @@ export interface SiteFooterProps {
   address: string | null
   company: FooterCompanyProps
   map: FooterMapProps | null
+  moitNoticeUrl: string | null
   columns: ResolvedFooterColumn[]
   contact: {
     hotline: string | null
     hotlineHref: string | null
     email: string | null
+    zaloUrl: string | null
     socialLinks: SocialLinkItem[]
   }
 }
 
 export interface FloatingContactsProps {
+  messengerUrl: string | null
   zaloUrl: string | null
-  hotline: string | null
-  hotlineHref: string | null
-  fanpageUrl: string | null
   visible: boolean
 }
 
@@ -132,14 +137,16 @@ export function buildSiteLayoutProps(params: {
   const siteName = resolveSiteName(params.settings.siteName)
   const contact = params.settings.contact ?? {}
 
-  const hotline = contact.hotline?.trim() || null
-  const hotlineHref = buildTelHref(hotline)
+  const hotline = formatDisplayPhone(contact.hotline)
+  const hotlineHref = buildTelHref(contact.hotline)
   const email = contact.email?.trim() || null
   const address = contact.address?.trim() || null
   const zaloUrl = cleanSafeUrl(contact.zaloUrl)
   const fanpageUrl = cleanSafeUrl(contact.fanpageUrl)
   const youtubeUrl = cleanSafeUrl(contact.youtubeUrl)
   const tiktokUrl = cleanSafeUrl(contact.tiktokUrl)
+  const messengerUrl = normalizeMessengerUrl(contact.messengerUrl)
+  const moitNoticeUrl = normalizeMoitNoticeUrl(contact.moitNoticeUrl)
 
   const socialLinks: SocialLinkItem[] = []
   if (fanpageUrl) {
@@ -196,7 +203,7 @@ export function buildSiteLayoutProps(params: {
 
   const headerLogo = resolveBrandLogoForSurface(
     { logo: params.settings.logo ?? null, logoOnDark: params.settings.logoOnDark ?? null },
-    'light',
+    'dark',
   )
   const footerLogo = resolveBrandLogoForSurface(
     { logo: params.settings.logo ?? null, logoOnDark: params.settings.logoOnDark ?? null },
@@ -220,20 +227,20 @@ export function buildSiteLayoutProps(params: {
       address,
       company: buildFooterCompanyProps(params.settings.company),
       map: buildFooterMapProps(params.settings.map),
+      moitNoticeUrl,
       columns: params.navigation.footer,
       contact: {
         hotline,
         hotlineHref,
         email,
+        zaloUrl,
         socialLinks,
       },
     },
     floating: {
+      messengerUrl,
       zaloUrl,
-      hotline,
-      hotlineHref,
-      fanpageUrl,
-      visible: Boolean(zaloUrl || hotlineHref || fanpageUrl),
+      visible: Boolean(messengerUrl || zaloUrl),
     },
     trustStrip: {
       stats,

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import localFont from 'next/font/local'
+import { Be_Vietnam_Pro, Chakra_Petch, JetBrains_Mono } from 'next/font/google'
 import React from 'react'
 
 import { FloatingContacts, SiteFooter, SiteHeader } from '@/components/layout'
@@ -13,25 +13,26 @@ import { loadSiteSeoSettings } from '@/lib/site-seo'
 
 import './styles.css'
 
-// Self-hosted Be Vietnam Pro (SIL OFL 1.1) — 2 ultra-compact merged Latin+Vietnamese woff2 files
-// (~39 KB total vs 12 Google Fonts subset files ~103 KB) with preload + swap for zero CLS.
-const beVietnamPro = localFont({
-  src: [
-    {
-      path: './fonts/be-vietnam-pro-400.woff2',
-      weight: '400',
-      style: 'normal',
-    },
-    {
-      path: './fonts/be-vietnam-pro-700.woff2',
-      weight: '700',
-      style: 'normal',
-    },
-  ],
+// Self-hosted at build time by next/font/google with full Vietnamese diacritics support (UI-01: BAY Return Home).
+const chakraPetch = Chakra_Petch({
+  subsets: ['latin', 'vietnamese'],
+  weight: ['600', '700'],
   display: 'swap',
-  preload: true,
-  fallback: ['system-ui', '-apple-system', 'sans-serif'],
+  variable: '--font-chakra-petch',
+})
+
+const beVietnamPro = Be_Vietnam_Pro({
+  subsets: ['latin', 'vietnamese'],
+  weight: ['400', '500', '600', '700'],
+  display: 'swap',
   variable: '--font-be-vietnam-pro',
+})
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ['latin', 'vietnamese'],
+  weight: ['500', '700'],
+  display: 'swap',
+  variable: '--font-jetbrains-mono',
 })
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -101,12 +102,12 @@ export default async function SiteLayout(props: { children: React.ReactNode }) {
   return (
     <html
       lang="vi"
-      className={`${beVietnamPro.variable} scroll-pb-[calc(5rem+env(safe-area-inset-bottom))] md:scroll-pb-0`}
+      className={`${chakraPetch.variable} ${beVietnamPro.variable} ${jetbrainsMono.variable}`}
     >
-      <body className="flex min-h-screen flex-col bg-bg pb-[calc(5rem+env(safe-area-inset-bottom))] font-sans text-text antialiased md:pb-0">
+      <body className="flex min-h-screen flex-col bg-bg font-sans text-text antialiased">
         <JsonLd data={organizationJsonLd} />
         <SiteHeader {...layoutProps.header} />
-        <main className="flex-1">{children}</main>
+        <main className="site-main flex-1">{children}</main>
         <SiteFooter {...layoutProps.footer} />
         <FloatingContacts {...layoutProps.floating} />
       </body>

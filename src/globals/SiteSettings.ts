@@ -15,11 +15,14 @@ import {
   validateAmendmentCount,
   validateGoogleMapsEmbedUrl,
   validateLastAmendedDate,
+  validateMessengerUrl,
+  validateMoitNoticeUrl,
 } from '@/lib/footer-business'
 import { extractRelationId } from '@/lib/seo'
 import type { DateInput } from '@/lib/time'
 
 const SOCIAL_URL_FIELDS = ['zaloUrl', 'fanpageUrl', 'youtubeUrl', 'tiktokUrl'] as const
+const STRICT_HTTPS_CONTACT_FIELDS = ['messengerUrl', 'moitNoticeUrl'] as const
 
 function createBrandMediaValidator(kind: BrandAssetKind): Validate<unknown, unknown, unknown> {
   return async (value, { req }) => {
@@ -125,6 +128,11 @@ export const SiteSettings: GlobalConfig = {
                 path: `contact.${key}`,
                 message: normalized.message,
               })
+            }
+          }
+          for (const key of STRICT_HTTPS_CONTACT_FIELDS) {
+            if (typeof contact[key] === 'string') {
+              contact[key] = contact[key].trim()
             }
           }
           if (errors.length > 0) {
@@ -362,7 +370,7 @@ export const SiteSettings: GlobalConfig = {
               label: 'Thông tin liên hệ & Mạng xã hội',
               admin: {
                 description:
-                  'Hiển thị ở khối Liên hệ chân trang, nút nổi Zalo/Fanpage và trang liên hệ.',
+                  'Hiển thị ở khối Liên hệ chân trang, nút nổi Messenger/Zalo, logo Bộ Công Thương và trang liên hệ.',
               },
               fields: [
                 {
@@ -444,6 +452,33 @@ export const SiteSettings: GlobalConfig = {
                       admin: {
                         width: '50%',
                         description: 'Đường dẫn kênh TikTok của học viện (tùy chọn).',
+                      },
+                    },
+                  ],
+                },
+                {
+                  type: 'row',
+                  fields: [
+                    {
+                      name: 'messengerUrl',
+                      type: 'text',
+                      label: 'Liên kết Messenger',
+                      validate: validateMessengerUrl,
+                      admin: {
+                        width: '50%',
+                        description:
+                          'Nút nổi Messenger (tùy chọn). Chỉ chấp nhận https://m.me/... hoặc https://www.messenger.com/...',
+                      },
+                    },
+                    {
+                      name: 'moitNoticeUrl',
+                      type: 'text',
+                      label: 'Liên kết xác nhận Bộ Công Thương',
+                      validate: validateMoitNoticeUrl,
+                      admin: {
+                        width: '50%',
+                        description:
+                          'Đường dẫn HTTPS trang xác nhận thông báo Bộ Công Thương. Để trống sẽ ẩn logo "Đã thông báo Bộ Công Thương" ở chân trang.',
                       },
                     },
                   ],

@@ -82,6 +82,8 @@ describe('E3-06 — Navigation resolution -> Layout props mapping', () => {
           email: 'lienhe@bayacademy.com.vn',
           address: 'Hà Nội',
           zaloUrl: 'https://zalo.me/0900123456',
+          messengerUrl: 'https://m.me/bayacademy',
+          moitNoticeUrl: 'https://online.gov.vn/Home/WebDetails/12345',
           fanpageUrl: 'https://facebook.com/bayacademy',
           youtubeUrl: 'https://youtube.com/@bayacademy',
           tiktokUrl: null,
@@ -107,16 +109,18 @@ describe('E3-06 — Navigation resolution -> Layout props mapping', () => {
     // Footer
     expect(props.footer.columns.map((c) => c.title)).toEqual(['Khóa học'])
     expect(props.footer.contact.email).toBe('lienhe@bayacademy.com.vn')
+    expect(props.footer.contact.zaloUrl).toBe('https://zalo.me/0900123456')
+    expect(props.footer.moitNoticeUrl).toBe('https://online.gov.vn/Home/WebDetails/12345')
     expect(props.footer.contact.socialLinks.map((s) => s.label)).toEqual([
       'Fanpage',
       'YouTube',
       'Zalo',
     ])
 
-    // Floating contacts visible
+    // Floating contacts visible (Messenger + Zalo)
     expect(props.floating.visible).toBe(true)
+    expect(props.floating.messengerUrl).toBe('https://m.me/bayacademy')
     expect(props.floating.zaloUrl).toBe('https://zalo.me/0900123456')
-    expect(props.floating.hotlineHref).toBe('tel:0900123456')
 
     // TrustStrip filters blank entries
     expect(props.trustStrip.stats).toEqual([
@@ -136,8 +140,9 @@ describe('E3-06 — Navigation resolution -> Layout props mapping', () => {
     })
 
     expect(props.floating.visible).toBe(false)
+    expect(props.floating.messengerUrl).toBeNull()
     expect(props.floating.zaloUrl).toBeNull()
-    expect(props.floating.hotlineHref).toBeNull()
+    expect(props.footer.moitNoticeUrl).toBeNull()
     expect(props.header.hotline).toBeNull()
     expect(props.header.ctaHref).toBe('/courses/')
     expect(props.header.ctaExternal).toBe(false)

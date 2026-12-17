@@ -69,14 +69,14 @@ test.describe('E7-04 & E7-05 — Responsive layout (AC-RESP-01) & VideoObject JS
           expect(menuBox!.width).toBeGreaterThanOrEqual(44)
           expect(menuBox!.height).toBeGreaterThanOrEqual(44)
 
-          // Mobile fixed bottom bar must be visible with >= 44px tap targets
-          const mobileBar = page.locator('[data-testid="mobile-contact-bar"]')
-          await expect(mobileBar).toBeVisible()
-          const barActions = mobileBar.locator('a, button')
-          const actionCount = await barActions.count()
+          // Legacy circular floating buttons must be visible with >= 44px tap targets
+          const floatingContacts = page.locator('[data-testid="floating-contacts"]')
+          await expect(floatingContacts).toBeVisible()
+          const floatingActions = floatingContacts.locator('a, button')
+          const actionCount = await floatingActions.count()
           expect(actionCount).toBeGreaterThanOrEqual(1)
           for (let i = 0; i < actionCount; i += 1) {
-            const box = await barActions.nth(i).boundingBox()
+            const box = await floatingActions.nth(i).boundingBox()
             expect(box).not.toBeNull()
             expect(box!.height).toBeGreaterThanOrEqual(44)
           }

@@ -30,7 +30,7 @@ export function TrustStrip({ stats }: TrustStripProps) {
               <dt className="text-sm text-muted">{item.label}</dt>
               <AnimatedStatValue
                 value={item.value}
-                className="order-first text-2xl font-extrabold tracking-tight tabular-nums text-text sm:text-3xl"
+                className="order-first font-mono text-2xl font-bold tracking-tight tabular-nums text-text sm:text-3xl"
               />
             </div>
           ))}

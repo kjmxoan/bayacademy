@@ -160,7 +160,7 @@ test.describe('UX-03 — Configurable Branding & Gravatar-free Admin Avatar', ()
     })
     expect(saveBrandRes.status()).toBe(200)
 
-    // 5. Public homepage header & footer now render the uploaded logo image with alt = siteName and fixed height (32-40px)
+    // 5. Public homepage header & footer now render the uploaded logo image with alt = siteName and fixed 40px height inside 64px header
     await page.goto('/')
     const headerLogoImg = page.getByTestId('site-header-logo-img')
     await expect(headerLogoImg).toBeVisible()
@@ -169,8 +169,8 @@ test.describe('UX-03 — Configurable Branding & Gravatar-free Admin Avatar', ()
 
     const logoBox = await headerLogoImg.boundingBox()
     expect(logoBox).not.toBeNull()
-    expect(logoBox!.height).toBeGreaterThanOrEqual(32)
-    expect(logoBox!.height).toBeLessThanOrEqual(40)
+    expect(logoBox!.height).toBeGreaterThanOrEqual(36)
+    expect(logoBox!.height).toBeLessThanOrEqual(44)
 
     const footerLogoImg = page.getByTestId('site-footer-logo-img')
     await expect(footerLogoImg).toBeVisible()

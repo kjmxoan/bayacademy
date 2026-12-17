@@ -14,7 +14,7 @@ export interface CourseSectionTabsProps {
 }
 
 /**
- * UX-01 #2a: Sticky section navigation bar directly beneath the 72px sticky header.
+ * UX-01 #2a: Sticky section navigation bar directly beneath the 64px fixed header.
  * - Highlights active section on scroll via IntersectionObserver.
  * - Smooth-scrolls to clicked section (respecting `prefers-reduced-motion`).
  * - Horizontally scrollable on mobile with >= 44px tap targets.
@@ -103,7 +103,7 @@ export function CourseSectionTabs({ tabs }: CourseSectionTabsProps) {
   return (
     <div
       data-testid="course-section-tabs"
-      className="sticky top-[72px] z-20 border-b border-border bg-bg/95 backdrop-blur-sm"
+      className="sticky top-[64px] z-20 border-b border-border bg-bg/95 backdrop-blur-sm"
     >
       <Container>
         <nav
