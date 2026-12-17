@@ -197,31 +197,21 @@ export function buildGettingStartedChecklist(params: {
   const siteEnv = byId.get('site_env')
 
   const brandingDone = hasLogo && ogFavicon?.status === 'ok'
-  const brandingDesc = !hasLogo
-    ? 'Tải lên logo thương hiệu, biểu tượng trang và ảnh khi chia sẻ lên mạng xã hội.'
-    : ogFavicon?.status === 'ok'
-      ? 'Đã cấu hình đầy đủ logo, biểu tượng trang và ảnh chia sẻ mạng xã hội.'
-      : 'Đã có logo; hãy bổ sung thêm ảnh khi chia sẻ lên mạng xã hội và biểu tượng trang.'
+  const settingsDone = brandingDone && siteSettings?.status === 'ok'
+  const settingsDesc = settingsDone
+    ? 'Đã cấu hình đầy đủ logo, ảnh chia sẻ, hotline, Zalo và tài khoản chuyển khoản.'
+    : !brandingDone
+      ? 'Tải lên logo, biểu tượng trang, ảnh chia sẻ và điền thông tin liên hệ, tài khoản học phí.'
+      : (siteSettings?.summary ?? 'Điền hotline, email, Zalo và số tài khoản chuyển khoản.')
 
   const items: GettingStartedChecklistItem[] = [
     {
       id: 'branding',
-      title: 'Thay logo & ảnh chia sẻ website',
-      description: brandingDesc,
-      done: brandingDone,
+      title: 'Cài đặt logo, liên hệ & tài khoản học phí',
+      description: settingsDesc,
+      done: settingsDone,
       href: '/admin/globals/site-settings',
       actionLabel: 'Mở Cài đặt hệ thống',
-    },
-    {
-      id: 'contact_and_bank',
-      title: 'Cập nhật hotline, Zalo & tài khoản nhận học phí',
-      description:
-        siteSettings?.status === 'ok'
-          ? 'Đã điền đầy đủ thông tin liên hệ và tài khoản chuyển khoản.'
-          : (siteSettings?.summary ?? 'Điền hotline, email, Zalo và số tài khoản chuyển khoản.'),
-      done: siteSettings?.status === 'ok',
-      href: '/admin/globals/site-settings',
-      actionLabel: 'Cập nhật liên hệ',
     },
     {
       id: 'replace_sample_data',

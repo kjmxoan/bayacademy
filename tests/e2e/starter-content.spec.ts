@@ -115,7 +115,12 @@ test.describe('OPS-01 — Admin "Nạp nội dung khởi tạo" view, RBAC, and 
       const advancedGroup = page.getByTestId('nav-group-Nâng cao')
       await expect(advancedGroup).toBeVisible()
       await advancedGroup.locator('button.nav-group__toggle').click()
-      await expect(page.getByTestId('nav-starter-content-link')).toBeVisible()
+      // UX-14: Nạp nội dung khởi tạo is hidden from menu by default unless SHOW_STARTER_CONTENT=true
+      if (process.env.SHOW_STARTER_CONTENT === 'true') {
+        await expect(page.getByTestId('nav-starter-content-link')).toBeVisible()
+      } else {
+        await expect(page.getByTestId('nav-starter-content-link')).toHaveCount(0)
+      }
     }
 
     await page.goto('/admin/noi-dung-khoi-tao')

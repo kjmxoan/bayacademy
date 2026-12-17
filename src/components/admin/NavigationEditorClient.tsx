@@ -32,6 +32,7 @@ import { NavigationQuickAddModal } from './navigation-editor/NavigationQuickAddM
 
 export interface NavigationEditorClientProps {
   initialData: NavigationEditorViewData
+  canAccessAdvancedMode?: boolean
 }
 
 interface SelectedItemLookup {
@@ -156,7 +157,10 @@ function getDefaultSelection(tree: NavEditorTree, mode: 'header' | 'footer'): st
   return null
 }
 
-export function NavigationEditorClient({ initialData }: NavigationEditorClientProps) {
+export function NavigationEditorClient({
+  initialData,
+  canAccessAdvancedMode = false,
+}: NavigationEditorClientProps) {
   const [data, setData] = useState<NavigationEditorViewData>(initialData)
   const [baseline, setBaseline] = useState<NavEditorTree>(() => cloneTree(initialData.tree))
   const [draft, setDraft] = useState<NavEditorTree>(() => cloneTree(initialData.tree))
@@ -724,14 +728,16 @@ export function NavigationEditorClient({ initialData }: NavigationEditorClientPr
               Sắp xếp trực quan thanh menu đầu trang (tối đa 2 cấp) và các cột liên kết ở chân
               trang.
             </p>
-            <Link
-              href="/admin/globals/navigation/form"
-              className="bay-nav-advanced-link"
-              data-testid="nav-advanced-mode-link"
-              prefetch={false}
-            >
-              Chế độ nâng cao
-            </Link>
+            {canAccessAdvancedMode ? (
+              <Link
+                href="/admin/globals/navigation/form"
+                className="bay-nav-advanced-link"
+                data-testid="nav-advanced-mode-link"
+                prefetch={false}
+              >
+                Chế độ nâng cao
+              </Link>
+            ) : null}
           </div>
         </div>
 

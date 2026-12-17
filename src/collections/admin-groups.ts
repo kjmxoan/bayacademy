@@ -53,8 +53,8 @@ export const ADMIN_ENTITY_DESCRIPTIONS: Record<string, string> = {
   people: 'Hồ sơ giảng viên, phi công hướng dẫn và đội ngũ chuyên gia.',
   posts: 'Tin tức, hướng dẫn kỹ thuật bay và chia sẻ từ cộng đồng.',
   projects: 'Các dự án quay chụp, khảo sát và bay thực tế đã triển khai.',
-  'student-stories': 'Hành trình học viên đi làm thực tế sau khi hoàn thành khóa học.',
-  testimonials: 'Đánh giá và cảm nhận thực tế từ học viên đã tham gia lớp.',
+  'student-stories': 'Bài dài, có trang riêng.',
+  testimonials: '1–2 câu cảm nhận, hiện trong khối trên trang chủ/khóa học.',
   services: 'Dịch vụ xin giấy phép bay, cung cấp phi công và tư vấn thiết bị.',
   pages: 'Trang giới thiệu, chính sách bảo mật, điều khoản và các trang độc lập.',
   media: 'Kho ảnh bìa, ảnh khóa học, ảnh dự án và logo thương hiệu.',
@@ -63,8 +63,8 @@ export const ADMIN_ENTITY_DESCRIPTIONS: Record<string, string> = {
   navigation: 'Sắp xếp thanh menu đầu trang và các cột liên kết ở chân trang.',
   vocabularies: 'Nhóm phân loại lớn như Lĩnh vực đào tạo hay Loại dự án.',
   terms: 'Danh mục chi tiết bên trong từng bộ phân loại.',
-  slots: 'Khu vực hiển thị nội dung trên trang chủ và trang khóa học.',
-  'placement-items': 'Chọn bài, khóa học hoặc dự án xuất hiện trong từng khối hiển thị.',
+  slots: 'Khối trang chủ sửa ở màn Trang chủ. Ở đây chỉ dùng cho khối trang khóa học.',
+  'placement-items': 'Khối trang chủ sửa ở màn Trang chủ. Ở đây chỉ dùng cho khối trang khóa học.',
   redirects: 'Tự động chuyển khách từ đường dẫn cũ sang đường dẫn mới.',
   'registration-activities': 'Lịch sử cuộc gọi, ghi chú và các lần đổi trạng thái phiếu.',
   'system-audit-logs': 'Lịch sử các thao tác quản trị hệ thống quan trọng.',
@@ -87,7 +87,20 @@ export interface AdminCustomNavItem {
   adminOnly?: boolean
 }
 
-export function isCustomNavItemVisibleForUser(item: AdminCustomNavItem, user: unknown): boolean {
+export function isStarterContentMenuEnabled(
+  env: Record<string, string | undefined> = process.env,
+): boolean {
+  return env.SHOW_STARTER_CONTENT === 'true'
+}
+
+export function isCustomNavItemVisibleForUser(
+  item: AdminCustomNavItem,
+  user: unknown,
+  env: Record<string, string | undefined> = process.env,
+): boolean {
+  if (item.id === 'admin-starter-content' && !isStarterContentMenuEnabled(env)) {
+    return false
+  }
   return hasAnyRole(user, [...item.allowedRoles])
 }
 

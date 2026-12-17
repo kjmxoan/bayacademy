@@ -1,6 +1,6 @@
 # 03 — Hướng dẫn vận hành
 
-Cập nhật: 14/12/2026
+Cập nhật: 17/12/2026
 
 Tài liệu mô tả cách vận hành theo thiết kế. Các phần ghi "(E5)", "(E8)" sẽ được bổ sung ảnh chụp màn hình và thao tác chi tiết khi tính năng đó hoàn thành.
 
@@ -61,15 +61,14 @@ stateDiagram-v2
 
 **Tư vấn viên, mỗi ngày:**
 
-1. **Mở Bảng điều khiển đầu ngày tại `/admin` (đã hoạt động — E5-09, UX-02, BR-REG-09):**
-   - Bảng điều khiển được sắp xếp theo mức ưu tiên **Cảnh báo cần xử lý → Chỉ số tổng quan 30 ngày (KPI) → Gom lớp chờ**, tự thu gọn thành 1 dòng khi khối trống, hỗ trợ cả giao diện **Sáng** và **Tối** của Payload và **tuyệt đối không hiển thị họ tên hay SĐT khách trên Bảng điều khiển** (chỉ mã phiếu và số liệu tổng hợp; ẩn hoàn toàn với Biên tập viên).
-   - **Khối Cảnh báo cần xử lý (4 nhóm):** kèm số đếm và danh sách rút gọn (mã phiếu, khóa/lớp, người phụ trách, thời gian trễ) — bấm trực tiếp vào mã phiếu để mở màn chi tiết xử lý:
-     - **Chưa gọi:** phiếu `Mới tiếp nhận` đã quá `alertNewHours` giờ (mặc định 24 giờ) chưa chuyển trạng thái.
-     - **Giữ chỗ lâu chưa chuyển khoản:** phiếu `Đã giữ chỗ` đã quá `alertHeldDays` ngày (mặc định 3 ngày) chưa thanh toán. Hệ thống **chỉ nhắc, không bao giờ tự trả chỗ**.
+1. **Mở Bảng điều khiển đầu ngày tại `/admin` (đã hoạt động — E5-09, UX-02, UX-10, UX-14, BR-REG-09):**
+   - Bảng điều khiển hiển thị gọn theo vai trò: khối **Bắt đầu sử dụng** (chỉ Quản trị viên, có 1 nút duy nhất mở **Cài đặt hệ thống** cùng các bước ra mắt), hàng thẻ **Việc cần làm hôm nay**, khối **Tổng quan 30 ngày** rút gọn (đã bỏ 3 thẻ **Phiếu mới / Phiếu đã thanh toán / Doanh thu đã thu** vì đã có đầy đủ ở `/admin/thong-ke`, giữ **Nhóm chờ đủ ngưỡng**, biểu đồ phiếu mới theo tuần và nút **"Thống kê chi tiết →"** dành cho Quản trị viên), tiếp đến là **1 danh sách thống nhất "Phiếu cần xử lý hôm nay"** và khối **Đủ ngưỡng mở lớp** (ẩn hoàn toàn với Biên tập viên).
+   - **Danh sách thống nhất "Phiếu cần xử lý hôm nay" (gộp cảnh báo & phiếu mới):** hiển thị chung các phiếu `Mới tiếp nhận` cùng 4 nhóm nhắc việc quá hạn (có nút lọc nhanh theo từng nhóm ngay trên thẻ, không lộ số điện thoại dạng chữ mà dùng nút **"Gọi ngay"** `tel:`):
+     - **Chưa gọi quá hạn:** phiếu `Mới tiếp nhận` đã quá `alertNewHours` giờ (mặc định 24 giờ) chưa chuyển trạng thái.
+     - **Giữ chỗ lâu:** phiếu `Đã giữ chỗ` đã quá `alertHeldDays` ngày (mặc định 3 ngày) chưa thanh toán. Hệ thống **chỉ nhắc, không bao giờ tự trả chỗ**.
      - **Đến hẹn gọi lại:** phiếu còn mở có lịch hẹn gọi lại đến hết hôm nay theo giờ Việt Nam (`Asia/Ho_Chi_Minh`).
      - **Cần xử lý hoàn tiền / chuyển lớp:** phiếu `Đã thanh toán` thuộc lớp bị hủy hoặc có đánh dấu cần xử lý.
-   - Tư vấn viên chỉ thấy cảnh báo và số liệu KPI thuộc phiếu mình phụ trách và phiếu chưa ai nhận; Quản trị viên thấy toàn bộ và có thể chọn **Lọc theo người phụ trách** ngay trên Bảng điều khiển.
-   - **Hàng 4 thẻ KPI 30 ngày gần nhất (UX-02):** hiển thị **Phiếu mới 30 ngày**, **Phiếu đã thanh toán**, **Doanh thu đã thu**, **Nhóm chờ đủ ngưỡng** kèm **% tăng/giảm so với 30 ngày trước** (mũi tên và màu xanh/đỏ, hiện `"—"` khi kỳ trước bằng 0). Bấm từng thẻ để đi thẳng tới danh sách phiếu tương ứng, trang `/admin/thong-ke` (Quản trị viên) hoặc khối gom lớp.
+   - Tư vấn viên chỉ thấy phiếu thuộc phạm vi mình phụ trách và phiếu chưa ai nhận; Quản trị viên thấy toàn bộ và có thể chọn **Lọc theo người phụ trách** ngay trên tiêu đề bảng phiếu.
    - *Đặt lịch hẹn gọi lại:* Ngay trên màn chi tiết phiếu (cột trái, phần Thông tin khách hàng), chọn ngày giờ theo giờ Việt Nam rồi bấm **"Lưu lịch hẹn"** (hoặc **"Xóa hẹn"** khi đã gọi xong).
 2. **Tra cứu và lọc phiếu trên màn Danh sách phiếu (đã hoạt động — E5-08):**
    - Dùng thanh lọc nhanh **"Phiếu của tôi"** / **"Chưa ai nhận"** (Quản trị viên có thêm **"Người phụ trách đã nghỉ"**) và các bộ lọc **Trạng thái**, **Khóa học**, **Lớp học**, **Người phụ trách**.
@@ -173,11 +172,12 @@ Khi bật tính năng này, mỗi lần có **phiếu mới trên website**, **k
 | --- | --- | --- |
 | Mở và theo dõi lớp học | Biên tập viên hoặc admin | Lớp học (phân trang 25 lớp/trang tại DB, mặc định sắp lớp sắp khai giảng gần nhất lên đầu, lớp đã kết thúc xuống cuối; tìm tên lớp, lọc khóa/địa điểm/tiến độ, có cột **Sĩ số** `đã giữ/sức chứa` và link **"Xem dạng bảng đầy đủ"** khi cần chọn nhiều/xóa hàng loạt) → Tạo mới → chọn khóa, địa điểm, ngày, sức chứa, học phí → Xuất bản |
 | Cập nhật trình độ & thời lượng khóa học | Biên tập viên hoặc admin | Khóa học → chọn khóa → điền **Trình độ** (`Cơ bản` / `Trung cấp` / `Nâng cao`) và **Thời lượng** (ví dụ `"3 ngày"`) để hiện trên thẻ học phí và bộ lọc `/courses` |
-| Đổi nội dung trang chủ | Biên tập viên | Hiển thị → chọn khối → thêm, bỏ, sắp xếp nội dung, đặt ngày bắt đầu và kết thúc |
-| Đổi video nền tự chạy Hero trang chủ | Biên tập viên hoặc admin | Nội dung → **Thư viện video nền** (tải MP4 H.264 ≤ 15 MB, ≤ 35 giây, không tiếng) → Hiển thị → **Mục hiển thị (Placement Items)** của vị trí `home.showreel` → chọn **Video nền Hero (bản máy tính)** và tùy chọn bản điện thoại |
+| Đổi nội dung trang chủ & Số liệu uy tín | Biên tập viên hoặc admin | **Nội dung website → Trang chủ** (`/admin/trang-chu`): bật/tắt, chọn nội dung từng khối theo đúng thứ tự trên web và chọn **Ảnh nền** (tự lọc chỉ hiện ảnh, ẩn logo/favicon). Riêng thẻ **Số liệu uy tín** (ngay sau khối **Đầu trang**) do Quản trị viên cập nhật trực tiếp tại đây (đã ẩn khỏi Cài đặt hệ thống). Các mục nâng cao **Khối hiển thị (nâng cao)**, **Nội dung trong khối (nâng cao)** và **Bộ phân loại** chỉ hiện trong nhóm **Nâng cao** với Quản trị viên (dùng cho khối trang khóa học) |
+| Đổi video nền tự chạy Hero trang chủ | Biên tập viên hoặc admin | **Nâng cao → Video nền** (tải MP4 H.264 ≤ 15 MB, ≤ 35 giây, không tiếng) → **Nội dung website → Trang chủ** (`/admin/trang-chu`) → chọn video nền (desktop / mobile) ngay tại khối **Đầu trang** hoặc **Video giới thiệu** |
+| Sắp xếp Menu điều hướng | Biên tập viên hoặc admin | **Cài đặt → Menu điều hướng** (`/admin/globals/navigation`): kéo thả dạng cây 2 cấp, xem trước trực tiếp và thêm nhanh nhiều mục; tab **Chế độ nâng cao** (`/form`) chỉ hiển thị với Quản trị viên |
 | Đăng video dự án | Biên tập viên | Đăng video lên YouTube BAY trước → Dự án thực tế → Tạo mới → dán link YouTube, chọn ảnh bìa |
-| Đăng câu chuyện học viên | Biên tập viên | Phải có đồng ý của học viên (tin nhắn hoặc văn bản) trước → Câu chuyện học viên → tick "Đã có đồng ý" |
-| Đổi hotline, Zalo, Fanpage, tài khoản ngân hàng, số liệu uy tín, cấu hình SEO mặc định | Admin | Cài đặt hệ thống (Zalo, Hotline và Fanpage tự hiện trên thanh liên hệ dưới đáy điện thoại; mục nào để trống tự ẩn) |
+| Đăng câu chuyện học viên & trích dẫn ngắn | Biên tập viên | **Câu chuyện học viên** (*Bài dài, có trang riêng* — bắt buộc có xác nhận đồng ý của học viên trước khi xuất bản) và **Trích dẫn ngắn** (*1–2 câu cảm nhận, hiện trong khối trên trang chủ/khóa học*) |
+| Đổi hotline, Zalo, Fanpage, tài khoản ngân hàng, cấu hình SEO mặc định | Admin | **Cài đặt → Cài đặt hệ thống** (Zalo, Hotline và Fanpage tự hiện trên thanh liên hệ dưới đáy điện thoại; mục nào để trống tự ẩn; riêng **Số liệu uy tín** đã chuyển sang màn **Trang chủ**). Mục **Nạp nội dung khởi tạo** (`/admin/noi-dung-khoi-tao`) mặc định ẩn khỏi menu và chỉ hiện trong nhóm **Nâng cao** của Quản trị viên khi bật biến môi trường `SHOW_STARTER_CONTENT=true` |
 
 **Cấu hình tên website, logo, favicon và ảnh chia sẻ SEO mặc định (chỉ Quản trị viên — E7-01, UX-03):**
 

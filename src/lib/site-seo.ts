@@ -123,6 +123,60 @@ export async function fetchSiteSeoSettingsFromPayload(payload: Payload): Promise
   return mapSiteSeoSettings(settings as unknown as SiteSettingsSeoSource)
 }
 
+export interface PublicHomepageSiteMetadata {
+  storeFeatureEnabled: boolean
+  excludedBrandMediaIds: Set<number>
+  trustStats: Array<{ id?: string; value: string; label: string }>
+}
+
+/**
+ * Extracts strictly non-sensitive public homepage metadata (store flag, logo/favicon media IDs,
+ * and public trustStats strip) from `site-settings` for read-only display / media filtering
+ * when the current Editor user does not hold direct read access to `site-settings`.
+ */
+export async function fetchPublicHomepageSiteMetadata(
+  payload: Payload,
+): Promise<PublicHomepageSiteMetadata> {
+  const settings = await payload.findGlobal({
+    slug: 'site-settings',
+    depth: 0,
+    overrideAccess: true,
+  })
+  const excludedBrandMediaIds = new Set<number>()
+  for (const rawBrandMedia of [
+    settings.seo?.logo,
+    settings.seo?.logoOnDark,
+    settings.seo?.favicon,
+  ]) {
+    const id =
+      typeof rawBrandMedia === 'number'
+        ? rawBrandMedia
+        : rawBrandMedia && typeof rawBrandMedia === 'object' && 'id' in rawBrandMedia
+          ? (rawBrandMedia as { id?: unknown }).id
+          : null
+    if (typeof id === 'number') {
+      excludedBrandMediaIds.add(id)
+    }
+  }
+  const trustStats = Array.isArray(settings.trustStats)
+    ? settings.trustStats
+        .filter((row): row is { id?: string | null; value: string; label: string } =>
+          Boolean(row && typeof row.value === 'string' && typeof row.label === 'string'),
+        )
+        .map((row) => ({
+          ...(typeof row.id === 'string' && row.id.trim() ? { id: row.id } : {}),
+          value: row.value,
+          label: row.label,
+        }))
+    : []
+
+  return {
+    storeFeatureEnabled: settings.features?.store === true,
+    excludedBrandMediaIds,
+    trustStats,
+  }
+}
+
 const getCachedSiteSeoSettings = unstable_cache(
   async (): Promise<SiteSeoSettings> => {
     const payload = await getPayload({ config })

@@ -21,15 +21,14 @@ function validateOptionalRating(value: number | null | undefined): true | string
 export const Testimonials: CollectionConfig = {
   slug: 'testimonials',
   labels: {
-    singular: 'Cảm nhận học viên',
-    plural: 'Cảm nhận',
+    singular: 'Trích dẫn ngắn',
+    plural: 'Trích dẫn ngắn',
   },
   admin: {
     useAsTitle: 'authorName',
     defaultColumns: ['authorName', 'course', 'class', 'rating', '_status'],
     group: ADMIN_GROUPS.WEBSITE_CONTENT,
-    description:
-      'Lời chia sẻ, đánh giá thực tế của học viên (chỉ hiển thị công khai khi đã xuất bản).',
+    description: '1–2 câu cảm nhận, hiện trong khối trên trang chủ/khóa học',
   },
   versions: {
     drafts: true,

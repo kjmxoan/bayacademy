@@ -26,14 +26,13 @@ export const StudentStories: CollectionConfig = {
   slug: 'student-stories',
   labels: {
     singular: 'Câu chuyện học viên',
-    plural: 'Câu chuyện',
+    plural: 'Câu chuyện học viên',
   },
   admin: {
     useAsTitle: 'title',
     defaultColumns: ['title', 'studentName', 'course', 'consentConfirmed', '_status'],
     group: ADMIN_GROUPS.WEBSITE_CONTENT,
-    description:
-      'Hành trình học viên đi làm thực tế sau khóa học. Chỉ xuất bản được khi đã có xác nhận đồng ý của học viên.',
+    description: 'Bài dài, có trang riêng',
   },
   versions: {
     drafts: true,

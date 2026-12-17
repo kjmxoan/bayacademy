@@ -4,7 +4,7 @@ import path from 'node:path'
 import { type CollectionConfig, ValidationError } from 'payload'
 
 import { backgroundVideoAccess, nobodyField } from '@/access'
-import { ADMIN_GROUPS } from '@/collections/admin-groups'
+import { ADMIN_GROUPS, hideUnlessEditorOrAdmin } from '@/collections/admin-groups'
 import { resolveMediaDir } from '@/collections/Media'
 import {
   createRevalidateAfterChangeHook,
@@ -67,7 +67,8 @@ export const BackgroundVideos: CollectionConfig = {
     plural: 'Video nền',
   },
   admin: {
-    group: ADMIN_GROUPS.WEBSITE_CONTENT,
+    group: ADMIN_GROUPS.ADVANCED,
+    hidden: hideUnlessEditorOrAdmin,
     useAsTitle: 'title',
     defaultColumns: ['title', 'durationSeconds', 'width', 'height', 'filesize', 'updatedAt'],
     description:

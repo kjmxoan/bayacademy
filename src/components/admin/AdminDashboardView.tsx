@@ -19,11 +19,7 @@ import {
   loadDashboardTodayTickets,
   UPCOMING_CLASSES_WINDOW_DAYS,
 } from '@/lib/admin-dashboard'
-import {
-  buildDashboardSystemStatusSummary,
-  buildSparklineSvgPaths,
-  formatTodayTicketCountLabel,
-} from '@/lib/admin-ui-helpers'
+import { buildDashboardSystemStatusSummary, buildSparklineSvgPaths } from '@/lib/admin-ui-helpers'
 import { readBackupStatus } from '@/lib/backup-status'
 import { getCrmDashboardAlerts } from '@/lib/crm-dashboard'
 import { readSystemStatus } from '@/lib/system-status'
@@ -33,7 +29,6 @@ import { Gutter } from '@payloadcms/ui'
 import { EntityType, type EntityToGroup, groupNavItems } from '@payloadcms/ui/shared'
 
 import { AdminIcon } from './AdminNavIcons'
-import { CrmDashboardAlertsClient } from './CrmDashboardAlertsClient'
 import {
   type DashboardEntityCard,
   type DashboardEntityGroup,
@@ -41,6 +36,7 @@ import {
 } from './DashboardEntityGroupsClient'
 import { DashboardGettingStartedClient } from './DashboardGettingStartedClient'
 import { DashboardKpiCards } from './DashboardKpiCards'
+import { DashboardUnifiedTicketsClient } from './DashboardUnifiedTicketsClient'
 import { DashboardWaitlistGroups } from './DashboardWaitlistGroups'
 
 function formatRecordCountLabel(slug: string, count: number): string {
@@ -420,86 +416,12 @@ export async function AdminDashboardView(props: ServerProps) {
       {/* 4. 30-day Overview KPIs + weekly SVG chart (Admin & Consultant only) */}
       {isCrmRole ? <DashboardKpiCards {...props} /> : null}
 
-      {/* 5. Bottom 2/3 + 1/3 row: "Phiếu cần xử lý hôm nay" + "Thao tác nhanh" */}
+      {/* 5. Bottom 2/3 + 1/3 row: Unified "Phiếu cần xử lý hôm nay" + "Thao tác nhanh" */}
       <div
-        className={`bay-dash-split-row${todayTickets ? ' bay-dash-split-row--2-1' : ' bay-dash-split-row--single'}`}
+        className={`bay-dash-split-row${todayTickets && alertsData ? ' bay-dash-split-row--2-1' : ' bay-dash-split-row--single'}`}
       >
-        {todayTickets ? (
-          <section
-            className="bay-card bay-today-tickets-card"
-            data-testid="dashboard-today-tickets"
-            aria-label="Phiếu cần xử lý hôm nay"
-          >
-            <div className="bay-card-header">
-              <div>
-                <h2 className="bay-card-title">Phiếu cần xử lý hôm nay</h2>
-                <span className="bay-card-sub" data-testid="today-tickets-count">
-                  {formatTodayTicketCountLabel(todayTickets.totalCount)}
-                </span>
-              </div>
-              <Link
-                href="/admin/collections/registrations"
-                className="bay-text-link"
-                data-testid="today-tickets-view-all"
-              >
-                Xem tất cả →
-              </Link>
-            </div>
-
-            {todayTickets.items.length === 0 ? (
-              <div className="bay-today-tickets-empty" data-testid="today-tickets-empty">
-                Không có phiếu mới hoặc quá hạn cần xử lý hôm nay.
-              </div>
-            ) : (
-              <div className="bay-today-tickets-table-wrap">
-                <table className="bay-today-tickets-table">
-                  <thead>
-                    <tr>
-                      <th>Mã phiếu</th>
-                      <th>Học viên</th>
-                      <th>Trạng thái</th>
-                      <th>Ngày tạo</th>
-                      <th>Thao tác</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {todayTickets.items.map((ticket) => (
-                      <tr key={ticket.id} data-testid={`today-ticket-row-${ticket.code}`}>
-                        <td>
-                          <Link href={ticket.href} className="bay-ticket-code-link">
-                            {ticket.code}
-                          </Link>
-                        </td>
-                        <td className="bay-ticket-name-cell">{ticket.fullName}</td>
-                        <td>
-                          <span className={`bay-status-pill bay-status-pill--${ticket.tone}`}>
-                            <span className="bay-status-pill-dot" aria-hidden="true" />
-                            <span>{ticket.statusLabel}</span>
-                          </span>
-                        </td>
-                        <td className="bay-ticket-date-cell">{ticket.createdAtLabel}</td>
-                        <td className="bay-ticket-action-cell">
-                          {ticket.callHref ? (
-                            <a
-                              href={ticket.callHref}
-                              className="bay-ticket-call-link"
-                              data-testid={`today-ticket-call-${ticket.code}`}
-                            >
-                              Gọi ngay
-                            </a>
-                          ) : (
-                            <Link href={ticket.href} className="bay-ticket-call-link">
-                              Mở phiếu
-                            </Link>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </section>
+        {todayTickets && alertsData ? (
+          <DashboardUnifiedTicketsClient todayTickets={todayTickets} initialAlerts={alertsData} />
         ) : null}
 
         {quickActions.length > 0 ? (
@@ -534,8 +456,7 @@ export async function AdminDashboardView(props: ServerProps) {
         ) : null}
       </div>
 
-      {/* 6. Existing CRM Alerts, Waitlist Ready Groups, and Entity Catalog below */}
-      {alertsData ? <CrmDashboardAlertsClient initialData={alertsData} /> : null}
+      {/* 6. Waitlist Ready Groups and Entity Catalog below (alerts merged into unified tickets card above) */}
       {isCrmRole ? <DashboardWaitlistGroups {...props} /> : null}
       <DashboardEntityGroupsClient groups={entityGroups} />
     </Gutter>

@@ -12,6 +12,7 @@ import {
   type HomepageEditorVideoOption,
   type HomepageEditorViewData,
   type HomepageSelectableDocOption,
+  type HomepageTrustStatItem,
   isDrawerSupportedCollection,
   SLOT_MODE_LABELS,
   type SlotMode,
@@ -27,6 +28,7 @@ import {
   updateHomepageHeroMediaAction,
   updateHomepageSlotItemAction,
   updateHomepageSlotSettingsAction,
+  updateHomepageTrustStatsAction,
 } from './homepage-editor/actions'
 import { PlacementDrawerClient } from './PlacementDrawerClient'
 
@@ -152,6 +154,15 @@ export function HomepageEditorClient({ initialData }: HomepageEditorClientProps)
     text: string
   } | null>(null)
 
+  const [trustDraft, setTrustDraft] = useState<HomepageTrustStatItem[]>(() =>
+    initialData.trustStats.map((row) => ({ ...row })),
+  )
+  const [trustFeedback, setTrustFeedback] = useState<{
+    tone: 'success' | 'error'
+    text: string
+  } | null>(null)
+  const [isSavingTrust, setIsSavingTrust] = useState(false)
+
   // Slot settings draft inside drawer
   const [settingsTitle, setSettingsTitle] = useState('')
   const [settingsSubtitle, setSettingsSubtitle] = useState('')
@@ -183,6 +194,7 @@ export function HomepageEditorClient({ initialData }: HomepageEditorClientProps)
     (nextData: HomepageEditorViewData) => {
       setData(nextData)
       setHeroDrafts(buildHeroDraftMap(nextData.blocks))
+      setTrustDraft(nextData.trustStats.map((row) => ({ ...row })))
       if (activeSlotKey) {
         const refreshedBlock = nextData.blocks.find((b) => b.slotKey === activeSlotKey)
         if (refreshedBlock) {
@@ -446,6 +458,32 @@ export function HomepageEditorClient({ initialData }: HomepageEditorClientProps)
 
   const stepNav = useMemo(() => [{ label: 'Trang chủ' }], [])
 
+  const trustDirty = useMemo(() => {
+    if (trustDraft.length !== data.trustStats.length) return true
+    return trustDraft.some(
+      (row, idx) =>
+        row.value !== data.trustStats[idx]?.value || row.label !== data.trustStats[idx]?.label,
+    )
+  }, [trustDraft, data.trustStats])
+
+  const handleSaveTrustStats = () => {
+    setTrustFeedback(null)
+    setIsSavingTrust(true)
+    startTransition(async () => {
+      const res = await updateHomepageTrustStatsAction({ items: trustDraft })
+      setIsSavingTrust(false)
+      if (!res.ok) {
+        setTrustFeedback({ tone: 'error', text: res.error })
+        return
+      }
+      syncAfterDataUpdate(res.data)
+      setTrustFeedback({
+        tone: 'success',
+        text: res.message ?? 'Đã lưu dải số liệu uy tín.',
+      })
+    })
+  }
+
   return (
     <div className="bay-home-editor" data-testid="homepage-editor">
       <SetStepNav nav={stepNav} />
@@ -521,363 +559,598 @@ export function HomepageEditorClient({ initialData }: HomepageEditorClientProps)
             selectedMediaOption?.url ?? block.heroMedia?.backgroundImageUrl ?? null
 
           return (
-            <article
-              key={block.slotKey}
-              className={`bay-card bay-home-card${block.enabled ? '' : ' bay-home-card--disabled'}`}
-              data-home-block-key={block.slotKey}
-              data-testid={`home-block-card-${block.slotKey}`}
-            >
-              {/* Card Top Bar */}
-              <div className="bay-home-card-top">
-                <div className="bay-home-card-identity">
-                  <span className="bay-home-order-badge" aria-hidden="true">
-                    {formatOrderBadge(block.order)}
-                  </span>
-
-                  <div className="bay-home-card-title-wrap">
-                    <div className="bay-home-card-name-row">
-                      <h2 className="bay-home-card-name">{block.vietnameseName}</h2>
-
-                      <span
-                        className={`bay-home-mode-pill bay-home-mode-pill--${block.mode}`}
-                        data-testid={`home-block-mode-${block.slotKey}`}
-                      >
-                        {block.modeLabel}
-                      </span>
-
-                      <span
-                        className={`bay-status-pill ${
-                          block.enabled && !block.storeGatedOff
-                            ? 'bay-status-pill--success'
-                            : 'bay-status-pill--neutral'
-                        }`}
-                        data-testid={`home-block-count-${block.slotKey}`}
-                      >
-                        <span className="bay-status-pill-dot" aria-hidden="true" />
-                        <span>
-                          {block.storeGatedOff
-                            ? 'Chờ bật BAY Store'
-                            : block.enabled
-                              ? `${block.displayedCount} / ${block.limit} mục`
-                              : 'Đang tắt'}
-                        </span>
-                      </span>
-                    </div>
-
-                    <p className="bay-home-card-desc">
-                      {block.slotTitle && block.slotTitle !== block.vietnameseName
-                        ? `Tiêu đề trên web: "${block.slotTitle}"`
-                        : block.shortDescription}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="bay-home-card-controls">
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={block.enabled}
-                    aria-label={`${block.enabled ? 'Tắt' : 'Bật'} khối ${block.vietnameseName}`}
-                    className={`bay-home-switch${block.enabled ? ' bay-home-switch--on' : ''}`}
-                    data-testid={`home-block-toggle-${block.slotKey}`}
-                    disabled={isTogglingThis}
-                    onClick={() => handleToggleSlot(block)}
-                  >
-                    <span className="bay-home-switch-track" aria-hidden="true">
-                      <span className="bay-home-switch-thumb" />
+            <React.Fragment key={block.slotKey}>
+              <article
+                className={`bay-card bay-home-card${block.enabled ? '' : ' bay-home-card--disabled'}`}
+                data-home-block-key={block.slotKey}
+                data-testid={`home-block-card-${block.slotKey}`}
+              >
+                {/* Card Top Bar */}
+                <div className="bay-home-card-top">
+                  <div className="bay-home-card-identity">
+                    <span className="bay-home-order-badge" aria-hidden="true">
+                      {formatOrderBadge(block.order)}
                     </span>
-                    <span className="bay-home-switch-label">
-                      {isTogglingThis ? 'Đang lưu...' : block.enabled ? 'Bật' : 'Tắt'}
-                    </span>
-                  </button>
-                </div>
-              </div>
 
-              {/* Active Content Thumbnails Preview */}
-              <div className="bay-home-card-body">
-                {block.storeGatedOff ? (
-                  <p className="bay-home-empty-hint">
-                    Khối BAY Store đang tạm ẩn theo cờ tính năng hệ thống ở giai đoạn 1.
-                  </p>
-                ) : !block.enabled ? (
-                  <p className="bay-home-empty-hint">
-                    Khối đang tắt — khách truy cập trang chủ hiện không thấy phần này.
-                  </p>
-                ) : block.activeItems.length === 0 ? (
-                  <p className="bay-home-empty-hint">
-                    Chưa có nội dung xuất bản nào hiển thị trong khối này. Bấm &ldquo;Sửa nội
-                    dung&rdquo; để ghim mục hiển thị.
-                  </p>
-                ) : (
-                  <div
-                    className="bay-home-thumbs-strip"
-                    data-testid={`home-block-thumbs-${block.slotKey}`}
-                  >
-                    {block.activeItems.slice(0, 6).map((item) => (
-                      <div
-                        key={`${item.contentType}-${item.docId}`}
-                        className="bay-home-thumb-chip"
-                        title={`${item.title} (${CONTENT_TYPE_LABELS[item.contentType] ?? item.contentType})`}
-                      >
-                        <span className="bay-home-thumb-box">
-                          {item.thumbnailUrl ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img
-                              src={item.thumbnailUrl}
-                              alt={item.thumbnailAlt || item.title}
-                              className="bay-home-thumb-img"
-                              loading="lazy"
-                            />
-                          ) : (
-                            <span className="bay-home-thumb-fallback" aria-hidden="true">
-                              {getInitials(item.title)}
-                            </span>
-                          )}
+                    <div className="bay-home-card-title-wrap">
+                      <div className="bay-home-card-name-row">
+                        <h2 className="bay-home-card-name">{block.vietnameseName}</h2>
+
+                        <span
+                          className={`bay-home-mode-pill bay-home-mode-pill--${block.mode}`}
+                          data-testid={`home-block-mode-${block.slotKey}`}
+                        >
+                          {block.modeLabel}
                         </span>
-                        <span className="bay-home-thumb-meta">
-                          <span className="bay-home-thumb-title">{item.title}</span>
-                          <span className="bay-home-thumb-type">
-                            {CONTENT_TYPE_LABELS[item.contentType] ?? item.contentType}
-                            {item.source === 'auto' ? ' · Tự động' : ''}
+
+                        <span
+                          className={`bay-status-pill ${
+                            block.enabled && !block.storeGatedOff
+                              ? 'bay-status-pill--success'
+                              : 'bay-status-pill--neutral'
+                          }`}
+                          data-testid={`home-block-count-${block.slotKey}`}
+                        >
+                          <span className="bay-status-pill-dot" aria-hidden="true" />
+                          <span>
+                            {block.storeGatedOff
+                              ? 'Chờ bật BAY Store'
+                              : block.enabled
+                                ? `${block.displayedCount} / ${block.limit} mục`
+                                : 'Đang tắt'}
                           </span>
                         </span>
                       </div>
-                    ))}
-                    {block.activeItems.length > 6 ? (
-                      <span className="bay-home-thumb-more">
-                        +{block.activeItems.length - 6} mục khác
-                      </span>
-                    ) : null}
-                  </div>
-                )}
 
-                {/* Quick Media & Background Video Panel strictly for Đầu trang & Video giới thiệu */}
-                {block.supportsHeroMedia && block.heroMedia && heroDraft ? (
-                  <div
-                    className="bay-home-hero-media"
-                    data-testid={`hero-media-panel-${block.slotKey}`}
-                  >
-                    <div className="bay-home-hero-media-head">
-                      <div className="bay-home-hero-media-status-group">
-                        <span
-                          className={`bay-status-pill ${
-                            block.heroMedia.hasVideo
-                              ? 'bay-status-pill--success'
-                              : 'bay-status-pill--warning'
-                          }`}
-                          data-testid={`hero-video-status-${block.slotKey}`}
-                        >
-                          <span className="bay-status-pill-dot" aria-hidden="true" />
-                          <span>{block.heroMedia.videoStatusLabel}</span>
-                        </span>
-                        <span className="bay-home-hero-media-note">
-                          {block.heroMedia.helperNote}
-                        </span>
-                      </div>
-
-                      <div className="bay-home-hero-media-links">
-                        <Link
-                          href="/admin/collections/background-videos/create"
-                          className="bay-text-link"
-                        >
-                          + Tải video nền mới
-                        </Link>
-                        <Link href="/admin/collections/media/create" className="bay-text-link">
-                          + Tải ảnh nền
-                        </Link>
-                      </div>
-                    </div>
-
-                    {!block.heroMedia.primaryPlacementItemId ? (
-                      <p className="bay-home-empty-hint">
-                        Khối chưa có mục nội dung chính. Bấm &ldquo;Sửa nội dung&rdquo; để ghim một
-                        Khóa học hoặc Dự án trước khi gắn ảnh và video nền.
+                      <p className="bay-home-card-desc">
+                        {block.slotTitle && block.slotTitle !== block.vietnameseName
+                          ? `Tiêu đề trên web: "${block.slotTitle}"`
+                          : block.shortDescription}
                       </p>
-                    ) : (
-                      <>
-                        <div className="bay-home-hero-media-grid">
-                          {/* Quick picker 1: Ảnh nền */}
-                          <div className="bay-home-field">
-                            <label
-                              htmlFor={`hero-bg-image-${block.slotKey}`}
-                              className="bay-home-field-label"
-                            >
-                              Ảnh nền
-                            </label>
-                            <div className="bay-home-image-select-row">
-                              <span className="bay-home-mini-preview" aria-hidden="true">
-                                {previewImageUrl ? (
-                                  // eslint-disable-next-line @next/next/no-img-element
-                                  <img
-                                    src={previewImageUrl}
-                                    alt={block.heroMedia.backgroundImageAlt || 'Ảnh nền'}
-                                    className="bay-home-mini-preview-img"
-                                  />
-                                ) : (
-                                  <AdminIcon name="media" size={16} />
-                                )}
+                    </div>
+                  </div>
+
+                  <div className="bay-home-card-controls">
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={block.enabled}
+                      aria-label={`${block.enabled ? 'Tắt' : 'Bật'} khối ${block.vietnameseName}`}
+                      className={`bay-home-switch${block.enabled ? ' bay-home-switch--on' : ''}`}
+                      data-testid={`home-block-toggle-${block.slotKey}`}
+                      disabled={isTogglingThis}
+                      onClick={() => handleToggleSlot(block)}
+                    >
+                      <span className="bay-home-switch-track" aria-hidden="true">
+                        <span className="bay-home-switch-thumb" />
+                      </span>
+                      <span className="bay-home-switch-label">
+                        {isTogglingThis ? 'Đang lưu...' : block.enabled ? 'Bật' : 'Tắt'}
+                      </span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Active Content Thumbnails Preview */}
+                <div className="bay-home-card-body">
+                  {block.storeGatedOff ? (
+                    <p className="bay-home-empty-hint">
+                      Khối BAY Store đang tạm ẩn theo cờ tính năng hệ thống ở giai đoạn 1.
+                    </p>
+                  ) : !block.enabled ? (
+                    <p className="bay-home-empty-hint">
+                      Khối đang tắt — khách truy cập trang chủ hiện không thấy phần này.
+                    </p>
+                  ) : block.activeItems.length === 0 ? (
+                    <p className="bay-home-empty-hint">
+                      Chưa có nội dung xuất bản nào hiển thị trong khối này. Bấm &ldquo;Sửa nội
+                      dung&rdquo; để ghim mục hiển thị.
+                    </p>
+                  ) : (
+                    <div
+                      className="bay-home-thumbs-strip"
+                      data-testid={`home-block-thumbs-${block.slotKey}`}
+                    >
+                      {block.activeItems.slice(0, 6).map((item) => (
+                        <div
+                          key={`${item.contentType}-${item.docId}`}
+                          className="bay-home-thumb-chip"
+                          title={`${item.title} (${CONTENT_TYPE_LABELS[item.contentType] ?? item.contentType})`}
+                        >
+                          <span className="bay-home-thumb-box">
+                            {item.thumbnailUrl ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                src={item.thumbnailUrl}
+                                alt={item.thumbnailAlt || item.title}
+                                className="bay-home-thumb-img"
+                                loading="lazy"
+                              />
+                            ) : (
+                              <span className="bay-home-thumb-fallback" aria-hidden="true">
+                                {getInitials(item.title)}
                               </span>
+                            )}
+                          </span>
+                          <span className="bay-home-thumb-meta">
+                            <span className="bay-home-thumb-title">{item.title}</span>
+                            <span className="bay-home-thumb-type">
+                              {CONTENT_TYPE_LABELS[item.contentType] ?? item.contentType}
+                              {item.source === 'auto' ? ' · Tự động' : ''}
+                            </span>
+                          </span>
+                        </div>
+                      ))}
+                      {block.activeItems.length > 6 ? (
+                        <span className="bay-home-thumb-more">
+                          +{block.activeItems.length - 6} mục khác
+                        </span>
+                      ) : null}
+                    </div>
+                  )}
+
+                  {/* Quick Media & Background Video Panel strictly for Đầu trang & Video giới thiệu */}
+                  {block.supportsHeroMedia && block.heroMedia && heroDraft ? (
+                    <div
+                      className="bay-home-hero-media"
+                      data-testid={`hero-media-panel-${block.slotKey}`}
+                    >
+                      <div className="bay-home-hero-media-head">
+                        <div className="bay-home-hero-media-status-group">
+                          <span
+                            className={`bay-status-pill ${
+                              block.heroMedia.hasVideo
+                                ? 'bay-status-pill--success'
+                                : 'bay-status-pill--warning'
+                            }`}
+                            data-testid={`hero-video-status-${block.slotKey}`}
+                          >
+                            <span className="bay-status-pill-dot" aria-hidden="true" />
+                            <span>{block.heroMedia.videoStatusLabel}</span>
+                          </span>
+                          <span className="bay-home-hero-media-note">
+                            {block.heroMedia.helperNote}
+                          </span>
+                        </div>
+
+                        <div className="bay-home-hero-media-links">
+                          <Link
+                            href="/admin/collections/background-videos/create"
+                            className="bay-text-link"
+                          >
+                            + Tải video nền mới
+                          </Link>
+                          <Link href="/admin/collections/media/create" className="bay-text-link">
+                            + Tải ảnh nền
+                          </Link>
+                        </div>
+                      </div>
+
+                      {!block.heroMedia.primaryPlacementItemId ? (
+                        <p className="bay-home-empty-hint">
+                          Khối chưa có mục nội dung chính. Bấm &ldquo;Sửa nội dung&rdquo; để ghim
+                          một Khóa học hoặc Dự án trước khi gắn ảnh và video nền.
+                        </p>
+                      ) : (
+                        <>
+                          <div className="bay-home-hero-media-grid">
+                            {/* Quick picker 1: Ảnh nền */}
+                            <div className="bay-home-field">
+                              <label
+                                htmlFor={`hero-bg-image-${block.slotKey}`}
+                                className="bay-home-field-label"
+                              >
+                                Ảnh nền
+                              </label>
+                              <div className="bay-home-image-select-row">
+                                <span className="bay-home-mini-preview" aria-hidden="true">
+                                  {previewImageUrl ? (
+                                    // eslint-disable-next-line @next/next/no-img-element
+                                    <img
+                                      src={previewImageUrl}
+                                      alt={block.heroMedia.backgroundImageAlt || 'Ảnh nền'}
+                                      className="bay-home-mini-preview-img"
+                                    />
+                                  ) : (
+                                    <AdminIcon name="media" size={16} />
+                                  )}
+                                </span>
+                                <select
+                                  id={`hero-bg-image-${block.slotKey}`}
+                                  className="bay-home-select"
+                                  data-testid={`hero-bg-image-select-${block.slotKey}`}
+                                  disabled={!block.heroMedia.imageFieldName || isSavingHeroThis}
+                                  value={heroDraft.backgroundImageId}
+                                  onChange={(event) => {
+                                    const val = event.target.value
+                                    setHeroDrafts((prev) => ({
+                                      ...prev,
+                                      [block.slotKey]: {
+                                        ...heroDraft,
+                                        backgroundImageId: val,
+                                      },
+                                    }))
+                                  }}
+                                >
+                                  <option value="">Chưa gắn ảnh nền</option>
+                                  {data.mediaItems.map((media) => (
+                                    <option key={media.id} value={String(media.id)}>
+                                      {formatMediaOptionLabel(media)}
+                                    </option>
+                                  ))}
+                                </select>
+                              </div>
+                            </div>
+
+                            {/* Quick picker 2: Video nền (desktop) */}
+                            <div className="bay-home-field">
+                              <label
+                                htmlFor={`hero-desktop-video-${block.slotKey}`}
+                                className="bay-home-field-label"
+                              >
+                                Video nền (desktop)
+                              </label>
                               <select
-                                id={`hero-bg-image-${block.slotKey}`}
+                                id={`hero-desktop-video-${block.slotKey}`}
                                 className="bay-home-select"
-                                data-testid={`hero-bg-image-select-${block.slotKey}`}
-                                disabled={!block.heroMedia.imageFieldName || isSavingHeroThis}
-                                value={heroDraft.backgroundImageId}
+                                data-testid={`hero-desktop-video-select-${block.slotKey}`}
+                                disabled={isSavingHeroThis}
+                                value={heroDraft.desktopVideoId}
                                 onChange={(event) => {
                                   const val = event.target.value
                                   setHeroDrafts((prev) => ({
                                     ...prev,
                                     [block.slotKey]: {
                                       ...heroDraft,
-                                      backgroundImageId: val,
+                                      desktopVideoId: val,
+                                      mobileVideoId: val ? heroDraft.mobileVideoId : '',
                                     },
                                   }))
                                 }}
                               >
-                                <option value="">Chưa gắn ảnh nền</option>
-                                {data.mediaItems.map((media) => (
-                                  <option key={media.id} value={String(media.id)}>
-                                    {formatMediaOptionLabel(media)}
+                                <option value="">Không dùng (hình động mặc định)</option>
+                                {data.backgroundVideos.map((video) => (
+                                  <option key={video.id} value={String(video.id)}>
+                                    {formatVideoOptionLabel(video)}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+
+                            {/* Quick picker 3: Video nền (mobile) */}
+                            <div className="bay-home-field">
+                              <label
+                                htmlFor={`hero-mobile-video-${block.slotKey}`}
+                                className="bay-home-field-label"
+                              >
+                                Video nền (mobile)
+                              </label>
+                              <select
+                                id={`hero-mobile-video-${block.slotKey}`}
+                                className="bay-home-select"
+                                data-testid={`hero-mobile-video-select-${block.slotKey}`}
+                                disabled={!heroDraft.desktopVideoId || isSavingHeroThis}
+                                value={heroDraft.mobileVideoId}
+                                onChange={(event) => {
+                                  const val = event.target.value
+                                  setHeroDrafts((prev) => ({
+                                    ...prev,
+                                    [block.slotKey]: {
+                                      ...heroDraft,
+                                      mobileVideoId: val,
+                                    },
+                                  }))
+                                }}
+                              >
+                                <option value="">
+                                  {heroDraft.desktopVideoId
+                                    ? 'Dùng chung video desktop'
+                                    : 'Chọn video desktop trước'}
+                                </option>
+                                {data.backgroundVideos.map((video) => (
+                                  <option key={video.id} value={String(video.id)}>
+                                    {formatVideoOptionLabel(video)}
                                   </option>
                                 ))}
                               </select>
                             </div>
                           </div>
 
-                          {/* Quick picker 2: Video nền (desktop) */}
-                          <div className="bay-home-field">
-                            <label
-                              htmlFor={`hero-desktop-video-${block.slotKey}`}
-                              className="bay-home-field-label"
-                            >
-                              Video nền (desktop)
-                            </label>
-                            <select
-                              id={`hero-desktop-video-${block.slotKey}`}
-                              className="bay-home-select"
-                              data-testid={`hero-desktop-video-select-${block.slotKey}`}
+                          <div className="bay-home-hero-media-footer">
+                            <div className="bay-home-hero-media-feedback">
+                              {heroMsg ? (
+                                <span
+                                  role={heroMsg.tone === 'error' ? 'alert' : 'status'}
+                                  className={`bay-home-inline-msg bay-home-inline-msg--${heroMsg.tone}`}
+                                  data-testid={`hero-media-feedback-${block.slotKey}`}
+                                >
+                                  {heroMsg.text}
+                                </span>
+                              ) : (
+                                <span className="bay-home-hero-source-hint">
+                                  Mục chính: <strong>{block.heroMedia.primaryContentTitle}</strong>
+                                </span>
+                              )}
+                            </div>
+
+                            <button
+                              type="button"
+                              className={
+                                heroDirty
+                                  ? 'bay-home-btn-orange bay-btn-sm'
+                                  : 'bay-btn-navy bay-btn-sm'
+                              }
+                              data-testid={`hero-media-save-${block.slotKey}`}
                               disabled={isSavingHeroThis}
-                              value={heroDraft.desktopVideoId}
-                              onChange={(event) => {
-                                const val = event.target.value
-                                setHeroDrafts((prev) => ({
-                                  ...prev,
-                                  [block.slotKey]: {
-                                    ...heroDraft,
-                                    desktopVideoId: val,
-                                    mobileVideoId: val ? heroDraft.mobileVideoId : '',
-                                  },
-                                }))
-                              }}
+                              onClick={() => handleSaveHeroMedia(block)}
                             >
-                              <option value="">Không dùng (hình động mặc định)</option>
-                              {data.backgroundVideos.map((video) => (
-                                <option key={video.id} value={String(video.id)}>
-                                  {formatVideoOptionLabel(video)}
-                                </option>
-                              ))}
-                            </select>
+                              {isSavingHeroThis ? 'Đang lưu...' : 'Lưu ảnh & video nền'}
+                            </button>
                           </div>
+                        </>
+                      )}
+                    </div>
+                  ) : null}
+                </div>
 
-                          {/* Quick picker 3: Video nền (mobile) */}
-                          <div className="bay-home-field">
-                            <label
-                              htmlFor={`hero-mobile-video-${block.slotKey}`}
-                              className="bay-home-field-label"
-                            >
-                              Video nền (mobile)
-                            </label>
-                            <select
-                              id={`hero-mobile-video-${block.slotKey}`}
-                              className="bay-home-select"
-                              data-testid={`hero-mobile-video-select-${block.slotKey}`}
-                              disabled={!heroDraft.desktopVideoId || isSavingHeroThis}
-                              value={heroDraft.mobileVideoId}
-                              onChange={(event) => {
-                                const val = event.target.value
-                                setHeroDrafts((prev) => ({
-                                  ...prev,
-                                  [block.slotKey]: {
-                                    ...heroDraft,
-                                    mobileVideoId: val,
-                                  },
-                                }))
-                              }}
-                            >
-                              <option value="">
-                                {heroDraft.desktopVideoId
-                                  ? 'Dùng chung video desktop'
-                                  : 'Chọn video desktop trước'}
-                              </option>
-                              {data.backgroundVideos.map((video) => (
-                                <option key={video.id} value={String(video.id)}>
-                                  {formatVideoOptionLabel(video)}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
+                {/* Card Footer Actions */}
+                <div className="bay-home-card-footer">
+                  <button
+                    type="button"
+                    className="bay-btn-navy bay-btn-sm"
+                    data-testid={`home-block-edit-${block.slotKey}`}
+                    onClick={() => openBlockDrawer(block)}
+                  >
+                    <AdminIcon name="edit" size={14} />
+                    <span>Sửa nội dung</span>
+                  </button>
+
+                  <a
+                    href={block.previewHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="bay-btn-secondary bay-btn-sm"
+                    data-testid={`home-block-preview-${block.slotKey}`}
+                  >
+                    <span>Xem trên web ↗</span>
+                  </a>
+                </div>
+              </article>
+
+              {/* UX-14: Trust Stats card placed directly after "Đầu trang" (home.hero) */}
+              {block.slotKey === 'home.hero' ? (
+                <article
+                  className="bay-card bay-home-card bay-home-trust-card"
+                  data-testid="home-trust-stats-card"
+                >
+                  <div className="bay-home-card-top">
+                    <div className="bay-home-card-identity">
+                      <span className="bay-home-order-badge" aria-hidden="true">
+                        ★
+                      </span>
+                      <div className="bay-home-card-title-wrap">
+                        <div className="bay-home-card-name-row">
+                          <h2 className="bay-home-card-name">Số liệu uy tín</h2>
+                          <span
+                            className={`bay-status-pill ${
+                              data.trustStats.length > 0
+                                ? 'bay-status-pill--success'
+                                : 'bay-status-pill--neutral'
+                            }`}
+                            data-testid="home-trust-stats-count"
+                          >
+                            <span className="bay-status-pill-dot" aria-hidden="true" />
+                            <span>
+                              {data.trustStats.length > 0
+                                ? `${data.trustStats.length} chỉ số đang hiện`
+                                : 'Đang ẩn (trống)'}
+                            </span>
+                          </span>
                         </div>
+                        <p className="bay-home-card-desc">
+                          Dải số liệu nổi bật trên nền tối ngay dưới phần đầu trang chủ (ví dụ: học
+                          viên tốt nghiệp, giờ bay, sân bay thực hành). Để trống sẽ tự ẩn khối.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
 
-                        <div className="bay-home-hero-media-footer">
-                          <div className="bay-home-hero-media-feedback">
-                            {heroMsg ? (
-                              <span
-                                role={heroMsg.tone === 'error' ? 'alert' : 'status'}
-                                className={`bay-home-inline-msg bay-home-inline-msg--${heroMsg.tone}`}
-                                data-testid={`hero-media-feedback-${block.slotKey}`}
+                  <div className="bay-home-card-body">
+                    {data.canEditTrustStats ? (
+                      <div className="bay-home-trust-editor">
+                        {trustDraft.length === 0 ? (
+                          <p className="bay-home-empty-hint">
+                            Chưa có số liệu nào. Bấm &ldquo;＋ Thêm số liệu&rdquo; để hiển thị dải
+                            số liệu trên trang chủ.
+                          </p>
+                        ) : (
+                          <div className="bay-home-trust-rows">
+                            {trustDraft.map((row, rowIdx) => (
+                              <div
+                                key={row.id ?? `trust-row-${rowIdx}`}
+                                className="bay-home-trust-row"
+                                data-testid={`trust-stat-row-${rowIdx}`}
                               >
-                                {heroMsg.text}
+                                <div className="bay-home-field">
+                                  <label
+                                    htmlFor={`trust-value-${rowIdx}`}
+                                    className="bay-home-field-label"
+                                  >
+                                    Giá trị
+                                  </label>
+                                  <input
+                                    id={`trust-value-${rowIdx}`}
+                                    type="text"
+                                    className="bay-home-input"
+                                    value={row.value}
+                                    placeholder="Ví dụ: 1.200+"
+                                    disabled={isSavingTrust}
+                                    data-testid={`trust-stat-value-${rowIdx}`}
+                                    onChange={(e) => {
+                                      const nextVal = e.target.value
+                                      setTrustDraft((prev) =>
+                                        prev.map((item, idx) =>
+                                          idx === rowIdx ? { ...item, value: nextVal } : item,
+                                        ),
+                                      )
+                                    }}
+                                  />
+                                </div>
+
+                                <div className="bay-home-field">
+                                  <label
+                                    htmlFor={`trust-label-${rowIdx}`}
+                                    className="bay-home-field-label"
+                                  >
+                                    Nhãn mô tả
+                                  </label>
+                                  <input
+                                    id={`trust-label-${rowIdx}`}
+                                    type="text"
+                                    className="bay-home-input"
+                                    value={row.label}
+                                    placeholder="Ví dụ: Học viên tốt nghiệp"
+                                    disabled={isSavingTrust}
+                                    data-testid={`trust-stat-label-${rowIdx}`}
+                                    onChange={(e) => {
+                                      const nextLabel = e.target.value
+                                      setTrustDraft((prev) =>
+                                        prev.map((item, idx) =>
+                                          idx === rowIdx ? { ...item, label: nextLabel } : item,
+                                        ),
+                                      )
+                                    }}
+                                  />
+                                </div>
+
+                                <div className="bay-home-trust-row-actions">
+                                  <button
+                                    type="button"
+                                    className="bay-nav-move-btn"
+                                    aria-label="Di chuyển lên"
+                                    disabled={rowIdx === 0 || isSavingTrust}
+                                    onClick={() =>
+                                      setTrustDraft((prev) => {
+                                        if (rowIdx === 0) return prev
+                                        const next = [...prev]
+                                        const [moved] = next.splice(rowIdx, 1)
+                                        next.splice(rowIdx - 1, 0, moved!)
+                                        return next
+                                      })
+                                    }
+                                  >
+                                    ↑
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="bay-nav-move-btn"
+                                    aria-label="Di chuyển xuống"
+                                    disabled={rowIdx === trustDraft.length - 1 || isSavingTrust}
+                                    onClick={() =>
+                                      setTrustDraft((prev) => {
+                                        if (rowIdx >= prev.length - 1) return prev
+                                        const next = [...prev]
+                                        const [moved] = next.splice(rowIdx, 1)
+                                        next.splice(rowIdx + 1, 0, moved!)
+                                        return next
+                                      })
+                                    }
+                                  >
+                                    ↓
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="bay-home-btn-danger"
+                                    disabled={isSavingTrust}
+                                    data-testid={`trust-stat-remove-${rowIdx}`}
+                                    onClick={() =>
+                                      setTrustDraft((prev) =>
+                                        prev.filter((_, idx) => idx !== rowIdx),
+                                      )
+                                    }
+                                  >
+                                    Xóa
+                                  </button>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                        <div className="bay-home-trust-toolbar">
+                          <button
+                            type="button"
+                            className="bay-btn-secondary bay-btn-sm"
+                            disabled={trustDraft.length >= 8 || isSavingTrust}
+                            data-testid="trust-stat-add-btn"
+                            onClick={() =>
+                              setTrustDraft((prev) => [...prev, { value: '', label: '' }])
+                            }
+                          >
+                            ＋ Thêm số liệu
+                          </button>
+
+                          <div className="bay-home-hero-media-feedback">
+                            {trustFeedback ? (
+                              <span
+                                role={trustFeedback.tone === 'error' ? 'alert' : 'status'}
+                                className={`bay-home-inline-msg bay-home-inline-msg--${trustFeedback.tone}`}
+                                data-testid="trust-stats-feedback"
+                              >
+                                {trustFeedback.text}
                               </span>
-                            ) : (
-                              <span className="bay-home-hero-source-hint">
-                                Mục chính: <strong>{block.heroMedia.primaryContentTitle}</strong>
-                              </span>
-                            )}
+                            ) : null}
                           </div>
 
                           <button
                             type="button"
                             className={
-                              heroDirty
+                              trustDirty
                                 ? 'bay-home-btn-orange bay-btn-sm'
                                 : 'bay-btn-navy bay-btn-sm'
                             }
-                            data-testid={`hero-media-save-${block.slotKey}`}
-                            disabled={isSavingHeroThis}
-                            onClick={() => handleSaveHeroMedia(block)}
+                            disabled={isSavingTrust || !trustDirty}
+                            data-testid="trust-stat-save-btn"
+                            onClick={handleSaveTrustStats}
                           >
-                            {isSavingHeroThis ? 'Đang lưu...' : 'Lưu ảnh & video nền'}
+                            {isSavingTrust ? 'Đang lưu...' : 'Lưu số liệu uy tín'}
                           </button>
                         </div>
-                      </>
+                      </div>
+                    ) : (
+                      <div className="bay-home-trust-readonly" data-testid="trust-stats-readonly">
+                        {data.trustStats.length === 0 ? (
+                          <p className="bay-home-empty-hint">Chưa có số liệu uy tín nào.</p>
+                        ) : (
+                          <div className="bay-home-trust-pills">
+                            {data.trustStats.map((row, idx) => (
+                              <span key={row.id ?? idx} className="bay-home-trust-pill">
+                                <strong>{row.value}</strong> {row.label}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                        <p className="bay-home-hero-source-hint">
+                          Chỉ Quản trị viên có quyền chỉnh sửa Số liệu uy tín.
+                        </p>
+                      </div>
                     )}
                   </div>
-                ) : null}
-              </div>
 
-              {/* Card Footer Actions */}
-              <div className="bay-home-card-footer">
-                <button
-                  type="button"
-                  className="bay-btn-navy bay-btn-sm"
-                  data-testid={`home-block-edit-${block.slotKey}`}
-                  onClick={() => openBlockDrawer(block)}
-                >
-                  <AdminIcon name="edit" size={14} />
-                  <span>Sửa nội dung</span>
-                </button>
-
-                <a
-                  href={block.previewHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="bay-btn-secondary bay-btn-sm"
-                  data-testid={`home-block-preview-${block.slotKey}`}
-                >
-                  <span>Xem trên web ↗</span>
-                </a>
-              </div>
-            </article>
+                  <div className="bay-home-card-footer">
+                    <a
+                      href="/#trust-strip"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="bay-btn-secondary bay-btn-sm"
+                      data-testid="home-trust-stats-preview"
+                    >
+                      <span>Xem trên web ↗</span>
+                    </a>
+                  </div>
+                </article>
+              ) : null}
+            </React.Fragment>
           )
         })}
       </div>

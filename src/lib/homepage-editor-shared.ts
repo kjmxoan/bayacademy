@@ -20,7 +20,7 @@ export const CONTENT_TYPE_LABELS: Record<string, string> = {
   projects: 'Dự án',
   'student-stories': 'Câu chuyện học viên',
   services: 'Dịch vụ',
-  testimonials: 'Cảm nhận',
+  testimonials: 'Trích dẫn ngắn',
   people: 'Đội ngũ',
   pages: 'Trang tĩnh',
   products: 'Sản phẩm',
@@ -238,6 +238,37 @@ export interface HomepageEditorMediaOption {
   url: string | null
 }
 
+export interface HomepageTrustStatItem {
+  id?: string
+  value: string
+  label: string
+}
+
+export interface HomepageMediaFilterCandidate {
+  id: number
+  mimeType?: string | null
+}
+
+/**
+ * UX-14: Filters media items for `/admin/trang-chu` background image picker:
+ * keeps strictly image/* assets and excludes media used as site logo/logoOnDark/favicon.
+ */
+export function filterHomepageBackgroundMedia<T extends HomepageMediaFilterCandidate>(
+  mediaDocs: readonly T[],
+  excludedBrandMediaIds: ReadonlySet<number>,
+): T[] {
+  return mediaDocs.filter((doc) => {
+    const mime = typeof doc.mimeType === 'string' ? doc.mimeType.trim().toLowerCase() : ''
+    if (!mime.startsWith('image/')) {
+      return false
+    }
+    if (excludedBrandMediaIds.has(doc.id)) {
+      return false
+    }
+    return true
+  })
+}
+
 export interface HomepageEditorViewData {
   blocks: HomepageEditorBlockCard[]
   backgroundVideos: HomepageEditorVideoOption[]
@@ -245,6 +276,8 @@ export interface HomepageEditorViewData {
   storeFeatureEnabled: boolean
   enabledBlockCount: number
   totalBlockCount: number
+  trustStats: HomepageTrustStatItem[]
+  canEditTrustStats: boolean
 }
 
 export interface HomepageSelectableDocOption {
@@ -298,6 +331,8 @@ export function buildHomepageEditorViewData(input: {
   backgroundVideos: readonly HomepageEditorVideoOption[]
   mediaItems: readonly HomepageEditorMediaOption[]
   storeFeatureEnabled: boolean
+  trustStats?: readonly HomepageTrustStatItem[]
+  canEditTrustStats?: boolean
 }): HomepageEditorViewData {
   const byKey = new Map<HomeSlotKey, HomepageEditorRawBlockInput>()
   for (const block of input.blocks) {
@@ -379,5 +414,11 @@ export function buildHomepageEditorViewData(input: {
     storeFeatureEnabled: input.storeFeatureEnabled,
     enabledBlockCount,
     totalBlockCount: orderedCards.length,
+    trustStats: (input.trustStats ?? []).map((item) => ({
+      ...(item.id ? { id: item.id } : {}),
+      value: item.value,
+      label: item.label,
+    })),
+    canEditTrustStats: input.canEditTrustStats === true,
   }
 }

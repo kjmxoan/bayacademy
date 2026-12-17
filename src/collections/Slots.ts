@@ -1,7 +1,7 @@
 import { type CollectionConfig, ValidationError } from 'payload'
 
 import { placementAccess } from '@/access'
-import { ADMIN_GROUPS, hideUnlessEditorOrAdmin } from '@/collections/admin-groups'
+import { ADMIN_GROUPS, hideUnlessAdmin } from '@/collections/admin-groups'
 import {
   createRevalidateAfterChangeHook,
   createRevalidateAfterDeleteHook,
@@ -14,7 +14,7 @@ export const SLOT_CONTENT_TYPE_OPTIONS = [
   { label: 'Dự án thực tế', value: 'projects' },
   { label: 'Câu chuyện học viên', value: 'student-stories' },
   { label: 'Dịch vụ', value: 'services' },
-  { label: 'Cảm nhận học viên', value: 'testimonials' },
+  { label: 'Trích dẫn ngắn', value: 'testimonials' },
   { label: 'Đội ngũ', value: 'people' },
   { label: 'Trang tĩnh', value: 'pages' },
   { label: 'Sản phẩm BAY Store', value: 'products' },
@@ -54,15 +54,15 @@ function validatePositiveLimit(value: number | null | undefined): true | string 
 export const Slots: CollectionConfig = {
   slug: 'slots',
   labels: {
-    singular: 'Khối hiển thị',
-    plural: 'Khối hiển thị',
+    singular: 'Khối hiển thị (nâng cao)',
+    plural: 'Khối hiển thị (nâng cao)',
   },
   admin: {
     useAsTitle: 'label',
     defaultColumns: ['label', 'mode', 'limit', 'enabled'],
     group: ADMIN_GROUPS.ADVANCED,
-    hidden: hideUnlessEditorOrAdmin,
-    description: 'Quản lý các khu vực hiển thị nội dung trên trang chủ và trang khóa học.',
+    hidden: hideUnlessAdmin,
+    description: 'Khối trang chủ sửa ở màn Trang chủ. Ở đây chỉ dùng cho khối trang khóa học.',
   },
   access: placementAccess,
   hooks: {
