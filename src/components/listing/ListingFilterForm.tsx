@@ -88,8 +88,7 @@ export function ListingFilterForm({
     const nextTerm = hasCategories ? String(formData.get('term') ?? '').trim() || null : null
 
     const termUnchanged = nextTerm !== null && nextTerm === (term ?? null)
-    const termParamKey =
-      options?.preferActiveTermKey && termUnchanged ? activeTermParamKey : 'term'
+    const termParamKey = options?.preferActiveTermKey && termUnchanged ? activeTermParamKey : 'term'
 
     const extraParams: Record<string, string | null> = {}
     for (const selectCfg of extraSelects) {

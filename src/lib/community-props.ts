@@ -64,9 +64,10 @@ export function isCommunityTermSlug(value: string | null): value is CommunityTer
   return value !== null && COMMUNITY_TERM_SET.has(value)
 }
 
-function parseTimestampAndLabel(
-  candidates: readonly unknown[],
-): { timestamp: number; dateLabel: string | null } {
+function parseTimestampAndLabel(candidates: readonly unknown[]): {
+  timestamp: number
+  dateLabel: string | null
+} {
   for (const raw of candidates) {
     if (typeof raw !== 'string' && !(raw instanceof Date) && typeof raw !== 'number') {
       continue
@@ -189,10 +190,14 @@ export function mapStoryToCommunityItem(doc: Record<string, unknown>): Community
   const studentName = cleanString(doc.studentName)
   const outcomeHeadline = cleanString(doc.outcomeHeadline)
   const summary =
-    cleanString(doc.summary) || outcomeHeadline || extractPlainTextFromLexical(doc.body, 160) || null
-  const subMetaParts = [studentName, outcomeHeadline && outcomeHeadline !== summary ? outcomeHeadline : null].filter(
-    Boolean,
-  )
+    cleanString(doc.summary) ||
+    outcomeHeadline ||
+    extractPlainTextFromLexical(doc.body, 160) ||
+    null
+  const subMetaParts = [
+    studentName,
+    outcomeHeadline && outcomeHeadline !== summary ? outcomeHeadline : null,
+  ].filter(Boolean)
   const { timestamp, dateLabel } = parseTimestampAndLabel([
     doc.publishedAt,
     doc.updatedAt,

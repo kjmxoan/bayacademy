@@ -59,9 +59,7 @@ export default async function CoursesListPage(props: {
 
   const breadcrumbs: ListingBreadcrumbItem[] = [
     { label: 'Trang chủ', href: '/' },
-    data.activeTermName
-      ? { label: 'Khóa học', href: '/courses/' }
-      : { label: 'Khóa học' },
+    data.activeTermName ? { label: 'Khóa học', href: '/courses/' } : { label: 'Khóa học' },
     ...(data.activeTermName ? [{ label: data.activeTermName }] : []),
   ]
 

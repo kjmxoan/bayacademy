@@ -54,10 +54,7 @@ export default async function AboutPage(props: {
   const { introPage, team, siteName } = data
 
   const introSection = introPage ? (
-    <article
-      data-testid="about-intro-section"
-      className="bay-home-card p-6 sm:p-8 lg:p-10"
-    >
+    <article data-testid="about-intro-section" className="bay-home-card p-6 sm:p-8 lg:p-10">
       <p className="bay-mono-tag uppercase">Giới thiệu</p>
       <h2 className="mt-2 font-heading text-2xl font-bold leading-snug text-text sm:text-3xl">
         {introPage.title}

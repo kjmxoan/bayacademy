@@ -71,7 +71,9 @@ export function matchesVietnameseSearch(
   }
 
   const combined = normalizeVietnameseSearchText(
-    haystacks.filter((part): part is string => typeof part === 'string' && part.trim().length > 0).join(' '),
+    haystacks
+      .filter((part): part is string => typeof part === 'string' && part.trim().length > 0)
+      .join(' '),
   )
   if (!combined) {
     return false

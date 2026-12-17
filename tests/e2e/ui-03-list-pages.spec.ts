@@ -100,9 +100,9 @@ test.describe('UI-03 — Shared ListingPage, /courses, /community, and /about', 
     await expect(page.getByTestId('courses-empty-state')).toBeVisible()
     await page.getByTestId('courses-empty-state').getByRole('link').click()
     await expect(page).toHaveURL(/\/courses\/?$/)
-    expect(await page.locator('[data-testid="course-catalog-card"]').count()).toBeGreaterThanOrEqual(
-      8,
-    )
+    expect(
+      await page.locator('[data-testid="course-catalog-card"]').count(),
+    ).toBeGreaterThanOrEqual(8)
   })
 
   test('/community/ aggregates published posts/stories/projects, filters 3 groups, paginates keeping q & term, opens detail pages, and hides drafts', async ({
@@ -131,11 +131,15 @@ test.describe('UI-03 — Shared ListingPage, /courses, /community, and /about', 
       const authHeaders = { Authorization: `JWT ${token}` }
 
       // Fetch an existing published course + media for draft story / project creation
-      const coursesRes = await request.get('/api/courses?limit=1&where[_status][equals]=published', {
-        headers: authHeaders,
-      })
+      const coursesRes = await request.get(
+        '/api/courses?limit=1&where[_status][equals]=published',
+        {
+          headers: authHeaders,
+        },
+      )
       const mediaRes = await request.get('/api/media?limit=1', { headers: authHeaders })
-      const firstCourseId = ((await coursesRes.json()) as { docs: Array<{ id: number }> }).docs[0]?.id
+      const firstCourseId = ((await coursesRes.json()) as { docs: Array<{ id: number }> }).docs[0]
+        ?.id
       const firstMediaId = ((await mediaRes.json()) as { docs: Array<{ id: number }> }).docs[0]?.id
       expect(firstCourseId).toBeTruthy()
       expect(firstMediaId).toBeTruthy()
@@ -248,9 +252,7 @@ test.describe('UI-03 — Shared ListingPage, /courses, /community, and /about', 
       await page.getByTestId('listing-term-select').selectOption('kien-thuc')
       await page.getByTestId('listing-search-submit').click()
 
-      await expect(page).toHaveURL(
-        new RegExp(`/community/\\?term=kien-thuc&q=${paginationToken}$`),
-      )
+      await expect(page).toHaveURL(new RegExp(`/community/\\?term=kien-thuc&q=${paginationToken}$`))
       await expect(page.getByTestId('listing-page-indicator')).toHaveText('Trang 1/2')
       await expect(page.getByTestId('community-grid').getByTestId('listing-card')).toHaveCount(6)
 
@@ -262,9 +264,7 @@ test.describe('UI-03 — Shared ListingPage, /courses, /community, and /about', 
       await expect(page.getByTestId('community-grid').getByTestId('listing-card')).toHaveCount(1)
 
       await page.getByTestId('listing-page-prev').click()
-      await expect(page).toHaveURL(
-        new RegExp(`/community/\\?term=kien-thuc&q=${paginationToken}$`),
-      )
+      await expect(page).toHaveURL(new RegExp(`/community/\\?term=kien-thuc&q=${paginationToken}$`))
       await expect(page.getByTestId('listing-page-indicator')).toHaveText('Trang 1/2')
 
       // 4. Empty state + clear filter

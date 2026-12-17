@@ -140,7 +140,9 @@ describe('UI-03 — Shared ListingPage component', () => {
     expect(submitBtn?.textContent?.trim()).toBe('Tìm kiếm')
     expect(submitBtn?.className).toContain('bay-btn-primary')
 
-    const clearLink = form?.querySelector<HTMLAnchorElement>('[data-testid="listing-clear-filters"]')
+    const clearLink = form?.querySelector<HTMLAnchorElement>(
+      '[data-testid="listing-clear-filters"]',
+    )
     expect(clearLink?.getAttribute('href')).toBe('/community/')
     expect(clearLink?.textContent?.trim()).toBe('Xóa lọc')
 
@@ -154,8 +156,12 @@ describe('UI-03 — Shared ListingPage component', () => {
     // 4. Pagination preserving q and term
     const pagination = container.querySelector('[data-testid="listing-pagination"]')
     expect(pagination?.textContent).toContain('Trang 2/3')
-    const prevLink = pagination?.querySelector<HTMLAnchorElement>('[data-testid="listing-page-prev"]')
-    const nextLink = pagination?.querySelector<HTMLAnchorElement>('[data-testid="listing-page-next"]')
+    const prevLink = pagination?.querySelector<HTMLAnchorElement>(
+      '[data-testid="listing-page-prev"]',
+    )
+    const nextLink = pagination?.querySelector<HTMLAnchorElement>(
+      '[data-testid="listing-page-next"]',
+    )
     expect(prevLink?.textContent).toContain('← Trước')
     expect(prevLink?.getAttribute('href')).toBe('/community/?term=kien-thuc&q=bay')
     expect(nextLink?.textContent).toContain('Tiếp →')

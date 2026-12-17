@@ -237,8 +237,7 @@ export function buildCoursesTermSelectOptions(params: {
 
   const visibleTerms = params.terms
     .filter(
-      (term) =>
-        term.visible !== false && String(term.vocabularyId) === String(primaryVocab.id),
+      (term) => term.visible !== false && String(term.vocabularyId) === String(primaryVocab.id),
     )
     .sort(sortTerms)
 

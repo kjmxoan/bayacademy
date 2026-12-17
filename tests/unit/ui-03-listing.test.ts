@@ -403,11 +403,7 @@ describe('UI-03 — Shared listing query, Vietnamese search, canonical URLs, /co
 
       expect(all.totalItems).toBe(3)
       // Newest first: Dec 10 (story) -> Dec 09 (project) -> Dec 08 (post)
-      expect(all.items.map((item) => item.termSlug)).toEqual([
-        'con-nguoi',
-        'ket-noi',
-        'kien-thuc',
-      ])
+      expect(all.items.map((item) => item.termSlug)).toEqual(['con-nguoi', 'ket-noi', 'kien-thuc'])
       expect(all.items.map((item) => item.href)).toEqual([
         '/courses/fpv-cinematic/#cau-chuyen-hoc-vien',
         '/projects/flycam-le-hoi-da-nang/',
@@ -479,7 +475,13 @@ describe('UI-03 — Shared listing query, Vietnamese search, canonical URLs, /co
 
       const picked = resolveAboutIntroPage([
         { id: 2, slug: 'gioi-thieu', title: 'Giới thiệu chung', _status: 'published' },
-        { id: 3, slug: 've-bay', title: 'Về BAY Academy', summary: 'Tầm nhìn đào tạo', _status: 'published' },
+        {
+          id: 3,
+          slug: 've-bay',
+          title: 'Về BAY Academy',
+          summary: 'Tầm nhìn đào tạo',
+          _status: 'published',
+        },
       ])
       expect(picked?.slug).toBe('ve-bay')
       expect(picked?.title).toBe('Về BAY Academy')
