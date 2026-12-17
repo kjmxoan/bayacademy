@@ -127,6 +127,7 @@ describe('E7-02 — Sitemap builder & Robots environment gating (AC-SEO-02, AC-S
         buildContentCanonicalUrl('posts', 'luat-bay-uav-2026', SITE_URL),
         buildCanonicalUrl('/community/', SITE_URL),
         buildCanonicalUrl('/about/', SITE_URL),
+        buildCanonicalUrl('/contact/', SITE_URL),
         buildContentCanonicalUrl('services', 'xin-giay-phep-bay', SITE_URL),
         buildContentCanonicalUrl('pages', 'gioi-thieu', SITE_URL),
       ])

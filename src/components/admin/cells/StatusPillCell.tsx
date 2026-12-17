@@ -55,6 +55,18 @@ function resolveStatusPill(
   if (raw === 'cancelled') {
     return { label: 'Đã hủy', tone: 'danger' }
   }
+  if (raw === 'new') {
+    return { label: 'Mới tiếp nhận', tone: 'orange' }
+  }
+  if (raw === 'in_progress') {
+    return { label: 'Đang xử lý', tone: 'info' }
+  }
+  if (raw === 'resolved') {
+    return { label: 'Đã giải quyết', tone: 'success' }
+  }
+  if (raw === 'closed') {
+    return { label: 'Đã đóng', tone: 'neutral' }
+  }
 
   return { label: raw || '—', tone: 'neutral' }
 }

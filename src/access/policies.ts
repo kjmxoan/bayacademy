@@ -97,6 +97,13 @@ export const registrationAccess = {
   delete: isAdmin,
 }
 
+export const contactRequestAccess = {
+  read: canAccessRegistration,
+  create: isAdminOrConsultant,
+  update: canEditRegistration,
+  delete: isAdmin,
+}
+
 export const registrationActivityAccess = {
   read: canAccessRelatedRegistrationRecord,
   create: isAdminOrConsultant,

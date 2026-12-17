@@ -27,6 +27,7 @@ export const CACHEABLE_PUBLIC_INDEX_PATHS: ReadonlySet<string> = new Set([
   '/blog/',
   '/community/',
   '/about/',
+  '/contact/',
 ])
 
 const RSC_OR_ACTION_HEADERS = [

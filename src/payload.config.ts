@@ -12,6 +12,7 @@ import { redirectAccess } from './access'
 import { ADMIN_GROUPS, hideUnlessEditorOrAdmin } from './collections/admin-groups'
 import { BackgroundVideos } from './collections/BackgroundVideos'
 import { Classes } from './collections/Classes'
+import { ContactRequests } from './collections/ContactRequests'
 import { Courses } from './collections/Courses'
 import { Locations } from './collections/Locations'
 import { MAX_MEDIA_FILE_SIZE_BYTES, Media } from './collections/Media'
@@ -115,7 +116,7 @@ function enhanceAdminFieldsForUsability(fields: Field[], collectionSlug?: string
       }
     }
     if (
-      collectionSlug === 'payments' &&
+      (collectionSlug === 'payments' || collectionSlug === 'contact-requests') &&
       field.type === 'select' &&
       field.name === 'status' &&
       !field.admin?.components?.Cell
@@ -313,6 +314,7 @@ export default buildConfig({
   collections: [
     // Tuyển sinh
     Registrations,
+    ContactRequests,
     Payments,
     // Khóa học & Lớp
     Courses,

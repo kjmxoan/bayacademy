@@ -20,6 +20,7 @@ import {
   type PrivacyExecutionMode,
   type PrivacyExportActivityRow,
   type PrivacyExportBundle,
+  type PrivacyExportContactRequestRow,
   type PrivacyExportPaymentRow,
   type PrivacyExportRegistrationRow,
   type PrivacyExportStudentStoryRow,
@@ -36,6 +37,7 @@ import { isProductionSiteEnv } from '@/lib/robots'
 import { extractRelationId } from '@/lib/seo'
 import { formatVnDateTime, toUtcIso, toVnDateKey } from '@/lib/time'
 import type {
+  ContactRequest,
   Payment,
   PrivacyAuditLog,
   Registration,
@@ -210,6 +212,7 @@ interface SubjectRecords {
   activities: RegistrationActivity[]
   payments: Payment[]
   studentStories: StudentStory[]
+  contactRequests: ContactRequest[]
   codeByRegistrationId: Map<number, string>
   paymentCountByRegistrationId: Map<number, number>
 }
@@ -219,7 +222,7 @@ async function loadSubjectRecords(
   normalizedPhone: string,
   req?: Partial<PayloadRequest>,
 ): Promise<SubjectRecords> {
-  const [regsRes, storiesRes] = await Promise.all([
+  const [regsRes, storiesRes, contactRes] = await Promise.all([
     payload.find({
       collection: 'registrations',
       where: { phone: { equals: normalizedPhone } },
@@ -239,10 +242,20 @@ async function loadSubjectRecords(
       overrideAccess: true,
       req,
     }),
+    payload.find({
+      collection: 'contact-requests',
+      where: { phone: { equals: normalizedPhone } },
+      sort: '-createdAt',
+      limit: 500,
+      depth: 0,
+      overrideAccess: true,
+      req,
+    }),
   ])
 
   const registrations = regsRes.docs
   const studentStories = storiesRes.docs
+  const contactRequests = contactRes.docs
   const regIds = registrations.map((r) => r.id)
   const codeByRegistrationId = new Map<number, string>()
   for (const reg of registrations) {
@@ -290,6 +303,7 @@ async function loadSubjectRecords(
     activities,
     payments,
     studentStories,
+    contactRequests,
     codeByRegistrationId,
     paymentCountByRegistrationId,
   }
@@ -306,6 +320,7 @@ async function writePrivacyAuditLog(
     affectedActivities: number
     affectedPayments: number
     affectedStudentStories: number
+    affectedContactRequests?: number
     affectedCodes: readonly string[]
     now: Date
   },
@@ -316,7 +331,8 @@ async function writePrivacyAuditLog(
     params.affectedRegistrations +
     params.affectedActivities +
     params.affectedPayments +
-    params.affectedStudentStories
+    params.affectedStudentStories +
+    (params.affectedContactRequests ?? 0)
   const sanitizedReason =
     redactPhonesInText(params.reason.trim()) || 'Xử lý yêu cầu dữ liệu cá nhân theo BR-PRV-02.'
 
@@ -350,11 +366,13 @@ function buildLookupSummary(
   const actCount = records.activities.length
   const payCount = records.payments.length
   const storyCount = records.studentStories.length
+  const contactCount = records.contactRequests.length
 
   const eligibility = evaluatePrivacyActionEligibility({
     registrationCount: regCount,
     paymentCount: payCount,
     studentStoryCount: storyCount,
+    contactRequestCount: contactCount,
   })
 
   return {
@@ -366,7 +384,8 @@ function buildLookupSummary(
       activities: actCount,
       payments: payCount,
       studentStories: storyCount,
-      total: regCount + actCount + payCount + storyCount,
+      ...(contactCount > 0 ? { contactRequests: contactCount } : {}),
+      total: regCount + actCount + payCount + storyCount + contactCount,
     },
     registrations: records.registrations.map((reg) => {
       const regPayCount = records.paymentCountByRegistrationId.get(reg.id) ?? 0
@@ -426,7 +445,11 @@ export async function lookupPrivacyDataByPhone(
     affectedActivities: summary.counts.activities,
     affectedPayments: summary.counts.payments,
     affectedStudentStories: summary.counts.studentStories,
-    affectedCodes: summary.registrations.map((r) => r.code),
+    affectedContactRequests: summary.counts.contactRequests ?? 0,
+    affectedCodes: [
+      ...summary.registrations.map((r) => r.code),
+      ...records.contactRequests.map((c) => c.code),
+    ],
     now,
   })
 
@@ -524,6 +547,23 @@ export async function exportPrivacyDataByPhone(
     consentNote: story.consentNote ?? null,
   }))
 
+  const contactRequests: PrivacyExportContactRequestRow[] = records.contactRequests.map((cr) => ({
+    id: cr.id,
+    code: cr.code,
+    type: cr.type,
+    status: cr.status,
+    fullName: cr.fullName,
+    phone: cr.phone,
+    email: cr.email ?? null,
+    subject: cr.subject,
+    message: cr.message,
+    relatedRegistrationCode: cr.relatedRegistrationCode ?? null,
+    source: cr.source,
+    consentConfirmed: cr.consentConfirmed === true,
+    consentAt: typeof cr.consentAt === 'string' ? cr.consentAt : null,
+    createdAt: typeof cr.createdAt === 'string' ? cr.createdAt : null,
+  }))
+
   const bundle: PrivacyExportBundle = {
     exportedAtUtc: toUtcIso(now),
     exportedAtVn: formatVnDateTime(now),
@@ -534,11 +574,13 @@ export async function exportPrivacyDataByPhone(
       activities: activities.length,
       payments: payments.length,
       studentStories: studentStories.length,
+      ...(contactRequests.length > 0 ? { contactRequests: contactRequests.length } : {}),
     },
     registrations,
     activities,
     payments,
     studentStories,
+    ...(contactRequests.length > 0 ? { contactRequests } : {}),
   }
 
   const content =
@@ -563,7 +605,8 @@ export async function exportPrivacyDataByPhone(
     affectedActivities: activities.length,
     affectedPayments: payments.length,
     affectedStudentStories: studentStories.length,
-    affectedCodes: registrations.map((r) => r.code),
+    affectedContactRequests: contactRequests.length,
+    affectedCodes: [...registrations.map((r) => r.code), ...contactRequests.map((c) => c.code)],
     now,
   })
 
@@ -577,7 +620,13 @@ export async function exportPrivacyDataByPhone(
       activities: activities.length,
       payments: payments.length,
       studentStories: studentStories.length,
-      total: registrations.length + activities.length + payments.length + studentStories.length,
+      ...(contactRequests.length > 0 ? { contactRequests: contactRequests.length } : {}),
+      total:
+        registrations.length +
+        activities.length +
+        payments.length +
+        studentStories.length +
+        contactRequests.length,
     },
   }
 }
@@ -589,6 +638,7 @@ export interface PrivacyExecutionResult {
   affectedActivities: number
   affectedPayments: number
   affectedStudentStories: number
+  affectedContactRequests?: number
   affectedCodes: string[]
   auditLogId: number
   message: string
@@ -707,16 +757,31 @@ async function runAnonymizeTransaction(
     })
     const matchedStories = storiesRes.docs
 
-    if (lockedRegs.length === 0 && matchedStories.length === 0) {
+    const rawMatchedContactReqs = await txDb.execute(sql`
+      SELECT id, code
+      FROM "contact_requests"
+      WHERE phone = ${params.normalizedPhone}
+      ORDER BY id ASC
+      FOR UPDATE
+    `)
+    const lockedContactReqs = extractSqlRows(rawMatchedContactReqs).map((row) => ({
+      id: Number(row.id),
+      code: String(row.code ?? ''),
+    }))
+
+    if (lockedRegs.length === 0 && matchedStories.length === 0 && lockedContactReqs.length === 0) {
       throw new PrivacyRequestError(
         'NO_DATA_FOUND',
-        'Không tìm thấy phiếu đăng ký hoặc câu chuyện học viên nào gắn với số điện thoại này.',
+        'Không tìm thấy phiếu đăng ký, yêu cầu liên hệ hoặc câu chuyện học viên nào gắn với số điện thoại này.',
         404,
       )
     }
 
     const regIds = lockedRegs.map((r) => r.id)
-    const affectedCodes = lockedRegs.map((r) => r.code).filter(Boolean)
+    const affectedCodes = [
+      ...lockedRegs.map((r) => r.code).filter(Boolean),
+      ...lockedContactReqs.map((c) => c.code).filter(Boolean),
+    ]
     const affectedCourseIds = new Set<number>()
     for (const r of lockedRegs) {
       if (r.courseId !== null) {
@@ -850,6 +915,23 @@ async function runAnonymizeTransaction(
       })
     }
 
+    // 4b. Anonymize related ContactRequests PII while retaining code, type, status, timestamps
+    for (const cr of lockedContactReqs) {
+      await txDb.execute(sql`
+        UPDATE "contact_requests"
+        SET
+          full_name = ${ANONYMIZED_FULL_NAME},
+          phone = ${primaryPhoneHash},
+          email = NULL,
+          subject = '[Đã ẩn danh]',
+          message = '[Nội dung đã được ẩn danh theo yêu cầu]',
+          internal_note = NULL,
+          anonymized_at = ${nowIso}::timestamptz,
+          updated_at = ${nowIso}::timestamptz
+        WHERE id = ${cr.id}
+      `)
+    }
+
     // 5. Write immutable audit log inside the same transaction
     const auditLog = await writePrivacyAuditLog(
       payload,
@@ -862,6 +944,7 @@ async function runAnonymizeTransaction(
         affectedActivities: redactedActivitiesCount,
         affectedPayments: paymentsCount,
         affectedStudentStories: unpublishedStories.length,
+        affectedContactRequests: lockedContactReqs.length,
         affectedCodes,
         now: params.now,
       },
@@ -878,9 +961,10 @@ async function runAnonymizeTransaction(
         affectedActivities: redactedActivitiesCount,
         affectedPayments: paymentsCount,
         affectedStudentStories: unpublishedStories.length,
+        affectedContactRequests: lockedContactReqs.length,
         affectedCodes,
         auditLogId: auditLog.id,
-        message: `Đã ẩn danh thành công ${lockedRegs.length} phiếu đăng ký, che PII trên ${redactedActivitiesCount} nhật ký hoạt động và chuyển ${unpublishedStories.length} câu chuyện học viên về bản nháp (giữ nguyên ${paymentsCount} khoản thu và số liệu thống kê).`,
+        message: `Đã ẩn danh thành công ${lockedRegs.length} phiếu đăng ký, ${lockedContactReqs.length} yêu cầu liên hệ, che PII trên ${redactedActivitiesCount} nhật ký hoạt động và chuyển ${unpublishedStories.length} câu chuyện học viên về bản nháp (giữ nguyên ${paymentsCount} khoản thu và số liệu thống kê).`,
       },
       affectedCourseIds,
       unpublishedStories,
@@ -985,10 +1069,26 @@ async function runDeleteTransaction(
       })
       const matchedStories = storiesRes.docs
 
-      if (lockedRegs.length === 0 && matchedStories.length === 0) {
+      const lockedContactReqsRes = await txDb.execute(sql`
+        SELECT id, code
+        FROM "contact_requests"
+        WHERE phone = ${params.normalizedPhone}
+        ORDER BY id ASC
+        FOR UPDATE
+      `)
+      const lockedContactReqs = extractSqlRows(lockedContactReqsRes).map((row) => ({
+        id: Number(row.id),
+        code: String(row.code ?? ''),
+      }))
+
+      if (
+        lockedRegs.length === 0 &&
+        matchedStories.length === 0 &&
+        lockedContactReqs.length === 0
+      ) {
         throw new PrivacyRequestError(
           'NO_DATA_FOUND',
-          'Không tìm thấy phiếu đăng ký hoặc câu chuyện học viên nào gắn với số điện thoại này.',
+          'Không tìm thấy phiếu đăng ký, yêu cầu liên hệ hoặc câu chuyện học viên nào gắn với số điện thoại này.',
           404,
         )
       }
@@ -1062,7 +1162,18 @@ async function runDeleteTransaction(
         })
       }
 
-      const affectedCodes = lockedRegs.map((r) => r.code).filter(Boolean)
+      // Step 6b: Delete related ContactRequests (child status_history cascades on FK)
+      for (const cr of lockedContactReqs) {
+        await txDb.execute(sql`
+          DELETE FROM "contact_requests"
+          WHERE id = ${cr.id}
+        `)
+      }
+
+      const affectedCodes = [
+        ...lockedRegs.map((r) => r.code).filter(Boolean),
+        ...lockedContactReqs.map((c) => c.code).filter(Boolean),
+      ]
 
       // Step 7: Write immutable audit log inside the same transaction
       const auditLog = await writePrivacyAuditLog(
@@ -1076,6 +1187,7 @@ async function runDeleteTransaction(
           affectedActivities: deletedActivitiesCount,
           affectedPayments: 0,
           affectedStudentStories: unpublishedStories.length,
+          affectedContactRequests: lockedContactReqs.length,
           affectedCodes,
           now: params.now,
         },
@@ -1092,9 +1204,10 @@ async function runDeleteTransaction(
           affectedActivities: deletedActivitiesCount,
           affectedPayments: 0,
           affectedStudentStories: unpublishedStories.length,
+          affectedContactRequests: lockedContactReqs.length,
           affectedCodes,
           auditLogId: auditLog.id,
-          message: `Đã xóa vĩnh viễn ${lockedRegs.length} phiếu đăng ký, ${deletedActivitiesCount} nhật ký hoạt động${hadClassSeatRelease ? ' (đã trả lại chỗ trống cho lớp)' : ''} và chuyển ${unpublishedStories.length} câu chuyện học viên về bản nháp.`,
+          message: `Đã xóa vĩnh viễn ${lockedRegs.length} phiếu đăng ký, ${lockedContactReqs.length} yêu cầu liên hệ, ${deletedActivitiesCount} nhật ký hoạt động${hadClassSeatRelease ? ' (đã trả lại chỗ trống cho lớp)' : ''} và chuyển ${unpublishedStories.length} câu chuyện học viên về bản nháp.`,
         },
         affectedCourseIds,
         hadClassSeatRelease,

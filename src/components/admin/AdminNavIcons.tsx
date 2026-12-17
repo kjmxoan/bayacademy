@@ -3,6 +3,7 @@ import React from 'react'
 export type AdminIconName =
   | 'dashboard'
   | 'registrations'
+  | 'contact-requests'
   | 'payments'
   | 'admin-stats'
   | 'courses'
@@ -82,6 +83,13 @@ export function AdminIcon({ name, size = 18, className }: AdminIconProps) {
           <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" />
           <rect x="9" y="3" width="6" height="4" rx="1" />
           <path d="M9 12h6M9 16h4" />
+        </svg>
+      )
+    case 'contact-requests':
+      return (
+        <svg {...common}>
+          <rect x="3" y="5" width="18" height="14" rx="2" />
+          <path d="m3 7 9 6 9-6" />
         </svg>
       )
     case 'payments':

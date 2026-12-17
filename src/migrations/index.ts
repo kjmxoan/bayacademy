@@ -30,6 +30,7 @@ import * as migration_20261215_101919_add_system_audit_logs from './20261215_101
 import * as migration_20261215_163138_add_certificate_number_and_class_complete_audit from './20261215_163138_add_certificate_number_and_class_complete_audit';
 import * as migration_20261216_085319_add_site_settings_company_and_map from './20261216_085319_add_site_settings_company_and_map';
 import * as migration_20261217_093652_add_site_settings_moit_and_messenger from './20261217_093652_add_site_settings_moit_and_messenger';
+import * as migration_20261217_162141_add_contact_requests from './20261217_162141_add_contact_requests';
 
 export const migrations = [
   {
@@ -190,6 +191,11 @@ export const migrations = [
   {
     up: migration_20261217_093652_add_site_settings_moit_and_messenger.up,
     down: migration_20261217_093652_add_site_settings_moit_and_messenger.down,
-    name: '20261217_093652_add_site_settings_moit_and_messenger'
+    name: '20261217_093652_add_site_settings_moit_and_messenger',
+  },
+  {
+    up: migration_20261217_162141_add_contact_requests.up,
+    down: migration_20261217_162141_add_contact_requests.down,
+    name: '20261217_162141_add_contact_requests'
   },
 ];

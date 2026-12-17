@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from 'next/server'
 
 import { getTrailingSlashRedirectPath, isTrailingSlashExcludedPath } from '@/domain/redirects'
+import { isPolicyAliasPath } from '@/lib/policy-routes'
 import { resolveProxyCacheControl } from '@/lib/public-cache-headers'
 import { lookupRedirectInDb } from '@/lib/redirects-db'
 import { getRobotsTagHeaderValue } from '@/lib/site-env'
@@ -53,7 +54,8 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     // during serialization even after `.pathname` is updated.
     if (
       (request.method === 'GET' || request.method === 'HEAD') &&
-      !pathname.startsWith('/content/')
+      !pathname.startsWith('/content/') &&
+      !isPolicyAliasPath(pathname)
     ) {
       const canonicalPathname = getTrailingSlashRedirectPath(pathname)
       if (canonicalPathname) {

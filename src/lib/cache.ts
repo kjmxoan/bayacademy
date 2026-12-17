@@ -227,6 +227,7 @@ export function getRevalidationTargets(
       tags.add(CACHE_TAGS.pages)
       tags.add(CACHE_TAGS.sitemap)
       paths.push({ path: '/', type: 'layout' })
+      paths.push({ path: '/contact' })
       paths.push({ path: '/admin', type: 'layout' })
       paths.push({ path: '/sitemap.xml' })
       break
@@ -235,6 +236,7 @@ export function getRevalidationTargets(
       tags.add(CACHE_TAGS.placement)
       tags.add(CACHE_TAGS.sitemap)
       paths.push({ path: '/', type: 'layout' })
+      paths.push({ path: '/contact' })
       paths.push({ path: '/admin', type: 'layout' })
       paths.push({ path: '/sitemap.xml' })
       break

@@ -33,6 +33,10 @@ const INTERNAL_DISALLOWED_PREFIXES = [
   '/404/',
   '/search/',
   '/content/',
+  '/website-info/',
+  '/terms-of-use/',
+  '/privacy-policy/',
+  '/payment-policy/',
 ] as const
 
 const FEATURE_GATED_PREFIXES: ReadonlyArray<{
@@ -415,6 +419,13 @@ export function buildSitemapEntries(input: BuildSitemapEntriesInput): MetadataRo
     url: buildCanonicalUrl('/about/', siteUrl),
     pathname: '/about/',
     lastModified: pageGroup.latest ?? siteLatest,
+    changeFrequency: 'monthly',
+    priority: 0.7,
+  })
+  addEntry({
+    url: buildCanonicalUrl('/contact/', siteUrl),
+    pathname: '/contact/',
+    lastModified: toValidDate(input.siteUpdatedAt) ?? siteLatest,
     changeFrequency: 'monthly',
     priority: 0.7,
   })
