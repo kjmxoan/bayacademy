@@ -740,6 +740,242 @@
   }
 }
 
+/* --- UI-02 Homepage: Hero 100svh + FPV Camera HUD (pure HTML/CSS, zero canvas) --- */
+.bay-hero {
+  min-height: 600px;
+  min-height: max(600px, 100svh);
+}
+
+.bay-fpv-hud {
+  font-family: var(--font-technical);
+  font-size: 13px;
+  line-height: 1.2;
+  letter-spacing: 0.08em;
+  color: #ffffff;
+  text-shadow:
+    0 1px 4px rgba(0, 0, 0, 0.9),
+    0 0 12px rgba(0, 0, 0, 0.65);
+}
+
+.bay-fpv-corner-tl {
+  border-top: 1px solid rgba(255, 255, 255, 0.4);
+  border-left: 1px solid rgba(255, 255, 255, 0.4);
+}
+
+.bay-fpv-corner-tr {
+  border-top: 1px solid rgba(255, 255, 255, 0.4);
+  border-right: 1px solid rgba(255, 255, 255, 0.4);
+}
+
+.bay-fpv-corner-bl {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.4);
+  border-left: 1px solid rgba(255, 255, 255, 0.4);
+}
+
+.bay-fpv-corner-br {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.4);
+  border-right: 1px solid rgba(255, 255, 255, 0.4);
+}
+
+.bay-fpv-crosshair {
+  color: var(--accent);
+  opacity: 0.72;
+  filter: drop-shadow(0 0 6px rgba(0, 0, 0, 0.85));
+}
+
+@keyframes bay-fpv-rec-blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0.15;
+  }
+}
+
+.bay-fpv-rec-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background-color: #ef4444;
+  box-shadow: 0 0 8px rgba(239, 68, 68, 0.85);
+  animation: bay-fpv-rec-blink 1.2s steps(2, start) infinite;
+}
+
+.bay-fpv-hud[data-reduced-motion='true'] .bay-fpv-rec-dot {
+  animation: none;
+  opacity: 1;
+}
+
+/* --- UI-02 Homepage: Alternating section surfaces & BAY Return Home card system --- */
+.bay-section-dark {
+  background-color: #000000;
+  --section-bg-rgb: 0 0 0;
+}
+
+.bay-section-dark-alt {
+  background-color: #0a0a0a;
+  --section-bg-rgb: 10 10 10;
+  border-top: 1px solid var(--dark-hairline);
+}
+
+.bay-section-dark-alt + .bay-section-dark {
+  border-top: 1px solid var(--dark-hairline);
+}
+
+.bay-section-light {
+  background-color: #e9e9e9;
+  --section-bg-rgb: 233 233 233;
+}
+
+.bay-section-light-alt {
+  background-color: #ffffff;
+  --section-bg-rgb: 255 255 255;
+}
+
+.bay-home-card {
+  background-color: #ffffff;
+  border: 1px solid #d4d4d4;
+  border-radius: 2px;
+  transition: border-color 0.2s ease;
+}
+
+.bay-home-card:hover {
+  border-color: #111111;
+}
+
+[data-theme='dark'] .bay-home-card {
+  background-color: #0a0a0a;
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+[data-theme='dark'] .bay-home-card:hover {
+  border-color: #ff4800;
+}
+
+.bay-home-subtile {
+  background-color: #e9e9e9;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  transition: border-color 0.2s ease;
+}
+
+.bay-home-subtile:hover {
+  border-color: #111111;
+}
+
+[data-theme='dark'] .bay-home-subtile {
+  background-color: #141414;
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+[data-theme='dark'] .bay-home-subtile:hover {
+  border-color: #ff4800;
+}
+
+.bay-mono-tag {
+  font-family: var(--font-technical);
+  font-size: 13px;
+  line-height: 1.4;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: var(--accent-text);
+}
+
+.bay-card-type-badge {
+  font-family: var(--font-technical);
+  font-size: 13px;
+  line-height: 1;
+  font-weight: 500;
+  background-color: #ffffff;
+  color: #111111;
+  border: 1px solid #d4d4d4;
+}
+
+[data-theme='dark'] .bay-card-type-badge {
+  background-color: #0a0a0a;
+  color: var(--accent-text);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.bay-carousel-fade-left {
+  background-image: linear-gradient(
+    to right,
+    rgb(var(--section-bg-rgb, var(--bg-rgb))),
+    transparent
+  );
+}
+
+.bay-carousel-fade-right {
+  background-image: linear-gradient(
+    to left,
+    rgb(var(--section-bg-rgb, var(--bg-rgb))),
+    transparent
+  );
+}
+
+/* --- UI-02 Schedule table (desktop) -> stacked cards (mobile < 1024px) & status pills --- */
+.bay-schedule-pill-almost-full {
+  background-color: #ff4800;
+  color: #000000;
+  border: 1px solid #ff4800;
+}
+
+.bay-schedule-pill-enrolling {
+  background-color: transparent;
+  color: #111111;
+  border: 1px solid #111111;
+}
+
+.bay-schedule-pill-full {
+  background-color: #e5e5e5;
+  color: #262626;
+  border: 1px solid #d4d4d4;
+}
+
+.bay-schedule-pill-postponed {
+  background-color: var(--accent-soft);
+  color: var(--accent-text);
+  border: 1px solid #d4d4d4;
+}
+
+.bay-schedule-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+@media (max-width: 1023px) {
+  .bay-schedule-table,
+  .bay-schedule-table tbody {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+  }
+
+  .bay-schedule-table thead {
+    display: none;
+  }
+
+  .bay-schedule-table tr {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    background-color: #ffffff;
+    border: 1px solid #d4d4d4;
+    border-radius: 2px;
+    padding: 18px;
+  }
+
+  .bay-schedule-table td {
+    display: block;
+    padding: 0;
+    border: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .legacy-navbar,
   .legacy-navbar-link,
@@ -749,8 +985,15 @@
   .legacy-mobile-section-toggle svg,
   .legacy-footer-chip,
   .legacy-footer-social-btn,
-  .legacy-floating-btn {
+  .legacy-floating-btn,
+  .bay-home-card,
+  .bay-home-subtile {
     transition: none;
+  }
+
+  .bay-fpv-rec-dot {
+    animation: none;
+    opacity: 1;
   }
 }
 

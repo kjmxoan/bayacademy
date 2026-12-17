@@ -3,6 +3,15 @@ import React from 'react'
 
 import { Container, SectionHeader } from '@/components/ui'
 import type { WhyBayBlockProps, WhyBayIconKey } from '@/lib/home-props'
+import {
+  getHomepageSectionSurfaceClass,
+  getHomepageSectionThemeProps,
+  type HomepageSurfaceTone,
+} from '@/lib/home-theme'
+
+export interface WhyBayBlockComponentProps extends WhyBayBlockProps {
+  surfaceTone?: HomepageSurfaceTone
+}
 
 function WhyBayIcon({ iconKey }: { iconKey: WhyBayIconKey }) {
   switch (iconKey) {
@@ -82,16 +91,28 @@ function WhyBayIcon({ iconKey }: { iconKey: WhyBayIconKey }) {
 }
 
 /**
- * E3-03 WhyBay block: 4 numbered value pillars (icon, index, title, short description)
- * aligned with docs/design/landing-page-demo-v2.png and populated dynamically from `home.why_bay`.
+ * E3-03 / UI-02 WhyBay block: 4 numbered value pillars (icon, mono index, title, short description)
+ * rendered in the BAY Return Home card language and populated dynamically from `home.why_bay`.
  */
-export function WhyBayBlock({ slotKey, eyebrow, title, subtitle, cards }: WhyBayBlockProps) {
+export function WhyBayBlock({
+  slotKey,
+  eyebrow,
+  title,
+  subtitle,
+  cards,
+  surfaceTone = 'dark-alt',
+}: WhyBayBlockComponentProps) {
   if (cards.length === 0) {
     return null
   }
 
   return (
-    <section id="why-bay" data-slot-key={slotKey} className="bg-bg py-14 sm:py-20">
+    <section
+      id="why-bay"
+      {...getHomepageSectionThemeProps(surfaceTone)}
+      data-slot-key={slotKey}
+      className={`${getHomepageSectionSurfaceClass(surfaceTone)} py-16 text-text sm:py-20`}
+    >
       <Container>
         <SectionHeader
           eyebrow={eyebrow}
@@ -105,18 +126,16 @@ export function WhyBayBlock({ slotKey, eyebrow, title, subtitle, cards }: WhyBay
             <article
               key={card.id}
               data-testid="why-bay-card"
-              className="flex flex-col rounded-card border border-border bg-bg p-5 sm:p-6"
+              className="bay-home-card flex flex-col p-6"
             >
-              <div className="mb-4 flex items-center justify-between gap-3">
-                <span className="inline-flex h-11 w-11 items-center justify-center rounded-card border border-border bg-surface text-accent-text">
+              <div className="mb-5 flex items-center justify-between gap-3">
+                <span className="inline-flex h-11 w-11 items-center justify-center rounded-card border border-border text-accent-text">
                   <WhyBayIcon iconKey={card.iconKey} />
                 </span>
-                <span className="text-sm font-extrabold tracking-wider text-accent-text">
-                  {card.indexLabel}
-                </span>
+                <span className="bay-mono-tag font-bold">{card.indexLabel}</span>
               </div>
 
-              <h3 className="text-base font-extrabold leading-snug text-text">
+              <h3 className="font-heading text-lg font-bold leading-snug text-text">
                 {card.href ? (
                   <Link href={card.href} className="transition-colors hover:text-accent-text">
                     {card.title}
@@ -127,7 +146,7 @@ export function WhyBayBlock({ slotKey, eyebrow, title, subtitle, cards }: WhyBay
               </h3>
 
               {card.description ? (
-                <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-muted">
+                <p className="mt-2.5 line-clamp-3 text-sm leading-relaxed text-muted">
                   {card.description}
                 </p>
               ) : null}

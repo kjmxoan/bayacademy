@@ -126,7 +126,7 @@ export function HeroShowreelBackground({
   clipUrl,
   clipMobileUrl = null,
   clipAlt = null,
-  showreelLabel,
+  showreelLabel: _showreelLabel,
   fallbackAlt,
 }: HeroShowreelBackgroundProps) {
   const containerRef = useRef<HTMLDivElement | null>(null)
@@ -369,22 +369,12 @@ export function HeroShowreelBackground({
 
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-gradient-to-r from-bg/95 via-bg/70 to-bg/15"
+        className="absolute inset-0 bg-gradient-to-b from-bg/80 via-bg/25 to-bg/90"
       />
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-gradient-to-t from-bg/85 via-transparent to-bg/30"
+        className="absolute inset-0 bg-gradient-to-r from-bg/85 via-bg/50 to-transparent"
       />
-
-      {showreelLabel ? (
-        <div className="absolute bottom-4 right-4 hidden items-center gap-2 rounded-chip border border-border bg-bg/85 px-3.5 py-1.5 text-xs font-medium text-muted backdrop-blur-sm sm:inline-flex">
-          <span
-            aria-hidden="true"
-            className={`h-2 w-2 rounded-full ${showVideoElement ? 'bg-accent' : 'bg-muted'}`}
-          />
-          <span>{showreelLabel}</span>
-        </div>
-      ) : null}
     </div>
   )
 }

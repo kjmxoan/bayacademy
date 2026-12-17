@@ -3,6 +3,7 @@ import { connection } from 'next/server'
 import React from 'react'
 
 import {
+  ClosingCtaBand,
   CommunityBlock,
   CourseGridBlock,
   HeroBlock,
@@ -15,6 +16,11 @@ import {
 import { TrustStrip } from '@/components/layout'
 import { JsonLd } from '@/components/seo/JsonLd'
 import { type HomeRenderSection, loadHomePageData } from '@/lib/home-data'
+import {
+  assignHomepageSectionThemes,
+  type HomepageSectionThemeInput,
+  type HomepageSurfaceTone,
+} from '@/lib/home-theme'
 import { buildPublicPageMetadata } from '@/lib/seo'
 import { loadSiteLayoutProps } from '@/lib/site-layout'
 import { loadSiteSeoSettings } from '@/lib/site-seo'
@@ -43,22 +49,27 @@ export async function generateMetadata(): Promise<Metadata> {
   })
 }
 
-function renderSection(section: HomeRenderSection): React.ReactNode {
+function renderSection(
+  section: HomeRenderSection,
+  surfaceTone: HomepageSurfaceTone,
+): React.ReactNode {
   switch (section.kind) {
     case 'hot_trend':
-      return <HotTrendBlock key={section.key} {...section.props} />
+      return <HotTrendBlock key={section.key} {...section.props} surfaceTone={surfaceTone} />
     case 'courses':
-      return <CourseGridBlock key={section.key} {...section.props} />
+      return <CourseGridBlock key={section.key} {...section.props} surfaceTone={surfaceTone} />
     case 'schedule':
-      return <ScheduleListBlock key={section.key} {...section.props} />
+      return <ScheduleListBlock key={section.key} {...section.props} surfaceTone={surfaceTone} />
     case 'projects':
-      return <ProjectFeatureGridBlock key={section.key} {...section.props} />
+      return (
+        <ProjectFeatureGridBlock key={section.key} {...section.props} surfaceTone={surfaceTone} />
+      )
     case 'student_stories':
-      return <StudentStoriesBlock key={section.key} {...section.props} />
+      return <StudentStoriesBlock key={section.key} {...section.props} surfaceTone={surfaceTone} />
     case 'why_bay':
-      return <WhyBayBlock key={section.key} {...section.props} />
+      return <WhyBayBlock key={section.key} {...section.props} surfaceTone={surfaceTone} />
     case 'community':
-      return <CommunityBlock key={section.key} {...section.props} />
+      return <CommunityBlock key={section.key} {...section.props} surfaceTone={surfaceTone} />
     case 'hero':
       return <HeroBlock key={section.key} {...section.props} />
   }
@@ -68,14 +79,42 @@ export default async function HomePage() {
   await connection()
   const [layoutProps, homeData] = await Promise.all([loadSiteLayoutProps(), loadHomePageData()])
 
+  const hasTrustStrip = layoutProps.trustStrip.stats.length > 0
+
+  const themeSequenceInput: HomepageSectionThemeInput[] = []
+  if (homeData.hero) {
+    themeSequenceInput.push({ key: homeData.hero.slotKey, kind: 'hero' })
+  }
+  if (hasTrustStrip) {
+    themeSequenceInput.push({ key: 'trust-strip', kind: 'trust_strip' })
+  }
+  for (const section of homeData.sections) {
+    themeSequenceInput.push({ key: section.key, kind: section.kind })
+  }
+  themeSequenceInput.push({ key: 'home.closing_cta', kind: 'closing_cta' })
+
+  const assignedThemes = assignHomepageSectionThemes(themeSequenceInput)
+  const toneByKey = new Map(assignedThemes.map((item) => [item.key, item.tone]))
+
   return (
     <>
       {homeData.videoJsonLdList.map((videoJsonLd, index) => (
         <JsonLd key={`home-video-jsonld-${index}`} data={videoJsonLd} />
       ))}
       {homeData.hero ? <HeroBlock {...homeData.hero} /> : null}
-      <TrustStrip {...layoutProps.trustStrip} />
-      {homeData.sections.map((section) => renderSection(section))}
+      {hasTrustStrip ? (
+        <TrustStrip
+          {...layoutProps.trustStrip}
+          surfaceTone={toneByKey.get('trust-strip') ?? 'dark-alt'}
+        />
+      ) : null}
+      {homeData.sections.map((section) =>
+        renderSection(section, toneByKey.get(section.key) ?? 'light'),
+      )}
+      <ClosingCtaBand
+        eyebrow={homeData.siteName}
+        surfaceTone={toneByKey.get('home.closing_cta') ?? 'light'}
+      />
     </>
   )
 }
