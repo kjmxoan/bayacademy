@@ -7,13 +7,18 @@ import {
   isClassAcceptingRegistration,
   isClassPubliclyListed,
 } from '@/domain/class'
-import { isSafeNavigationUrl } from '@/domain/navigation'
+import { isSafeNavigationUrl } from '@/domain/navigation/resolve'
 import type { ResolvedPlacementItem } from '@/domain/placement'
 import type { ListingCardItem } from '@/components/listing'
 import {
   type CourseCertificateInfo,
   extractCourseCertificateInfo,
 } from '@/lib/course-detail-helpers'
+import {
+  DEFAULT_CONSENT_TEXT,
+  DEFAULT_PRIVACY_POLICY_HREF,
+  DEFAULT_WAITLIST_THRESHOLD,
+} from '@/lib/course-form-constants'
 import {
   computeCourseDisplayPrice,
   mapStudentStoriesBlockProps,
@@ -144,12 +149,7 @@ export interface CourseLocationOptionProps {
   label: string
 }
 
-export const DEFAULT_CONSENT_TEXT =
-  'Tôi đồng ý để BAY Academy liên hệ và xử lý thông tin theo Chính sách bảo mật.'
-
-export const DEFAULT_PRIVACY_POLICY_HREF = '/p/chinh-sach-bao-mat/'
-
-export const DEFAULT_WAITLIST_THRESHOLD = 5
+export { DEFAULT_CONSENT_TEXT, DEFAULT_PRIVACY_POLICY_HREF, DEFAULT_WAITLIST_THRESHOLD }
 
 export interface CourseClassInput {
   id: number | string

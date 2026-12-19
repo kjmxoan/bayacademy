@@ -59,6 +59,14 @@ export const MANUAL_REGISTRATION_SOURCES = [
 
 export type ManualRegistrationSource = (typeof MANUAL_REGISTRATION_SOURCES)[number]
 
+export const MANUAL_REGISTRATION_SOURCE_LABELS: Record<ManualRegistrationSource, string> = {
+  phone: 'Gọi điện',
+  zalo: 'Zalo',
+  facebook: 'Facebook',
+  walk_in: 'Trực tiếp',
+  other: 'Khác',
+}
+
 export const PREFERRED_SLOTS = ['weekend', 'weekday', 'flexible'] as const
 
 export type PreferredSlot = (typeof PREFERRED_SLOTS)[number]

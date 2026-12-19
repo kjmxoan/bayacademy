@@ -1,4 +1,4 @@
-import { isValidPreferredMonth } from '@/domain/registration'
+import { isValidPreferredMonth } from '@/domain/registration/validation'
 import { tryNormalizePhone } from '@/lib/phone'
 import { type DateInput, toVnYearMonth } from '@/lib/time'
 

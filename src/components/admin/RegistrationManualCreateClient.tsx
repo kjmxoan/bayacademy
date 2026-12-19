@@ -6,13 +6,15 @@ import React, { useMemo, useState, useTransition } from 'react'
 import {
   MANUAL_REGISTRATION_SOURCE_LABELS,
   MANUAL_REGISTRATION_SOURCES,
-  type ManualRegistrationDuplicateResult,
-  type ManualRegistrationFieldName,
   type ManualRegistrationSource,
-  type ManualRegistrationSuccessResult,
   type PreferredSlot,
   type RegistrationType,
-} from '@/domain/registration'
+} from '@/domain/registration/constants'
+import type {
+  ManualRegistrationDuplicateResult,
+  ManualRegistrationFieldName,
+  ManualRegistrationSuccessResult,
+} from '@/domain/registration/manual-form'
 import type { ManualRegistrationFormOptions } from '@/lib/registration-manual'
 
 import { createManualRegistrationAction } from './registration-manual/actions'

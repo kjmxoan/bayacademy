@@ -1,8 +1,5 @@
-import {
-  isValidPreferredMonth,
-  REGISTRATION_STATUSES,
-  type RegistrationStatus,
-} from '@/domain/registration'
+import { REGISTRATION_STATUSES, type RegistrationStatus } from '@/domain/registration/constants'
+import { isValidPreferredMonth } from '@/domain/registration/validation'
 import { isValidSlug } from '@/lib/slug'
 
 export const MAX_LIST_PAGE = 100

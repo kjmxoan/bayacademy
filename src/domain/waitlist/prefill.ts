@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
 
-import { isValidPreferredMonth } from '@/domain/registration'
+import { isValidPreferredMonth } from '@/domain/registration/validation'
 import { parseVnDateTime } from '@/lib/time'
 
 import { formatWaitlistMonthLabel, normalizeWaitlistMonth } from './grouping'

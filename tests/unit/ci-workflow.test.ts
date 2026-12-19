@@ -193,6 +193,7 @@ describe('E0-04, infra/faster-ci, chore/ci-e2e-speedup & E7-04 — GitHub Action
     expect(lhJob).toContain('actions/upload-artifact@')
     expect(lhJob).toContain('name: lighthouse-report')
     expect(lhJob).toContain('path: .lighthouseci/')
+    expect(lhJob).toContain('include-hidden-files: true')
   })
 
   it('defines a ci-ok aggregator job waiting for quality, integration, build, all e2e shards, docker, and lighthouse (treating skipped as pass)', () => {

@@ -1,19 +1,14 @@
 import { z } from 'zod'
 
 import {
+  MANUAL_REGISTRATION_SOURCE_LABELS,
   MANUAL_REGISTRATION_SOURCES,
   type ManualRegistrationSource,
   type RegistrationType,
 } from './constants'
 import { createBaseRegistrationFieldSchemas, optionalPositiveIntIdSchema } from './public-form'
 
-export const MANUAL_REGISTRATION_SOURCE_LABELS: Record<ManualRegistrationSource, string> = {
-  phone: 'Gọi điện',
-  zalo: 'Zalo',
-  facebook: 'Facebook',
-  walk_in: 'Trực tiếp',
-  other: 'Khác',
-}
+export { MANUAL_REGISTRATION_SOURCE_LABELS }
 
 export type ManualRegistrationFieldName =
   | 'type'

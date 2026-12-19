@@ -1,6 +1,13 @@
 import { defineConfig, devices } from '@playwright/test'
 import 'dotenv/config'
 
+// Ensure child tsx/payload helpers (e.g. e2e-editor.ts) resolve `server-only` identically to Next.js RSC.
+if (!process.env.NODE_OPTIONS?.includes('--conditions=react-server')) {
+  process.env.NODE_OPTIONS = [process.env.NODE_OPTIONS?.trim(), '--conditions=react-server']
+    .filter(Boolean)
+    .join(' ')
+}
+
 const baseURL = process.env.E2E_BASE_URL ?? 'http://localhost:3000'
 
 export default defineConfig({
