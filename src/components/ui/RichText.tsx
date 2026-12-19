@@ -1,7 +1,7 @@
 import Image from 'next/image'
 import React from 'react'
 
-import { isSafeNavigationUrl } from '@/domain/navigation'
+import { isSafeNavigationUrl } from '@/domain/navigation/resolve'
 import { normalizePublicInternalHref } from '@/domain/redirects'
 import { extractMediaAsset } from '@/lib/media-asset'
 import { createHeadingIdAllocator, extractNodePlainText } from '@/lib/policy-routes'

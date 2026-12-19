@@ -2,7 +2,7 @@ import { unstable_cache } from 'next/cache'
 import { getPayload, type Payload } from 'payload'
 import { cache } from 'react'
 
-import { isSafeNavigationUrl } from '@/domain/navigation'
+import { isSafeNavigationUrl } from '@/domain/navigation/resolve'
 import { extractOriginalBrandAsset } from '@/lib/branding'
 import { CACHE_TAGS, HOME_REVALIDATE_SECONDS } from '@/lib/cache'
 import { extractMediaAsset } from '@/lib/media-asset'

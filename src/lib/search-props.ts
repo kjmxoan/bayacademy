@@ -1,10 +1,8 @@
 import type { ListingCardItem } from '@/components/listing'
 import {
-  buildListingHref,
   buildListingPagination,
   type ListingPaginationProps,
   matchesVietnameseSearch,
-  MAX_LISTING_SEARCH_LENGTH,
   normalizeVietnameseSearchText,
   paginateListingItems,
   parseListingPageParam,
@@ -12,23 +10,31 @@ import {
 } from '@/lib/listing-query'
 import { extractMediaAsset, extractVideoFacadeItems, type MediaAssetProps } from '@/lib/media-asset'
 import { extractPlainTextFromLexical } from '@/lib/richtext'
+import {
+  buildSearchHref,
+  SEARCH_CONTENT_TYPES,
+  SEARCH_MAX_QUERY_LENGTH,
+  SEARCH_SUGGEST_MAX_RESULTS,
+  SEARCH_SUGGEST_MIN_LENGTH,
+  SEARCH_TYPE_LABELS,
+  type SearchContentType,
+  type SearchSuggestionItem,
+} from '@/lib/search-client'
 import { extractRelationId } from '@/lib/seo'
 import { formatVnDate, toDate } from '@/lib/time'
 
-export const SEARCH_PAGE_SIZE = 6
-export const SEARCH_MAX_QUERY_LENGTH = MAX_LISTING_SEARCH_LENGTH
-export const SEARCH_SUGGEST_MIN_LENGTH = 2
-export const SEARCH_SUGGEST_MAX_RESULTS = 6
-
-export const SEARCH_CONTENT_TYPES = ['khoa-hoc', 'bai-viet', 'du-an', 'cau-chuyen'] as const
-export type SearchContentType = (typeof SEARCH_CONTENT_TYPES)[number]
-
-export const SEARCH_TYPE_LABELS: Record<SearchContentType, string> = {
-  'khoa-hoc': 'Khóa học',
-  'bai-viet': 'Bài viết',
-  'du-an': 'Dự án',
-  'cau-chuyen': 'Câu chuyện',
+export {
+  buildSearchHref,
+  SEARCH_CONTENT_TYPES,
+  SEARCH_MAX_QUERY_LENGTH,
+  SEARCH_SUGGEST_MAX_RESULTS,
+  SEARCH_SUGGEST_MIN_LENGTH,
+  SEARCH_TYPE_LABELS,
+  type SearchContentType,
+  type SearchSuggestionItem,
 }
+
+export const SEARCH_PAGE_SIZE = 6
 
 const SEARCH_TYPE_SET = new Set<string>(SEARCH_CONTENT_TYPES)
 
@@ -36,17 +42,6 @@ export interface SearchResultItem extends ListingCardItem {
   contentType: SearchContentType
   sortTimestamp: number
   searchFields: string[]
-}
-
-/**
- * Strictly public suggestion payload returned by `GET /api/search/suggest`.
- * Contains ONLY title, type, typeLabel, and href — zero internal IDs or PII.
- */
-export interface SearchSuggestionItem {
-  title: string
-  type: SearchContentType
-  typeLabel: string
-  href: string
 }
 
 export interface SearchTabOption {
@@ -168,19 +163,6 @@ export function parseSearchTypeParam(raw: string | string[] | undefined): Search
     return value as SearchContentType
   }
   return null
-}
-
-export function buildSearchHref(params: {
-  q?: string | null
-  type?: SearchContentType | null
-  page?: number | null
-}): string {
-  return buildListingHref({
-    pathname: '/search/',
-    q: params.q,
-    extraParams: params.type ? { type: params.type } : undefined,
-    page: params.page,
-  })
 }
 
 export function mapCourseToSearchItem(doc: Record<string, unknown>): SearchResultItem | null {

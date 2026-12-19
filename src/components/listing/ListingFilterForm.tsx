@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import React, { useEffect, useRef } from 'react'
 
-import { buildListingHref } from '@/lib/listing-query'
+import { buildListingHref } from '@/lib/listing-href'
 
 export interface ListingCategoryOption {
   value: string

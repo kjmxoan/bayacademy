@@ -2,7 +2,8 @@
 
 import React, { useEffect, useState } from 'react'
 
-import { Button, VideoFacade } from '@/components/ui'
+import { Button } from '@/components/ui/Button'
+import { VideoFacade } from '@/components/ui/VideoFacade'
 import type { VideoFacadeData } from '@/lib/media-asset'
 
 export interface HeroShowreelTriggerProps {

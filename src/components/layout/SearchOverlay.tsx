@@ -10,7 +10,7 @@ import {
   SEARCH_MAX_QUERY_LENGTH,
   SEARCH_SUGGEST_MIN_LENGTH,
   type SearchSuggestionItem,
-} from '@/lib/search-props'
+} from '@/lib/search-client'
 
 const SEARCH_DEBOUNCE_MS = 250
 

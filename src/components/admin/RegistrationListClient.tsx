@@ -3,12 +3,9 @@
 import Link from 'next/link'
 import React, { useMemo, useState, useTransition } from 'react'
 
-import {
-  REGISTRATION_STATUS_LABELS,
-  REGISTRATION_STATUSES,
-  type RegistrationStatus,
-} from '@/domain/registration'
-import { ANY_MONTH_LABEL, UNSPECIFIED_LOCATION_LABEL } from '@/domain/waitlist'
+import { REGISTRATION_STATUSES, type RegistrationStatus } from '@/domain/registration/constants'
+import { REGISTRATION_STATUS_LABELS } from '@/domain/registration/state-machine'
+import { ANY_MONTH_LABEL, UNSPECIFIED_LOCATION_LABEL } from '@/domain/waitlist/grouping'
 import type { RegistrationListUrlFilters } from '@/lib/list-query'
 import type { RegistrationQuickFilterKey } from '@/lib/registration-assignment'
 import type {

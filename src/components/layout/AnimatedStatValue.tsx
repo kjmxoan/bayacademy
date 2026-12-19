@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 
-import { formatAnimatedMetricValue, parseAnimatedMetricValue } from '@/lib/layout-props'
+import { formatAnimatedMetricValue, parseAnimatedMetricValue } from '@/lib/animated-metric'
 
 export interface AnimatedStatValueProps {
   value: string

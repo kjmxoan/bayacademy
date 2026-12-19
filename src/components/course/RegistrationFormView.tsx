@@ -3,7 +3,9 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react'
 
 import { submitRegistrationAction } from '@/app/(site)/courses/actions'
-import { Button, ClassStatusBadge, keepVndSymbolTogether, Price } from '@/components/ui'
+import { Button } from '@/components/ui/Button'
+import { ClassStatusBadge } from '@/components/ui/ClassStatusBadge'
+import { keepVndSymbolTogether, Price } from '@/components/ui/Price'
 import type { PreferredSlot } from '@/domain/registration/constants'
 import {
   buildUpcomingMonthOptions,
@@ -13,12 +15,14 @@ import {
   resolveRegistrationSubmissionType,
 } from '@/domain/registration/public-form-helpers'
 import {
-  type CourseClassRowProps,
-  type CourseContactConfig,
-  type CourseLocationOptionProps,
   DEFAULT_CONSENT_TEXT,
   DEFAULT_PRIVACY_POLICY_HREF,
   DEFAULT_WAITLIST_THRESHOLD,
+} from '@/lib/course-form-constants'
+import type {
+  CourseClassRowProps,
+  CourseContactConfig,
+  CourseLocationOptionProps,
 } from '@/lib/course-props'
 import { tryNormalizePhone } from '@/lib/phone'
 
