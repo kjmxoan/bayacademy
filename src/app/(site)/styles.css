@@ -806,86 +806,73 @@
   }
 }
 
-/* --- UI-09: FPV Horizon interactive hero background (static fallback + readability scrim) --- */
+/* --- UI-09: FPV Horizon interactive hero background (static fallback + localized bottom-left scrim) --- */
 .bay-horizon-sky {
   background:
     radial-gradient(
-      ellipse 64% 38% at 50% 57%,
-      rgb(var(--accent-rgb) / 0.34) 0%,
-      rgba(138, 52, 16, 0.22) 44%,
-      transparent 78%
+      ellipse 72% 32% at 50% 44%,
+      rgba(255, 102, 24, 0.56) 0%,
+      rgba(199, 58, 8, 0.32) 38%,
+      rgba(74, 22, 0, 0.14) 72%,
+      transparent 100%
     ),
     linear-gradient(
       180deg,
       #000000 0%,
-      #000000 28%,
-      rgba(68, 26, 10, 0.88) 49%,
-      rgba(168, 62, 18, 0.56) 57%,
-      #000000 66%,
-      #000000 100%
-    );
-}
-
-.bay-horizon-sky-overlay {
-  background:
-    radial-gradient(
-      ellipse 64% 38% at 50% 57%,
-      rgb(var(--accent-rgb) / 0.28) 0%,
-      rgba(138, 52, 16, 0.16) 44%,
-      transparent 78%
-    ),
-    linear-gradient(
-      180deg,
-      rgba(0, 0, 0, 0.72) 0%,
-      rgba(0, 0, 0, 0.52) 32%,
-      rgba(74, 28, 10, 0.44) 50%,
-      rgba(168, 62, 18, 0.38) 57%,
-      rgba(0, 0, 0, 0.88) 66%,
+      #000000 11%,
+      #170600 22%,
+      #2a0c00 30%,
+      #4a1600 37%,
+      #943105 44%,
+      #300e01 49%,
+      #0e0401 61%,
+      #000000 82%,
       #000000 100%
     );
 }
 
 .bay-horizon-mountain-far {
-  fill: rgba(16, 8, 5, 0.78);
-  stroke: rgba(188, 78, 30, 0.26);
+  fill: rgba(48, 19, 6, 0.98);
+  stroke: rgba(255, 118, 48, 0.5);
   stroke-width: 1;
 }
 
 .bay-horizon-mountain-mid {
-  fill: rgba(8, 4, 3, 0.9);
-  stroke: rgba(168, 68, 24, 0.16);
+  fill: rgba(28, 11, 3, 0.99);
+  stroke: rgba(236, 92, 28, 0.32);
   stroke-width: 1;
 }
 
 .bay-horizon-mountain-near {
-  fill: rgba(0, 0, 0, 0.98);
+  fill: #0b0401;
+  stroke: rgba(214, 76, 20, 0.18);
+  stroke-width: 1;
 }
 
 .bay-horizon-static-line {
-  stroke: rgba(196, 84, 32, 0.24);
+  stroke: rgba(255, 108, 36, 0.62);
   stroke-width: 1;
 }
 
 .bay-horizon-static-grid {
-  stroke: rgb(var(--accent-rgb) / 0.2);
+  stroke: rgb(var(--accent-rgb));
+  stroke-width: 1;
+}
+
+.bay-horizon-static-grid-rhythm {
+  stroke: #ff7a36;
   stroke-width: 1;
 }
 
 .bay-horizon-readability-scrim {
   background:
     radial-gradient(
-      ellipse 70% 68% at 24% 48%,
-      rgba(0, 0, 0, 0.78) 0%,
-      rgba(0, 0, 0, 0.48) 52%,
-      rgba(0, 0, 0, 0) 84%
+      ellipse 56% 48% at 14% 92%,
+      rgba(0, 0, 0, 0.84) 0%,
+      rgba(0, 0, 0, 0.56) 46%,
+      rgba(0, 0, 0, 0) 80%
     ),
-    linear-gradient(
-      90deg,
-      rgba(0, 0, 0, 0.82) 0%,
-      rgba(0, 0, 0, 0.56) 42%,
-      rgba(0, 0, 0, 0.14) 76%,
-      rgba(0, 0, 0, 0) 100%
-    );
+    linear-gradient(18deg, rgba(0, 0, 0, 0.74) 0%, rgba(0, 0, 0, 0.3) 34%, rgba(0, 0, 0, 0) 52%);
 }
 
 @media (prefers-reduced-motion: reduce) {
