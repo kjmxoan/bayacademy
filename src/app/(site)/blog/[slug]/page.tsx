@@ -134,7 +134,7 @@ export default async function BlogDetailPage(props: { params: Promise<{ slug: st
           ) : null}
 
           {post.videos.length > 0 ? (
-            <section data-testid="blog-videos-section" className="space-y-5">
+            <section data-testid="blog-videos-section" className="bay-cv-auto-md space-y-5">
               <h2 className="font-heading text-2xl font-bold tracking-tight text-text">
                 Video minh họa
               </h2>

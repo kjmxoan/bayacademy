@@ -12,6 +12,7 @@ import {
 
 export interface ProjectFeatureGridBlockComponentProps extends ProjectFeatureGridBlockProps {
   surfaceTone?: HomepageSurfaceTone
+  deferOffscreen?: boolean
 }
 
 function ProjectMediaFrame({ project, compact }: { project: ProjectCardProps; compact: boolean }) {
@@ -68,13 +69,14 @@ export function ProjectFeatureGridBlock({
   featured,
   secondary,
   surfaceTone = 'dark',
+  deferOffscreen = true,
 }: ProjectFeatureGridBlockComponentProps) {
   return (
     <section
       id="projects"
       {...getHomepageSectionThemeProps(surfaceTone)}
       data-slot-key={slotKey}
-      className={`${getHomepageSectionSurfaceClass(surfaceTone)} py-16 text-text sm:py-20`}
+      className={`${getHomepageSectionSurfaceClass(surfaceTone)}${deferOffscreen ? ' bay-cv-auto-lg' : ''} py-16 text-text sm:py-20`}
     >
       <Container>
         <SectionHeader

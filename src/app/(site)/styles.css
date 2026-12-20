@@ -1107,3 +1107,55 @@
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* --- FIX-03: Below-the-fold rendering deferral to reduce font-swap reflows --- */
+/* Never apply to hero, above-the-fold sections, or ancestors of position:sticky elements. */
+/* `none` inline intrinsic size avoids affecting horizontal width; `auto <length>` remembers */
+/* real rendered height once painted so scroll-back and anchor scrolling stay stable. */
+/* Mobile-first intrinsic heights match stacked 1-column sections so skipped boxes never */
+/* clip or overlap adjacent alternating dark/light sections; desktop breakpoint tightens them. */
+.bay-cv-auto-sm {
+  content-visibility: auto;
+  contain-intrinsic-size: 0 420px;
+  contain-intrinsic-size: none auto 420px;
+}
+
+.bay-cv-auto-md {
+  content-visibility: auto;
+  contain-intrinsic-size: 0 1350px;
+  contain-intrinsic-size: none auto 1350px;
+}
+
+.bay-cv-auto-lg {
+  content-visibility: auto;
+  contain-intrinsic-size: 0 2000px;
+  contain-intrinsic-size: none auto 2000px;
+}
+
+.bay-cv-auto-xl {
+  content-visibility: auto;
+  contain-intrinsic-size: 0 2800px;
+  contain-intrinsic-size: none auto 2800px;
+}
+
+@media (min-width: 1024px) {
+  .bay-cv-auto-sm {
+    contain-intrinsic-size: 0 360px;
+    contain-intrinsic-size: none auto 360px;
+  }
+
+  .bay-cv-auto-md {
+    contain-intrinsic-size: 0 680px;
+    contain-intrinsic-size: none auto 680px;
+  }
+
+  .bay-cv-auto-lg {
+    contain-intrinsic-size: 0 1050px;
+    contain-intrinsic-size: none auto 1050px;
+  }
+
+  .bay-cv-auto-xl {
+    contain-intrinsic-size: 0 1750px;
+    contain-intrinsic-size: none auto 1750px;
+  }
+}

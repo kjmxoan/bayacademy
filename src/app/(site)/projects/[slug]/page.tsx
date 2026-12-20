@@ -142,7 +142,7 @@ export default async function ProjectDetailPage(props: { params: Promise<{ slug:
           ) : null}
 
           {project.extraVideos.length > 0 ? (
-            <section className="space-y-5">
+            <section className="bay-cv-auto-md space-y-5">
               <h2 className="font-heading text-2xl font-bold tracking-tight text-text">
                 Video hậu trường & sản phẩm khác
               </h2>
@@ -166,7 +166,7 @@ export default async function ProjectDetailPage(props: { params: Promise<{ slug:
           ) : null}
 
           {project.gallery.length > 0 ? (
-            <section className="space-y-5">
+            <section className="bay-cv-auto-md space-y-5">
               <h2 className="font-heading text-2xl font-bold tracking-tight text-text">
                 Hình ảnh thực tế
               </h2>
@@ -197,7 +197,7 @@ export default async function ProjectDetailPage(props: { params: Promise<{ slug:
           ) : null}
 
           {project.crew.length > 0 ? (
-            <section className="space-y-5">
+            <section className="bay-cv-auto-sm space-y-5">
               <h2 className="font-heading text-2xl font-bold tracking-tight text-text">
                 Đội ngũ thực hiện
               </h2>
@@ -233,7 +233,7 @@ export default async function ProjectDetailPage(props: { params: Promise<{ slug:
           ) : null}
 
           {project.relatedCourses.length > 0 ? (
-            <section className="space-y-5">
+            <section className="bay-cv-auto-md space-y-5">
               <h2 className="font-heading text-2xl font-bold tracking-tight text-text">
                 Khóa học liên quan
               </h2>

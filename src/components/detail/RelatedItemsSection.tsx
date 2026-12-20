@@ -31,7 +31,7 @@ export function RelatedItemsSection({
     <section
       data-testid="detail-related-section"
       data-surface-tone="light"
-      className="bay-section-light border-t border-border py-12 text-text sm:py-16"
+      className="bay-section-light bay-cv-auto-md border-t border-border py-12 text-text sm:py-16"
     >
       <Container>
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4">

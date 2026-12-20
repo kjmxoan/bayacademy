@@ -22,7 +22,7 @@ export function CourseStoriesSection({ section }: CourseStoriesSectionComponentP
     <section
       id="cau-chuyen-hoc-vien"
       data-slot-key={section.slotKey}
-      className="scroll-mt-24 space-y-6"
+      className="bay-cv-auto-md scroll-mt-24 space-y-6"
     >
       <SectionHeader
         eyebrow="Câu chuyện học viên"

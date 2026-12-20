@@ -142,7 +142,10 @@ export default async function StudentStoryDetailPage(props: { params: Promise<{ 
           ) : null}
 
           {story.extraVideos.length > 0 ? (
-            <section data-testid="student-story-videos-section" className="space-y-5">
+            <section
+              data-testid="student-story-videos-section"
+              className="bay-cv-auto-md space-y-5"
+            >
               <h2 className="font-heading text-2xl font-bold tracking-tight text-text">
                 Video sản phẩm & thực hành
               </h2>
@@ -166,7 +169,7 @@ export default async function StudentStoryDetailPage(props: { params: Promise<{ 
           ) : null}
 
           {story.gallery.length > 0 ? (
-            <section className="space-y-5">
+            <section className="bay-cv-auto-md space-y-5">
               <h2 className="font-heading text-2xl font-bold tracking-tight text-text">
                 Hình ảnh thực tế
               </h2>
@@ -197,7 +200,7 @@ export default async function StudentStoryDetailPage(props: { params: Promise<{ 
           ) : null}
 
           {story.course ? (
-            <section className="bay-home-card flex flex-col items-start justify-between gap-4 p-6 sm:flex-row sm:items-center">
+            <section className="bay-home-card bay-cv-auto-sm flex flex-col items-start justify-between gap-4 p-6 sm:flex-row sm:items-center">
               <div>
                 <p className="bay-mono-tag uppercase">Khóa học đã tham gia</p>
                 <p className="mt-1 font-heading text-xl font-bold text-text">

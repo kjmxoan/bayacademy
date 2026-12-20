@@ -18,7 +18,7 @@ export function CourseTestimonialsSection({ section }: CourseTestimonialsSection
   }
 
   return (
-    <section data-slot-key={section.slotKey} className="space-y-6">
+    <section data-slot-key={section.slotKey} className="bay-cv-auto-md space-y-6">
       <SectionHeader
         eyebrow="Cảm nhận học viên"
         title={section.title}

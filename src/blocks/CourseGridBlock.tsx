@@ -13,6 +13,7 @@ const MAX_VISIBLE_GROUP_COURSES = 2
 
 export interface CourseGridBlockComponentProps extends CourseGridBlockProps {
   surfaceTone?: HomepageSurfaceTone
+  deferOffscreen?: boolean
 }
 
 /**
@@ -27,6 +28,7 @@ export function CourseGridBlock({
   subtitle,
   groups,
   surfaceTone = 'dark',
+  deferOffscreen = true,
 }: CourseGridBlockComponentProps) {
   if (groups.length === 0) {
     return null
@@ -39,7 +41,7 @@ export function CourseGridBlock({
       id="courses"
       {...getHomepageSectionThemeProps(surfaceTone)}
       data-slot-key={slotKey}
-      className={`${getHomepageSectionSurfaceClass(surfaceTone)} py-16 text-text sm:py-20`}
+      className={`${getHomepageSectionSurfaceClass(surfaceTone)}${deferOffscreen ? ' bay-cv-auto-xl' : ''} py-16 text-text sm:py-20`}
     >
       <Container>
         <SectionHeader

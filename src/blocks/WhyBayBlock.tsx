@@ -11,6 +11,7 @@ import {
 
 export interface WhyBayBlockComponentProps extends WhyBayBlockProps {
   surfaceTone?: HomepageSurfaceTone
+  deferOffscreen?: boolean
 }
 
 function WhyBayIcon({ iconKey }: { iconKey: WhyBayIconKey }) {
@@ -101,6 +102,7 @@ export function WhyBayBlock({
   subtitle,
   cards,
   surfaceTone = 'dark-alt',
+  deferOffscreen = true,
 }: WhyBayBlockComponentProps) {
   if (cards.length === 0) {
     return null
@@ -111,7 +113,7 @@ export function WhyBayBlock({
       id="why-bay"
       {...getHomepageSectionThemeProps(surfaceTone)}
       data-slot-key={slotKey}
-      className={`${getHomepageSectionSurfaceClass(surfaceTone)} py-16 text-text sm:py-20`}
+      className={`${getHomepageSectionSurfaceClass(surfaceTone)}${deferOffscreen ? ' bay-cv-auto-md' : ''} py-16 text-text sm:py-20`}
     >
       <Container>
         <SectionHeader
