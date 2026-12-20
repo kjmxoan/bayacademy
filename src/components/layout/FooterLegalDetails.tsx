@@ -8,10 +8,17 @@ export interface FooterLegalDetailsProps {
   rows: readonly FooterBusinessRegRow[]
 }
 
+const NOWRAP_LEGAL_ROW_KEYS: ReadonlySet<FooterBusinessRegRow['key']> = new Set([
+  'businessRegNumber',
+  'firstIssuedDate',
+  'lastAmendedDate',
+])
+
 /**
- * Legacy business registration (ĐKKD) table:
- * - Desktop (`>= 769px`): expanded 2-column grid without summary toggle (matches 10-1440.png)
- * - Mobile (`<= 768px`): collapsible `<details>` with "Thông tin pháp lý" toggle (matches 10-390.png)
+ * Legacy business registration (ĐKKD) block:
+ * - Tablet & Desktop (`>= 768px`, matching Tailwind `md:`): expanded vertical label-above-value stack
+ *   so ĐKKD numbers, dates, and authority names never get squeezed into narrow columns.
+ * - Mobile (`<= 767px`): collapsible `<details>` with "Thông tin pháp lý" toggle.
  */
 export function FooterLegalDetails({ rows }: FooterLegalDetailsProps) {
   const [isOpen, setIsOpen] = useState(true)
@@ -21,7 +28,7 @@ export function FooterLegalDetails({ rows }: FooterLegalDetailsProps) {
       return
     }
 
-    const mq = window.matchMedia('(min-width: 769px)')
+    const mq = window.matchMedia('(min-width: 768px)')
     const sync = () => setIsOpen(mq.matches)
     sync()
     mq.addEventListener('change', sync)
@@ -43,16 +50,23 @@ export function FooterLegalDetails({ rows }: FooterLegalDetailsProps) {
     >
       <summary>Thông tin pháp lý</summary>
       <div className="legacy-footer-legal-block">
-        {rows.map((row) => (
-          <div
-            key={row.key}
-            data-testid={`footer-business-reg-${row.key}`}
-            className="contents max-md:flex max-md:flex-col max-md:gap-0.5"
-          >
-            <span className="legacy-footer-legal-label">{row.label}:</span>
-            <span className="legacy-footer-legal-value">{row.value}</span>
-          </div>
-        ))}
+        {rows.map((row) => {
+          const isNowrapValue = NOWRAP_LEGAL_ROW_KEYS.has(row.key)
+          return (
+            <div
+              key={row.key}
+              data-testid={`footer-business-reg-${row.key}`}
+              className="legacy-footer-legal-row"
+            >
+              <span className="legacy-footer-legal-label">{row.label}:</span>
+              <span
+                className={`legacy-footer-legal-value${isNowrapValue ? ' whitespace-nowrap' : ''}`}
+              >
+                {row.value}
+              </span>
+            </div>
+          )
+        })}
       </div>
     </details>
   )
