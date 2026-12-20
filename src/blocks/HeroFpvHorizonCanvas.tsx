@@ -29,6 +29,7 @@ import {
 
 export interface HeroFpvHorizonCanvasProps {
   hasBackdropMedia?: boolean
+  onReady?: () => void
 }
 
 const DEFAULT_ACCENT_RGB: readonly [number, number, number] = [255, 72, 0]
@@ -36,7 +37,11 @@ const DEFAULT_BG_RGB: readonly [number, number, number] = [0, 0, 0]
 const HUD_PUBLISH_INTERVAL_MS = 100
 const POINTER_IDLE_RELEASE_MS = 3200
 const GRID_SPEED_UNITS_PER_SEC = 3.1
-const LONGITUDINAL_Z_STEPS = [1.8, 2.8, 4.4, 7.2, 12.5, 22, 42, 96, 190] as const
+const RAY_FAR_Z = 180
+const RAY_NEAR_Z = 1.8
+const MOBILE_BREAKPOINT_PX = 768
+const MOBILE_RAY_HALF_COUNT = 14
+const TOUCH_MIN_FRAME_INTERVAL_MS = 84
 
 function rgba(rgb: readonly [number, number, number], alpha: number): string {
   return `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${alpha.toFixed(3)})`
@@ -55,22 +60,30 @@ function mixRgb(
 }
 
 /**
- * Pure Canvas 2D interactive "FPV Horizon" background (UI-09):
- * - Deep pure black upper sky warming smoothly through dark umber and burnt amber into a
- *   luminous burnt-orange horizon glow at 44% hero height (matching the SSR static SVG).
- * - 3 undulating brown-black mountain silhouette layers (farther lighter, nearer darker)
- *   with distinct horizontal/vertical parallax.
- * - Dense hairline 1px red-orange 3D perspective grid brighter near the horizon and fading
- *   softly toward the viewer, with brighter horizontal rhythm lines scrolling forward.
+ * Pure Canvas 2D interactive "FPV Horizon" foreground overlay (UI-09):
+ * - Transparent canvas layered over the persistent CSS `.bay-horizon-sky` sky/ground gradient so
+ *   zero full-screen sky or ground fillRects are rasterized per frame.
+ * - Draws 3 undulating brown-black mountain silhouette bands capped strictly at the horizon line
+ *   (farther lighter, nearer darker) with distinct horizontal/vertical parallax.
+ * - Draws a dense hairline 1px red-orange 3D perspective grid batched into 4 gradient-stroked
+ *   paths (bright near horizon, fading toward viewer, brighter horizontal rhythm lines) with zero
+ *   stencil clipping so software-rendered headless CI & mobile CPUs stay completely unblocked.
+ * - Caps DPR at 1 on narrow/touch viewports and <= 2 on desktop; uses timer-paced gentle drift on
+ *   narrow/touch devices so main-thread idle windows stay wide open.
  * - Publishes dynamic vanishing-point offsets to HeroFpvHud's drone reticle via DOM refs.
- * - DPR capped at 2, ResizeObserver, IntersectionObserver + document.hidden pause.
+ * - ResizeObserver, IntersectionObserver + document.hidden pause, full cleanup on unmount.
  * - prefers-reduced-motion draws 1 static frame with zero RAF loop & zero pointer listeners.
  * - Touch / no-hover devices run gentle low-amplitude auto-drift without gyroscope sensors.
  */
-export default function HeroFpvHorizonCanvas(_props: HeroFpvHorizonCanvasProps) {
+export default function HeroFpvHorizonCanvas({ onReady }: HeroFpvHorizonCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
+  const onReadyRef = useRef(onReady)
   const [ready, setReady] = useState(false)
   const [reducedMotionAttr, setReducedMotionAttr] = useState(false)
+
+  useEffect(() => {
+    onReadyRef.current = onReady
+  }, [onReady])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -92,19 +105,30 @@ export default function HeroFpvHorizonCanvas(_props: HeroFpvHorizonCanvasProps) 
     )
     const bgRgb = parseRgbChannels(computed.getPropertyValue('--bg-rgb'), DEFAULT_BG_RGB)
 
-    // Palette derived strictly from brand accent & background RGB tokens (zero hex literals)
-    const skyWarmDark = mixRgb(bgRgb, accentRgb, 0.09)
-    const skyUmberMid = mixRgb(bgRgb, accentRgb, 0.165)
-    const skyBurntNear = mixRgb(bgRgb, accentRgb, 0.29)
-    const horizonBand = mixRgb(bgRgb, mixRgb(accentRgb, [255, 114, 28], 0.22), 0.58)
-    const horizonBloomCore = mixRgb(accentRgb, [255, 124, 42], 0.34)
-    const horizonBloomMid = mixRgb(bgRgb, accentRgb, 0.78)
+    // Pre-computed palette strings derived strictly from brand accent & bg tokens (zero per-frame allocs)
+    const horizonBloomCoreRgb = mixRgb(accentRgb, [255, 124, 42], 0.34)
+    const horizonLineStr = rgba(horizonBloomCoreRgb, 0.62)
+
     const mountainUmber = mixRgb(accentRgb, [145, 76, 42], 0.52)
-    const groundReflect = mixRgb(bgRgb, accentRgb, 0.19)
-    const groundDeep = mixRgb(bgRgb, accentRgb, 0.055)
+    const rimHighlight = mixRgb(accentRgb, [255, 138, 64], 0.42)
+    const mountainStyles = FPV_MOUNTAIN_LAYERS.map((layer) => ({
+      fill: rgba(mixRgb(bgRgb, mountainUmber, layer.shadeMix), layer.fillAlpha),
+      rim: rgba(rimHighlight, layer.rimAlpha),
+    }))
+
     const gridColor = mixRgb(accentRgb, [255, 96, 28], 0.3)
     const gridRhythmColor = mixRgb(accentRgb, [255, 162, 84], 0.48)
-    const rimHighlight = mixRgb(accentRgb, [255, 138, 64], 0.42)
+
+    // Pre-computed vertical gradient stop colors driven by computeGridLineAlpha
+    const innerGridTop = rgba(gridColor, computeGridLineAlpha(0.02, 1, false))
+    const innerGridMid = rgba(gridColor, computeGridLineAlpha(0.45, 1, false))
+    const innerGridBot = rgba(gridColor, computeGridLineAlpha(0.92, 1, false))
+    const outerGridTop = rgba(gridColor, computeGridLineAlpha(0.02, 0.62, false))
+    const outerGridMid = rgba(gridColor, computeGridLineAlpha(0.45, 0.62, false))
+    const outerGridBot = rgba(gridColor, computeGridLineAlpha(0.92, 0.62, false))
+    const rhythmGridTop = rgba(gridRhythmColor, computeGridLineAlpha(0.02, 1, true))
+    const rhythmGridMid = rgba(gridRhythmColor, computeGridLineAlpha(0.45, 1, true))
+    const rhythmGridBot = rgba(gridRhythmColor, computeGridLineAlpha(0.92, 1, true))
 
     const reducedMotionMq =
       typeof window.matchMedia === 'function'
@@ -121,11 +145,13 @@ export default function HeroFpvHorizonCanvas(_props: HeroFpvHorizonCanvasProps) 
 
     let width = Math.max(1, Math.round(hostSection.clientWidth || window.innerWidth))
     let height = Math.max(1, Math.round(canvas.parentElement?.clientHeight || 640))
-    let dpr = Math.min(window.devicePixelRatio || 1, 2)
+    const isLowPowerViewport = (): boolean => isTouchOrNoHover || width < MOBILE_BREAKPOINT_PX
+    let dpr = isLowPowerViewport() ? 1 : Math.min(window.devicePixelRatio || 1, 2)
 
     let isVisible = true
     let isPageHidden = document.hidden
     let rafId: number | null = null
+    let paceTimerId: ReturnType<typeof setTimeout> | null = null
     let lastFrameMs = 0
     let elapsedSec = 0
     let zScroll = 0
@@ -145,7 +171,10 @@ export default function HeroFpvHorizonCanvas(_props: HeroFpvHorizonCanvasProps) 
       const box = canvas.parentElement?.getBoundingClientRect()
       const nextWidth = Math.max(1, Math.round(box?.width || hostSection.clientWidth || 375))
       const nextHeight = Math.max(1, Math.round(box?.height || 600))
-      const nextDpr = Math.min(window.devicePixelRatio || 1, 2)
+      const nextDpr =
+        isTouchOrNoHover || nextWidth < MOBILE_BREAKPOINT_PX
+          ? 1
+          : Math.min(window.devicePixelRatio || 1, 2)
 
       if (
         nextWidth === width &&
@@ -170,46 +199,17 @@ export default function HeroFpvHorizonCanvas(_props: HeroFpvHorizonCanvasProps) 
       const vp = computeVanishingPoint(safePose, viewport)
       const rollRad = (safePose.roll * Math.PI) / 180
       const baseHorizonY = height * FPV_HORIZON_RATIO
-      const horizonStop = Math.min(0.62, Math.max(0.28, vp.y / Math.max(1, height)))
 
       ctx.save()
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       ctx.clearRect(0, 0, width, height)
 
-      // 1. Sky gradient: pure black top -> warm dark umber -> vivid burnt orange at 44% horizon
-      const skyGrad = ctx.createLinearGradient(0, 0, 0, height)
-      skyGrad.addColorStop(0, rgba(bgRgb, 1))
-      skyGrad.addColorStop(Math.max(0.06, horizonStop * 0.25), rgba(bgRgb, 1))
-      skyGrad.addColorStop(Math.max(0.14, horizonStop * 0.5), rgba(skyWarmDark, 1))
-      skyGrad.addColorStop(Math.max(0.2, horizonStop * 0.68), rgba(skyUmberMid, 1))
-      skyGrad.addColorStop(Math.max(0.26, horizonStop * 0.84), rgba(skyBurntNear, 1))
-      skyGrad.addColorStop(horizonStop, rgba(horizonBand, 1))
-      skyGrad.addColorStop(Math.min(0.95, horizonStop + 0.05), rgba(groundReflect, 1))
-      skyGrad.addColorStop(Math.min(0.97, horizonStop + 0.17), rgba(groundDeep, 1))
-      skyGrad.addColorStop(Math.min(0.99, horizonStop + 0.38), rgba(bgRgb, 1))
-      skyGrad.addColorStop(1, rgba(bgRgb, 1))
-      ctx.fillStyle = skyGrad
-      ctx.fillRect(0, 0, width, height)
-
-      // Wide elliptical horizon bloom centered dynamically on vanishing point X/Y
-      const glowRadiusX = Math.max(width * 0.72, 380)
-      const glowScaleY = Math.max(0.26, Math.min(0.5, (height * 0.32) / glowRadiusX))
-      ctx.save()
-      ctx.translate(vp.x, vp.y)
-      ctx.scale(1, glowScaleY)
-      const glowGrad = ctx.createRadialGradient(0, 0, glowRadiusX * 0.02, 0, 0, glowRadiusX)
-      glowGrad.addColorStop(0, rgba(horizonBloomCore, 0.56))
-      glowGrad.addColorStop(0.38, rgba(horizonBloomMid, 0.32))
-      glowGrad.addColorStop(0.72, rgba(skyBurntNear, 0.14))
-      glowGrad.addColorStop(1, rgba(bgRgb, 0))
-      ctx.fillStyle = glowGrad
-      ctx.fillRect(-glowRadiusX, -glowRadiusX, glowRadiusX * 2, glowRadiusX * 2)
-      ctx.restore()
-
-      // 2. Three undulating brown-black mountain silhouettes (farther lighter, nearer darker)
+      // 1. Three undulating brown-black mountain silhouette bands capped at horizon Y (minimal pixel fill)
+      const lowPower = isLowPowerViewport()
       const parallaxShiftX = (safePose.yaw / 8) * Math.min(84, width * 0.065)
       const parallaxShiftY = (safePose.pitch / 8) * Math.min(34, height * 0.045)
-      const segmentCount = width < 640 ? 28 : 48
+      const segmentCount = lowPower ? 14 : 38
+      const mountainFloorY = vp.y + 4
 
       ctx.save()
       ctx.translate(vp.x, vp.y)
@@ -217,7 +217,7 @@ export default function HeroFpvHorizonCanvas(_props: HeroFpvHorizonCanvasProps) 
       ctx.translate(-vp.x, -vp.y)
 
       for (let layerIdx = 0; layerIdx < FPV_MOUNTAIN_LAYERS.length; layerIdx += 1) {
-        const layer = FPV_MOUNTAIN_LAYERS[layerIdx]!
+        const style = mountainStyles[layerIdx]!
         const pts = generateMountainPoints(
           width,
           vp.y,
@@ -231,98 +231,128 @@ export default function HeroFpvHorizonCanvas(_props: HeroFpvHorizonCanvasProps) 
         }
 
         ctx.beginPath()
-        ctx.moveTo(pts[0]!.x, height + 180)
-        ctx.lineTo(pts[0]!.x, pts[0]!.y)
-        for (let i = 1; i < pts.length; i += 1) {
-          const prev = pts[i - 1]!
-          const curr = pts[i]!
-          ctx.quadraticCurveTo(prev.x, prev.y, (prev.x + curr.x) * 0.5, (prev.y + curr.y) * 0.5)
+        ctx.moveTo(pts[0]!.x, mountainFloorY)
+        ctx.lineTo(pts[0]!.x, Math.min(mountainFloorY, pts[0]!.y))
+        if (lowPower) {
+          for (let i = 1; i < pts.length; i += 1) {
+            ctx.lineTo(pts[i]!.x, Math.min(mountainFloorY, pts[i]!.y))
+          }
+        } else {
+          for (let i = 1; i < pts.length; i += 1) {
+            const prev = pts[i - 1]!
+            const curr = pts[i]!
+            const prevY = Math.min(mountainFloorY, prev.y)
+            const currY = Math.min(mountainFloorY, curr.y)
+            ctx.quadraticCurveTo(prev.x, prevY, (prev.x + curr.x) * 0.5, (prevY + currY) * 0.5)
+          }
         }
         const lastPt = pts[pts.length - 1]!
-        ctx.lineTo(lastPt.x, lastPt.y)
-        ctx.lineTo(lastPt.x, height + 180)
+        ctx.lineTo(lastPt.x, Math.min(mountainFloorY, lastPt.y))
+        ctx.lineTo(lastPt.x, mountainFloorY)
         ctx.closePath()
-
-        const layerShade = mixRgb(bgRgb, mountainUmber, layer.shadeMix)
-        ctx.fillStyle = rgba(layerShade, layer.fillAlpha)
+        ctx.fillStyle = style.fill
         ctx.fill()
 
-        // Crisp backlit horizon rim on each mountain crest to reinforce silhouette separation
-        ctx.beginPath()
-        ctx.moveTo(pts[0]!.x, pts[0]!.y)
-        for (let i = 1; i < pts.length; i += 1) {
-          const prev = pts[i - 1]!
-          const curr = pts[i]!
-          ctx.quadraticCurveTo(prev.x, prev.y, (prev.x + curr.x) * 0.5, (prev.y + curr.y) * 0.5)
+        if (!lowPower || layerIdx < 2) {
+          ctx.beginPath()
+          ctx.moveTo(pts[0]!.x, Math.min(mountainFloorY, pts[0]!.y))
+          if (lowPower) {
+            for (let i = 1; i < pts.length; i += 1) {
+              ctx.lineTo(pts[i]!.x, Math.min(mountainFloorY, pts[i]!.y))
+            }
+          } else {
+            for (let i = 1; i < pts.length; i += 1) {
+              const prev = pts[i - 1]!
+              const curr = pts[i]!
+              const prevY = Math.min(mountainFloorY, prev.y)
+              const currY = Math.min(mountainFloorY, curr.y)
+              ctx.quadraticCurveTo(prev.x, prevY, (prev.x + curr.x) * 0.5, (prevY + currY) * 0.5)
+            }
+          }
+          ctx.strokeStyle = style.rim
+          ctx.lineWidth = 1
+          ctx.stroke()
         }
-        ctx.strokeStyle = rgba(rimHighlight, layer.rimAlpha)
-        ctx.lineWidth = 1
-        ctx.stroke()
       }
-
-      // Ground plane base cleanly anchored at horizon Y
-      const groundGrad = ctx.createLinearGradient(0, vp.y, 0, height + 140)
-      groundGrad.addColorStop(0, rgba(groundReflect, 0.96))
-      groundGrad.addColorStop(0.22, rgba(groundDeep, 0.98))
-      groundGrad.addColorStop(0.58, rgba(bgRgb, 1))
-      groundGrad.addColorStop(1, rgba(bgRgb, 1))
-      ctx.fillStyle = groundGrad
-      ctx.fillRect(-180, vp.y, width + 360, height - vp.y + 280)
 
       // Luminous horizon rim stroke separating mountain foothills from the 3D ground grid
       ctx.beginPath()
-      ctx.moveTo(-160, vp.y)
-      ctx.lineTo(width + 160, vp.y)
-      ctx.strokeStyle = rgba(horizonBloomCore, 0.62)
+      ctx.moveTo(-120, vp.y)
+      ctx.lineTo(width + 120, vp.y)
+      ctx.strokeStyle = horizonLineStr
       ctx.lineWidth = 1
       ctx.stroke()
 
       ctx.restore()
 
-      // 3. Dense 1px 3D perspective red-orange grid (bright near horizon, fading toward viewer)
-      ctx.save()
-      ctx.beginPath()
-      ctx.translate(vp.x, vp.y)
-      ctx.rotate(rollRad)
-      ctx.rect(-width * 1.5, 0, width * 3, height * 2)
-      ctx.clip()
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-
+      // 2. Batched 1px 3D perspective red-orange grid (4 gradient strokes total, zero stencil clip)
       ctx.lineWidth = 1
-      const baseRowIndex = Math.floor(forwardOffset / FPV_GRID_Z_SPACING)
-      const zShift = forwardOffset - baseRowIndex * FPV_GRID_Z_SPACING
+      const gridGradBottom = Math.max(vp.y + 80, height)
+
+      const innerGrad = ctx.createLinearGradient(0, vp.y, 0, gridGradBottom)
+      innerGrad.addColorStop(0, innerGridTop)
+      innerGrad.addColorStop(0.45, innerGridMid)
+      innerGrad.addColorStop(1, innerGridBot)
+
+      const rhythmGrad = ctx.createLinearGradient(0, vp.y, 0, gridGradBottom)
+      rhythmGrad.addColorStop(0, rhythmGridTop)
+      rhythmGrad.addColorStop(0.45, rhythmGridMid)
+      rhythmGrad.addColorStop(1, rhythmGridBot)
+
+      const rayHalfCount = lowPower ? MOBILE_RAY_HALF_COUNT : FPV_GRID_X_HALF_COUNT
+      const innerLimit = Math.min(14, rayHalfCount)
+      const rowSpacing = lowPower ? FPV_GRID_Z_SPACING * 1.45 : FPV_GRID_Z_SPACING
+      const baseRowIndex = Math.floor(forwardOffset / rowSpacing)
+      const zShift = forwardOffset - baseRowIndex * rowSpacing
       const xDrift = (safePose.yaw / 8) * 1.15
 
-      // Dense converging longitudinal rays brightening toward the horizon and fading near the viewer
-      for (let gx = -FPV_GRID_X_HALF_COUNT; gx <= FPV_GRID_X_HALF_COUNT; gx += 1) {
+      // Batch 1: center converging rays (full brightness curve)
+      ctx.beginPath()
+      for (let gx = -innerLimit; gx <= innerLimit; gx += 1) {
         const worldX = gx * FPV_GRID_X_SPACING - xDrift
-        const lateralRatio = Math.abs(gx) / (FPV_GRID_X_HALF_COUNT + 1)
-        const lateralFade = 1 - Math.min(0.62, lateralRatio * 0.58)
-
-        for (let s = 0; s < LONGITUDINAL_Z_STEPS.length - 1; s += 1) {
-          const p0 = projectGridPoint(worldX, LONGITUDINAL_Z_STEPS[s]!, safePose, viewport)
-          const p1 = projectGridPoint(worldX, LONGITUDINAL_Z_STEPS[s + 1]!, safePose, viewport)
-          if (!p0 || !p1) {
-            continue
-          }
-          const avgDepth = (p0.depthFactor + p1.depthFactor) * 0.5
-          const alpha = computeGridLineAlpha(avgDepth, lateralFade, false)
-          if (alpha < 0.015) {
-            continue
-          }
-          ctx.beginPath()
-          ctx.moveTo(p0.x, p0.y)
-          ctx.lineTo(p1.x, p1.y)
-          ctx.strokeStyle = rgba(gridColor, alpha)
-          ctx.stroke()
+        const pNear = projectGridPoint(worldX, RAY_NEAR_Z, safePose, viewport)
+        const pFar = projectGridPoint(worldX, RAY_FAR_Z, safePose, viewport)
+        if (!pNear || !pFar) {
+          continue
         }
+        ctx.moveTo(pNear.x, pNear.y)
+        ctx.lineTo(pFar.x, pFar.y)
+      }
+      ctx.strokeStyle = innerGrad
+      ctx.stroke()
+
+      // Batch 2: outer converging rays (lateral-faded brightness curve, desktop only)
+      if (rayHalfCount > innerLimit) {
+        const outerGrad = ctx.createLinearGradient(0, vp.y, 0, gridGradBottom)
+        outerGrad.addColorStop(0, outerGridTop)
+        outerGrad.addColorStop(0.45, outerGridMid)
+        outerGrad.addColorStop(1, outerGridBot)
+        ctx.beginPath()
+        for (let gx = -rayHalfCount; gx <= rayHalfCount; gx += 1) {
+          if (Math.abs(gx) <= innerLimit) {
+            continue
+          }
+          const worldX = gx * FPV_GRID_X_SPACING - xDrift
+          const pNear = projectGridPoint(worldX, RAY_NEAR_Z, safePose, viewport)
+          const pFar = projectGridPoint(worldX, RAY_FAR_Z, safePose, viewport)
+          if (!pNear || !pFar) {
+            continue
+          }
+          ctx.moveTo(pNear.x, pNear.y)
+          ctx.lineTo(pFar.x, pFar.y)
+        }
+        ctx.strokeStyle = outerGrad
+        ctx.stroke()
       }
 
-      // Transverse depth lines scrolling forward with brighter rhythm pulse lines every Nth row
-      const maxSpanX = (FPV_GRID_X_HALF_COUNT + 2) * FPV_GRID_X_SPACING
-      const totalRows = Math.ceil((FPV_GRID_FAR_Z - FPV_GRID_NEAR_Z) / FPV_GRID_Z_SPACING)
+      // Batches 3 & 4: standard transverse rows + brighter rhythm pulse rows
+      const maxSpanX = (rayHalfCount + 2) * FPV_GRID_X_SPACING
+      const totalRows = Math.ceil((FPV_GRID_FAR_Z - FPV_GRID_NEAR_Z) / rowSpacing)
+      const standardSegments: Array<readonly [number, number, number, number]> = []
+      const rhythmSegments: Array<readonly [number, number, number, number]> = []
+
       for (let k = totalRows; k >= 0; k -= 1) {
-        const worldZ = FPV_GRID_NEAR_Z + k * FPV_GRID_Z_SPACING - zShift
+        const worldZ = FPV_GRID_NEAR_Z + k * rowSpacing - zShift
         if (worldZ <= FPV_GRID_NEAR_Z * 0.72) {
           continue
         }
@@ -331,24 +361,41 @@ export default function HeroFpvHorizonCanvas(_props: HeroFpvHorizonCanvasProps) 
         if (!leftPt || !rightPt) {
           continue
         }
-        const depth = (leftPt.depthFactor + rightPt.depthFactor) * 0.5
         const absoluteRowIndex = baseRowIndex + k
         const isRhythmLine =
           ((absoluteRowIndex % FPV_GRID_RHYTHM_STEP) + FPV_GRID_RHYTHM_STEP) %
             FPV_GRID_RHYTHM_STEP ===
           0
-        const alpha = computeGridLineAlpha(depth, 1, isRhythmLine)
-        if (alpha < 0.015) {
-          continue
+        const seg = [leftPt.x, leftPt.y, rightPt.x, rightPt.y] as const
+        if (isRhythmLine) {
+          rhythmSegments.push(seg)
+        } else {
+          standardSegments.push(seg)
         }
+      }
+
+      if (standardSegments.length > 0) {
         ctx.beginPath()
-        ctx.moveTo(leftPt.x, leftPt.y)
-        ctx.lineTo(rightPt.x, rightPt.y)
-        ctx.strokeStyle = rgba(isRhythmLine ? gridRhythmColor : gridColor, alpha)
+        for (let i = 0; i < standardSegments.length; i += 1) {
+          const seg = standardSegments[i]!
+          ctx.moveTo(seg[0], seg[1])
+          ctx.lineTo(seg[2], seg[3])
+        }
+        ctx.strokeStyle = innerGrad
         ctx.stroke()
       }
 
-      ctx.restore()
+      if (rhythmSegments.length > 0) {
+        ctx.beginPath()
+        for (let i = 0; i < rhythmSegments.length; i += 1) {
+          const seg = rhythmSegments[i]!
+          ctx.moveTo(seg[0], seg[1])
+          ctx.lineTo(seg[2], seg[3])
+        }
+        ctx.strokeStyle = rhythmGrad
+        ctx.stroke()
+      }
+
       ctx.restore()
 
       // Keep HeroFpvHud's drone reticle locked onto the live vanishing point via DOM ref transform
@@ -364,7 +411,30 @@ export default function HeroFpvHorizonCanvas(_props: HeroFpvHorizonCanvasProps) 
         window.cancelAnimationFrame(rafId)
         rafId = null
       }
+      if (paceTimerId !== null) {
+        clearTimeout(paceTimerId)
+        paceTimerId = null
+      }
       canvas.setAttribute('data-raf-active', 'false')
+    }
+
+    const scheduleNextFrame = (): void => {
+      if (prefersReducedMotion || !isVisible || isPageHidden) {
+        canvas.setAttribute('data-raf-active', 'false')
+        return
+      }
+      canvas.setAttribute('data-raf-active', 'true')
+      if (isLowPowerViewport()) {
+        // Timer-paced ambient drift on narrow/touch devices leaves clean CPU idle windows
+        paceTimerId = setTimeout(() => {
+          paceTimerId = null
+          if (!prefersReducedMotion && isVisible && !isPageHidden && rafId === null) {
+            rafId = window.requestAnimationFrame(tick)
+          }
+        }, TOUCH_MIN_FRAME_INTERVAL_MS)
+      } else {
+        rafId = window.requestAnimationFrame(tick)
+      }
     }
 
     const tick = (nowMs: number): void => {
@@ -375,7 +445,7 @@ export default function HeroFpvHorizonCanvas(_props: HeroFpvHorizonCanvasProps) 
       }
 
       const rawDt = lastFrameMs > 0 ? (nowMs - lastFrameMs) / 1000 : 0.016
-      const dt = Math.min(0.08, Math.max(0.001, rawDt))
+      const dt = Math.min(0.1, Math.max(0.001, rawDt))
       lastFrameMs = nowMs
       elapsedSec += dt
       zScroll += dt * GRID_SPEED_UNITS_PER_SEC
@@ -407,12 +477,17 @@ export default function HeroFpvHorizonCanvas(_props: HeroFpvHorizonCanvasProps) 
         }
       }
 
-      canvas.setAttribute('data-raf-active', 'true')
-      rafId = window.requestAnimationFrame(tick)
+      scheduleNextFrame()
     }
 
     const startLoop = (): void => {
-      if (prefersReducedMotion || !isVisible || isPageHidden || rafId !== null) {
+      if (
+        prefersReducedMotion ||
+        !isVisible ||
+        isPageHidden ||
+        rafId !== null ||
+        paceTimerId !== null
+      ) {
         return
       }
       lastFrameMs = 0
@@ -482,12 +557,14 @@ export default function HeroFpvHorizonCanvas(_props: HeroFpvHorizonCanvasProps) 
     const handleHoverMediaChange = (): void => {
       isTouchOrNoHover = noHoverMq?.matches ?? false
       syncPointerListeners()
+      syncCanvasSize()
     }
 
     // Initial sizing & first frame draw (reduced-motion stops cleanly after this single static frame)
     syncCanvasSize()
     drawScene({ yaw: 0, pitch: 0, roll: 0 }, 0)
     setReady(true)
+    onReadyRef.current?.()
 
     syncPointerListeners()
 
@@ -559,7 +636,7 @@ export default function HeroFpvHorizonCanvas(_props: HeroFpvHorizonCanvasProps) 
       data-testid="hero-fpv-horizon-canvas"
       data-reduced-motion={reducedMotionAttr ? 'true' : 'false'}
       data-raf-active="false"
-      className={`bay-horizon-canvas pointer-events-none absolute inset-0 h-full w-full select-none transition-opacity duration-500 ${
+      className={`bay-horizon-canvas pointer-events-none absolute inset-0 h-full w-full select-none transition-opacity duration-300 ${
         ready ? 'opacity-100' : 'opacity-0'
       }`}
     />

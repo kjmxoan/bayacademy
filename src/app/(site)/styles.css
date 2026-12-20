@@ -1178,6 +1178,162 @@
     animation: none;
     opacity: 1;
   }
+
+  .bay-signal-lost-noise,
+  .bay-signal-lost-scanbeam,
+  .bay-signal-lost-dot {
+    animation: none !important;
+  }
+
+  .bay-signal-lost-dot {
+    opacity: 1;
+  }
+}
+
+/* --- UI-08: 404 "Signal Lost" FPV screen static noise, scanlines & HUD pulse --- */
+.bay-signal-lost-glow {
+  background:
+    radial-gradient(
+      ellipse 62% 46% at 50% 42%,
+      rgba(255, 72, 0, 0.16) 0%,
+      rgba(122, 34, 4, 0.08) 44%,
+      rgba(0, 0, 0, 0) 76%
+    ),
+    linear-gradient(180deg, #000000 0%, #070302 52%, #000000 100%);
+}
+
+.bay-signal-lost-scanlines {
+  background-image: repeating-linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.032) 0px,
+    rgba(255, 255, 255, 0.032) 1px,
+    transparent 1px,
+    transparent 4px
+  );
+}
+
+@keyframes bay-signal-noise-shift {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  20% {
+    transform: translate3d(-12px, 8px, 0);
+  }
+  40% {
+    transform: translate3d(10px, -10px, 0);
+  }
+  60% {
+    transform: translate3d(-8px, -6px, 0);
+  }
+  80% {
+    transform: translate3d(14px, 6px, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.bay-signal-lost-noise {
+  opacity: 0.11;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.9'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+  animation: bay-signal-noise-shift 0.42s steps(5, end) infinite;
+}
+
+@keyframes bay-signal-scanbeam-sweep {
+  0% {
+    transform: translate3d(0, -100%, 0);
+  }
+  100% {
+    transform: translate3d(0, 110vh, 0);
+  }
+}
+
+.bay-signal-lost-scanbeam {
+  background: linear-gradient(180deg, transparent 0%, rgba(255, 72, 0, 0.08) 50%, transparent 100%);
+  animation: bay-signal-scanbeam-sweep 4.6s linear infinite;
+}
+
+.bay-signal-lost-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background-color: var(--accent);
+  box-shadow: 0 0 8px rgba(255, 72, 0, 0.85);
+  animation: bay-fpv-rec-blink 1.2s steps(2, start) infinite;
+}
+
+/* --- UI-08: View Transitions API "fly-through" navigation (desktop >= 768px, <= 350ms, non-blocking) --- */
+::view-transition,
+::view-transition-group(*),
+::view-transition-image-pair(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  pointer-events: none;
+}
+
+@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+  .legacy-navbar {
+    view-transition-name: bay-site-header;
+  }
+
+  ::view-transition-group(bay-site-header) {
+    animation: none;
+    z-index: 100;
+  }
+
+  ::view-transition-old(bay-site-header) {
+    display: none;
+  }
+
+  ::view-transition-new(bay-site-header) {
+    animation: none;
+  }
+
+  ::view-transition-old(root) {
+    animation: bay-vt-fly-out 180ms cubic-bezier(0.4, 0, 1, 1) both;
+  }
+
+  ::view-transition-new(root) {
+    animation: bay-vt-fly-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+@keyframes bay-vt-fly-out {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, -14px, 0) scale(1.012);
+  }
+}
+
+@keyframes bay-vt-fly-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@media (max-width: 767px), (prefers-reduced-motion: reduce) {
+  .legacy-navbar {
+    view-transition-name: none;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
 }
 
 .no-scrollbar::-webkit-scrollbar {

@@ -1,3 +1,4 @@
+export { FlightViewTransition } from './FlightViewTransition'
 export { FloatingContacts } from './FloatingContacts'
 export { MobileNavDrawer, type MobileNavDrawerProps } from './MobileNavDrawer'
 export { SearchOverlay, type SearchOverlayProps } from './SearchOverlay'

@@ -209,6 +209,9 @@ describe('UI-09 — FPV Horizon pure math (clamp, dt lerp/damping, perspective p
     expect(canvasSrc).toContain('Math.min(window.devicePixelRatio || 1, 2)')
     expect(canvasSrc).not.toContain('deviceorientation')
     expect(canvasSrc).not.toContain('DeviceOrientationEvent')
+    // Guard against software-renderer CPU starvation (NO_TTI_CPU_IDLE_PERIOD in headless CI)
+    expect(canvasSrc).not.toContain('ctx.clip()')
+    expect(canvasSrc).toContain('TOUCH_MIN_FRAME_INTERVAL_MS')
 
     // Poster stays <= 0.25 opacity; video stays opacity-100 when ready
     const heroBlockSrc = readRepoFile('src/blocks/HeroBlock.tsx')
