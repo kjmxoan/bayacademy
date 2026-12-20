@@ -12,6 +12,7 @@ import {
 
 export interface CommunityBlockComponentProps extends CommunityBlockProps {
   surfaceTone?: HomepageSurfaceTone
+  deferOffscreen?: boolean
 }
 
 /**
@@ -25,6 +26,7 @@ export function CommunityBlock({
   subtitle,
   items,
   surfaceTone = 'dark',
+  deferOffscreen = true,
 }: CommunityBlockComponentProps) {
   if (items.length === 0) {
     return null
@@ -35,7 +37,7 @@ export function CommunityBlock({
       id="community"
       {...getHomepageSectionThemeProps(surfaceTone)}
       data-slot-key={slotKey}
-      className={`${getHomepageSectionSurfaceClass(surfaceTone)} py-16 text-text sm:py-20`}
+      className={`${getHomepageSectionSurfaceClass(surfaceTone)}${deferOffscreen ? ' bay-cv-auto-lg' : ''} py-16 text-text sm:py-20`}
     >
       <Container>
         <SectionHeader

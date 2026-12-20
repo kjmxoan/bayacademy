@@ -58,10 +58,10 @@ Mọi giá trị màu dưới đây khai báo một lần trong `src/lib/design-
 - **Mọi cặp chữ/nền đều đạt chuẩn WCAG AA** (`>= 4,5:1`) và được kiểm tra tự động trong `tests/unit/design-tokens-a11y.test.ts` (**AC-A11Y-01**).
 - **Không hard-code mã màu hex trong component** (`src/components/**/*.tsx`, `src/blocks/**/*.tsx`).
 
-## Chữ (`next/font/google`, tự host, subset `latin` + `vietnamese`)
+## Chữ (`next/font/google`, tự host, subset `latin` + `vietnamese`, `display: swap`, `preload: false`)
 - **Tiêu đề (`h1`–`h3`)**: `Chakra Petch` (weights `600`, `700`), `h1` = `clamp(40px, 5.6vw, 78px)`, `h2` = `clamp(30px, 4vw, 48px)`, `line-height: 1.05`.
-- **Nội dung & Menu**: `Be Vietnam Pro` (weights `400`, `500`, `600`, `700`), dòng `1.5`.
-- **Nhãn kỹ thuật & số liệu nhỏ**: `JetBrains Mono` (weights `500`, `700`).
+- **Nội dung & Menu**: `Be Vietnam Pro` (weights `400`, `700` — bỏ weight trung gian `500`/`600` để giảm số tệp woff2 và reflow khi font swap), dòng `1.5`.
+- **Nhãn kỹ thuật & số liệu nhỏ**: `JetBrains Mono` (weight `500` duy nhất, giảm dung lượng woff2 so với bản variable toàn dải `100`–`800`).
 - **Bài viết dài**: độ rộng tối đa 72 ký tự/dòng.
 
 ## Khoảng cách, bo góc, lưới

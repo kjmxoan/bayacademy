@@ -12,6 +12,7 @@ import {
 
 export interface StudentStoriesBlockComponentProps extends StudentStoriesBlockProps {
   surfaceTone?: HomepageSurfaceTone
+  deferOffscreen?: boolean
 }
 
 /**
@@ -25,6 +26,7 @@ export function StudentStoriesBlock({
   subtitle,
   stories,
   surfaceTone = 'light',
+  deferOffscreen = true,
 }: StudentStoriesBlockComponentProps) {
   if (stories.length === 0) {
     return null
@@ -35,7 +37,7 @@ export function StudentStoriesBlock({
       id="student-stories"
       {...getHomepageSectionThemeProps(surfaceTone)}
       data-slot-key={slotKey}
-      className={`${getHomepageSectionSurfaceClass(surfaceTone)} py-16 text-text sm:py-20`}
+      className={`${getHomepageSectionSurfaceClass(surfaceTone)}${deferOffscreen ? ' bay-cv-auto-lg' : ''} py-16 text-text sm:py-20`}
     >
       <Container>
         <SectionHeader

@@ -35,7 +35,7 @@ const config = {
   ci: {
     collect: {
       url: [`${baseUrl}/`, `${baseUrl}/courses/`, `${baseUrl}/courses/chung-chi-uav-hang-a/`],
-      numberOfRuns: 1,
+      numberOfRuns: 3,
       ...(skipServer
         ? {}
         : {
@@ -58,6 +58,7 @@ const config = {
       assertMatrix: [
         {
           matchingUrlPattern: '.*',
+          aggregationMethod: 'median',
           assertions: {
             'categories:performance': ['error', { minScore: 0.85 }],
             'categories:accessibility': ['error', { minScore: 0.95 }],
@@ -70,6 +71,7 @@ const config = {
         },
         {
           matchingUrlPattern: '.*',
+          aggregationMethod: 'median',
           assertions: {
             'categories:performance': ['warn', { minScore: 0.9 }],
           },

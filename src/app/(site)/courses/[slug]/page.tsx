@@ -294,7 +294,7 @@ export default async function CourseDetailPage(props: { params: Promise<{ slug: 
                 <div
                   id="lo-trinh"
                   data-testid="course-section-lo-trinh"
-                  className="scroll-mt-32 space-y-5"
+                  className="bay-cv-auto-sm scroll-mt-32 space-y-5"
                 >
                   <SectionHeader
                     eyebrow="Nội dung chương trình"
@@ -309,7 +309,7 @@ export default async function CourseDetailPage(props: { params: Promise<{ slug: 
                 <article
                   id="ve-chung-chi"
                   data-testid="course-section-certificate"
-                  className="bay-home-card p-6 sm:p-7"
+                  className="bay-home-card bay-cv-auto-sm p-6 sm:p-7"
                 >
                   <p className="bay-mono-tag uppercase">Về chứng chỉ</p>
                   <h2 className="mt-2 font-heading text-2xl font-bold tracking-tight text-text">
@@ -322,7 +322,7 @@ export default async function CourseDetailPage(props: { params: Promise<{ slug: 
               ) : null}
 
               {/* Upcoming class schedule + seat progress + waitlist groups (#lich-khai-giang) */}
-              <div id="lich-khai-giang" className="scroll-mt-32 space-y-6">
+              <div id="lich-khai-giang" className="bay-cv-auto-md scroll-mt-32 space-y-6">
                 {course.hasDisplayedClasses ? (
                   <SectionHeader
                     eyebrow="Lịch khai giảng"
@@ -362,7 +362,7 @@ export default async function CourseDetailPage(props: { params: Promise<{ slug: 
                   id="dang-ky-khoa-hoc"
                   data-testid="course-registration-section"
                   tabIndex={-1}
-                  className="scroll-mt-32 outline-none"
+                  className="bay-cv-auto-lg scroll-mt-32 outline-none"
                 >
                   <div className="bay-home-card overflow-hidden">
                     <div className="space-y-1.5 border-b border-border bg-bg px-5 py-5 sm:px-6">
@@ -397,7 +397,7 @@ export default async function CourseDetailPage(props: { params: Promise<{ slug: 
                 <div
                   id="giang-vien"
                   data-testid="course-instructors"
-                  className="scroll-mt-32 space-y-6"
+                  className="bay-cv-auto-sm scroll-mt-32 space-y-6"
                 >
                   <SectionHeader eyebrow="Đội ngũ đào tạo" title="Giảng viên trực tiếp hướng dẫn" />
                   <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
@@ -447,7 +447,7 @@ export default async function CourseDetailPage(props: { params: Promise<{ slug: 
 
               {/* FAQ Accordion (#cau-hoi-thuong-gap) */}
               {course.faq.length > 0 ? (
-                <div id="cau-hoi-thuong-gap" className="scroll-mt-32 space-y-6">
+                <div id="cau-hoi-thuong-gap" className="bay-cv-auto-sm scroll-mt-32 space-y-6">
                   <SectionHeader eyebrow="Giải đáp" title="Câu hỏi thường gặp" />
                   <CourseFaqAccordion items={course.faq} />
                 </div>
@@ -458,7 +458,7 @@ export default async function CourseDetailPage(props: { params: Promise<{ slug: 
 
               {/* Related Projects (reuses ListingCard from src/components/listing) */}
               {course.relatedProjects.length > 0 ? (
-                <section data-testid="course-related-projects" className="space-y-6">
+                <section data-testid="course-related-projects" className="bay-cv-auto-md space-y-6">
                   <SectionHeader eyebrow="Dự án thực tế" title="Dự án ứng dụng kỹ năng khóa học" />
                   <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
                     {course.relatedProjects.map((projectItem) => (

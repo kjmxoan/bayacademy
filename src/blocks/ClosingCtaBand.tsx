@@ -14,6 +14,7 @@ export interface ClosingCtaBandProps {
   ctaLabel?: string | null
   ctaHref?: string | null
   surfaceTone?: HomepageSurfaceTone
+  deferOffscreen?: boolean
 }
 
 const DEFAULT_EYEBROW = 'BAY ACADEMY'
@@ -35,6 +36,7 @@ export function ClosingCtaBand({
   ctaLabel,
   ctaHref,
   surfaceTone = 'light',
+  deferOffscreen = true,
 }: ClosingCtaBandProps) {
   const resolvedEyebrow = eyebrow?.trim() || DEFAULT_EYEBROW
   const resolvedTitle = title?.trim() || DEFAULT_TITLE
@@ -47,7 +49,7 @@ export function ClosingCtaBand({
       id="closing-cta"
       data-testid="closing-cta"
       {...getHomepageSectionThemeProps(surfaceTone)}
-      className={`${getHomepageSectionSurfaceClass(surfaceTone)} border-t border-border py-16 text-text sm:py-24`}
+      className={`${getHomepageSectionSurfaceClass(surfaceTone)}${deferOffscreen ? ' bay-cv-auto-sm' : ''} border-t border-border py-16 text-text sm:py-24`}
     >
       <Container>
         <div className="flex flex-col items-start justify-between gap-8 md:flex-row md:items-end">

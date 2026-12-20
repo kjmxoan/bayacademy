@@ -52,24 +52,72 @@ export async function generateMetadata(): Promise<Metadata> {
 function renderSection(
   section: HomeRenderSection,
   surfaceTone: HomepageSurfaceTone,
+  deferOffscreen: boolean,
 ): React.ReactNode {
   switch (section.kind) {
     case 'hot_trend':
-      return <HotTrendBlock key={section.key} {...section.props} surfaceTone={surfaceTone} />
+      return (
+        <HotTrendBlock
+          key={section.key}
+          {...section.props}
+          surfaceTone={surfaceTone}
+          deferOffscreen={deferOffscreen}
+        />
+      )
     case 'courses':
-      return <CourseGridBlock key={section.key} {...section.props} surfaceTone={surfaceTone} />
+      return (
+        <CourseGridBlock
+          key={section.key}
+          {...section.props}
+          surfaceTone={surfaceTone}
+          deferOffscreen={deferOffscreen}
+        />
+      )
     case 'schedule':
-      return <ScheduleListBlock key={section.key} {...section.props} surfaceTone={surfaceTone} />
+      return (
+        <ScheduleListBlock
+          key={section.key}
+          {...section.props}
+          surfaceTone={surfaceTone}
+          deferOffscreen={deferOffscreen}
+        />
+      )
     case 'projects':
       return (
-        <ProjectFeatureGridBlock key={section.key} {...section.props} surfaceTone={surfaceTone} />
+        <ProjectFeatureGridBlock
+          key={section.key}
+          {...section.props}
+          surfaceTone={surfaceTone}
+          deferOffscreen={deferOffscreen}
+        />
       )
     case 'student_stories':
-      return <StudentStoriesBlock key={section.key} {...section.props} surfaceTone={surfaceTone} />
+      return (
+        <StudentStoriesBlock
+          key={section.key}
+          {...section.props}
+          surfaceTone={surfaceTone}
+          deferOffscreen={deferOffscreen}
+        />
+      )
     case 'why_bay':
-      return <WhyBayBlock key={section.key} {...section.props} surfaceTone={surfaceTone} />
+      return (
+        <WhyBayBlock
+          key={section.key}
+          {...section.props}
+          surfaceTone={surfaceTone}
+          deferOffscreen={deferOffscreen}
+        />
+      )
     case 'community':
-      return <CommunityBlock key={section.key} {...section.props} surfaceTone={surfaceTone} />
+      return (
+        <CommunityBlock
+          key={section.key}
+          {...section.props}
+          surfaceTone={surfaceTone}
+          deferOffscreen={deferOffscreen}
+        />
+      )
     case 'hero':
       return <HeroBlock key={section.key} {...section.props} />
   }
@@ -114,12 +162,17 @@ export default async function HomePage() {
           surfaceTone={toneByKey.get('trust-strip') ?? 'dark-alt'}
         />
       ) : null}
-      {homeData.sections.map((section) =>
-        renderSection(section, toneByKey.get(section.key) ?? 'light'),
+      {homeData.sections.map((section, index) =>
+        renderSection(
+          section,
+          toneByKey.get(section.key) ?? 'light',
+          Boolean(homeData.hero) || index > 0,
+        ),
       )}
       <ClosingCtaBand
         eyebrow={homeData.siteName}
         surfaceTone={toneByKey.get('home.closing_cta') ?? 'dark-alt'}
+        deferOffscreen={Boolean(homeData.hero) || homeData.sections.length > 0}
       />
     </>
   )

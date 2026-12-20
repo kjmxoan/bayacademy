@@ -14,8 +14,9 @@ import { loadSiteSeoSettings } from '@/lib/site-seo'
 import './styles.css'
 
 // Self-hosted at build time by next/font/google with full Vietnamese diacritics support (UI-01: BAY Return Home).
-// Disable eager `<link rel="preload" as="font">` across all 14 weight/subset woff2 files so mobile slow-4G
-// prioritizes the SSR hero LCP image first; fonts load cleanly on demand via `@font-face` + `display: swap`.
+// Disable eager font preload hints so mobile slow-4G prioritizes the SSR hero LCP image first;
+// keep only essential Be Vietnam Pro weights (400/700) and single-weight JetBrains Mono (500, ~30 KB smaller
+// than the full 100-800 variable file) to cut woff2 requests and font-swap reflow cycles while preserving all 3 fonts.
 const chakraPetch = Chakra_Petch({
   subsets: ['latin', 'vietnamese'],
   weight: ['600', '700'],
@@ -26,7 +27,7 @@ const chakraPetch = Chakra_Petch({
 
 const beVietnamPro = Be_Vietnam_Pro({
   subsets: ['latin', 'vietnamese'],
-  weight: ['400', '500', '600', '700'],
+  weight: ['400', '700'],
   display: 'swap',
   preload: false,
   variable: '--font-be-vietnam-pro',
@@ -34,7 +35,7 @@ const beVietnamPro = Be_Vietnam_Pro({
 
 const jetbrainsMono = JetBrains_Mono({
   subsets: ['latin', 'vietnamese'],
-  weight: ['500', '700'],
+  weight: '500',
   display: 'swap',
   preload: false,
   variable: '--font-jetbrains-mono',

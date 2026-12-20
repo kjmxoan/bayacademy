@@ -50,7 +50,7 @@ export function SiteFooter({
     : 'lg:grid-cols-[minmax(0,1.35fr)_minmax(0,0.9fr)_minmax(0,1.15fr)]'
 
   return (
-    <footer id="footer" data-theme="dark" className="legacy-footer text-muted">
+    <footer id="footer" data-theme="dark" className="legacy-footer bay-cv-auto-md text-muted">
       <Container className="pb-8 pt-14 sm:pt-16">
         <div
           className={`grid grid-cols-1 gap-8 border-b border-border pb-10 md:grid-cols-2 ${desktopGridColsClass}`}

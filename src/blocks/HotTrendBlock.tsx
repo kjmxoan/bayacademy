@@ -14,6 +14,7 @@ import { HorizontalCarousel } from './HorizontalCarousel'
 
 export interface HotTrendBlockComponentProps extends HotTrendBlockProps {
   surfaceTone?: HomepageSurfaceTone
+  deferOffscreen?: boolean
 }
 
 /**
@@ -27,6 +28,7 @@ export function HotTrendBlock({
   subtitle,
   items,
   surfaceTone = 'light',
+  deferOffscreen = true,
 }: HotTrendBlockComponentProps) {
   if (items.length === 0) {
     return null
@@ -37,7 +39,7 @@ export function HotTrendBlock({
       id="hot-trend"
       {...getHomepageSectionThemeProps(surfaceTone)}
       data-slot-key={slotKey}
-      className={`${getHomepageSectionSurfaceClass(surfaceTone)} py-16 text-text sm:py-20`}
+      className={`${getHomepageSectionSurfaceClass(surfaceTone)}${deferOffscreen ? ' bay-cv-auto-md' : ''} py-16 text-text sm:py-20`}
     >
       <Container>
         <SectionHeader
