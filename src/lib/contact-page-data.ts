@@ -2,7 +2,10 @@ import { unstable_cache } from 'next/cache'
 import { getPayload } from 'payload'
 
 import type { ContactCompanyInfoProps } from '@/components/contact/ContactPageClient'
+import { resolveInitialContactTab } from '@/domain/contact/constants'
 import { isSafeNavigationUrl } from '@/domain/navigation/resolve'
+
+export { resolveInitialContactTab }
 import { CACHE_TAGS, HOME_REVALIDATE_SECONDS } from '@/lib/cache'
 import {
   buildFooterCompanyProps,

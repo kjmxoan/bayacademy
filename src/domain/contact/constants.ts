@@ -1,6 +1,31 @@
 export const CONTACT_REQUEST_TYPES = ['contact', 'complaint'] as const
 export type ContactRequestType = (typeof CONTACT_REQUEST_TYPES)[number]
 
+export interface ContactTabSearchParams {
+  type?: string | string[]
+  tab?: string | string[]
+}
+
+/**
+ * Resolves the initial Contact/Complaint tab from URL query parameters.
+ * Supports `?type=complaint` (UI-07 footer link) as well as legacy `?tab=complaint` (UI-06).
+ */
+export function resolveInitialContactTab(
+  searchParams?: ContactTabSearchParams,
+): ContactRequestType {
+  const rawType = Array.isArray(searchParams?.type) ? searchParams?.type[0] : searchParams?.type
+  const normalizedType = rawType?.trim().toLowerCase()
+  if (normalizedType === 'complaint') {
+    return 'complaint'
+  }
+  if (normalizedType === 'contact') {
+    return 'contact'
+  }
+
+  const rawTab = Array.isArray(searchParams?.tab) ? searchParams?.tab[0] : searchParams?.tab
+  return rawTab?.trim().toLowerCase() === 'complaint' ? 'complaint' : 'contact'
+}
+
 export type ContactRequestFieldName =
   | 'type'
   | 'fullName'

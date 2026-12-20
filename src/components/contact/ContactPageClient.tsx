@@ -10,7 +10,11 @@ import {
   type ContactRequestType,
 } from '@/domain/contact/constants'
 import { DEFAULT_PRIVACY_POLICY_HREF } from '@/lib/course-props'
-import type { FooterMapProps } from '@/lib/footer-business'
+import {
+  DEFAULT_FOOTER_MAP_TITLE,
+  type FooterMapProps,
+  normalizeGoogleMapsEmbedUrl,
+} from '@/lib/footer-business'
 import { tryNormalizePhone } from '@/lib/phone'
 
 export interface ContactCompanyInfoProps {
@@ -77,6 +81,7 @@ function syncTabQueryParam(tab: ContactRequestType): void {
     return
   }
   const url = new URL(window.location.href)
+  url.searchParams.delete('type')
   if (tab === 'complaint') {
     url.searchParams.set('tab', 'complaint')
   } else {
@@ -107,6 +112,14 @@ export function ContactPageClient({
   }, [])
 
   const [activeTab, setActiveTab] = useState<ContactRequestType>(initialTab)
+  const [prevInitialTab, setPrevInitialTab] = useState<ContactRequestType>(initialTab)
+  if (initialTab !== prevInitialTab) {
+    setPrevInitialTab(initialTab)
+    setActiveTab(initialTab)
+  }
+
+  const safeMapEmbedUrl = normalizeGoogleMapsEmbedUrl(companyInfo.map?.embedUrl)
+  const mapTitle = companyInfo.map?.title?.trim() || DEFAULT_FOOTER_MAP_TITLE
   const [fullName, setFullName] = useState('')
   const [phone, setPhone] = useState('')
   const [email, setEmail] = useState('')
@@ -775,16 +788,19 @@ export function ContactPageClient({
               </dl>
             </div>
 
-            {companyInfo.map ? (
-              <div className="overflow-hidden rounded-[2px] border border-border bg-bg">
+            {safeMapEmbedUrl ? (
+              <div
+                data-testid="contact-map-card"
+                className="overflow-hidden rounded-[2px] border border-border bg-bg"
+              >
                 <div className="border-b border-border px-5 py-3">
                   <p className="font-mono text-xs font-medium uppercase tracking-wider text-muted">
-                    {companyInfo.map.title}
+                    {mapTitle}
                   </p>
                 </div>
                 <iframe
-                  src={companyInfo.map.embedUrl}
-                  title={`Bản đồ ${companyInfo.map.title} ${companyInfo.siteName}`}
+                  src={safeMapEmbedUrl}
+                  title={`Bản đồ ${mapTitle} ${companyInfo.siteName}`}
                   loading="lazy"
                   referrerPolicy="no-referrer-when-downgrade"
                   data-testid="contact-map-iframe"

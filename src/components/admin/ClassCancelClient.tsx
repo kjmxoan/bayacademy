@@ -56,16 +56,16 @@ const buttonBaseStyle: React.CSSProperties = {
 
 const dangerSolidButtonStyle: React.CSSProperties = {
   ...buttonBaseStyle,
-  borderColor: 'var(--theme-error-600)',
-  background: 'var(--theme-error-600)',
-  color: 'var(--theme-elevation-0)',
+  borderColor: 'var(--bay-danger-solid)',
+  background: 'var(--bay-danger-solid)',
+  color: 'var(--bay-danger-on)',
 }
 
 const overlayStyle: React.CSSProperties = {
   position: 'fixed',
   inset: 0,
   zIndex: 9999,
-  background: 'rgba(15, 23, 42, 0.55)',
+  background: 'var(--theme-overlay)',
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',

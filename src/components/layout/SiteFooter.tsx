@@ -2,6 +2,7 @@ import Link from 'next/link'
 import React from 'react'
 
 import { Container } from '@/components/ui'
+import { DEFAULT_FOOTER_MAP_TITLE, normalizeGoogleMapsEmbedUrl } from '@/lib/footer-business'
 import type { SiteFooterProps, SocialPlatform } from '@/lib/layout-props'
 
 import { BrandMark } from './BrandMark'
@@ -41,8 +42,10 @@ export function SiteFooter({
   contact,
 }: SiteFooterProps) {
   const year = getVietnamYear()
+  const safeMapEmbedUrl = normalizeGoogleMapsEmbedUrl(map?.embedUrl)
+  const mapTitle = map?.title?.trim() || DEFAULT_FOOTER_MAP_TITLE
 
-  const desktopGridColsClass = map
+  const desktopGridColsClass = safeMapEmbedUrl
     ? 'lg:grid-cols-[minmax(0,1.28fr)_minmax(0,0.82fr)_minmax(0,1.15fr)_minmax(0,1.15fr)]'
     : 'lg:grid-cols-[minmax(0,1.35fr)_minmax(0,0.9fr)_minmax(0,1.15fr)]'
 
@@ -197,17 +200,37 @@ export function SiteFooter({
                 </a>
               ) : null}
             </div>
+
+            <div
+              className="flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-border pt-3 text-sm text-muted"
+              data-testid="footer-contact-links"
+            >
+              <Link
+                href="/contact/"
+                data-testid="footer-link-contact"
+                className="inline-flex min-h-[44px] items-center font-medium text-text underline-offset-4 transition-colors hover:underline sm:min-h-0"
+              >
+                Liên hệ
+              </Link>
+              <Link
+                href="/contact/?type=complaint"
+                data-testid="footer-link-complaint"
+                className="inline-flex min-h-[44px] items-center font-medium text-muted underline-offset-4 transition-colors hover:text-text hover:underline sm:min-h-0"
+              >
+                Khiếu nại
+              </Link>
+            </div>
           </div>
 
           {/* Block 4: Location (Google Maps embed — hidden when unconfigured) */}
-          {map ? (
+          {safeMapEmbedUrl ? (
             <div className="min-w-0 space-y-4" data-testid="footer-block-map">
               <div className="space-y-3" data-testid="footer-map">
-                <h2 className="text-base font-bold text-text">{map.title}</h2>
+                <h2 className="text-base font-bold text-text">{mapTitle}</h2>
                 <div className="overflow-hidden rounded-lg border border-border bg-surface">
                   <iframe
-                    src={map.embedUrl}
-                    title={`Bản đồ ${map.title} ${siteName}`}
+                    src={safeMapEmbedUrl}
+                    title={`Bản đồ ${mapTitle} ${siteName}`}
                     loading="lazy"
                     referrerPolicy="no-referrer-when-downgrade"
                     data-testid="footer-map-iframe"

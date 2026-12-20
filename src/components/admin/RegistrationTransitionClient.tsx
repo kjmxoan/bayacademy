@@ -66,16 +66,17 @@ const buttonBaseStyle: React.CSSProperties = {
 
 const primaryButtonStyle: React.CSSProperties = {
   ...buttonBaseStyle,
-  background: 'var(--theme-elevation-800)',
-  color: 'var(--theme-elevation-0)',
-  borderColor: 'var(--theme-elevation-800)',
+  background: 'var(--bay-accent)',
+  color: 'var(--bay-accent-on)',
+  borderColor: 'var(--bay-accent)',
+  fontWeight: 700,
 }
 
 const dangerButtonStyle: React.CSSProperties = {
   ...buttonBaseStyle,
-  color: 'var(--theme-error-500)',
-  borderColor: 'var(--theme-error-250)',
-  background: 'var(--theme-elevation-0)',
+  color: 'var(--bay-danger-text)',
+  borderColor: 'var(--bay-danger-border)',
+  background: 'var(--bay-danger-bg)',
 }
 
 const inputStyle: React.CSSProperties = {

@@ -162,17 +162,19 @@ test.describe('UX-10 — Admin UI redesign (navy sidebar, orange active, role-sc
           await expect(callLinks.first()).toHaveText('Gọi ngay')
         }
 
-        // Sidebar: navy #14213D, active item orange #F15A24, disk bar visible for Admin, "Đăng xuất"
+        // Sidebar: BAY Return Home black #000000 (UI-07), active item orange #FF4800 with black #000000 text (WCAG AA), disk bar visible for Admin, "Đăng xuất"
         await ensureSidebarVisible(page, vp.width)
         const navBg = await page
           .locator('aside.nav')
           .evaluate((el) => getComputedStyle(el).backgroundColor)
-        expect(navBg).toBe('rgb(20, 33, 61)')
+        expect(navBg).toBe('rgb(0, 0, 0)')
 
-        const activeDashBg = await page
-          .getByTestId('nav-dashboard-home')
-          .evaluate((el) => getComputedStyle(el).backgroundColor)
-        expect(activeDashBg).toBe('rgb(241, 90, 36)')
+        const activeDashStyles = await page.getByTestId('nav-dashboard-home').evaluate((el) => {
+          const cs = getComputedStyle(el)
+          return { bg: cs.backgroundColor, color: cs.color }
+        })
+        expect(activeDashStyles.bg).toBe('rgb(255, 72, 0)')
+        expect(activeDashStyles.color).toBe('rgb(0, 0, 0)')
 
         await expect(page.getByTestId('nav-disk-usage')).toBeVisible()
         await expect(page.getByTestId('nav-logout-link')).toContainText('Đăng xuất')
