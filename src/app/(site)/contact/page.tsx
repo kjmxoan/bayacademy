@@ -4,8 +4,7 @@ import React from 'react'
 import { ContactPageClient } from '@/components/contact/ContactPageClient'
 import { DetailHero } from '@/components/detail'
 import { JsonLd } from '@/components/seo/JsonLd'
-import type { ContactRequestType } from '@/domain/contact/constants'
-import { loadContactPageData } from '@/lib/contact-page-data'
+import { loadContactPageData, resolveInitialContactTab } from '@/lib/contact-page-data'
 import { buildBreadcrumbJsonLd } from '@/lib/jsonld'
 import { buildPublicPageMetadata } from '@/lib/seo'
 
@@ -21,20 +20,17 @@ export async function generateMetadata(): Promise<Metadata> {
   })
 }
 
-function resolveInitialTab(rawTab: string | string[] | undefined): ContactRequestType {
-  const value = Array.isArray(rawTab) ? rawTab[0] : rawTab
-  return value?.trim().toLowerCase() === 'complaint' ? 'complaint' : 'contact'
-}
-
 export default async function ContactPage(props: {
-  searchParams?: Promise<{ tab?: string | string[] }>
+  searchParams?: Promise<{ type?: string | string[]; tab?: string | string[] }>
 }) {
   const [resolvedSearchParams, { companyInfo }] = await Promise.all([
-    props.searchParams ? props.searchParams : Promise.resolve({} as { tab?: string | string[] }),
+    props.searchParams
+      ? props.searchParams
+      : Promise.resolve({} as { type?: string | string[]; tab?: string | string[] }),
     loadContactPageData(),
   ])
 
-  const initialTab = resolveInitialTab(resolvedSearchParams.tab)
+  const initialTab = resolveInitialContactTab(resolvedSearchParams)
 
   const breadcrumbJsonLd = buildBreadcrumbJsonLd([
     { name: 'Trang chủ', path: '/' },

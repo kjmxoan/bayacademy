@@ -67,9 +67,10 @@ const buttonBaseStyle: React.CSSProperties = {
 
 const primaryButtonStyle: React.CSSProperties = {
   ...buttonBaseStyle,
-  background: 'var(--theme-elevation-800)',
-  color: 'var(--theme-elevation-0)',
-  borderColor: 'var(--theme-elevation-800)',
+  background: 'var(--bay-accent)',
+  color: 'var(--bay-accent-on)',
+  borderColor: 'var(--bay-accent)',
+  fontWeight: 700,
 }
 
 const inputStyle: React.CSSProperties = {
