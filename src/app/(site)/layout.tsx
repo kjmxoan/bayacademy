@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { Be_Vietnam_Pro, Chakra_Petch, JetBrains_Mono } from 'next/font/google'
 import React from 'react'
 
-import { FloatingContacts, SiteFooter, SiteHeader } from '@/components/layout'
+import { FlightViewTransition, FloatingContacts, SiteFooter, SiteHeader } from '@/components/layout'
 import { JsonLd } from '@/components/seo/JsonLd'
 import { resolveFaviconMetadata } from '@/lib/branding'
 import { buildOrganizationJsonLd } from '@/lib/jsonld'
@@ -112,6 +112,7 @@ export default async function SiteLayout(props: { children: React.ReactNode }) {
     >
       <body className="flex min-h-screen flex-col bg-bg font-sans text-text antialiased">
         <JsonLd data={organizationJsonLd} />
+        <FlightViewTransition />
         <SiteHeader {...layoutProps.header} />
         <main className="site-main flex-1">{children}</main>
         <SiteFooter {...layoutProps.footer} />
