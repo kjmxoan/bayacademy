@@ -3,6 +3,8 @@ import path from 'node:path'
 
 import { expect, type Page, test } from '@playwright/test'
 
+import { getCourseGridDesktopColumns } from '../../src/lib/course-grid-layout'
+
 const TSX_BIN = path.resolve(
   process.cwd(),
   process.platform === 'win32' ? 'node_modules/.bin/tsx.cmd' : 'node_modules/.bin/tsx',
@@ -279,17 +281,16 @@ test.describe('UI-02 — BAY Return Home Homepage (Hero FPV HUD, strict alternat
     await expect(closingCtaBtn).toHaveCSS('background-color', 'rgb(255, 72, 0)')
     await expect(closingCtaBtn).toHaveCSS('color', 'rgb(0, 0, 0)')
 
-    // CourseGrid uses a 2-column grid on desktop with "Xem chi tiết →" card footers
+    // CourseGrid uses group-count balanced columns on desktop (FIX-05) with "Xem chi tiết →" card footers
     const courseGrid = page.locator('section[data-slot-key="home.courses"]')
-    const courseGridCols = await courseGrid
-      .locator('[data-testid="course-group-card"]')
-      .first()
-      .evaluate((card) => {
-        const parent = card.parentElement
-        if (!parent) return 0
-        return window.getComputedStyle(parent).gridTemplateColumns.split(' ').length
-      })
-    expect(courseGridCols).toBe(2)
+    const courseGroupCards = courseGrid.locator('[data-testid="course-group-card"]')
+    const courseCardCount = await courseGroupCards.count()
+    const courseGridCols = await courseGroupCards.first().evaluate((card) => {
+      const parent = card.parentElement
+      if (!parent) return 0
+      return window.getComputedStyle(parent).gridTemplateColumns.split(' ').length
+    })
+    expect(courseGridCols).toBe(getCourseGridDesktopColumns(courseCardCount))
     await expect(courseGrid.getByRole('link', { name: 'Xem chi tiết →' }).first()).toBeVisible()
 
     // Schedule renders semantic table on desktop (1440px) AND shows full schedule hours without truncation/ellipsis
