@@ -4,6 +4,7 @@ import React from 'react'
 import { Button, Container } from '@/components/ui'
 import type { HeroBlockProps } from '@/lib/home-props'
 
+import { HeroFpvHorizon } from './HeroFpvHorizon'
 import { HeroFpvHud } from './HeroFpvHud'
 import { HeroShowreelBackground } from './HeroShowreelMedia'
 import { HeroShowreelTrigger } from './HeroShowreelTrigger'
@@ -92,6 +93,8 @@ export function HeroBlock({
             fallbackAlt={title}
           />
         )}
+
+        <HeroFpvHorizon hasBackdropMedia={Boolean(poster || clipUrl)} />
 
         <HeroFpvHud telemetryLabel={showreelLabel} />
 

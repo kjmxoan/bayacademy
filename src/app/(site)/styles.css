@@ -806,6 +806,94 @@
   }
 }
 
+/* --- UI-09: FPV Horizon interactive hero background (static fallback + readability scrim) --- */
+.bay-horizon-sky {
+  background:
+    radial-gradient(
+      ellipse 64% 38% at 50% 57%,
+      rgb(var(--accent-rgb) / 0.34) 0%,
+      rgba(138, 52, 16, 0.22) 44%,
+      transparent 78%
+    ),
+    linear-gradient(
+      180deg,
+      #000000 0%,
+      #000000 28%,
+      rgba(68, 26, 10, 0.88) 49%,
+      rgba(168, 62, 18, 0.56) 57%,
+      #000000 66%,
+      #000000 100%
+    );
+}
+
+.bay-horizon-sky-overlay {
+  background:
+    radial-gradient(
+      ellipse 64% 38% at 50% 57%,
+      rgb(var(--accent-rgb) / 0.28) 0%,
+      rgba(138, 52, 16, 0.16) 44%,
+      transparent 78%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(0, 0, 0, 0.72) 0%,
+      rgba(0, 0, 0, 0.52) 32%,
+      rgba(74, 28, 10, 0.44) 50%,
+      rgba(168, 62, 18, 0.38) 57%,
+      rgba(0, 0, 0, 0.88) 66%,
+      #000000 100%
+    );
+}
+
+.bay-horizon-mountain-far {
+  fill: rgba(16, 8, 5, 0.78);
+  stroke: rgba(188, 78, 30, 0.26);
+  stroke-width: 1;
+}
+
+.bay-horizon-mountain-mid {
+  fill: rgba(8, 4, 3, 0.9);
+  stroke: rgba(168, 68, 24, 0.16);
+  stroke-width: 1;
+}
+
+.bay-horizon-mountain-near {
+  fill: rgba(0, 0, 0, 0.98);
+}
+
+.bay-horizon-static-line {
+  stroke: rgba(196, 84, 32, 0.24);
+  stroke-width: 1;
+}
+
+.bay-horizon-static-grid {
+  stroke: rgb(var(--accent-rgb) / 0.2);
+  stroke-width: 1;
+}
+
+.bay-horizon-readability-scrim {
+  background:
+    radial-gradient(
+      ellipse 70% 68% at 24% 48%,
+      rgba(0, 0, 0, 0.78) 0%,
+      rgba(0, 0, 0, 0.48) 52%,
+      rgba(0, 0, 0, 0) 84%
+    ),
+    linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.82) 0%,
+      rgba(0, 0, 0, 0.56) 42%,
+      rgba(0, 0, 0, 0.14) 76%,
+      rgba(0, 0, 0, 0) 100%
+    );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bay-horizon-canvas {
+    transition: none;
+  }
+}
+
 /* --- UI-02 Homepage: Hero 100svh + FPV Camera HUD (pure HTML/CSS, zero canvas) --- */
 .bay-hero {
   min-height: 600px;

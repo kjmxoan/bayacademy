@@ -150,13 +150,13 @@ test.describe('UI-02 — BAY Return Home Homepage (Hero FPV HUD, strict alternat
     const hero = page.locator('section#hero')
     await expect(hero).toBeVisible()
     await expect(hero).toHaveAttribute('data-theme', 'dark')
-    await expect(hero.locator('canvas')).toHaveCount(0)
 
     const heroBox = await hero.boundingBox()
     expect(heroBox).not.toBeNull()
     expect(heroBox!.height).toBeGreaterThanOrEqual(600)
 
     const hud = hero.getByTestId('hero-fpv-hud')
+    await expect(hud.locator('canvas')).toHaveCount(0)
     await expect(hud).toHaveAttribute('aria-hidden', 'true')
     await expect(hud).toContainText('HOMEPOINT')
     await expect(hud).toContainText('ALT 12m')
