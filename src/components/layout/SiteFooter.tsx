@@ -46,13 +46,14 @@ export function SiteFooter({
   const mapTitle = map?.title?.trim() || DEFAULT_FOOTER_MAP_TITLE
 
   const desktopGridColsClass = safeMapEmbedUrl
-    ? 'lg:grid-cols-[minmax(0,1.28fr)_minmax(0,0.82fr)_minmax(0,1.15fr)_minmax(0,1.15fr)]'
-    : 'lg:grid-cols-[minmax(0,1.35fr)_minmax(0,0.9fr)_minmax(0,1.15fr)]'
+    ? 'xl:grid-cols-[minmax(0,1.22fr)_minmax(0,0.9fr)_minmax(0,1.15fr)_minmax(0,1.13fr)]'
+    : 'xl:grid-cols-[minmax(0,1.35fr)_minmax(0,0.9fr)_minmax(0,1.15fr)]'
 
   return (
     <footer id="footer" data-theme="dark" className="legacy-footer bay-cv-auto-md text-muted">
       <Container className="pb-8 pt-14 sm:pt-16">
         <div
+          data-testid="footer-main-grid"
           className={`grid grid-cols-1 gap-8 border-b border-border pb-10 md:grid-cols-2 ${desktopGridColsClass}`}
         >
           {/* Block 1: Brand + Company legal info */}
@@ -99,7 +100,7 @@ export function SiteFooter({
           <div className="min-w-0" data-testid="footer-block-menu">
             <div
               className={`legacy-footer-panel-mobile grid grid-cols-1 gap-6 ${
-                columns.length > 1 ? 'sm:grid-cols-2' : ''
+                columns.length > 1 ? 'sm:grid-cols-2 xl:grid-cols-1' : ''
               }`}
             >
               {columns.map((column) => (
@@ -156,7 +157,7 @@ export function SiteFooter({
               </p>
             ) : null}
 
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2.5">
               {contact.hotline && contact.hotlineHref ? (
                 <a
                   href={contact.hotlineHref}
@@ -166,7 +167,9 @@ export function SiteFooter({
                   <span className="text-[11px] font-medium uppercase tracking-wider text-muted">
                     Điện thoại
                   </span>
-                  <span className="text-sm font-semibold text-text">{contact.hotline}</span>
+                  <span className="whitespace-nowrap text-sm font-semibold text-text">
+                    {contact.hotline}
+                  </span>
                 </a>
               ) : null}
 
@@ -191,7 +194,7 @@ export function SiteFooter({
                   target="_blank"
                   rel="noopener noreferrer"
                   data-testid="footer-contact-zalo"
-                  className="legacy-footer-chip sm:col-span-2"
+                  className="legacy-footer-chip"
                 >
                   <span className="text-[11px] font-medium uppercase tracking-wider text-muted">
                     Zalo
