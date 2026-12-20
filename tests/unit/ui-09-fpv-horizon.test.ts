@@ -6,12 +6,14 @@ import { describe, expect, it } from 'vitest'
 import {
   clamp,
   clampAngles,
+  computeGridLineAlpha,
   computeHudTelemetry,
   computeIdleDriftPose,
   computeVanishingPoint,
   damp,
   FPV_BASE_ALTITUDE_M,
   FPV_DAMPING_TIME_S,
+  FPV_HORIZON_RATIO,
   FPV_MAX_PITCH_DEG,
   FPV_MAX_ROLL_DEG,
   FPV_MAX_YAW_DEG,
@@ -143,12 +145,29 @@ describe('UI-09 — FPV Horizon pure math (clamp, dt lerp/damping, perspective p
     expect(Math.abs(leftRolled!.y - rightRolled!.y)).toBeGreaterThan(8)
   })
 
-  it('defines 3 distinct parallax mountain layers and formats HUD ALT/HDG telemetry without NaN', () => {
+  it('places horizon at 43-45%, brightens perspective grid toward horizon with rhythm pulses, and shades far mountains lighter than near', () => {
+    expect(FPV_HORIZON_RATIO).toBeGreaterThanOrEqual(0.43)
+    expect(FPV_HORIZON_RATIO).toBeLessThanOrEqual(0.45)
+
+    // Grid opacity increases near the horizon (depthFactor -> 0) and fades toward the viewer (depthFactor -> 1)
+    const alphaNearViewer = computeGridLineAlpha(0.9, 1, false)
+    const alphaMid = computeGridLineAlpha(0.45, 1, false)
+    const alphaNearHorizon = computeGridLineAlpha(0.08, 1, false)
+    expect(alphaNearHorizon).toBeGreaterThan(alphaMid)
+    expect(alphaMid).toBeGreaterThan(alphaNearViewer)
+
+    // Rhythm lines are strictly brighter than standard lines at the same depth
+    const rhythmMid = computeGridLineAlpha(0.45, 1, true)
+    expect(rhythmMid).toBeGreaterThan(alphaMid)
+
+    // 3 mountain layers: far layer has higher shadeMix (lighter brown-black) than mid, mid higher than near
     expect(FPV_MOUNTAIN_LAYERS).toHaveLength(3)
     expect(FPV_MOUNTAIN_LAYERS[0]!.parallaxX).toBeLessThan(FPV_MOUNTAIN_LAYERS[1]!.parallaxX)
     expect(FPV_MOUNTAIN_LAYERS[1]!.parallaxX).toBeLessThan(FPV_MOUNTAIN_LAYERS[2]!.parallaxX)
+    expect(FPV_MOUNTAIN_LAYERS[0]!.shadeMix).toBeGreaterThan(FPV_MOUNTAIN_LAYERS[1]!.shadeMix)
+    expect(FPV_MOUNTAIN_LAYERS[1]!.shadeMix).toBeGreaterThan(FPV_MOUNTAIN_LAYERS[2]!.shadeMix)
 
-    const pts = generateMountainPoints(1440, 520, 0, 0, 0, 16)
+    const pts = generateMountainPoints(1440, 396, 0, 0, 0, 16)
     expect(pts.length).toBeGreaterThanOrEqual(17)
     expect(pts[0]!.x).toBeLessThanOrEqual(0)
     expect(pts[pts.length - 1]!.x).toBeGreaterThanOrEqual(1440)
@@ -167,7 +186,7 @@ describe('UI-09 — FPV Horizon pure math (clamp, dt lerp/damping, perspective p
     expect(parseRgbChannels('invalid', [255, 72, 0])).toEqual([255, 72, 0])
   })
 
-  it('enforces UI-09 performance guards (no 3D libs, next/dynamic ssr:false + idle mount, DPR<=2, observers, no deviceorientation)', () => {
+  it('enforces UI-09 performance guards, SSR parity, and poster opacity <= 0.25 while preserving video opacity', () => {
     const pkgRaw = readRepoFile('package.json')
     expect(pkgRaw).not.toMatch(/"three"|"gsap"|"framer-motion"|"@react-three/)
 
@@ -178,6 +197,8 @@ describe('UI-09 — FPV Horizon pure math (clamp, dt lerp/damping, perspective p
     expect(loaderSrc).toContain('setTimeout')
     expect(loaderSrc).toContain('aria-hidden="true"')
     expect(loaderSrc).toContain('pointer-events-none')
+    expect(loaderSrc).toContain('y1="396"')
+    expect(loaderSrc).toContain('bay-horizon-static-grid-rhythm')
 
     const canvasSrc = readRepoFile('src/blocks/HeroFpvHorizonCanvas.tsx')
     expect(canvasSrc).toContain('ResizeObserver')
@@ -188,5 +209,12 @@ describe('UI-09 — FPV Horizon pure math (clamp, dt lerp/damping, perspective p
     expect(canvasSrc).toContain('Math.min(window.devicePixelRatio || 1, 2)')
     expect(canvasSrc).not.toContain('deviceorientation')
     expect(canvasSrc).not.toContain('DeviceOrientationEvent')
+
+    // Poster stays <= 0.25 opacity; video stays opacity-100 when ready
+    const heroBlockSrc = readRepoFile('src/blocks/HeroBlock.tsx')
+    const showreelSrc = readRepoFile('src/blocks/HeroShowreelMedia.tsx')
+    expect(heroBlockSrc).toContain('opacity-15')
+    expect(showreelSrc).toContain('opacity-15')
+    expect(showreelSrc).toContain("videoReady ? 'opacity-100' : 'opacity-0'")
   })
 })

@@ -1,17 +1,25 @@
 import {
   FPV_BASE_ALTITUDE_M,
   FPV_BASE_HEADING_DEG,
+  FPV_HORIZON_RATIO,
   type HudTelemetry,
   publishHeroHorizonTelemetry,
+  publishHeroReticlePose,
+  type ReticlePose,
   subscribeHeroHorizonTelemetry,
+  subscribeHeroReticlePose,
 } from './fpv-horizon-telemetry'
 
 export {
   FPV_BASE_ALTITUDE_M,
   FPV_BASE_HEADING_DEG,
+  FPV_HORIZON_RATIO,
   type HudTelemetry,
   publishHeroHorizonTelemetry,
+  publishHeroReticlePose,
+  type ReticlePose,
   subscribeHeroHorizonTelemetry,
+  subscribeHeroReticlePose,
 }
 
 export interface FpvPose {
@@ -41,6 +49,8 @@ export interface MountainLayerSpec {
   readonly parallaxY: number
   readonly baseOffsetRatio: number
   readonly amplitudeRatio: number
+  /** Atmospheric haze mix toward warm brown-amber (farther layers are lighter than nearer layers). */
+  readonly shadeMix: number
   readonly fillAlpha: number
   readonly rimAlpha: number
   readonly phase: number
@@ -53,10 +63,13 @@ export const FPV_MAX_YAW_DEG = 8
 export const FPV_MAX_PITCH_DEG = 8
 export const FPV_MAX_ROLL_DEG = 3
 export const FPV_DAMPING_TIME_S = 0.38
-export const FPV_HORIZON_RATIO = 0.57
-export const FPV_CAMERA_HEIGHT = 2.25
-export const FPV_GRID_NEAR_Z = 0.7
-export const FPV_GRID_FAR_Z = 28
+export const FPV_CAMERA_HEIGHT = 1.65
+export const FPV_GRID_NEAR_Z = 2.2
+export const FPV_GRID_FAR_Z = 82
+export const FPV_GRID_X_SPACING = 0.5
+export const FPV_GRID_X_HALF_COUNT = 38
+export const FPV_GRID_Z_SPACING = 2.4
+export const FPV_GRID_RHYTHM_STEP = 4
 
 const DEG_TO_RAD = Math.PI / 180
 
@@ -65,40 +78,43 @@ export const FPV_MOUNTAIN_LAYERS: readonly MountainLayerSpec[] = [
     id: 'far',
     parallaxX: 0.35,
     parallaxY: 0.25,
-    baseOffsetRatio: -0.015,
-    amplitudeRatio: 0.115,
-    fillAlpha: 0.78,
-    rimAlpha: 0.28,
-    phase: 0.4,
-    freqA: 2.1,
-    freqB: 4.7,
-    freqC: 9.3,
+    baseOffsetRatio: -0.002,
+    amplitudeRatio: 0.155,
+    shadeMix: 0.24,
+    fillAlpha: 0.98,
+    rimAlpha: 0.5,
+    phase: 0.65,
+    freqA: 2.05,
+    freqB: 4.5,
+    freqC: 9.1,
   },
   {
     id: 'mid',
     parallaxX: 0.72,
     parallaxY: 0.55,
-    baseOffsetRatio: 0.008,
-    amplitudeRatio: 0.088,
-    fillAlpha: 0.9,
-    rimAlpha: 0.16,
-    phase: 1.9,
-    freqA: 2.6,
-    freqB: 5.5,
-    freqC: 11.1,
+    baseOffsetRatio: 0.004,
+    amplitudeRatio: 0.105,
+    shadeMix: 0.14,
+    fillAlpha: 0.99,
+    rimAlpha: 0.32,
+    phase: 2.15,
+    freqA: 2.55,
+    freqB: 5.4,
+    freqC: 10.9,
   },
   {
     id: 'near',
     parallaxX: 1.18,
     parallaxY: 0.9,
-    baseOffsetRatio: 0.032,
-    amplitudeRatio: 0.056,
-    fillAlpha: 0.98,
-    rimAlpha: 0.08,
-    phase: 3.4,
-    freqA: 3.1,
-    freqB: 6.4,
-    freqC: 12.8,
+    baseOffsetRatio: 0.01,
+    amplitudeRatio: 0.062,
+    shadeMix: 0.055,
+    fillAlpha: 1,
+    rimAlpha: 0.18,
+    phase: 3.65,
+    freqA: 3.05,
+    freqB: 6.3,
+    freqC: 12.6,
   },
 ] as const
 
@@ -250,7 +266,10 @@ export function projectGridPoint(
   const screenX = viewport.width * 0.5 + (x3 / z2) * focal
   const screenY = viewport.height * FPV_HORIZON_RATIO - (y3 / z2) * focal
 
-  const depthT = clamp((FPV_GRID_FAR_Z - z2) / (FPV_GRID_FAR_Z - FPV_GRID_NEAR_Z), 0, 1)
+  // Reciprocal-Z normalization maps linearly onto screen Y from bottom (1) to horizon (0)
+  const invFar = 1 / FPV_GRID_FAR_Z
+  const invNear = 1 / FPV_GRID_NEAR_Z
+  const depthT = clamp((1 / z2 - invFar) / (invNear - invFar), 0, 1)
 
   return {
     x: screenX,
@@ -260,16 +279,33 @@ export function projectGridPoint(
 }
 
 /**
+ * Computes 3D perspective grid line opacity:
+ * - Increases smoothly near the horizon (`depthFactor -> 0`) where the burnt-orange glow peaks.
+ * - Fades gently toward the viewer (`depthFactor -> 1`) so foreground copy stays uncluttered.
+ * - Optional `isRhythmLine` boosts select transverse lines to create forward-motion cadence.
+ */
+export function computeGridLineAlpha(
+  depthFactor: number,
+  lateralFade = 1,
+  isRhythmLine = false,
+): number {
+  const proximityToHorizon = clamp(1 - depthFactor, 0, 1)
+  const baseCurve = 0.05 + Math.pow(proximityToHorizon, 1.8) * 0.48
+  const rhythmBoost = isRhythmLine ? 1.65 : 1
+  return clamp(baseCurve * rhythmBoost * clamp(lateralFade, 0, 1), 0, 0.88)
+}
+
+/**
  * Evaluates a smooth multi-harmonic silhouette height offset (in [0, 1]) for a mountain layer.
  */
 export function sampleMountainRidgeNormalized(u: number, layer: MountainLayerSpec): number {
   const waveA = Math.sin(u * Math.PI * layer.freqA + layer.phase) * 0.52
   const waveB = Math.sin(u * Math.PI * layer.freqB + layer.phase * 1.7) * 0.3
   const waveC = Math.sin(u * Math.PI * layer.freqC + layer.phase * 2.3) * 0.14
-  // Subtle valley dip near center-right so the horizon glow shines through the saddle
-  const saddle = -Math.exp(-Math.pow((u - 0.58) / 0.24, 2)) * 0.28
-  const raw = 0.48 + waveA * 0.45 + waveB * 0.45 + waveC * 0.4 + saddle
-  return clamp(raw, 0.04, 1)
+  // Dramatic valley saddle around the center vanishing point so horizon glow & reticle read cleanly
+  const saddle = -Math.exp(-Math.pow((u - 0.5) / 0.23, 2)) * 0.34
+  const raw = 0.54 + waveA * 0.44 + waveB * 0.44 + waveC * 0.38 + saddle
+  return clamp(raw, 0.05, 1)
 }
 
 /**

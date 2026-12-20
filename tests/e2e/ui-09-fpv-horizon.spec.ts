@@ -1,12 +1,19 @@
 import { expect, test } from '@playwright/test'
 
-test.describe('UI-09 — Interactive "FPV Horizon" Hero Background (Canvas 2D, a11y, non-blocking CTAs, reduced-motion RAF pause)', () => {
-  test('renders aria-hidden non-blocking Canvas 2D after idle, updates HUD telemetry on pointermove, pauses offscreen, and allows CTA + Showreel clicks', async ({
+function rectsOverlap(
+  a: { x: number; y: number; width: number; height: number },
+  b: { x: number; y: number; width: number; height: number },
+): boolean {
+  return a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y
+}
+
+test.describe('UI-09 — Interactive "FPV Horizon" Hero Background (Canvas 2D, bottom-left layout, drone reticle, poster opacity, a11y, reduced-motion RAF pause)', () => {
+  test('renders aria-hidden non-blocking Canvas 2D after idle, anchors copy bottom-left without HUD overlap, caps poster opacity <= 0.25, updates HUD on pointermove, pauses offscreen, and keeps CTAs clickable', async ({
     page,
   }, testInfo) => {
     test.skip(
       testInfo.project.name === 'mobile',
-      'Explicit 1440px desktop and 390px mobile viewports run once under desktop project',
+      'Explicit 1440px, 1024px, and 390px viewports run once under desktop project',
     )
 
     await page.emulateMedia({ reducedMotion: 'no-preference' })
@@ -15,6 +22,7 @@ test.describe('UI-09 — Interactive "FPV Horizon" Hero Background (Canvas 2D, a
     await page.evaluate(() => document.fonts.ready)
 
     const hero = page.locator('section#hero')
+    const heroViewport = hero.locator('.bay-hero')
     await expect(hero).toBeVisible()
 
     // Horizon wrapper & deferred Canvas 2D mount cleanly after idle
@@ -29,6 +37,15 @@ test.describe('UI-09 — Interactive "FPV Horizon" Hero Background (Canvas 2D, a
     await expect(canvas).toHaveCSS('pointer-events', 'none')
     await expect(canvas).toHaveAttribute('data-reduced-motion', 'false')
     await expect(canvas).toHaveAttribute('data-raf-active', 'true')
+
+    // Poster image opacity <= 0.25 so it never clashes with the horizon mountains
+    const posterImg = hero.locator('[data-testid="hero-showreel-media"] img').first()
+    if ((await posterImg.count()) > 0) {
+      const posterOpacity = await posterImg.evaluate((el) =>
+        Number.parseFloat(window.getComputedStyle(el).opacity),
+      )
+      expect(posterOpacity).toBeLessThanOrEqual(0.25)
+    }
 
     // DPR <= 2 backing store check
     const canvasMetrics = await canvas.evaluate((el) => {
@@ -45,6 +62,50 @@ test.describe('UI-09 — Interactive "FPV Horizon" Hero Background (Canvas 2D, a
     expect(canvasMetrics.cssH).toBeGreaterThanOrEqual(600)
     expect(canvasMetrics.backingW).toBeGreaterThan(0)
     expect(canvasMetrics.backingW).toBeLessThanOrEqual(canvasMetrics.cssW * 2 + 2)
+
+    // Bottom-left layout & non-overlap verification at 1440px and 1024px
+    for (const vp of [
+      { width: 1440, height: 900 },
+      { width: 1024, height: 768 },
+    ]) {
+      await page.setViewportSize(vp)
+      await page.waitForTimeout(150)
+
+      const heroBox = await heroViewport.boundingBox()
+      const copyBox = await hero.getByTestId('hero-copy').boundingBox()
+      const topLeftHud = await hero.getByTestId('hero-fpv-top-left').boundingBox()
+      const bottomLeftHud = await hero.getByTestId('hero-fpv-bottom-left').boundingBox()
+      const bottomRightHud = await hero.getByTestId('hero-fpv-bottom-right').boundingBox()
+      const reticle = hero.getByTestId('hero-fpv-crosshair')
+      const reticleBox = await reticle.boundingBox()
+
+      expect(heroBox).not.toBeNull()
+      expect(copyBox).not.toBeNull()
+      expect(topLeftHud).not.toBeNull()
+      expect(bottomLeftHud).not.toBeNull()
+      expect(bottomRightHud).not.toBeNull()
+      expect(reticleBox).not.toBeNull()
+
+      // Copy anchored ~64-96px above hero bottom, leaving upper sky/horizon open
+      const bottomGap = heroBox!.y + heroBox!.height - (copyBox!.y + copyBox!.height)
+      expect(bottomGap, `Bottom spacing at ${vp.width}px`).toBeGreaterThanOrEqual(60)
+      expect(bottomGap, `Bottom spacing at ${vp.width}px`).toBeLessThanOrEqual(104)
+
+      // Zero overlap between hero copy and top/bottom HUD corners
+      expect(rectsOverlap(copyBox!, topLeftHud!)).toBe(false)
+      expect(rectsOverlap(copyBox!, bottomLeftHud!)).toBe(false)
+      expect(rectsOverlap(copyBox!, bottomRightHud!)).toBe(false)
+
+      // Reticle sits near the 44% horizon vanishing point with horizontal wings + small V chevron
+      const reticleCenterRatio =
+        (reticleBox!.y + reticleBox!.height / 2 - heroBox!.y) / heroBox!.height
+      expect(reticleCenterRatio).toBeGreaterThanOrEqual(0.36)
+      expect(reticleCenterRatio).toBeLessThanOrEqual(0.52)
+      await expect(reticle.locator('polyline')).toHaveCount(1)
+    }
+
+    // Restore 1440px for pointer & interaction tests
+    await page.setViewportSize({ width: 1440, height: 900 })
 
     // Pointer move updates throttled HUD ALT/HDG refs smoothly
     const altEl = hero.getByTestId('hero-fpv-alt')
@@ -86,14 +147,42 @@ test.describe('UI-09 — Interactive "FPV Horizon" Hero Background (Canvas 2D, a
       (url) => url.pathname === targetHref || url.pathname.startsWith('/courses'),
     )
 
-    // Mobile 390px: canvas renders cleanly with zero horizontal overflow and clickable CTA
+    // Mobile 390x844: hero >= 100svh, zero overflow, copy in lower half without touching top HUD or reticle
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/', { waitUntil: 'load' })
     await expect(hero.getByTestId('hero-fpv-horizon-canvas')).toBeVisible({ timeout: 10_000 })
+
     const mobileOverflow = await page.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth,
     )
     expect(mobileOverflow).toBeLessThanOrEqual(1)
+
+    const mobileHeroBox = await heroViewport.boundingBox()
+    const mobileCopyBox = await hero.getByTestId('hero-copy').boundingBox()
+    const mobileTopHud = await hero.getByTestId('hero-fpv-top-left').boundingBox()
+    expect(mobileHeroBox).not.toBeNull()
+    expect(mobileCopyBox).not.toBeNull()
+    expect(mobileTopHud).not.toBeNull()
+    expect(mobileHeroBox!.height).toBeGreaterThanOrEqual(844)
+    expect(rectsOverlap(mobileCopyBox!, mobileTopHud!)).toBe(false)
+    // Copy midpoint resides firmly in the lower half of the mobile hero
+    expect(mobileCopyBox!.y + mobileCopyBox!.height / 2).toBeGreaterThan(
+      mobileHeroBox!.height * 0.5,
+    )
+
+    // Short mobile viewport (<768px): reticle hides cleanly if it would touch hero copy
+    await page.setViewportSize({ width: 390, height: 600 })
+    await page.waitForTimeout(150)
+    const shortCopyBox = await hero.getByTestId('hero-copy').boundingBox()
+    const shortReticle = hero.getByTestId('hero-fpv-crosshair')
+    const shortReticleVisible = await shortReticle.isVisible()
+    if (shortReticleVisible) {
+      const shortReticleBox = await shortReticle.boundingBox()
+      expect(shortReticleBox).not.toBeNull()
+      expect(rectsOverlap(shortCopyBox!, shortReticleBox!)).toBe(false)
+    } else {
+      await expect(shortReticle).toHaveAttribute('data-reticle-hidden', 'collision')
+    }
   })
 
   test('prefers-reduced-motion: draws 1 static canvas frame, stops continuous RAF loop, and keeps ALT/HDG static on pointermove', async ({

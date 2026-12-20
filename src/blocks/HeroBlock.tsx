@@ -24,7 +24,7 @@ function HeroStaticPosterBackground({
     <div
       data-testid="hero-showreel-media"
       data-showreel-autoplay="paused"
-      className="pointer-events-none absolute inset-0 overflow-hidden"
+      className="pointer-events-none absolute inset-0 z-[2] overflow-hidden"
     >
       <Image
         src={poster.url}
@@ -34,24 +34,17 @@ function HeroStaticPosterBackground({
         decoding="sync"
         fetchPriority="high"
         sizes="100vw"
-        className="object-cover"
-      />
-      {/* Top & bottom readability scrims + subtle left vignette so copy and FPV HUD stay crisp */}
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 bg-gradient-to-b from-bg/80 via-bg/25 to-bg/90"
-      />
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 bg-gradient-to-r from-bg/85 via-bg/50 to-transparent"
+        className="object-cover opacity-15"
       />
     </div>
   )
 }
 
 /**
- * Dark-themed BAY Return Home Hero & Showreel block (E3-03 / E3-07 / UI-02).
+ * Dark-themed BAY Return Home Hero & Showreel block (E3-03 / E3-07 / UI-02 / UI-09).
  * - Full-height `100svh` camera viewport (minimum `600px`), `data-theme="dark"` so header starts transparent.
+ * - Interactive Canvas 2D "FPV Horizon" sits underneath subtle showreel poster (`opacity <= 0.25`) or full video.
+ * - Copy block is anchored bottom-left inside Container so upper sky, horizon glow, mountains, and drone reticle stay unobstructed.
  * - Pure HTML/CSS decorative FPV camera HUD (`aria-hidden`, zero `<canvas>`).
  * - Optional `bottomSlot` (e.g. embedded dark TrustStrip) sits cleanly below the `100svh` HUD viewport.
  */
@@ -80,7 +73,9 @@ export function HeroBlock({
     >
       <span id="showreel" aria-hidden="true" className="sr-only" />
 
-      <div className="bay-hero relative flex flex-col justify-center overflow-hidden">
+      <div className="bay-hero relative flex flex-col justify-end overflow-hidden">
+        <HeroFpvHorizon hasBackdropMedia={Boolean(poster || clipUrl)} />
+
         {poster && !clipUrl ? (
           <HeroStaticPosterBackground poster={poster} fallbackAlt={title} />
         ) : (
@@ -94,12 +89,17 @@ export function HeroBlock({
           />
         )}
 
-        <HeroFpvHorizon hasBackdropMedia={Boolean(poster || clipUrl)} />
+        {/* Localized bottom-left readability scrim for WCAG AA copy contrast without darkening sky/horizon */}
+        <div
+          aria-hidden="true"
+          data-testid="hero-readability-scrim"
+          className="bay-horizon-readability-scrim pointer-events-none absolute inset-0 z-[4]"
+        />
 
         <HeroFpvHud telemetryLabel={showreelLabel} />
 
-        <Container className="relative z-20 flex flex-1 flex-col justify-center py-24 sm:py-28">
-          <div className="max-w-2xl space-y-5">
+        <Container className="relative z-20 flex flex-1 flex-col justify-end pb-10 pt-24 min-[700px]:pb-[66px] xl:pb-[72px]">
+          <div data-testid="hero-copy" className="max-w-2xl space-y-3">
             <p className="bay-mono-tag uppercase tracking-[0.14em]">{eyebrow}</p>
 
             <h1 className="font-heading text-hero font-bold text-text">{title}</h1>
@@ -110,7 +110,7 @@ export function HeroBlock({
               </p>
             ) : null}
 
-            <div className="flex flex-wrap items-center gap-3 pt-3">
+            <div className="flex flex-wrap items-center gap-3 pt-2.5">
               <Button variant="primary" size="md" href={primaryCtaHref}>
                 <span>{primaryCtaLabel}</span>
                 <span aria-hidden="true">→</span>
