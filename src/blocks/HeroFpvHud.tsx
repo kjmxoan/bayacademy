@@ -1,6 +1,12 @@
 'use client'
 
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
+
+import {
+  FPV_BASE_ALTITUDE_M,
+  FPV_BASE_HEADING_DEG,
+  subscribeHeroHorizonTelemetry,
+} from '@/lib/fpv-horizon-telemetry'
 
 export interface HeroFpvHudProps {
   telemetryLabel?: string | null
@@ -26,6 +32,8 @@ function formatRecTimer(totalSeconds: number): string {
 export function HeroFpvHud({ telemetryLabel }: HeroFpvHudProps) {
   const [reducedMotion, setReducedMotion] = useState(false)
   const [elapsedSeconds, setElapsedSeconds] = useState(0)
+  const altRef = useRef<HTMLSpanElement | null>(null)
+  const hdgRef = useRef<HTMLSpanElement | null>(null)
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
@@ -59,6 +67,27 @@ export function HeroFpvHud({ telemetryLabel }: HeroFpvHudProps) {
     }
   }, [reducedMotion])
 
+  useEffect(() => {
+    if (reducedMotion) {
+      if (altRef.current) {
+        altRef.current.textContent = `ALT ${FPV_BASE_ALTITUDE_M}m`
+      }
+      if (hdgRef.current) {
+        hdgRef.current.textContent = `HDG ${String(FPV_BASE_HEADING_DEG).padStart(3, '0')}°`
+      }
+      return
+    }
+
+    return subscribeHeroHorizonTelemetry((telemetry) => {
+      if (altRef.current && altRef.current.textContent !== telemetry.altitudeText) {
+        altRef.current.textContent = telemetry.altitudeText
+      }
+      if (hdgRef.current && hdgRef.current.textContent !== telemetry.headingText) {
+        hdgRef.current.textContent = telemetry.headingText
+      }
+    })
+  }, [reducedMotion])
+
   return (
     <div
       aria-hidden="true"
@@ -75,7 +104,17 @@ export function HeroFpvHud({ telemetryLabel }: HeroFpvHudProps) {
           <span className="inline-block h-1.5 w-1.5 rounded-full bg-accent" />
           <span>HOMEPOINT</span>
         </div>
-        <div className="opacity-90">ALT 12m</div>
+        <div className="flex items-center gap-2 opacity-90">
+          <span ref={altRef} data-testid="hero-fpv-alt" className="tabular-nums">
+            ALT {FPV_BASE_ALTITUDE_M}m
+          </span>
+          <span aria-hidden="true" className="opacity-50">
+            ·
+          </span>
+          <span ref={hdgRef} data-testid="hero-fpv-hdg" className="tabular-nums">
+            HDG {String(FPV_BASE_HEADING_DEG).padStart(3, '0')}°
+          </span>
+        </div>
       </div>
 
       {/* Top-right corner: GPS 18 + battery icon */}
