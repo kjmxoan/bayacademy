@@ -14,6 +14,7 @@ export interface SlotHeadingMeta {
   title?: string | null
   subtitle?: string | null
   label?: string | null
+  showBackdropMedia?: boolean | null
 }
 
 export interface ProjectCardProps {

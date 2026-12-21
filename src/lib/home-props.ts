@@ -333,7 +333,9 @@ export function mapHeroBlockProps(params: {
       ? extractPrimaryVideo(heroDoc.videos, heroCover, 'hero')
       : null
 
-  const poster = showreelVideo?.poster ?? showreelCover ?? heroCover
+  const showBackdropMedia = params.heroSlot?.showBackdropMedia !== false
+
+  const poster = showBackdropMedia ? (showreelVideo?.poster ?? showreelCover ?? heroCover) : null
   const primaryItem = heroItem ?? showreelItem
   const primarySlug = cleanString(primaryItem?.data.slug)
   const primaryCtaHref = primaryItem
@@ -343,16 +345,18 @@ export function mapHeroBlockProps(params: {
   const primaryCtaLabel =
     primaryItem?.contentType === 'projects' ? 'Xem dự án nổi bật' : 'Khám phá khóa học'
 
-  // UX-04: Prefer background video configured on home.showreel placement item,
-  // falling back to home.hero placement item, then explicit override props.
+  // UX-04 / UI-10: Prefer background video configured on home.showreel placement item,
+  // falling back to home.hero placement item, then explicit override props — omitted when
+  // `showBackdropMedia === false` on `home.hero`.
   const backgroundSourceItem = showreelItem?.backgroundVideo?.url
     ? showreelItem
     : heroItem?.backgroundVideo?.url
       ? heroItem
       : null
 
-  const desktopClipUrl =
-    cleanString(backgroundSourceItem?.backgroundVideo?.url) ?? cleanString(params.clipUrl)
+  const desktopClipUrl = showBackdropMedia
+    ? (cleanString(backgroundSourceItem?.backgroundVideo?.url) ?? cleanString(params.clipUrl))
+    : null
   const mobileClipUrl = desktopClipUrl
     ? (cleanString(backgroundSourceItem?.backgroundVideoMobile?.url) ??
       cleanString(params.clipMobileUrl))

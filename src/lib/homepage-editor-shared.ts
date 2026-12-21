@@ -191,6 +191,7 @@ export interface HomepageEditorRawBlockInput {
   slotTitle: string | null
   slotSubtitle: string | null
   enabled: boolean
+  showBackdropMedia?: boolean | null
   mode: SlotMode
   limit: number
   allowedTypes: string[]
@@ -211,6 +212,7 @@ export interface HomepageEditorBlockCard {
   slotTitle: string | null
   slotSubtitle: string | null
   enabled: boolean
+  showBackdropMedia: boolean
   mode: SlotMode
   modeLabel: string
   limit: number
@@ -392,6 +394,7 @@ export function buildHomepageEditorViewData(input: {
       slotTitle: raw.slotTitle,
       slotSubtitle: raw.slotSubtitle,
       enabled: raw.enabled,
+      showBackdropMedia: raw.showBackdropMedia !== false,
       mode: raw.mode,
       modeLabel: SLOT_MODE_LABELS[raw.mode] ?? raw.mode,
       limit: raw.limit,
