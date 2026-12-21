@@ -31,6 +31,7 @@ import * as migration_20261215_163138_add_certificate_number_and_class_complete_
 import * as migration_20261216_085319_add_site_settings_company_and_map from './20261216_085319_add_site_settings_company_and_map';
 import * as migration_20261217_093652_add_site_settings_moit_and_messenger from './20261217_093652_add_site_settings_moit_and_messenger';
 import * as migration_20261217_162141_add_contact_requests from './20261217_162141_add_contact_requests';
+import * as migration_20261221_025911_add_slots_show_backdrop_media from './20261221_025911_add_slots_show_backdrop_media';
 
 export const migrations = [
   {
@@ -196,6 +197,11 @@ export const migrations = [
   {
     up: migration_20261217_162141_add_contact_requests.up,
     down: migration_20261217_162141_add_contact_requests.down,
-    name: '20261217_162141_add_contact_requests'
+    name: '20261217_162141_add_contact_requests',
+  },
+  {
+    up: migration_20261221_025911_add_slots_show_backdrop_media.up,
+    down: migration_20261221_025911_add_slots_show_backdrop_media.down,
+    name: '20261221_025911_add_slots_show_backdrop_media'
   },
 ];

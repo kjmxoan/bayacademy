@@ -63,6 +63,8 @@ export function HeroBlock({
   showreelVideo,
   bottomSlot,
 }: HeroBlockComponentProps) {
+  const hasBackdropMedia = Boolean(poster || clipUrl)
+
   return (
     <section
       id="hero"
@@ -74,20 +76,22 @@ export function HeroBlock({
       <span id="showreel" aria-hidden="true" className="sr-only" />
 
       <div className="bay-hero relative flex flex-col justify-end overflow-hidden">
-        <HeroFpvHorizon hasBackdropMedia={Boolean(poster || clipUrl)} />
+        <HeroFpvHorizon hasBackdropMedia={hasBackdropMedia} />
 
-        {poster && !clipUrl ? (
-          <HeroStaticPosterBackground poster={poster} fallbackAlt={title} />
-        ) : (
-          <HeroShowreelBackground
-            poster={poster}
-            clipUrl={clipUrl}
-            clipMobileUrl={clipMobileUrl ?? null}
-            clipAlt={clipAlt ?? null}
-            showreelLabel={showreelLabel}
-            fallbackAlt={title}
-          />
-        )}
+        {hasBackdropMedia ? (
+          poster && !clipUrl ? (
+            <HeroStaticPosterBackground poster={poster} fallbackAlt={title} />
+          ) : (
+            <HeroShowreelBackground
+              poster={poster}
+              clipUrl={clipUrl}
+              clipMobileUrl={clipMobileUrl ?? null}
+              clipAlt={clipAlt ?? null}
+              showreelLabel={showreelLabel}
+              fallbackAlt={title}
+            />
+          )
+        ) : null}
 
         {/* Localized bottom-left readability scrim for WCAG AA copy contrast without darkening sky/horizon */}
         <div

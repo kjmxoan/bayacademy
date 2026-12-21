@@ -104,6 +104,7 @@ export function HeroFpvHorizon({ hasBackdropMedia = false }: HeroFpvHorizonProps
     <div
       aria-hidden="true"
       data-testid="hero-fpv-horizon"
+      data-has-backdrop-media={hasBackdropMedia ? 'true' : 'false'}
       className="bay-horizon-sky pointer-events-none absolute inset-0 z-[1] select-none overflow-hidden"
     >
       {/* Static SSR 3 brown-black mountain layers + dense 1px perspective grid (fades out once live canvas is ready) */}

@@ -1805,6 +1805,10 @@ export interface Slot {
    */
   enabled: boolean;
   /**
+   * Bật để hiển thị ảnh bìa hoặc video nền phía sau phần mở đầu trang chủ. Tắt để chỉ dùng nền FPV Horizon đầy đủ độ sáng.
+   */
+  showBackdropMedia?: boolean | null;
+  /**
    * Chọn tay: chỉ lấy các mục bạn gắn vào khối. Tự động: lấy theo quy tắc bên dưới. Kết hợp: ưu tiên mục chọn tay trước rồi tự động bù thêm cho đủ số lượng.
    */
   mode: 'manual' | 'auto' | 'mixed';
@@ -2881,6 +2885,7 @@ export interface SlotsSelect<T extends boolean = true> {
   key?: T;
   label?: T;
   enabled?: T;
+  showBackdropMedia?: T;
   mode?: T;
   allowedTypes?: T;
   limit?: T;

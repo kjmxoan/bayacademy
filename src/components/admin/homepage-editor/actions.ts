@@ -11,6 +11,7 @@ import {
   loadHomepageEditorData,
   loadHomepageSelectableDocs,
   removeHomepageSlotItem,
+  toggleHomepageHeroBackdropMedia,
   toggleHomepageSlotEnabled,
   updateHomepageHeroMedia,
   updateHomepageSlotItem,
@@ -104,6 +105,31 @@ export async function toggleHomepageSlotAction(input: {
   }
 }
 
+export async function toggleHeroBackdropMediaAction(input: {
+  slotId: number | string
+  showBackdropMedia: boolean
+}): Promise<HomepageEditorActionResult> {
+  try {
+    const { payload, user } = await getAuthenticatedContext()
+    await toggleHomepageHeroBackdropMedia(payload, {
+      user,
+      slotId: input.slotId,
+      showBackdropMedia: input.showBackdropMedia,
+    })
+    safeRevalidateAdminHomepage()
+    const data = await loadHomepageEditorData(payload, user)
+    return {
+      ok: true,
+      data,
+      message: input.showBackdropMedia
+        ? 'Đã bật hiển thị ảnh/video nền ở Hero.'
+        : 'Đã ẩn ảnh/video nền — Hero chỉ hiển thị nền FPV Horizon đầy đủ độ sáng.',
+    }
+  } catch (err) {
+    return { ok: false, error: formatActionError(err) }
+  }
+}
+
 export async function updateHomepageSlotSettingsAction(input: {
   slotId: number | string
   title?: string | null
@@ -111,6 +137,7 @@ export async function updateHomepageSlotSettingsAction(input: {
   mode: SlotMode
   limit: number | string
   enabled: boolean
+  showBackdropMedia?: boolean
 }): Promise<HomepageEditorActionResult> {
   try {
     const { payload, user } = await getAuthenticatedContext()
@@ -122,6 +149,7 @@ export async function updateHomepageSlotSettingsAction(input: {
       mode: input.mode,
       limit: input.limit,
       enabled: input.enabled,
+      showBackdropMedia: input.showBackdropMedia,
     })
     safeRevalidateAdminHomepage()
     const data = await loadHomepageEditorData(payload, user)

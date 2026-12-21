@@ -127,6 +127,17 @@ export const Slots: CollectionConfig = {
       },
     },
     {
+      name: 'showBackdropMedia',
+      type: 'checkbox',
+      label: 'Hiện ảnh/video nền ở Hero',
+      defaultValue: true,
+      admin: {
+        condition: (data) => data?.key === 'home.hero',
+        description:
+          'Bật để hiển thị ảnh bìa hoặc video nền phía sau phần mở đầu trang chủ. Tắt để chỉ dùng nền FPV Horizon đầy đủ độ sáng.',
+      },
+    },
+    {
       name: 'mode',
       type: 'select',
       label: 'Chế độ chọn nội dung',

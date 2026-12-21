@@ -565,6 +565,7 @@ export async function loadHomepageEditorData(
           slotSubtitle:
             typeof slot.subtitle === 'string' && slot.subtitle.trim() ? slot.subtitle.trim() : null,
           enabled: slot.enabled !== false,
+          showBackdropMedia: slot.showBackdropMedia !== false,
           mode: slot.mode,
           limit: slot.limit,
           allowedTypes: (slot.allowedTypes ?? []) as string[],
@@ -612,6 +613,11 @@ const toggleSlotSchema = z.object({
   enabled: z.boolean(),
 })
 
+const toggleHeroBackdropMediaSchema = z.object({
+  slotId: z.coerce.number().int().positive('Mã khối không hợp lệ.'),
+  showBackdropMedia: z.boolean(),
+})
+
 const updateSlotSettingsSchema = z.object({
   slotId: z.coerce.number().int().positive('Mã khối không hợp lệ.'),
   title: z.string().trim().max(160, 'Tiêu đề tối đa 160 ký tự.').optional().nullable(),
@@ -623,6 +629,7 @@ const updateSlotSettingsSchema = z.object({
     .min(1, 'Số mục hiển thị tối thiểu là 1.')
     .max(24, 'Số mục hiển thị tối đa là 24.'),
   enabled: z.boolean(),
+  showBackdropMedia: z.boolean().optional(),
 })
 
 const updateHeroMediaSchema = z.object({
@@ -720,6 +727,43 @@ export async function toggleHomepageSlotEnabled(
   return updated
 }
 
+export async function toggleHomepageHeroBackdropMedia(
+  payload: Payload,
+  params: { user: unknown; slotId: number | string; showBackdropMedia: boolean },
+): Promise<Slot> {
+  const actor = assertHomepageEditorAccess(params.user)
+  const parsed = toggleHeroBackdropMediaSchema.safeParse({
+    slotId: params.slotId,
+    showBackdropMedia: params.showBackdropMedia,
+  })
+  if (!parsed.success) {
+    throw new HomepageEditorError(
+      'INVALID_INPUT',
+      parsed.error.issues[0]?.message ?? 'Dữ liệu bật/tắt ảnh/video nền Hero không hợp lệ.',
+    )
+  }
+
+  const slot = await assertHomepageSlot(payload, parsed.data.slotId, actor)
+  if (slot.key !== 'home.hero') {
+    throw new HomepageEditorError(
+      'INVALID_INPUT',
+      'Tùy chọn ảnh/video nền chỉ áp dụng cho khối Đầu trang (Hero).',
+    )
+  }
+
+  const updated = await payload.update({
+    collection: 'slots',
+    id: parsed.data.slotId,
+    data: { showBackdropMedia: parsed.data.showBackdropMedia },
+    depth: 0,
+    user: actor,
+    overrideAccess: false,
+  })
+
+  revalidatePublicCache('slots', updated as unknown as Record<string, unknown>)
+  return updated
+}
+
 export async function updateHomepageSlotSettings(
   payload: Payload,
   params: {
@@ -730,6 +774,7 @@ export async function updateHomepageSlotSettings(
     mode: SlotMode
     limit: number | string
     enabled: boolean
+    showBackdropMedia?: boolean
   },
 ): Promise<Slot> {
   const actor = assertHomepageEditorAccess(params.user)
@@ -740,6 +785,9 @@ export async function updateHomepageSlotSettings(
     mode: params.mode,
     limit: params.limit,
     enabled: params.enabled,
+    ...(params.showBackdropMedia !== undefined
+      ? { showBackdropMedia: params.showBackdropMedia }
+      : {}),
   })
   if (!parsed.success) {
     throw new HomepageEditorError(
@@ -748,7 +796,7 @@ export async function updateHomepageSlotSettings(
     )
   }
 
-  await assertHomepageSlot(payload, parsed.data.slotId, actor)
+  const existingSlot = await assertHomepageSlot(payload, parsed.data.slotId, actor)
 
   const updated = await payload.update({
     collection: 'slots',
@@ -759,6 +807,9 @@ export async function updateHomepageSlotSettings(
       mode: parsed.data.mode,
       limit: parsed.data.limit,
       enabled: parsed.data.enabled,
+      ...(existingSlot.key === 'home.hero' && parsed.data.showBackdropMedia !== undefined
+        ? { showBackdropMedia: parsed.data.showBackdropMedia }
+        : {}),
     },
     depth: 0,
     user: actor,

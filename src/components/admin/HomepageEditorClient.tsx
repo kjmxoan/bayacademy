@@ -24,6 +24,7 @@ import {
   loadHomepageSelectableDocsAction,
   refreshHomepageEditorAction,
   removeHomepageSlotItemAction,
+  toggleHeroBackdropMediaAction,
   toggleHomepageSlotAction,
   updateHomepageHeroMediaAction,
   updateHomepageSlotItemAction,
@@ -143,6 +144,7 @@ export function HomepageEditorClient({ initialData }: HomepageEditorClientProps)
     text: string
   } | null>(null)
   const [pendingSlotId, setPendingSlotId] = useState<number | null>(null)
+  const [pendingBackdropSlotId, setPendingBackdropSlotId] = useState<number | null>(null)
   const [pendingHeroKey, setPendingHeroKey] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
 
@@ -169,6 +171,7 @@ export function HomepageEditorClient({ initialData }: HomepageEditorClientProps)
   const [settingsMode, setSettingsMode] = useState<SlotMode>('mixed')
   const [settingsLimit, setSettingsLimit] = useState('6')
   const [settingsEnabled, setSettingsEnabled] = useState(true)
+  const [settingsShowBackdropMedia, setSettingsShowBackdropMedia] = useState(true)
 
   // Manual item order drafts & PlacementDrawerClient target inside drawer
   const [itemOrderDrafts, setItemOrderDrafts] = useState<Record<number, string>>({})
@@ -246,6 +249,7 @@ export function HomepageEditorClient({ initialData }: HomepageEditorClientProps)
       setSettingsMode(block.mode)
       setSettingsLimit(String(block.limit))
       setSettingsEnabled(block.enabled)
+      setSettingsShowBackdropMedia(block.showBackdropMedia)
 
       const orders: Record<number, string> = {}
       for (const item of block.manualItems) {
@@ -360,6 +364,46 @@ export function HomepageEditorClient({ initialData }: HomepageEditorClientProps)
     })
   }
 
+  const handleToggleHeroBackdropMedia = (block: HomepageEditorBlockCard) => {
+    if (block.slotKey !== 'home.hero') {
+      return
+    }
+    const nextValue = !block.showBackdropMedia
+    setPendingBackdropSlotId(block.slotId)
+    setHeroFeedback((prev) => {
+      const next = { ...prev }
+      delete next[block.slotKey]
+      return next
+    })
+    startTransition(async () => {
+      const result = await toggleHeroBackdropMediaAction({
+        slotId: block.slotId,
+        showBackdropMedia: nextValue,
+      })
+      setPendingBackdropSlotId(null)
+      if (result.ok) {
+        syncAfterDataUpdate(result.data)
+        if (activeSlotKey === block.slotKey) {
+          setSettingsShowBackdropMedia(nextValue)
+        }
+        setHeroFeedback((prev) => ({
+          ...prev,
+          [block.slotKey]: {
+            tone: 'success',
+            text:
+              result.message ??
+              (nextValue ? 'Đã bật hiển thị ảnh/video nền ở Hero.' : 'Đã ẩn ảnh/video nền ở Hero.'),
+          },
+        }))
+      } else {
+        setHeroFeedback((prev) => ({
+          ...prev,
+          [block.slotKey]: { tone: 'error', text: result.error },
+        }))
+      }
+    })
+  }
+
   const handleSaveSlotSettings = (event: React.FormEvent) => {
     event.preventDefault()
     if (!activeBlock) return
@@ -372,6 +416,9 @@ export function HomepageEditorClient({ initialData }: HomepageEditorClientProps)
         mode: settingsMode,
         limit: settingsLimit,
         enabled: settingsEnabled,
+        ...(activeBlock.slotKey === 'home.hero'
+          ? { showBackdropMedia: settingsShowBackdropMedia }
+          : {}),
       })
       if (result.ok) {
         syncAfterDataUpdate(result.data)
@@ -536,7 +583,9 @@ export function HomepageEditorClient({ initialData }: HomepageEditorClientProps)
       <div className="bay-home-blocks-list" data-testid="homepage-blocks-list">
         {data.blocks.map((block) => {
           const isTogglingThis = isPending && pendingSlotId === block.slotId
+          const isTogglingBackdrop = isPending && pendingBackdropSlotId === block.slotId
           const isSavingHeroThis = isPending && pendingHeroKey === block.slotKey
+          const isBackdropHidden = block.slotKey === 'home.hero' && !block.showBackdropMedia
           const heroDraft = heroDrafts[block.slotKey]
           const heroMsg = heroFeedback[block.slotKey]
 
@@ -695,18 +744,60 @@ export function HomepageEditorClient({ initialData }: HomepageEditorClientProps)
                       className="bay-home-hero-media"
                       data-testid={`hero-media-panel-${block.slotKey}`}
                     >
+                      {block.slotKey === 'home.hero' ? (
+                        <div
+                          className="bay-home-hero-backdrop-row"
+                          data-testid="hero-backdrop-media-row"
+                        >
+                          <div className="bay-home-hero-backdrop-copy">
+                            <span className="bay-home-field-label">Hiện ảnh/video nền ở Hero</span>
+                            <span className="bay-home-hero-media-note">
+                              Bật để hiển thị ảnh bìa hoặc video nền phía sau phần mở đầu trang chủ.
+                              Tắt để chỉ dùng nền FPV Horizon đầy đủ độ sáng.
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-checked={block.showBackdropMedia}
+                            aria-label="Hiện ảnh/video nền ở Hero"
+                            className={`bay-home-switch${block.showBackdropMedia ? ' bay-home-switch--on' : ''}`}
+                            data-testid="hero-backdrop-media-toggle"
+                            disabled={isTogglingBackdrop}
+                            onClick={() => handleToggleHeroBackdropMedia(block)}
+                          >
+                            <span className="bay-home-switch-track" aria-hidden="true">
+                              <span className="bay-home-switch-thumb" />
+                            </span>
+                            <span className="bay-home-switch-label">
+                              {isTogglingBackdrop
+                                ? 'Đang lưu...'
+                                : block.showBackdropMedia
+                                  ? 'Bật'
+                                  : 'Tắt'}
+                            </span>
+                          </button>
+                        </div>
+                      ) : null}
+
                       <div className="bay-home-hero-media-head">
                         <div className="bay-home-hero-media-status-group">
                           <span
                             className={`bay-status-pill ${
-                              block.heroMedia.hasVideo
-                                ? 'bay-status-pill--success'
-                                : 'bay-status-pill--warning'
+                              isBackdropHidden
+                                ? 'bay-status-pill--neutral'
+                                : block.heroMedia.hasVideo
+                                  ? 'bay-status-pill--success'
+                                  : 'bay-status-pill--warning'
                             }`}
                             data-testid={`hero-video-status-${block.slotKey}`}
                           >
                             <span className="bay-status-pill-dot" aria-hidden="true" />
-                            <span>{block.heroMedia.videoStatusLabel}</span>
+                            <span>
+                              {isBackdropHidden
+                                ? 'Đang ẩn ảnh/video nền · chỉ hiện nền FPV Horizon'
+                                : block.heroMedia.videoStatusLabel}
+                            </span>
                           </span>
                           <span className="bay-home-hero-media-note">
                             {block.heroMedia.helperNote}
@@ -733,7 +824,9 @@ export function HomepageEditorClient({ initialData }: HomepageEditorClientProps)
                         </p>
                       ) : (
                         <>
-                          <div className="bay-home-hero-media-grid">
+                          <div
+                            className={`bay-home-hero-media-grid${isBackdropHidden ? ' bay-home-hero-media-grid--muted' : ''}`}
+                          >
                             {/* Quick picker 1: Ảnh nền */}
                             <div className="bay-home-field">
                               <label
@@ -1558,6 +1651,23 @@ export function HomepageEditorClient({ initialData }: HomepageEditorClientProps)
                     />
                     <span>Bật hiển thị khối này trên trang chủ</span>
                   </label>
+
+                  {activeBlock.slotKey === 'home.hero' ? (
+                    <label
+                      htmlFor="slot-settings-show-backdrop-media"
+                      className="bay-home-checkbox-row"
+                    >
+                      <input
+                        id="slot-settings-show-backdrop-media"
+                        type="checkbox"
+                        checked={settingsShowBackdropMedia}
+                        disabled={isPending}
+                        data-testid="drawer-show-backdrop-media"
+                        onChange={(event) => setSettingsShowBackdropMedia(event.target.checked)}
+                      />
+                      <span>Hiện ảnh/video nền ở Hero</span>
+                    </label>
+                  ) : null}
 
                   <div className="bay-home-form-actions bay-home-form-actions--between">
                     <Link
