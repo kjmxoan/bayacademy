@@ -4,6 +4,8 @@ import path from 'node:path'
 
 import { expect, type Page, test } from '@playwright/test'
 
+import { ensureAdminSidebarOpen } from './helpers/admin-nav'
+
 const TSX_BIN = path.resolve(
   process.cwd(),
   process.platform === 'win32' ? 'node_modules/.bin/tsx.cmd' : 'node_modules/.bin/tsx',
@@ -37,28 +39,7 @@ function parseUserJson(output: string): StaffAccount {
 }
 
 async function ensureSidebarOpen(page: Page, viewportWidth: number): Promise<void> {
-  const navAside = page.locator('aside.nav.nav--nav-hydrated')
-  await expect(navAside).toHaveCount(1, { timeout: 20_000 })
-  if (viewportWidth >= 1024) {
-    // AdminNavClient auto-opens the desktop sidebar after hydration settles
-    await page
-      .locator('aside.nav.nav--nav-open')
-      .waitFor({ state: 'attached', timeout: 2_000 })
-      .catch(() => {})
-  }
-  const isOpen = await navAside.evaluate((el) => el.classList.contains('nav--nav-open'))
-  if (!isOpen) {
-    const toggler = page
-      .locator(
-        viewportWidth <= 768
-          ? 'button.app-header__mobile-nav-toggler'
-          : 'button.nav-toggler:not(.app-header__mobile-nav-toggler)',
-      )
-      .first()
-    await expect(toggler).toBeVisible({ timeout: 10_000 })
-    await toggler.click()
-    await expect(page.locator('aside.nav.nav--nav-open')).toHaveCount(1, { timeout: 10_000 })
-  }
+  await ensureAdminSidebarOpen(page, { viewportWidth })
 }
 
 async function assertNoHorizontalOverflow(page: Page, label: string): Promise<void> {
