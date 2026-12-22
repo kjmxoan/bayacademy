@@ -4,6 +4,8 @@ import path from 'node:path'
 
 import { expect, type Page, test } from '@playwright/test'
 
+import { ensureAdminSidebarOpen } from './helpers/admin-nav'
+
 const TSX_BIN = path.resolve(
   process.cwd(),
   process.platform === 'win32' ? 'node_modules/.bin/tsx.cmd' : 'node_modules/.bin/tsx',
@@ -56,30 +58,6 @@ async function loginAs(page: Page, account: StaffAccount): Promise<void> {
     data: { email: account.email, password: account.password },
   })
   expect(res.ok()).toBe(true)
-}
-
-/**
- * Payload's `<NavWrapper>` sets `inert` on `<aside class="nav">` whenever the sidebar is collapsed
- * (`!navOpen`, default on both 375px mobile and 1280px desktop). Wait for `nav--nav-hydrated`,
- * click the viewport-specific toggler if closed, and wait for `nav--nav-open` so links are non-inert.
- */
-async function ensureAdminSidebarOpen(page: Page, isMobile: boolean): Promise<void> {
-  const navAside = page.locator('aside.nav')
-  await expect(page.locator('aside.nav.nav--nav-hydrated')).toHaveCount(1, { timeout: 15_000 })
-
-  const isOpen = await navAside.evaluate((el) => el.classList.contains('nav--nav-open'))
-  if (!isOpen) {
-    const toggler = page
-      .locator(
-        isMobile
-          ? 'button.app-header__mobile-nav-toggler'
-          : 'button.nav-toggler:not(.app-header__mobile-nav-toggler)',
-      )
-      .first()
-    await expect(toggler).toBeVisible({ timeout: 10_000 })
-    await toggler.click()
-    await expect(page.locator('aside.nav.nav--nav-open')).toHaveCount(1, { timeout: 10_000 })
-  }
 }
 
 test.describe('E5-12 — Admin statistics page (/admin/thong-ke), filters, CSV export & RBAC', () => {

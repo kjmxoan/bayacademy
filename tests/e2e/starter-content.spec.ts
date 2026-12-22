@@ -3,6 +3,8 @@ import path from 'node:path'
 
 import { expect, test } from '@playwright/test'
 
+import { ensureAdminSidebarOpen } from './helpers/admin-nav'
+
 const TSX_BIN = path.resolve(
   process.cwd(),
   process.platform === 'win32' ? 'node_modules/.bin/tsx.cmd' : 'node_modules/.bin/tsx',
@@ -102,16 +104,7 @@ test.describe('OPS-01 — Admin "Nạp nội dung khởi tạo" view, RBAC, and 
     const viewport = page.viewportSize()
     if (viewport && viewport.width >= 1024) {
       // UX-06: Nạp nội dung khởi tạo is inside the default-collapsed "Nâng cao" nav group
-      const navAside = page.locator('aside.nav.nav--nav-hydrated')
-      await expect(navAside).toHaveCount(1, { timeout: 15_000 })
-      const isNavOpen = await navAside.evaluate((el) => el.classList.contains('nav--nav-open'))
-      if (!isNavOpen) {
-        await page
-          .locator('button.nav-toggler:not(.app-header__mobile-nav-toggler)')
-          .first()
-          .click()
-        await expect(page.locator('aside.nav.nav--nav-open')).toHaveCount(1, { timeout: 10_000 })
-      }
+      await ensureAdminSidebarOpen(page, { viewportWidth: viewport.width })
       const advancedGroup = page.getByTestId('nav-group-Nâng cao')
       await expect(advancedGroup).toBeVisible()
       await advancedGroup.locator('button.nav-group__toggle').click()

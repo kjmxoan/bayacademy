@@ -1,7 +1,9 @@
 import { execFileSync } from 'node:child_process'
 import path from 'node:path'
 
-import { expect, type Page, test } from '@playwright/test'
+import { expect, test } from '@playwright/test'
+
+import { ensureAdminSidebarOpen } from './helpers/admin-nav'
 
 const TSX_BIN = path.resolve(
   process.cwd(),
@@ -32,24 +34,6 @@ function parseUserJson(output: string): StaffAccount {
     throw new Error(`Missing ${marker} in helper output: ${output}`)
   }
   return JSON.parse(line.slice(marker.length)) as StaffAccount
-}
-
-async function ensureAdminSidebarOpen(page: Page, isMobile: boolean): Promise<void> {
-  const navAside = page.locator('aside.nav.nav--nav-hydrated')
-  await expect(navAside).toHaveCount(1, { timeout: 20_000 })
-  const isOpen = await navAside.evaluate((el) => el.classList.contains('nav--nav-open'))
-  if (!isOpen) {
-    const toggler = page
-      .locator(
-        isMobile
-          ? 'button.app-header__mobile-nav-toggler'
-          : 'button.nav-toggler:not(.app-header__mobile-nav-toggler)',
-      )
-      .first()
-    await expect(toggler).toBeVisible({ timeout: 10_000 })
-    await toggler.click()
-    await expect(page.locator('aside.nav.nav--nav-open')).toHaveCount(1, { timeout: 10_000 })
-  }
 }
 
 test.describe('UX-06 — Admin usability: 5 menu groups, upgraded dashboard, Vietnamese terminology, VND/VN date cells, and default light theme', () => {
