@@ -99,6 +99,46 @@ function roundTo1Decimal(value: number): number {
   return rounded === 0 ? 0 : rounded
 }
 
+function roundTo2Decimals(value: number): number {
+  const rounded = Math.round(value * 100) / 100
+  return rounded === 0 ? 0 : rounded
+}
+
+export const BAY_WORLD_GRID_LINES = {
+  vertical: [50, 100, 150, 200, 250, 300, 350] as const,
+  horizontal: [50, 100, 150, 200, 250] as const,
+} as const
+
+export interface BayWorldRangeRing {
+  distanceM: number
+  radius: number
+  label: string
+}
+
+export interface BayWorldContourPath {
+  id: string
+  level: number
+  d: string
+}
+
+export interface BayWorldContourOptions {
+  segments?: number
+}
+
+export interface BayWorldPercentPosition {
+  leftPct: number
+  topPct: number
+}
+
+export interface BayWorldShortcutEventLike {
+  key: string
+  ctrlKey: boolean
+  metaKey: boolean
+  altKey: boolean
+  repeat?: boolean
+  target?: EventTarget | null
+}
+
 /**
  * Formats distance in meters for compact HUD telemetry chips:
  * - < 1000m -> integer meters (e.g. 0 -> "0m", 450 -> "450m")
@@ -143,6 +183,218 @@ export function mapPoint(distanceM: number, headingDeg: number): BayWorldPoint {
     x: roundTo1Decimal(x),
     y: roundTo1Decimal(y),
   }
+}
+
+export const BAY_WORLD_RANGE_RINGS: readonly BayWorldRangeRing[] = [500, 1000, 1500].map(
+  (distanceM) => ({
+    distanceM,
+    radius: roundTo1Decimal(distanceM * BAY_WORLD_MAP_SCALE),
+    label: formatDistance(distanceM),
+  }),
+)
+
+/**
+ * Converts a point on the 400×300 BAY World viewBox into exact CSS absolute percentages
+ * (`leftPct = x / 4`, `topPct = y / 3`).
+ */
+export function zoneButtonPositionPercent(point: BayWorldPoint): BayWorldPercentPosition {
+  const safeX = Number.isFinite(point.x) ? point.x : BAY_WORLD_MAP_VIEWBOX.homeX
+  const safeY = Number.isFinite(point.y) ? point.y : BAY_WORLD_MAP_VIEWBOX.homeY
+  return {
+    leftPct: roundTo2Decimals((safeX / BAY_WORLD_MAP_VIEWBOX.width) * 100),
+    topPct: roundTo2Decimals((safeY / BAY_WORLD_MAP_VIEWBOX.height) * 100),
+  }
+}
+
+interface ContourRidgeSeed {
+  id: string
+  cx: number
+  cy: number
+  phase: number
+  tilt: number
+  levels: ReadonlyArray<{ level: number; rx: number; ry: number; amp1: number; amp2: number }>
+}
+
+const DEFAULT_CONTOUR_RIDGES: readonly ContourRidgeSeed[] = [
+  {
+    id: 'nw-ridge',
+    cx: 88,
+    cy: 66,
+    phase: 0.45,
+    tilt: -0.28,
+    levels: [
+      { level: 3, rx: 32, ry: 21, amp1: 0.12, amp2: 0.06 },
+      { level: 2, rx: 58, ry: 38, amp1: 0.14, amp2: 0.07 },
+      { level: 1, rx: 88, ry: 58, amp1: 0.15, amp2: 0.08 },
+    ],
+  },
+  {
+    id: 'se-ridge',
+    cx: 324,
+    cy: 236,
+    phase: 1.75,
+    tilt: 0.34,
+    levels: [
+      { level: 3, rx: 30, ry: 20, amp1: 0.11, amp2: 0.06 },
+      { level: 2, rx: 56, ry: 36, amp1: 0.13, amp2: 0.07 },
+      { level: 1, rx: 86, ry: 56, amp1: 0.14, amp2: 0.07 },
+    ],
+  },
+  {
+    id: 'ne-knoll',
+    cx: 334,
+    cy: 56,
+    phase: 2.6,
+    tilt: -0.2,
+    levels: [
+      { level: 2, rx: 26, ry: 18, amp1: 0.1, amp2: 0.05 },
+      { level: 1, rx: 50, ry: 34, amp1: 0.12, amp2: 0.06 },
+    ],
+  },
+]
+
+function buildClosedSmoothContourPath(
+  cx: number,
+  cy: number,
+  rx: number,
+  ry: number,
+  amp1: number,
+  amp2: number,
+  phase: number,
+  tilt: number,
+  segments: number,
+): string {
+  const cosTilt = Math.cos(tilt)
+  const sinTilt = Math.sin(tilt)
+  const pts: Array<{ x: number; y: number }> = []
+
+  for (let i = 0; i < segments; i += 1) {
+    const theta = (i / segments) * Math.PI * 2
+    const harmonic = 1 + amp1 * Math.sin(2 * theta + phase) + amp2 * Math.cos(3 * theta - phase)
+    const lx = rx * harmonic * Math.cos(theta)
+    const ly = ry * harmonic * Math.sin(theta)
+    const x = cx + lx * cosTilt - ly * sinTilt
+    const y = cy + lx * sinTilt + ly * cosTilt
+    pts.push({ x: roundTo1Decimal(x), y: roundTo1Decimal(y) })
+  }
+
+  const last = pts[pts.length - 1]!
+  const first = pts[0]!
+  const startMx = roundTo1Decimal((last.x + first.x) / 2)
+  const startMy = roundTo1Decimal((last.y + first.y) / 2)
+
+  const parts: string[] = [`M ${startMx} ${startMy}`]
+  for (let i = 0; i < pts.length; i += 1) {
+    const curr = pts[i]!
+    const next = pts[(i + 1) % pts.length]!
+    const mx = roundTo1Decimal((curr.x + next.x) / 2)
+    const my = roundTo1Decimal((curr.y + next.y) / 2)
+    parts.push(`Q ${curr.x} ${curr.y} ${mx} ${my}`)
+  }
+  parts.push('Z')
+  return parts.join(' ')
+}
+
+/**
+ * Deterministically generates static topographic contour SVG paths for the 400×300 BAY World map.
+ * Pure function: zero randomness, same input always yields identical output.
+ */
+export function generateBayWorldContours(options?: BayWorldContourOptions): BayWorldContourPath[] {
+  const rawSegments = options?.segments ?? 36
+  const segments = Math.max(12, Math.min(72, Math.round(rawSegments)))
+  const contours: BayWorldContourPath[] = []
+
+  for (const ridge of DEFAULT_CONTOUR_RIDGES) {
+    for (const ring of ridge.levels) {
+      contours.push({
+        id: `${ridge.id}-l${ring.level}`,
+        level: ring.level,
+        d: buildClosedSmoothContourPath(
+          ridge.cx,
+          ridge.cy,
+          ring.rx,
+          ring.ry,
+          ring.amp1,
+          ring.amp2,
+          ridge.phase,
+          ridge.tilt,
+          segments,
+        ),
+      })
+    }
+  }
+
+  return contours
+}
+
+export const STATIC_BAY_WORLD_CONTOURS: readonly BayWorldContourPath[] = generateBayWorldContours()
+
+const MINIMAP_HIDDEN_PREFIXES = ['/login/', '/register/', '/account/', '/dang-ky/'] as const
+
+/**
+ * Returns false on auth pages (/login, /register, /account) and course registration/detail pages
+ * (/courses/<slug>/, /dang-ky/) so the floating minimap never competes with forms or CTAs.
+ */
+export function shouldShowBayWorldMinimap(pathname: string | null | undefined): boolean {
+  const normalized = normalizeBayWorldPath(pathname)
+  if (!normalized) {
+    return true
+  }
+  for (const prefix of MINIMAP_HIDDEN_PREFIXES) {
+    if (normalized === prefix || normalized.startsWith(prefix)) {
+      return false
+    }
+  }
+  if (normalized.startsWith('/courses/') && normalized !== '/courses/') {
+    return false
+  }
+  return true
+}
+
+function isEditableEventTarget(target: EventTarget | null | undefined): boolean {
+  if (!target || typeof target !== 'object') {
+    return false
+  }
+  const el = target as {
+    tagName?: unknown
+    isContentEditable?: unknown
+    getAttribute?: (name: string) => string | null
+    closest?: (selector: string) => unknown
+  }
+  const tag = typeof el.tagName === 'string' ? el.tagName.toUpperCase() : ''
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
+    return true
+  }
+  if (el.isContentEditable === true) {
+    return true
+  }
+  const attr = typeof el.getAttribute === 'function' ? el.getAttribute('contenteditable') : null
+  if (attr !== null && attr.toLowerCase() !== 'false') {
+    return true
+  }
+  if (typeof el.closest === 'function') {
+    if (el.closest('[contenteditable]:not([contenteditable="false"])')) {
+      return true
+    }
+  }
+  return false
+}
+
+/**
+ * Pure guard for the global `M` shortcut to toggle BAY World map:
+ * ignores Ctrl/Meta/Alt combos, key repeats, and any text input/textarea/select/contenteditable.
+ */
+export function shouldTriggerMapShortcut(event: BayWorldShortcutEventLike): boolean {
+  if (event.ctrlKey || event.metaKey || event.altKey || event.repeat === true) {
+    return false
+  }
+  if (event.key !== 'm' && event.key !== 'M') {
+    return false
+  }
+  if (isEditableEventTarget(event.target)) {
+    return false
+  }
+  return true
 }
 
 export function normalizeZoneCode(raw: unknown): string | null {

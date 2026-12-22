@@ -8,6 +8,7 @@ import type { ResolvedNavigationItem } from '@/domain/navigation/resolve'
 import { DEFAULT_BAY_WORLD_CONFIG, findZoneForNavItem, formatDistance } from '@/lib/bay-world'
 import type { SiteHeaderProps } from '@/lib/layout-props'
 
+import { useBayWorld } from './BayWorldContext'
 import { BayWorldDistanceChip } from './BayWorldDistanceChip'
 import { BrandMark } from './BrandMark'
 import { HeaderAccountMenu, useStudentSession } from './HeaderAccountMenu'
@@ -163,6 +164,7 @@ export function SiteHeader({
 }: SiteHeaderProps) {
   const pathname = usePathname() ?? ''
   const bayWorldEnabled = bayWorld.enabled === true
+  const { isMapOpen, openBayWorldMap } = useBayWorld()
   const [hasDarkHero, setHasDarkHero] = useState<boolean>(() => isInitialDarkHeroRoute(pathname))
   const [scrolled, setScrolled] = useState<boolean>(false)
   const [searchOpen, setSearchOpen] = useState<boolean>(false)
@@ -258,7 +260,7 @@ export function SiteHeader({
           </ul>
         </nav>
 
-        {ENABLE_HEADER_SEARCH || accountsEnabled ? (
+        {ENABLE_HEADER_SEARCH || accountsEnabled || bayWorldEnabled ? (
           <div className="ml-auto hidden items-center gap-3 lg:flex">
             {ENABLE_HEADER_SEARCH ? (
               <button
@@ -283,6 +285,36 @@ export function SiteHeader({
                   <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
                 </svg>
                 <span className="truncate text-sm text-muted">Tìm kiếm...</span>
+              </button>
+            ) : null}
+
+            {bayWorldEnabled ? (
+              <button
+                type="button"
+                data-testid="header-map-trigger"
+                aria-label="Mở bản đồ BAY World"
+                aria-haspopup="dialog"
+                aria-expanded={isMapOpen}
+                aria-controls="bay-world-map-dialog"
+                title="Mở bản đồ BAY World (M)"
+                onClick={(event) => openBayWorldMap(event.currentTarget)}
+                className="bay-world-header-map-btn"
+              >
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21" />
+                  <line x1="9" y1="3" x2="9" y2="18" />
+                  <line x1="15" y1="6" x2="15" y2="21" />
+                </svg>
               </button>
             ) : null}
 
@@ -313,6 +345,35 @@ export function SiteHeader({
                 aria-hidden="true"
               >
                 <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
+              </svg>
+            </button>
+          ) : null}
+
+          {bayWorldEnabled ? (
+            <button
+              type="button"
+              data-testid="mobile-map-btn"
+              aria-label="Mở bản đồ BAY World"
+              aria-haspopup="dialog"
+              aria-expanded={isMapOpen}
+              aria-controls="bay-world-map-dialog"
+              onClick={(event) => openBayWorldMap(event.currentTarget)}
+              className="inline-flex h-11 w-11 items-center justify-center text-text"
+            >
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21" />
+                <line x1="9" y1="3" x2="9" y2="18" />
+                <line x1="15" y1="6" x2="15" y2="21" />
               </svg>
             </button>
           ) : null}

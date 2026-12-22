@@ -491,6 +491,471 @@
   }
 }
 
+/* --- NAV-02: Header map button, full-screen BAY World tactical map dialog & minimap --- */
+.bay-world-header-map-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: transparent;
+  color: rgba(255, 255, 255, 0.88);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition:
+    border-color 0.2s ease,
+    color 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.bay-world-header-map-btn:hover,
+.bay-world-header-map-btn:focus-visible {
+  border-color: #ff4800;
+  color: #ff4800;
+  background-color: rgba(255, 72, 0, 0.1);
+}
+
+.bay-world-map-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background-color: rgba(0, 0, 0, 0.95);
+  backdrop-filter: blur(8px);
+  color: #ffffff;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+}
+
+.bay-world-map-shell {
+  width: 100%;
+  max-width: 1120px;
+  min-height: 100%;
+  margin: 0 auto;
+  padding: 20px 24px 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.bay-world-map-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--dark-hairline);
+  flex-shrink: 0;
+}
+
+.bay-world-map-title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: clamp(24px, 3vw, 34px);
+  line-height: 1.1;
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: 0.02em;
+}
+
+.bay-world-map-subtitle {
+  margin: 6px 0 0;
+  font-size: 0.875rem;
+  color: rgba(255, 255, 255, 0.76);
+}
+
+.bay-world-map-close-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 2px;
+  background-color: #0d0d0d;
+  color: #ffffff;
+  font-family: var(--font-technical);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition:
+    border-color 0.2s ease,
+    color 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.bay-world-map-close-btn:hover,
+.bay-world-map-close-btn:focus-visible {
+  border-color: #ff4800;
+  color: #ff4800;
+  background-color: rgba(255, 72, 0, 0.1);
+}
+
+.bay-world-map-stage-wrap {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+}
+
+.bay-world-map-stage {
+  position: relative;
+  width: 100%;
+  max-width: min(1040px, calc((100vh - 190px) * 1.333));
+  max-width: min(1040px, calc((100svh - 190px) * 1.333));
+  aspect-ratio: 4 / 3;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(255, 72, 0, 0.07) 0%,
+    rgba(10, 10, 10, 0.94) 62%,
+    #050505 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 2px;
+  overflow: visible;
+}
+
+.bay-world-map-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.bay-world-map-current-marker {
+  position: absolute;
+  transform: translate(-50%, calc(-100% - 14px));
+  pointer-events: none;
+  z-index: 6;
+  filter: drop-shadow(0 0 6px rgba(255, 72, 0, 0.75));
+}
+
+.bay-world-map-node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 4;
+  color: #ffffff;
+}
+
+.bay-world-map-node:hover,
+.bay-world-map-node:focus-visible {
+  z-index: 8;
+}
+
+.bay-world-map-diamond {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border: 2px solid #ff4800;
+  background-color: #000000;
+  transform: rotate(45deg);
+  flex-shrink: 0;
+  transition:
+    background-color 0.18s ease,
+    transform 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.bay-world-map-home-sq {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid #ffffff;
+  background-color: #000000;
+  color: #ffffff;
+  font-family: var(--font-technical);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  flex-shrink: 0;
+  transition:
+    background-color 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease;
+}
+
+.bay-world-map-node--active .bay-world-map-diamond,
+.bay-world-map-node:hover .bay-world-map-diamond,
+.bay-world-map-node:focus-visible .bay-world-map-diamond {
+  background-color: #ff4800;
+  box-shadow: 0 0 10px rgba(255, 72, 0, 0.7);
+}
+
+.bay-world-map-node--active .bay-world-map-home-sq,
+.bay-world-map-node:hover .bay-world-map-home-sq,
+.bay-world-map-node:focus-visible .bay-world-map-home-sq {
+  background-color: #ff4800;
+  border-color: #ff4800;
+  color: #000000;
+}
+
+.bay-world-map-node-label {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 4px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 2px;
+  background-color: rgba(0, 0, 0, 0.84);
+  white-space: nowrap;
+  transition:
+    border-color 0.18s ease,
+    background-color 0.18s ease;
+}
+
+.bay-world-map-node--right .bay-world-map-node-label {
+  left: calc(100% + 4px);
+  top: 50%;
+  transform: translateY(-50%);
+  text-align: left;
+}
+
+.bay-world-map-node--left .bay-world-map-node-label {
+  right: calc(100% + 4px);
+  top: 50%;
+  transform: translateY(-50%);
+  text-align: right;
+}
+
+.bay-world-map-node--below .bay-world-map-node-label {
+  top: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+}
+
+.bay-world-map-node:hover .bay-world-map-node-label,
+.bay-world-map-node:focus-visible .bay-world-map-node-label,
+.bay-world-map-node--active .bay-world-map-node-label {
+  border-color: #ff4800;
+  background-color: #000000;
+}
+
+.bay-world-map-node-name {
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #ffffff;
+}
+
+.bay-world-map-node-meta {
+  font-family: var(--font-technical);
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: 0.05em;
+  color: #ff7a45;
+}
+
+.bay-world-map-mobile-list {
+  display: none;
+}
+
+.bay-world-map-mobile-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 54px;
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 2px;
+  background-color: #0d0d0d;
+  color: #ffffff;
+  text-align: left;
+  cursor: pointer;
+}
+
+.bay-world-map-mobile-btn:hover,
+.bay-world-map-mobile-btn:focus-visible,
+.bay-world-map-mobile-btn--active {
+  border-color: #ff4800;
+  background-color: rgba(255, 72, 0, 0.12);
+}
+
+.bay-world-map-mobile-btn--active .bay-world-map-diamond {
+  background-color: #ff4800;
+}
+
+.bay-world-map-mobile-btn--active .bay-world-map-home-sq {
+  background-color: #ff4800;
+  border-color: #ff4800;
+  color: #000000;
+}
+
+.bay-world-map-mobile-btn-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.bay-world-map-mobile-btn-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.bay-world-map-mobile-btn-name {
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #ffffff;
+}
+
+.bay-world-map-mobile-btn-code {
+  font-family: var(--font-technical);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.bay-world-map-mobile-btn-dist {
+  font-family: var(--font-technical);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: #ff4800;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+@media (max-width: 619px) {
+  .bay-world-map-shell {
+    padding: 16px 16px 24px;
+  }
+
+  .bay-world-map-stage-wrap {
+    display: none;
+  }
+
+  .bay-world-map-mobile-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+}
+
+/* Minimap fixed at bottom-right (right 12px, bottom 60px, width 168px) */
+.bay-world-minimap {
+  position: fixed;
+  right: 12px;
+  bottom: 60px;
+  z-index: 41;
+  width: 168px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 2px;
+  background-color: rgba(0, 0, 0, 0.9);
+  backdrop-filter: blur(8px);
+  color: #ffffff;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  transition:
+    border-color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.bay-world-minimap:hover,
+.bay-world-minimap:focus-visible {
+  border-color: #ff4800;
+  transform: translateY(-2px);
+}
+
+.bay-world-minimap-svg {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background-color: #050505;
+}
+
+.bay-world-minimap-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  font-family: var(--font-technical);
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+  color: #ffffff;
+  white-space: nowrap;
+}
+
+.bay-world-minimap-dot {
+  width: 6px;
+  height: 6px;
+  background-color: #ff4800;
+  transform: rotate(45deg);
+  flex-shrink: 0;
+}
+
+/* Shift FloatingContacts cleanly above the minimap whenever minimap is rendered */
+body:has(.bay-world-minimap) .legacy-floating-buttons {
+  bottom: 232px;
+  right: 20px;
+}
+
+@media (max-width: 768px) {
+  body:has(.bay-world-minimap) .legacy-floating-buttons {
+    bottom: 224px;
+    right: 16px;
+  }
+}
+
+@media (max-width: 699px) {
+  .bay-world-minimap {
+    width: auto;
+    min-height: 44px;
+    justify-content: center;
+  }
+
+  .bay-world-minimap-svg {
+    display: none;
+  }
+
+  .bay-world-minimap-label {
+    border-top: 0;
+    padding: 10px 12px;
+    font-size: 11px;
+  }
+
+  body:has(.bay-world-minimap) .legacy-floating-buttons {
+    bottom: 118px;
+    right: 16px;
+  }
+}
+
 .legacy-search-pill {
   display: inline-flex;
   align-items: center;
@@ -1277,6 +1742,12 @@
   .legacy-navbar-link::after,
   .legacy-subnav a,
   .bay-world-nav-tooltip,
+  .bay-world-header-map-btn,
+  .bay-world-map-close-btn,
+  .bay-world-map-diamond,
+  .bay-world-map-home-sq,
+  .bay-world-map-node-label,
+  .bay-world-minimap,
   .legacy-mobile-menu-trigger .bar,
   .legacy-mobile-section-toggle svg,
   .legacy-footer-chip,

@@ -37,12 +37,7 @@ export function BayWorldDistanceChip({
   const ariaLabel = buildZoneAriaLabel(activeZone, homeLabel)
 
   return (
-    <div
-      className="bay-world-chip"
-      data-testid="bay-world-chip"
-      role="status"
-      aria-label={ariaLabel}
-    >
+    <span className="bay-world-chip" data-testid="bay-world-chip" aria-label={ariaLabel}>
       <span className="bay-world-chip-d" aria-hidden="true">
         D
       </span>{' '}
@@ -52,6 +47,6 @@ export function BayWorldDistanceChip({
       <span className="bay-world-chip-zone" aria-hidden="true">
         {activeZone.zoneCode}
       </span>
-    </div>
+    </span>
   )
 }
