@@ -417,6 +417,14 @@
   border-left: 1px solid rgba(255, 255, 255, 0.14);
 }
 
+.bay-world-chip[data-en-route='true'] {
+  border-color: rgba(255, 72, 0, 0.58);
+}
+
+.bay-world-chip[data-en-route='true'] .bay-world-chip-zone {
+  color: #ff4800;
+}
+
 .bay-world-chip + nav .legacy-navbar-links {
   margin-left: 24px;
 }
@@ -887,6 +895,210 @@
 .bay-world-minimap:focus-visible {
   border-color: #ff4800;
   transform: translateY(-2px);
+}
+
+@media (min-width: 700px) {
+  .bay-world-minimap[data-flight-active='true'] {
+    z-index: 58;
+    border-color: #ff4800;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.65);
+  }
+}
+
+/* --- NAV-03: Full-screen BAY World cross-zone FPV flight overlay (above header z-40, below map dialog z-70) --- */
+.bay-world-flight-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  pointer-events: none;
+  overflow: hidden;
+  background-color: #000000;
+  user-select: none;
+  will-change: opacity;
+}
+
+.bay-world-flight-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.bay-world-flight-hud {
+  position: absolute;
+  inset: 0;
+  font-family: var(--font-technical);
+  color: #ffffff;
+  pointer-events: none;
+}
+
+.bay-world-flight-compass-wrap {
+  position: absolute;
+  top: 18%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(460px, 88vw);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.bay-world-flight-compass-arrow {
+  display: inline-flex;
+  line-height: 0;
+  filter: drop-shadow(0 0 6px rgba(255, 72, 0, 0.75));
+}
+
+.bay-world-flight-compass-window {
+  position: relative;
+  width: 100%;
+  height: 36px;
+  overflow: hidden;
+  border-top: 1px solid rgba(255, 255, 255, 0.22);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  background-color: rgba(0, 0, 0, 0.32);
+  mask-image: linear-gradient(90deg, transparent 0%, #000000 16%, #000000 84%, transparent 100%);
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    #000000 16%,
+    #000000 84%,
+    transparent 100%
+  );
+}
+
+.bay-world-flight-compass-track {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+
+.bay-world-flight-compass-tick {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.bay-world-flight-compass-mark {
+  width: 1px;
+  height: 7px;
+  background-color: rgba(255, 255, 255, 0.45);
+}
+
+.bay-world-flight-compass-tick--major .bay-world-flight-compass-mark {
+  height: 11px;
+  background-color: rgba(255, 255, 255, 0.9);
+}
+
+.bay-world-flight-compass-cardinal {
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.92);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+}
+
+.bay-world-flight-heading {
+  padding: 2px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 2px;
+  background-color: rgba(0, 0, 0, 0.58);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: 0.12em;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+}
+
+.bay-world-flight-reticle {
+  position: absolute;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 0 5px rgba(0, 0, 0, 0.95)) drop-shadow(0 0 12px rgba(0, 0, 0, 0.8));
+}
+
+.bay-world-flight-telemetry {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: min(560px, 90vw);
+  text-align: center;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95);
+}
+
+.bay-world-flight-distance {
+  font-size: clamp(34px, 5vw, 56px);
+  line-height: 1;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.bay-world-flight-d-prefix {
+  color: #ff4800;
+}
+
+.bay-world-flight-destination {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 2px;
+  background-color: rgba(0, 0, 0, 0.6);
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+.bay-world-flight-dest-arrow {
+  color: #ff4800;
+}
+
+.bay-world-flight-dest-code {
+  letter-spacing: 0.1em;
+  color: #ffffff;
+}
+
+.bay-world-flight-dest-label {
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 400;
+  color: rgba(255, 255, 255, 0.82);
+  padding-left: 4px;
+}
+
+.bay-world-flight-progress {
+  position: absolute;
+  left: 50%;
+  bottom: 12%;
+  transform: translateX(-50%);
+  width: min(360px, 76vw);
+  height: 2px;
+  background-color: rgba(255, 255, 255, 0.18);
+  overflow: hidden;
+}
+
+.bay-world-flight-progress-fill {
+  width: 100%;
+  height: 100%;
+  background-color: #ff4800;
+  transform-origin: left center;
+  transform: scaleX(0);
+  will-change: transform;
 }
 
 .bay-world-minimap-svg {

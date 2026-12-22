@@ -16,6 +16,8 @@ import {
   zoneForPath,
 } from '@/lib/bay-world'
 
+import { useBayWorld } from './BayWorldContext'
+
 const FOCUSABLE_SELECTOR = [
   'a[href]',
   'button:not([disabled])',
@@ -59,6 +61,7 @@ export function BayWorldMap({
 }: BayWorldMapProps) {
   const pathname = usePathname()
   const router = useRouter()
+  const { enabled: bayWorldContextEnabled, flyTo } = useBayWorld()
 
   const dialogRef = useRef<HTMLDivElement>(null)
   const closeButtonRef = useRef<HTMLButtonElement>(null)
@@ -76,13 +79,17 @@ export function BayWorldMap({
     (zone: BayWorldZone) => {
       skipFocusRestoreRef.current = true
       onClose()
+      if (bayWorldContextEnabled) {
+        flyTo(zone.href)
+        return
+      }
       if (zone.href.startsWith('http://') || zone.href.startsWith('https://')) {
         window.open(zone.href, '_blank', 'noopener,noreferrer')
         return
       }
       router.push(zone.href)
     },
-    [onClose, router],
+    [bayWorldContextEnabled, flyTo, onClose, router],
   )
 
   useEffect(() => {

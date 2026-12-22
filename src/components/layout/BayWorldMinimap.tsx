@@ -1,7 +1,7 @@
 'use client'
 
 import { usePathname } from 'next/navigation'
-import React from 'react'
+import React, { useEffect, useRef } from 'react'
 
 import {
   BAY_WORLD_MAP_VIEWBOX,
@@ -11,6 +11,7 @@ import {
   STATIC_BAY_WORLD_CONTOURS,
   zoneForPath,
 } from '@/lib/bay-world'
+import { computeBearingDeg, subscribeFlightLiveFrame } from '@/lib/bay-world-flight'
 
 import { useBayWorld } from './BayWorldContext'
 
@@ -19,13 +20,34 @@ export interface BayWorldMinimapProps {
 }
 
 /**
- * NAV-02: Compact bottom-right tactical minimap trigger (`width: 168px`, `right: 12px`, `bottom: 60px`).
+ * NAV-02 / NAV-03: Compact bottom-right tactical minimap trigger (`width: 168px`, `right: 12px`, `bottom: 60px`).
  * - Hidden on `/login`, `/register`, `/account`, and course detail/registration routes.
  * - Below 700px hides the miniature SVG and displays only the compact text label.
+ * - During active cross-zone flight renders the flight trajectory line and animates
+ *   the orange location arrow smoothly along the flight path via live telemetry frames.
  */
 export function BayWorldMinimap({ zones }: BayWorldMinimapProps) {
   const pathname = usePathname()
-  const { enabled, isMapOpen, openBayWorldMap } = useBayWorld()
+  const { enabled, isMapOpen, activeFlight, openBayWorldMap } = useBayWorld()
+  const arrowGroupRef = useRef<SVGGElement | null>(null)
+
+  const isFlying = activeFlight !== null
+
+  useEffect(() => {
+    if (!isFlying) {
+      return
+    }
+    return subscribeFlightLiveFrame((frame) => {
+      const el = arrowGroupRef.current
+      if (!el) {
+        return
+      }
+      el.setAttribute(
+        'transform',
+        `translate(${frame.point.x.toFixed(1)} ${frame.point.y.toFixed(1)}) rotate(${Math.round(frame.bearingDeg)})`,
+      )
+    })
+  }, [isFlying])
 
   if (!enabled || !shouldShowBayWorldMinimap(pathname)) {
     return null
@@ -33,12 +55,17 @@ export function BayWorldMinimap({ zones }: BayWorldMinimapProps) {
 
   const activeZone = zoneForPath(pathname, zones)
   const nonHomeZones = zones.filter((z) => !z.isHome)
+  const initialArrowPoint = activeFlight ? activeFlight.fromZone.point : (activeZone?.point ?? null)
+  const initialArrowDeg = activeFlight
+    ? Math.round(computeBearingDeg(activeFlight.fromZone.point, activeFlight.toZone.point))
+    : Math.round(activeZone?.headingDeg ?? 0)
 
   return (
     <button
       type="button"
       data-testid="bay-world-minimap"
       data-theme="dark"
+      data-flight-active={isFlying ? 'true' : undefined}
       aria-haspopup="dialog"
       aria-expanded={isMapOpen}
       aria-controls="bay-world-map-dialog"
@@ -87,20 +114,36 @@ export function BayWorldMinimap({ zones }: BayWorldMinimapProps) {
           />
         ))}
 
+        {/* Active flight trajectory vector */}
+        {activeFlight ? (
+          <line
+            data-testid="bay-world-minimap-flight-path"
+            x1={activeFlight.fromZone.point.x}
+            y1={activeFlight.fromZone.point.y}
+            x2={activeFlight.toZone.point.x}
+            y2={activeFlight.toZone.point.y}
+            stroke="var(--accent)"
+            strokeWidth="2.5"
+            strokeDasharray="5 4"
+          />
+        ) : null}
+
         {/* Homepoint square */}
         <rect
           x={BAY_WORLD_MAP_VIEWBOX.homeX - 5}
           y={BAY_WORLD_MAP_VIEWBOX.homeY - 5}
           width={10}
           height={10}
-          fill={activeZone?.isHome ? 'var(--accent)' : 'var(--chrome)'}
-          stroke={activeZone?.isHome ? 'var(--accent)' : 'var(--text)'}
+          fill={activeZone?.isHome && !isFlying ? 'var(--accent)' : 'var(--chrome)'}
+          stroke={activeZone?.isHome && !isFlying ? 'var(--accent)' : 'var(--text)'}
           strokeWidth="2"
         />
 
         {/* Non-home zone markers */}
         {nonHomeZones.map((zone) => {
-          const isCurrent = activeZone?.zoneCode === zone.zoneCode
+          const isCurrent = isFlying
+            ? activeFlight.toZone.zoneCode === zone.zoneCode
+            : activeZone?.zoneCode === zone.zoneCode
           return (
             <g
               key={`mini-pt-${zone.zoneCode}`}
@@ -127,11 +170,29 @@ export function BayWorldMinimap({ zones }: BayWorldMinimapProps) {
             </g>
           )
         })}
+
+        {/* Current-position / en-route orange arrow marker */}
+        {initialArrowPoint ? (
+          <g
+            ref={arrowGroupRef}
+            data-testid="bay-world-minimap-arrow"
+            transform={`translate(${initialArrowPoint.x} ${initialArrowPoint.y}) rotate(${initialArrowDeg})`}
+          >
+            <path
+              d="M0 -13L7 6L0 2L-7 6L0 -13Z"
+              fill="var(--accent)"
+              stroke="var(--chrome)"
+              strokeWidth="1.5"
+            />
+          </g>
+        ) : null}
       </svg>
 
       <span className="bay-world-minimap-label">
         <span className="bay-world-minimap-dot" aria-hidden="true" />
-        <span>BAY WORLD · Mở bản đồ</span>
+        <span className="truncate">
+          {isFlying ? 'BAY WORLD · EN ROUTE' : 'BAY WORLD · Mở bản đồ'}
+        </span>
       </span>
     </button>
   )
