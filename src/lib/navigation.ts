@@ -7,11 +7,23 @@ import {
   type NavPageTarget,
   type NavTermTarget,
   type RawFooterColumn,
+  type RawNavigationData,
   type RawNavigationItem,
   type ResolvedNavigation,
   resolveNavigation,
 } from '@/domain/navigation'
 import { isUrlCollectionSlug } from '@/domain/redirects'
+import {
+  type BayWorldConfig,
+  type BayWorldMapLabelSide,
+  type BayWorldNavigationInput,
+  type BayWorldNavItemInput,
+  type BayWorldZone,
+  buildZones,
+  extractBayWorldConfig,
+  normalizeMapLabelSide,
+  normalizeZoneCode,
+} from '@/lib/bay-world'
 
 function resolveTermBasePath(appliesTo: readonly string[] | null | undefined): string {
   if (!appliesTo || appliesTo.length === 0) {
@@ -32,7 +44,17 @@ function resolveTermBasePath(appliesTo: readonly string[] | null | undefined): s
   return '/courses/'
 }
 
-function mapRawMenuItem(raw: unknown): RawNavigationItem | null {
+export interface RawHeaderNavItemWithZone extends RawNavigationItem {
+  zoneCode?: string | null
+  distanceM?: number | null
+  headingDeg?: number | null
+  mapLabelSide?: BayWorldMapLabelSide | null
+}
+
+function mapRawMenuItem(
+  raw: unknown,
+  includeBayWorldZone = false,
+): RawHeaderNavItemWithZone | null {
   if (!raw || typeof raw !== 'object') {
     return null
   }
@@ -107,10 +129,12 @@ function mapRawMenuItem(raw: unknown): RawNavigationItem | null {
   }
 
   const children = Array.isArray(item.children)
-    ? item.children.map(mapRawMenuItem).filter((c): c is RawNavigationItem => c !== null)
+    ? item.children
+        .map((child) => mapRawMenuItem(child, false))
+        .filter((c): c is RawHeaderNavItemWithZone => c !== null)
     : undefined
 
-  return {
+  const base: RawHeaderNavItemWithZone = {
     id: typeof item.id === 'string' ? item.id : undefined,
     label,
     linkType,
@@ -127,6 +151,82 @@ function mapRawMenuItem(raw: unknown): RawNavigationItem | null {
     contentTarget,
     pageTarget,
     children,
+  }
+
+  if (includeBayWorldZone) {
+    base.zoneCode = normalizeZoneCode(item.zoneCode)
+    base.distanceM =
+      typeof item.distanceM === 'number' && Number.isFinite(item.distanceM) ? item.distanceM : null
+    base.headingDeg =
+      typeof item.headingDeg === 'number' && Number.isFinite(item.headingDeg)
+        ? item.headingDeg
+        : null
+    base.mapLabelSide = normalizeMapLabelSide(item.mapLabelSide)
+  }
+
+  return base
+}
+
+export interface ResolvedNavigationWithBayWorld {
+  navigation: ResolvedNavigation
+  bayWorld: BayWorldConfig
+  zones: BayWorldZone[]
+}
+
+/**
+ * Pure mapper turning a fetched Payload `navigation` global document (depth 2) + feature flags
+ * into resolved header/footer navigation plus BAY World config & zones without extra queries.
+ */
+export function resolveNavigationGlobalWithBayWorld(
+  navDoc: unknown,
+  features: NavigationFeatures,
+): ResolvedNavigationWithBayWorld {
+  const nav = (navDoc && typeof navDoc === 'object' ? navDoc : {}) as {
+    bayWorld?: { enabled?: boolean | null; homeLabel?: string | null } | null
+    header?: unknown
+    footer?: unknown
+  }
+
+  const header: RawHeaderNavItemWithZone[] = Array.isArray(nav.header)
+    ? nav.header
+        .map((item) => mapRawMenuItem(item, true))
+        .filter((i): i is RawHeaderNavItemWithZone => i !== null)
+    : []
+
+  const footer: RawFooterColumn[] = Array.isArray(nav.footer)
+    ? nav.footer
+        .filter((col): col is Record<string, unknown> => Boolean(col && typeof col === 'object'))
+        .map((col) => ({
+          id: typeof col.id === 'string' ? col.id : undefined,
+          title: typeof col.title === 'string' ? col.title : '',
+          visible: typeof col.visible === 'boolean' ? col.visible : true,
+          featureFlag:
+            col.featureFlag === 'store' ||
+            col.featureFlag === 'accounts' ||
+            col.featureFlag === 'onlinePayment'
+              ? col.featureFlag
+              : null,
+          items: Array.isArray(col.items)
+            ? col.items
+                .map((item) => mapRawMenuItem(item, false))
+                .filter((i): i is RawHeaderNavItemWithZone => i !== null)
+            : [],
+        }))
+    : []
+
+  const rawData: RawNavigationData = { header, footer }
+  const navigation = resolveNavigation(rawData, features)
+  const bayWorld = extractBayWorldConfig(nav)
+  const bayWorldInput: BayWorldNavigationInput = {
+    bayWorld,
+    header: header as readonly BayWorldNavItemInput[],
+  }
+  const zones = buildZones(bayWorldInput, features)
+
+  return {
+    navigation,
+    bayWorld,
+    zones,
   }
 }
 
@@ -154,26 +254,5 @@ export async function loadResolvedNavigation(payload: Payload): Promise<Resolved
     onlinePayment: settings.features?.onlinePayment === true,
   }
 
-  const header = Array.isArray(nav.header)
-    ? nav.header.map(mapRawMenuItem).filter((i): i is RawNavigationItem => i !== null)
-    : []
-
-  const footer: RawFooterColumn[] = Array.isArray(nav.footer)
-    ? nav.footer.map((col) => ({
-        id: typeof col.id === 'string' ? col.id : undefined,
-        title: col.title,
-        visible: col.visible,
-        featureFlag:
-          col.featureFlag === 'store' ||
-          col.featureFlag === 'accounts' ||
-          col.featureFlag === 'onlinePayment'
-            ? col.featureFlag
-            : null,
-        items: Array.isArray(col.items)
-          ? col.items.map(mapRawMenuItem).filter((i): i is RawNavigationItem => i !== null)
-          : [],
-      }))
-    : []
-
-  return resolveNavigation({ header, footer }, features)
+  return resolveNavigationGlobalWithBayWorld(nav, features).navigation
 }

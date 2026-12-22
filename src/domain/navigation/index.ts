@@ -18,6 +18,7 @@ export {
   NAVIGATION_CONTENT_COLLECTIONS,
   NAVIGATION_FEATURE_FLAG_LABELS,
   type NavContentOption,
+  type NavEditorBayWorldSettings,
   type NavEditorContentTargetRef,
   type NavEditorFooterColumn,
   type NavEditorItemNode,

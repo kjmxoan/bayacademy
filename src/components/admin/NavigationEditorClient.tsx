@@ -24,6 +24,7 @@ import {
   setHeaderItemVisibility,
 } from '@/domain/navigation'
 import type { NavigationEditorViewData } from '@/lib/navigation-editor'
+import { BAY_WORLD_HOME_LABEL_DEFAULT, formatDistance, normalizeZoneCode } from '@/lib/bay-world'
 
 import { saveNavigationEditorAction } from './navigation-editor/actions'
 import { NavigationItemInspector } from './navigation-editor/NavigationItemInspector'
@@ -73,6 +74,19 @@ type PendingDeletePrompt =
 
 function cloneTree(tree: NavEditorTree): NavEditorTree {
   return {
+    ...(tree.bayWorld
+      ? {
+          bayWorld: {
+            enabled: tree.bayWorld.enabled === true,
+            homeLabel: tree.bayWorld.homeLabel,
+          },
+        }
+      : {
+          bayWorld: {
+            enabled: false,
+            homeLabel: BAY_WORLD_HOME_LABEL_DEFAULT,
+          },
+        }),
     header: tree.header.map((item) => ({
       ...item,
       contentTarget: item.contentTarget ? { ...item.contentTarget } : null,
@@ -825,6 +839,62 @@ export function NavigationEditorClient({
         </button>
       </div>
 
+      {/* Global BAY World settings bar (applies to header navigation) */}
+      {mode === 'header' ? (
+        <section
+          className="bay-nav-bayworld-card"
+          data-testid="nav-bay-world-settings"
+          aria-label="Cấu hình BAY World"
+        >
+          <div className="bay-nav-bayworld-head">
+            <div>
+              <h2 className="bay-nav-bayworld-title">BAY World</h2>
+              <p className="bay-nav-bayworld-desc">
+                Hiển thị chip khoảng cách D cạnh logo và nhãn khoảng cách khi rê vào từng mục menu
+                khu vực.
+              </p>
+            </div>
+            <label className="bay-home-checkbox-row bay-nav-bayworld-toggle">
+              <input
+                type="checkbox"
+                checked={draft.bayWorld?.enabled === true}
+                data-testid="nav-bay-world-enabled-checkbox"
+                onChange={(e) =>
+                  setDraft((prev) => ({
+                    ...prev,
+                    bayWorld: {
+                      enabled: e.target.checked,
+                      homeLabel: prev.bayWorld?.homeLabel ?? BAY_WORLD_HOME_LABEL_DEFAULT,
+                    },
+                  }))
+                }
+              />
+              <span>Bật lớp điều hướng BAY World trên web</span>
+            </label>
+          </div>
+          <label className="bay-nav-bayworld-home-field">
+            <span className="bay-nav-field-label">Nhãn điểm xuất phát (Homepoint)</span>
+            <input
+              type="text"
+              className="bay-home-input"
+              value={draft.bayWorld?.homeLabel ?? BAY_WORLD_HOME_LABEL_DEFAULT}
+              placeholder="HOMEPOINT"
+              maxLength={40}
+              data-testid="nav-bay-world-home-label-input"
+              onChange={(e) =>
+                setDraft((prev) => ({
+                  ...prev,
+                  bayWorld: {
+                    enabled: prev.bayWorld?.enabled === true,
+                    homeLabel: e.target.value,
+                  },
+                }))
+              }
+            />
+          </label>
+        </section>
+      ) : null}
+
       {/* Full-width Live Preview Bar */}
       <NavigationPreviewBar
         mode={mode}
@@ -970,6 +1040,19 @@ export function NavigationEditorClient({
                             >
                               {statusInfo.label}
                             </span>
+                            {normalizeZoneCode(item.zoneCode) ? (
+                              <span
+                                className="bay-nav-zone-chip"
+                                data-testid="nav-row-zone-chip"
+                                title="Khu vực BAY World"
+                              >
+                                {normalizeZoneCode(item.zoneCode)}
+                                {typeof item.distanceM === 'number' &&
+                                Number.isFinite(item.distanceM)
+                                  ? ` · ${formatDistance(item.distanceM)}`
+                                  : ''}
+                              </span>
+                            ) : null}
                           </div>
                         </div>
 

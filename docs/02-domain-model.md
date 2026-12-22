@@ -164,8 +164,8 @@ Slot mặc định trang chủ (seed): `home.hero`, `home.showreel` (video nền
 
 | Thành phần | Trường |
 | --- | --- |
-| global `navigation` | header: mảng menu item; footer: các cột menu item |
-| menu item | label, linkType (term, content, page, url), target, children (tối đa 2 cấp), visible, featureFlag (tuỳ chọn, ví dụ `store`) |
+| global `navigation` | `bayWorld` (group: `enabled` mặc định `false`, `homeLabel` mặc định `HOMEPOINT` — NAV-01); `header`: mảng menu item; `footer`: các cột menu item |
+| menu item | `label`, `linkType` (term, content, page, url), target, `children` (tối đa 2 cấp), `visible`, `featureFlag` (tuỳ chọn, ví dụ `store`); riêng mục cấp 1 của `header` có nhóm thu gọn **Khu vực BAY World**: `zoneCode` (tự chuyển IN HOA, tối đa 24 ký tự, duy nhất, để trống = không phải khu vực), `distanceM` (50–5000 m, bước 50), `headingDeg` (0–359°), `mapLabelSide` (`right` · `left` · `below`, mặc định `right`) |
 | `redirects` | from, to, type 301/302 (plugin redirects chính thức) |
 
 ## 6. Lớp Commerce / CRM

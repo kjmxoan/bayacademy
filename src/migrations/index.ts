@@ -33,6 +33,7 @@ import * as migration_20261217_093652_add_site_settings_moit_and_messenger from 
 import * as migration_20261217_162141_add_contact_requests from './20261217_162141_add_contact_requests';
 import * as migration_20261221_025911_add_slots_show_backdrop_media from './20261221_025911_add_slots_show_backdrop_media';
 import * as migration_20261222_052220_add_students_and_registration_student from './20261222_052220_add_students_and_registration_student';
+import * as migration_20261222_163433_add_navigation_bay_world_zones from './20261222_163433_add_navigation_bay_world_zones';
 
 export const migrations = [
   {
@@ -208,6 +209,11 @@ export const migrations = [
   {
     up: migration_20261222_052220_add_students_and_registration_student.up,
     down: migration_20261222_052220_add_students_and_registration_student.down,
-    name: '20261222_052220_add_students_and_registration_student'
+    name: '20261222_052220_add_students_and_registration_student',
+  },
+  {
+    up: migration_20261222_163433_add_navigation_bay_world_zones.up,
+    down: migration_20261222_163433_add_navigation_bay_world_zones.down,
+    name: '20261222_163433_add_navigation_bay_world_zones'
   },
 ];

@@ -3361,7 +3361,7 @@ export interface SiteSetting {
      */
     store: boolean;
     /**
-     * Tính năng giai đoạn 2; giữ tắt ở giai đoạn 1.
+     * Bật đăng ký, đăng nhập và trang Tài khoản của tôi cho học viên (tắt sẽ ẩn nút Đăng nhập và trả 404). Mặc định tắt.
      */
     accounts: boolean;
     /**
@@ -3389,6 +3389,19 @@ export interface SiteSetting {
  */
 export interface Navigation {
   id: number;
+  /**
+   * Cấu hình lớp điều hướng BAY World hiển thị khoảng cách D và mã khu vực trên thanh đầu trang.
+   */
+  bayWorld?: {
+    /**
+     * Bật lớp điều hướng BAY World trên web
+     */
+    enabled?: boolean | null;
+    /**
+     * Tên khu vực hiển thị tại trang chủ (mặc định: HOMEPOINT).
+     */
+    homeLabel?: string | null;
+  };
   /**
    * Kéo thả để sắp xếp thứ tự mục menu đầu trang. Hỗ trợ tối đa 2 cấp (mục chính và mục con).
    */
@@ -3454,6 +3467,22 @@ export interface Navigation {
          * Để trống nếu luôn hiển thị; chọn cờ tính năng để chỉ hiện mục này khi cờ được bật trong Cài đặt hệ thống.
          */
         featureFlag?: ('store' | 'accounts' | 'onlinePayment') | null;
+        /**
+         * Tự chuyển IN HOA, tối đa 24 ký tự (ví dụ: TRAINING ZONE). Để trống = mục này không phải khu vực.
+         */
+        zoneCode?: string | null;
+        /**
+         * Khoảng cách từ Homepoint tính bằng mét (50–5000, bước 50).
+         */
+        distanceM?: number | null;
+        /**
+         * Góc phương vị từ Homepoint (0–359°, 0° = Bắc).
+         */
+        headingDeg?: number | null;
+        /**
+         * Hướng đặt nhãn khu vực so với điểm mốc trên bản đồ BAY World.
+         */
+        mapLabelSide?: ('right' | 'left' | 'below') | null;
         /**
          * Danh sách mục con xổ xuống dưới mục này (tối đa 2 cấp).
          */
@@ -3704,6 +3733,12 @@ export interface SiteSettingsSelect<T extends boolean = true> {
  * via the `definition` "navigation_select".
  */
 export interface NavigationSelect<T extends boolean = true> {
+  bayWorld?:
+    | T
+    | {
+        enabled?: T;
+        homeLabel?: T;
+      };
   header?:
     | T
     | {
@@ -3716,6 +3751,10 @@ export interface NavigationSelect<T extends boolean = true> {
         openInNewTab?: T;
         visible?: T;
         featureFlag?: T;
+        zoneCode?: T;
+        distanceM?: T;
+        headingDeg?: T;
+        mapLabelSide?: T;
         children?:
           | T
           | {

@@ -4,6 +4,16 @@ import { isAdminUser, navigationGlobalAccess } from '@/access'
 import { ADMIN_GROUPS, hideUnlessEditorOrAdmin } from '@/collections/admin-groups'
 import { isSafeNavigationUrl, NAVIGATION_CONTENT_COLLECTIONS } from '@/domain/navigation'
 import { createGlobalRevalidateAfterChangeHook } from '@/hooks/revalidate'
+import {
+  BAY_WORLD_DISTANCE_MAX_M,
+  BAY_WORLD_DISTANCE_MIN_M,
+  BAY_WORLD_DISTANCE_STEP_M,
+  BAY_WORLD_HEADING_MAX_DEG,
+  BAY_WORLD_HEADING_MIN_DEG,
+  BAY_WORLD_HOME_LABEL_DEFAULT,
+  BAY_WORLD_ZONE_CODE_MAX_LENGTH,
+  normalizeAndValidateHeaderZones,
+} from '@/lib/bay-world'
 
 const NAVIGATION_LINK_TYPE_OPTIONS = [
   { label: 'Phân loại', value: 'term' },
@@ -18,7 +28,16 @@ const NAVIGATION_FEATURE_FLAG_OPTIONS = [
   { label: 'Thanh toán trực tuyến', value: 'onlinePayment' },
 ]
 
-function createMenuItemFields(options: { includeChildren: boolean }): Field[] {
+const BAY_WORLD_MAP_LABEL_SIDE_OPTIONS = [
+  { label: 'Bên phải', value: 'right' },
+  { label: 'Bên trái', value: 'left' },
+  { label: 'Bên dưới', value: 'below' },
+]
+
+function createMenuItemFields(options: {
+  includeChildren: boolean
+  includeBayWorldZone?: boolean
+}): Field[] {
   const fields: Field[] = [
     {
       name: 'label',
@@ -113,6 +132,69 @@ function createMenuItemFields(options: { includeChildren: boolean }): Field[] {
     },
   ]
 
+  if (options.includeBayWorldZone) {
+    fields.push({
+      type: 'collapsible',
+      label: 'Khu vực BAY World',
+      admin: {
+        initCollapsed: true,
+        description:
+          'Gán mã khu vực, khoảng cách D và hướng cho mục menu cấp 1 trên lớp điều hướng BAY World.',
+      },
+      fields: [
+        {
+          name: 'zoneCode',
+          type: 'text',
+          label: 'Mã khu vực BAY World',
+          maxLength: BAY_WORLD_ZONE_CODE_MAX_LENGTH,
+          admin: {
+            description:
+              'Tự chuyển IN HOA, tối đa 24 ký tự (ví dụ: TRAINING ZONE). Để trống = mục này không phải khu vực.',
+          },
+        },
+        {
+          type: 'row',
+          fields: [
+            {
+              name: 'distanceM',
+              type: 'number',
+              label: 'Khoảng cách D (mét)',
+              min: BAY_WORLD_DISTANCE_MIN_M,
+              max: BAY_WORLD_DISTANCE_MAX_M,
+              admin: {
+                width: '50%',
+                step: BAY_WORLD_DISTANCE_STEP_M,
+                description: 'Khoảng cách từ Homepoint tính bằng mét (50–5000, bước 50).',
+              },
+            },
+            {
+              name: 'headingDeg',
+              type: 'number',
+              label: 'Hướng (độ)',
+              min: BAY_WORLD_HEADING_MIN_DEG,
+              max: BAY_WORLD_HEADING_MAX_DEG,
+              admin: {
+                width: '50%',
+                step: 1,
+                description: 'Góc phương vị từ Homepoint (0–359°, 0° = Bắc).',
+              },
+            },
+          ],
+        },
+        {
+          name: 'mapLabelSide',
+          type: 'select',
+          label: 'Vị trí nhãn trên bản đồ',
+          defaultValue: 'right',
+          options: BAY_WORLD_MAP_LABEL_SIDE_OPTIONS,
+          admin: {
+            description: 'Hướng đặt nhãn khu vực so với điểm mốc trên bản đồ BAY World.',
+          },
+        },
+      ],
+    })
+  }
+
   if (options.includeChildren) {
     fields.push({
       name: 'children',
@@ -121,7 +203,7 @@ function createMenuItemFields(options: { includeChildren: boolean }): Field[] {
       admin: {
         description: 'Danh sách mục con xổ xuống dưới mục này (tối đa 2 cấp).',
       },
-      fields: createMenuItemFields({ includeChildren: false }),
+      fields: createMenuItemFields({ includeChildren: false, includeBayWorldZone: false }),
     })
   }
 
@@ -217,8 +299,17 @@ export const Navigation: GlobalConfig = {
           return data
         }
 
+        const rawBayWorld = (data as { bayWorld?: Record<string, unknown> }).bayWorld
+        if (rawBayWorld && typeof rawBayWorld === 'object') {
+          if (typeof rawBayWorld.homeLabel === 'string') {
+            const trimmed = rawBayWorld.homeLabel.trim()
+            rawBayWorld.homeLabel = trimmed.length > 0 ? trimmed : BAY_WORLD_HOME_LABEL_DEFAULT
+          }
+        }
+
         const errors: Array<{ message: string; path: string }> = []
         validateMenuItemsRecursive(data.header, 'header', errors)
+        normalizeAndValidateHeaderZones(data.header, errors)
 
         if (Array.isArray(data.footer)) {
           for (let colIndex = 0; colIndex < data.footer.length; colIndex += 1) {
@@ -248,6 +339,35 @@ export const Navigation: GlobalConfig = {
   },
   fields: [
     {
+      name: 'bayWorld',
+      type: 'group',
+      label: 'BAY World',
+      admin: {
+        description:
+          'Cấu hình lớp điều hướng BAY World hiển thị khoảng cách D và mã khu vực trên thanh đầu trang.',
+      },
+      fields: [
+        {
+          name: 'enabled',
+          type: 'checkbox',
+          label: 'Bật BAY World',
+          defaultValue: false,
+          admin: {
+            description: 'Bật lớp điều hướng BAY World trên web',
+          },
+        },
+        {
+          name: 'homeLabel',
+          type: 'text',
+          label: 'Nhãn điểm xuất phát (Homepoint)',
+          defaultValue: BAY_WORLD_HOME_LABEL_DEFAULT,
+          admin: {
+            description: 'Tên khu vực hiển thị tại trang chủ (mặc định: HOMEPOINT).',
+          },
+        },
+      ],
+    },
+    {
       name: 'header',
       type: 'array',
       label: 'Menu đầu trang',
@@ -255,7 +375,7 @@ export const Navigation: GlobalConfig = {
         description:
           'Kéo thả để sắp xếp thứ tự mục menu đầu trang. Hỗ trợ tối đa 2 cấp (mục chính và mục con).',
       },
-      fields: createMenuItemFields({ includeChildren: true }),
+      fields: createMenuItemFields({ includeChildren: true, includeBayWorldZone: true }),
     },
     {
       name: 'footer',

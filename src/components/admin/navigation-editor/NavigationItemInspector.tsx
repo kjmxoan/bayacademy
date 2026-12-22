@@ -20,6 +20,19 @@ import {
   type NavTargetSelection,
   resolveEditorItemPreviewHref,
 } from '@/domain/navigation'
+import {
+  BAY_WORLD_DISTANCE_MAX_M,
+  BAY_WORLD_DISTANCE_MIN_M,
+  BAY_WORLD_DISTANCE_STEP_M,
+  BAY_WORLD_HEADING_MAX_DEG,
+  BAY_WORLD_HEADING_MIN_DEG,
+  BAY_WORLD_ZONE_CODE_MAX_LENGTH,
+  type BayWorldMapLabelSide,
+  cardinal,
+  formatDistance,
+  normalizeMapLabelSide,
+  normalizeZoneCode,
+} from '@/lib/bay-world'
 
 export interface NavigationItemInspectorProps {
   item: NavEditorItemNode
@@ -532,6 +545,130 @@ export function NavigationItemInspector({
             </span>
           ) : null}
         </label>
+
+        {/* 7. BAY World Zone (Header Level 1 ONLY) */}
+        {isHeaderLevel1 ? (
+          <details
+            className="bay-nav-zone-collapsible"
+            data-testid="nav-inspector-bay-world-zone"
+            open={Boolean(normalizeZoneCode(item.zoneCode))}
+          >
+            <summary className="bay-nav-zone-summary">
+              <span>Khu vực BAY World</span>
+              {normalizeZoneCode(item.zoneCode) ? (
+                <span className="bay-nav-zone-chip">
+                  {normalizeZoneCode(item.zoneCode)}
+                  {typeof item.distanceM === 'number' && Number.isFinite(item.distanceM)
+                    ? ` · ${formatDistance(item.distanceM)}`
+                    : ''}
+                </span>
+              ) : (
+                <span className="bay-nav-zone-summary-empty">Chưa gán</span>
+              )}
+            </summary>
+
+            <div className="bay-nav-zone-body">
+              <label className="bay-nav-field">
+                <span className="bay-nav-field-label">Mã khu vực (IN HOA)</span>
+                <input
+                  type="text"
+                  className="bay-home-input bay-nav-zone-code-input"
+                  value={item.zoneCode ?? ''}
+                  maxLength={BAY_WORLD_ZONE_CODE_MAX_LENGTH}
+                  placeholder="Ví dụ: TRAINING ZONE"
+                  data-testid="nav-inspector-zone-code"
+                  onChange={(e) =>
+                    onUpdateItem({
+                      ...item,
+                      zoneCode: e.target.value.toUpperCase(),
+                    })
+                  }
+                />
+                <span className="bay-nav-field-hint">
+                  Tự chuyển IN HOA, tối đa 24 ký tự. Để trống = mục này không phải khu vực.
+                </span>
+              </label>
+
+              <div className="bay-nav-zone-grid">
+                <label className="bay-nav-field">
+                  <span className="bay-nav-field-label">Khoảng cách D (m)</span>
+                  <input
+                    type="number"
+                    className="bay-home-input"
+                    min={BAY_WORLD_DISTANCE_MIN_M}
+                    max={BAY_WORLD_DISTANCE_MAX_M}
+                    step={BAY_WORLD_DISTANCE_STEP_M}
+                    value={
+                      typeof item.distanceM === 'number' && Number.isFinite(item.distanceM)
+                        ? item.distanceM
+                        : ''
+                    }
+                    placeholder="450"
+                    data-testid="nav-inspector-zone-distance"
+                    onChange={(e) => {
+                      const raw = e.target.value.trim()
+                      onUpdateItem({
+                        ...item,
+                        distanceM: raw === '' ? null : Number(raw),
+                      })
+                    }}
+                  />
+                  <span className="bay-nav-field-hint">50–5000 m (bước 50)</span>
+                </label>
+
+                <label className="bay-nav-field">
+                  <span className="bay-nav-field-label">
+                    Hướng (độ)
+                    {typeof item.headingDeg === 'number' && Number.isFinite(item.headingDeg)
+                      ? ` · ${cardinal(item.headingDeg)}`
+                      : ''}
+                  </span>
+                  <input
+                    type="number"
+                    className="bay-home-input"
+                    min={BAY_WORLD_HEADING_MIN_DEG}
+                    max={BAY_WORLD_HEADING_MAX_DEG}
+                    step={1}
+                    value={
+                      typeof item.headingDeg === 'number' && Number.isFinite(item.headingDeg)
+                        ? item.headingDeg
+                        : ''
+                    }
+                    placeholder="315"
+                    data-testid="nav-inspector-zone-heading"
+                    onChange={(e) => {
+                      const raw = e.target.value.trim()
+                      onUpdateItem({
+                        ...item,
+                        headingDeg: raw === '' ? null : Number(raw),
+                      })
+                    }}
+                  />
+                  <span className="bay-nav-field-hint">0–359° (0° = Bắc)</span>
+                </label>
+              </div>
+
+              <label className="bay-nav-field">
+                <span className="bay-nav-field-label">Vị trí nhãn trên bản đồ</span>
+                <select
+                  className="bay-home-select"
+                  value={normalizeMapLabelSide(item.mapLabelSide)}
+                  data-testid="nav-inspector-zone-side"
+                  onChange={(e) =>
+                    onUpdateItem({
+                      ...item,
+                      mapLabelSide: e.target.value as BayWorldMapLabelSide,
+                    })
+                  }
+                >
+                  <option value="right">Bên phải</option>
+                  <option value="left">Bên trái</option>
+                  <option value="below">Bên dưới</option>
+                </select>
+              </label>
+            </div>
+          </details>
+        ) : null}
       </div>
 
       <div className="bay-nav-inspector-footer">
