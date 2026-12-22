@@ -209,4 +209,119 @@ describe('E2-03 — Navigation global permissions & AC-NAV-01/AC-NAV-02 integrat
     const afterStoreEnabled = await loadResolvedNavigation(payload)
     expect(afterStoreEnabled.header.map((i) => i.label)).toEqual(['BAY Store'])
   })
+
+  it('NAV-01: persists bayWorld & level-1 zone fields, enforces uppercase & validation rules, and preserves RBAC', async () => {
+    const admin = await createUser(payload, { roles: ['admin'], name: 'Admin NAV-01' })
+    const editor = await createUser(payload, { roles: ['editor'], name: 'Editor NAV-01' })
+    const consultant = await createUser(payload, {
+      roles: ['consultant'],
+      name: 'Consultant NAV-01',
+    })
+
+    // Editor can save valid BAY World settings & zones; lowercase zoneCode auto-uppercases
+    const saved = await payload.updateGlobal({
+      slug: 'navigation',
+      data: {
+        bayWorld: {
+          enabled: true,
+          homeLabel: 'HOMEPOINT',
+        },
+        header: [
+          {
+            label: 'Khóa học',
+            linkType: 'url',
+            url: '/courses/',
+            visible: true,
+            zoneCode: 'training zone',
+            distanceM: 450,
+            headingDeg: 315,
+            mapLabelSide: 'right',
+          },
+          {
+            label: 'Liên hệ',
+            linkType: 'url',
+            url: '/contact/',
+            visible: true,
+            zoneCode: 'control tower',
+            distanceM: 1200,
+            headingDeg: 0,
+            mapLabelSide: 'left',
+          },
+        ],
+      },
+      user: editor,
+      overrideAccess: false,
+    })
+
+    expect(saved.bayWorld?.enabled).toBe(true)
+    expect(saved.bayWorld?.homeLabel).toBe('HOMEPOINT')
+    expect(saved.header?.[0]?.zoneCode).toBe('TRAINING ZONE')
+    expect(saved.header?.[0]?.distanceM).toBe(450)
+    expect(saved.header?.[0]?.headingDeg).toBe(315)
+    expect(saved.header?.[1]?.zoneCode).toBe('CONTROL TOWER')
+    expect(saved.header?.[1]?.headingDeg).toBe(0)
+    expect(saved.header?.[1]?.mapLabelSide).toBe('left')
+
+    // Validation rejects duplicate zoneCode (case-insensitive)
+    await expect(
+      payload.updateGlobal({
+        slug: 'navigation',
+        data: {
+          header: [
+            {
+              label: 'Khóa học',
+              linkType: 'url',
+              url: '/courses/',
+              visible: true,
+              zoneCode: 'TRAINING ZONE',
+              distanceM: 450,
+              headingDeg: 315,
+            },
+            {
+              label: 'Dự án',
+              linkType: 'url',
+              url: '/projects/',
+              visible: true,
+              zoneCode: 'training zone',
+              distanceM: 650,
+              headingDeg: 40,
+            },
+          ],
+        },
+        user: admin,
+        overrideAccess: false,
+      }),
+    ).rejects.toThrow()
+
+    // Validation rejects zoneCode without distanceM
+    await expect(
+      payload.updateGlobal({
+        slug: 'navigation',
+        data: {
+          header: [
+            {
+              label: 'Khóa học',
+              linkType: 'url',
+              url: '/courses/',
+              visible: true,
+              zoneCode: 'TRAINING ZONE',
+              headingDeg: 315,
+            },
+          ],
+        },
+        user: admin,
+        overrideAccess: false,
+      }),
+    ).rejects.toThrow()
+
+    // Consultant still denied
+    await expect(
+      payload.updateGlobal({
+        slug: 'navigation',
+        data: { bayWorld: { enabled: false, homeLabel: 'HOMEPOINT' } },
+        user: consultant,
+        overrideAccess: false,
+      }),
+    ).rejects.toThrow()
+  })
 })

@@ -1,3 +1,4 @@
+export { BayWorldDistanceChip, type BayWorldDistanceChipProps } from './BayWorldDistanceChip'
 export { FlightViewTransition } from './FlightViewTransition'
 export { FloatingContacts } from './FloatingContacts'
 export { MobileNavDrawer, type MobileNavDrawerProps } from './MobileNavDrawer'

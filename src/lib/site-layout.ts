@@ -2,10 +2,11 @@ import { unstable_cache } from 'next/cache'
 import { cache } from 'react'
 import { getPayload } from 'payload'
 
+import type { NavigationFeatures } from '@/domain/navigation/resolve'
 import { extractOriginalBrandAsset } from '@/lib/branding'
 import { CACHE_TAGS, HOME_REVALIDATE_SECONDS } from '@/lib/cache'
 import { buildSiteLayoutProps, type SiteLayoutProps } from '@/lib/layout-props'
-import { loadResolvedNavigation } from '@/lib/navigation'
+import { resolveNavigationGlobalWithBayWorld } from '@/lib/navigation'
 import { DEFAULT_SITE_NAME } from '@/lib/seo'
 import config from '@/payload.config'
 
@@ -21,19 +22,32 @@ const FALLBACK_LAYOUT_PROPS: SiteLayoutProps = buildSiteLayoutProps({
 const getCachedSiteLayoutProps = unstable_cache(
   async (): Promise<SiteLayoutProps> => {
     const payload = await getPayload({ config })
-    const [settings, navigation] = await Promise.all([
+    const [settings, navDoc] = await Promise.all([
       payload.findGlobal({
         slug: 'site-settings',
         depth: 1,
         overrideAccess: true,
       }),
-      loadResolvedNavigation(payload),
+      payload.findGlobal({
+        slug: 'navigation',
+        depth: 2,
+        overrideAccess: true,
+      }),
     ])
+
+    const features: NavigationFeatures = {
+      store: settings.features?.store === true,
+      accounts: settings.features?.accounts === true,
+      onlinePayment: settings.features?.onlinePayment === true,
+    }
+    const { navigation, bayWorld, zones } = resolveNavigationGlobalWithBayWorld(navDoc, features)
 
     const seoGroup = settings.seo as { logo?: unknown; logoOnDark?: unknown } | null | undefined
 
     return buildSiteLayoutProps({
       navigation,
+      bayWorld,
+      zones,
       settings: {
         siteName: settings.siteName,
         logo: extractOriginalBrandAsset(seoGroup?.logo),
@@ -48,7 +62,7 @@ const getCachedSiteLayoutProps = unstable_cache(
       },
     })
   },
-  ['site-layout-props-v6'],
+  ['site-layout-props-v7'],
   {
     revalidate: HOME_REVALIDATE_SECONDS,
     tags: [

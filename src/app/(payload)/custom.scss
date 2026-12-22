@@ -9785,3 +9785,125 @@ summary:focus-visible,
   background-color: var(--bay-accent-soft);
   color: var(--bay-accent-text);
 }
+
+/* ============================================================================
+ * NAV-01: BAY World settings card & collapsible zone panel in Navigation Editor
+ * ========================================================================== */
+
+.bay-nav-bayworld-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 20px;
+  padding: 14px 18px;
+  border-radius: var(--bay-card-radius);
+  border: 1px solid var(--bay-card-border);
+  background: var(--bay-card);
+  box-shadow: var(--bay-shadow-xs);
+}
+
+.bay-nav-bayworld-head {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1 1 360px;
+  min-width: 0;
+}
+
+.bay-nav-bayworld-title {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 800;
+  color: var(--bay-text-primary);
+}
+
+.bay-nav-bayworld-desc {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: var(--bay-text-muted);
+}
+
+.bay-nav-bayworld-toggle {
+  font-weight: 700;
+}
+
+.bay-nav-bayworld-home-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 220px;
+  flex: 0 1 260px;
+}
+
+.bay-nav-zone-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  background: var(--bay-accent-soft);
+  color: var(--bay-accent-text);
+  border: 1px solid var(--bay-accent-border);
+  white-space: nowrap;
+}
+
+.bay-nav-zone-collapsible {
+  border-radius: 11px;
+  border: 1px solid var(--bay-card-border);
+  background: var(--bay-card-subtle);
+  overflow: hidden;
+}
+
+.bay-nav-zone-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--bay-text-primary);
+  cursor: pointer;
+  list-style: none;
+}
+
+.bay-nav-zone-summary::-webkit-details-marker {
+  display: none;
+}
+
+.bay-nav-zone-summary-empty {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--bay-text-muted);
+}
+
+.bay-nav-zone-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  border-top: 1px solid var(--bay-card-divider);
+  background: var(--bay-card);
+}
+
+.bay-nav-zone-code-input {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.bay-nav-zone-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 520px) {
+  .bay-nav-zone-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

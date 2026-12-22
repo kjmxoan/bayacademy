@@ -2,6 +2,7 @@ import type { Payload, PayloadRequest } from 'payload'
 import sharp from 'sharp'
 
 import { getVnDateParts, parseVnDateTime, toUtcIso } from '@/lib/time'
+import { applyDefaultBayWorldZones } from '@/seed/bay-world-defaults'
 import { DEFAULT_SLOT_DEFINITIONS } from '@/seed/slots'
 
 export interface CollectionSeedStats {
@@ -2055,12 +2056,20 @@ async function seedStarterContentInternal(
     await payload.updateGlobal({
       slug: 'navigation',
       data: {
+        bayWorld: {
+          enabled: false,
+          homeLabel: 'HOMEPOINT',
+        },
         header: [
           {
             label: 'Khóa học',
             linkType: 'url',
             url: '/courses/',
             visible: true,
+            zoneCode: 'TRAINING ZONE',
+            distanceM: 450,
+            headingDeg: 315,
+            mapLabelSide: 'right',
             children: [
               {
                 label: 'Chứng chỉ UAV',
@@ -2093,12 +2102,40 @@ async function seedStarterContentInternal(
             linkType: 'url',
             url: '/projects/',
             visible: true,
+            zoneCode: 'MISSION FIELD',
+            distanceM: 650,
+            headingDeg: 40,
+            mapLabelSide: 'right',
           },
           {
             label: 'Cộng đồng',
             linkType: 'url',
             url: '/blog/',
             visible: true,
+            zoneCode: 'PILOT NETWORK',
+            distanceM: 800,
+            headingDeg: 110,
+            mapLabelSide: 'right',
+          },
+          {
+            label: 'Giới thiệu',
+            linkType: 'url',
+            url: '/about/',
+            visible: true,
+            zoneCode: 'ORIGIN POINT',
+            distanceM: 250,
+            headingDeg: 170,
+            mapLabelSide: 'right',
+          },
+          {
+            label: 'Liên hệ',
+            linkType: 'url',
+            url: '/contact/',
+            visible: true,
+            zoneCode: 'CONTROL TOWER',
+            distanceM: 1200,
+            headingDeg: 220,
+            mapLabelSide: 'right',
           },
           {
             label: 'BAY Store',
@@ -2106,6 +2143,10 @@ async function seedStarterContentInternal(
             url: '/store/',
             visible: true,
             featureFlag: 'store',
+            zoneCode: 'EQUIPMENT HANGAR',
+            distanceM: 1000,
+            headingDeg: 270,
+            mapLabelSide: 'right',
           },
         ],
         footer: [
@@ -2183,7 +2224,10 @@ async function seedStarterContentInternal(
     })
     navigationUpdated = true
   } else {
-    // Idempotent upgrade: ensure existing seeded footer includes the Privacy Policy page link (BR-PRV-01 / E7-03)
+    // Idempotent upgrades on existing DBs:
+    // 1. Ensure footer includes the Privacy Policy page link (BR-PRV-01 / E7-03)
+    // 2. Fill default NAV-01 BAY World zones ONLY where empty (never overwrite admin edits)
+    const existingHeader = Array.isArray(currentNavigation.header) ? currentNavigation.header : []
     const existingFooter = Array.isArray(currentNavigation.footer) ? currentNavigation.footer : []
     const hasPrivacyLink = existingFooter.some((col) =>
       (col.items ?? []).some((item) => {
@@ -2202,12 +2246,27 @@ async function seedStarterContentInternal(
       }),
     )
 
+    const { header: backfilledHeader, changed: headerZonesChanged } =
+      applyDefaultBayWorldZones(existingHeader)
+
+    const needsHomeLabelDefault = !currentNavigation.bayWorld?.homeLabel?.trim()
+    const updatePatch: Record<string, unknown> = {}
+
+    if (headerZonesChanged) {
+      updatePatch.header = backfilledHeader
+    }
+    if (needsHomeLabelDefault) {
+      updatePatch.bayWorld = {
+        enabled: currentNavigation.bayWorld?.enabled === true,
+        homeLabel: 'HOMEPOINT',
+      }
+    }
     if (!hasPrivacyLink && existingFooter.length > 0) {
       const targetIdx = Math.max(
         0,
         existingFooter.findIndex((col) => col.title === 'Thông tin'),
       )
-      const updatedFooter = existingFooter.map((col, idx) =>
+      updatePatch.footer = existingFooter.map((col, idx) =>
         idx === targetIdx
           ? {
               ...col,
@@ -2223,11 +2282,12 @@ async function seedStarterContentInternal(
             }
           : col,
       )
+    }
+
+    if (Object.keys(updatePatch).length > 0) {
       await payload.updateGlobal({
         slug: 'navigation',
-        data: {
-          footer: updatedFooter,
-        },
+        data: updatePatch,
         overrideAccess: true,
         ...opOpts(),
       })

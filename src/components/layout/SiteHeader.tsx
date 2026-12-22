@@ -4,9 +4,11 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import React, { useEffect, useState } from 'react'
 
-import type { ResolvedNavigationItem } from '@/domain/navigation'
+import type { ResolvedNavigationItem } from '@/domain/navigation/resolve'
+import { DEFAULT_BAY_WORLD_CONFIG, findZoneForNavItem, formatDistance } from '@/lib/bay-world'
 import type { SiteHeaderProps } from '@/lib/layout-props'
 
+import { BayWorldDistanceChip } from './BayWorldDistanceChip'
 import { BrandMark } from './BrandMark'
 import { HeaderAccountMenu, useStudentSession } from './HeaderAccountMenu'
 import { MobileNavDrawer } from './MobileNavDrawer'
@@ -151,8 +153,16 @@ function DesktopSubnavList({
  * - Multi-level black dropdown with hairline border; pure black full-screen mobile overlay
  * - Search pill gated by `ENABLE_HEADER_SEARCH` (UI-05); Login/Account/VN-EN omitted (ACC-01/I18N-01)
  */
-export function SiteHeader({ siteName, logo, navItems, accountsEnabled = false }: SiteHeaderProps) {
+export function SiteHeader({
+  siteName,
+  logo,
+  navItems,
+  accountsEnabled = false,
+  bayWorld = DEFAULT_BAY_WORLD_CONFIG,
+  zones = [],
+}: SiteHeaderProps) {
   const pathname = usePathname() ?? ''
+  const bayWorldEnabled = bayWorld.enabled === true
   const [hasDarkHero, setHasDarkHero] = useState<boolean>(() => isInitialDarkHeroRoute(pathname))
   const [scrolled, setScrolled] = useState<boolean>(false)
   const [searchOpen, setSearchOpen] = useState<boolean>(false)
@@ -210,13 +220,35 @@ export function SiteHeader({ siteName, logo, navItems, accountsEnabled = false }
           />
         </Link>
 
+        {bayWorldEnabled ? (
+          <BayWorldDistanceChip zones={zones} homeLabel={bayWorld.homeLabel} />
+        ) : null}
+
         <nav aria-label="Điều hướng chính" className="hidden lg:block">
           <ul className="legacy-navbar-links flex">
             {navItems.map((item) => {
               const active = isNavItemActive(item, pathname)
+              const zone = bayWorldEnabled ? findZoneForNavItem(item, zones) : null
+              const hasSubnavZone = Boolean(zone && item.children.length > 0)
               return (
-                <li key={`${item.label}-${item.href}`} className="legacy-navbar-item group">
+                <li
+                  key={`${item.label}-${item.href}`}
+                  className={
+                    hasSubnavZone
+                      ? 'legacy-navbar-item legacy-navbar-item--has-subnav-zone group'
+                      : 'legacy-navbar-item group'
+                  }
+                >
                   <NavLink item={item} className="legacy-navbar-link" active={active} />
+                  {zone ? (
+                    <span
+                      className="bay-world-nav-tooltip"
+                      data-testid="nav-item-zone-tooltip"
+                      aria-hidden="true"
+                    >
+                      D {formatDistance(zone.distanceM)}
+                    </span>
+                  ) : null}
                   {item.children.length > 0 ? (
                     <DesktopSubnavList items={item.children} pathname={pathname} isRoot />
                   ) : null}
@@ -295,6 +327,8 @@ export function SiteHeader({ siteName, logo, navItems, accountsEnabled = false }
             student={student}
             loggingOut={loggingOut}
             onLogout={logout}
+            bayWorldEnabled={bayWorldEnabled}
+            zones={bayWorldEnabled ? zones : undefined}
           />
         </div>
       </div>

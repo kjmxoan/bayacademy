@@ -4,8 +4,9 @@ import Link from 'next/link'
 import React, { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
-import type { ResolvedNavigationItem } from '@/domain/navigation'
+import type { ResolvedNavigationItem } from '@/domain/navigation/resolve'
 import { formatStudentShortName, type StudentPublicProfile } from '@/domain/student/shared'
+import { type BayWorldZone, findZoneForNavItem, formatDistance } from '@/lib/bay-world'
 import type { BrandAssetInfo } from '@/lib/branding'
 
 import { BrandMark } from './BrandMark'
@@ -38,6 +39,8 @@ export interface MobileNavDrawerProps {
   student?: StudentPublicProfile | null
   loggingOut?: boolean
   onLogout?: (onComplete?: () => void) => Promise<void>
+  bayWorldEnabled?: boolean
+  zones?: readonly BayWorldZone[]
 }
 
 function isActiveMobileHref(href: string, activePathname: string | null | undefined): boolean {
@@ -152,6 +155,8 @@ export function MobileNavDrawer({
   student = null,
   loggingOut = false,
   onLogout,
+  bayWorldEnabled = false,
+  zones = [],
 }: MobileNavDrawerProps) {
   const [open, setOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
@@ -285,6 +290,7 @@ export function MobileNavDrawer({
                       const hasChildren = item.children.length > 0
                       const isExpanded = Boolean(expandedSections[sectionKey])
                       const subnavId = `mobile-section-${idx}`
+                      const zone = bayWorldEnabled ? findZoneForNavItem(item, zones) : null
 
                       return (
                         <li key={`${item.label}-${item.href}`} className="legacy-mobile-section">
@@ -300,6 +306,15 @@ export function MobileNavDrawer({
                               }
                               className="legacy-mobile-section-link"
                             />
+                            {zone ? (
+                              <span
+                                className="bay-world-mobile-dist"
+                                data-testid="mobile-nav-zone-distance"
+                                aria-hidden="true"
+                              >
+                                D {formatDistance(zone.distanceM)}
+                              </span>
+                            ) : null}
                             {hasChildren ? (
                               <button
                                 type="button"

@@ -1,6 +1,18 @@
 import { z } from 'zod'
 
 import { buildContentPath, normalizePublicInternalHref } from '@/domain/redirects'
+import {
+  BAY_WORLD_DISTANCE_MAX_M,
+  BAY_WORLD_DISTANCE_MIN_M,
+  BAY_WORLD_HEADING_MAX_DEG,
+  BAY_WORLD_HEADING_MIN_DEG,
+  BAY_WORLD_HOME_LABEL_DEFAULT,
+  BAY_WORLD_MAP_LABEL_SIDES,
+  BAY_WORLD_ZONE_CODE_MAX_LENGTH,
+  type BayWorldMapLabelSide,
+  normalizeMapLabelSide,
+  normalizeZoneCode,
+} from '@/lib/bay-world'
 
 import {
   isSafeNavigationUrl,
@@ -82,6 +94,11 @@ export interface NavEditorContentTargetRef {
   id: number | string
 }
 
+export interface NavEditorBayWorldSettings {
+  enabled: boolean
+  homeLabel: string
+}
+
 export interface NavEditorItemNode {
   clientId: string
   id?: string
@@ -94,6 +111,10 @@ export interface NavEditorItemNode {
   openInNewTab: boolean
   visible: boolean
   featureFlag: NavigationFeatureFlag | null
+  zoneCode?: string | null
+  distanceM?: number | null
+  headingDeg?: number | null
+  mapLabelSide?: BayWorldMapLabelSide | null
   children: NavEditorItemNode[]
 }
 
@@ -107,6 +128,7 @@ export interface NavEditorFooterColumn {
 }
 
 export interface NavEditorTree {
+  bayWorld?: NavEditorBayWorldSettings
   header: NavEditorItemNode[]
   footer: NavEditorFooterColumn[]
 }
@@ -164,6 +186,10 @@ export interface NavPayloadMenuItem {
   openInNewTab: boolean
   visible: boolean
   featureFlag: NavigationFeatureFlag | null
+  zoneCode?: string | null
+  distanceM?: number | null
+  headingDeg?: number | null
+  mapLabelSide?: BayWorldMapLabelSide | null
   children?: NavPayloadMenuItem[]
 }
 
@@ -176,6 +202,7 @@ export interface NavPayloadFooterColumn {
 }
 
 export interface NavGlobalUpdatePayload {
+  bayWorld?: NavEditorBayWorldSettings
   header: NavPayloadMenuItem[]
   footer: NavPayloadFooterColumn[]
 }
@@ -257,7 +284,11 @@ function mapRawGlobalItemToNode(
           .filter((node): node is NavEditorItemNode => node !== null)
       : []
 
-  return {
+  const hasZoneFields =
+    allowChildren &&
+    ('zoneCode' in item || 'distanceM' in item || 'headingDeg' in item || 'mapLabelSide' in item)
+
+  const node: NavEditorItemNode = {
     clientId,
     ...(id ? { id } : {}),
     label: typeof item.label === 'string' ? item.label : '',
@@ -271,6 +302,19 @@ function mapRawGlobalItemToNode(
     featureFlag: isFeatureFlag(item.featureFlag) ? item.featureFlag : null,
     children,
   }
+
+  if (hasZoneFields) {
+    node.zoneCode = normalizeZoneCode(item.zoneCode)
+    node.distanceM =
+      typeof item.distanceM === 'number' && Number.isFinite(item.distanceM) ? item.distanceM : null
+    node.headingDeg =
+      typeof item.headingDeg === 'number' && Number.isFinite(item.headingDeg)
+        ? item.headingDeg
+        : null
+    node.mapLabelSide = normalizeMapLabelSide(item.mapLabelSide)
+  }
+
+  return node
 }
 
 /**
@@ -281,7 +325,24 @@ export function navigationGlobalToEditorTree(globalDoc: unknown): NavEditorTree 
   if (!globalDoc || typeof globalDoc !== 'object') {
     return { header: [], footer: [] }
   }
-  const doc = globalDoc as { header?: unknown; footer?: unknown }
+  const doc = globalDoc as {
+    bayWorld?: unknown
+    header?: unknown
+    footer?: unknown
+  }
+
+  let bayWorld: NavEditorBayWorldSettings | undefined
+  if ('bayWorld' in doc && doc.bayWorld && typeof doc.bayWorld === 'object') {
+    const rawBw = doc.bayWorld as { enabled?: unknown; homeLabel?: unknown }
+    const homeLabel =
+      typeof rawBw.homeLabel === 'string' && rawBw.homeLabel.trim().length > 0
+        ? rawBw.homeLabel.trim()
+        : BAY_WORLD_HOME_LABEL_DEFAULT
+    bayWorld = {
+      enabled: rawBw.enabled === true,
+      homeLabel,
+    }
+  }
 
   const header = Array.isArray(doc.header)
     ? doc.header
@@ -318,7 +379,11 @@ export function navigationGlobalToEditorTree(globalDoc: unknown): NavEditorTree 
         .filter((col): col is NavEditorFooterColumn => col !== null)
     : []
 
-  return { header, footer }
+  return {
+    ...(bayWorld ? { bayWorld } : {}),
+    header,
+    footer,
+  }
 }
 
 function mapEditorNodeToPayloadItem(
@@ -345,6 +410,23 @@ function mapEditorNodeToPayloadItem(
   }
 
   if (includeChildren) {
+    const hasZoneFields =
+      node.zoneCode !== undefined ||
+      node.distanceM !== undefined ||
+      node.headingDeg !== undefined ||
+      node.mapLabelSide !== undefined
+    if (hasZoneFields) {
+      base.zoneCode = normalizeZoneCode(node.zoneCode)
+      base.distanceM =
+        typeof node.distanceM === 'number' && Number.isFinite(node.distanceM)
+          ? node.distanceM
+          : null
+      base.headingDeg =
+        typeof node.headingDeg === 'number' && Number.isFinite(node.headingDeg)
+          ? node.headingDeg
+          : null
+      base.mapLabelSide = normalizeMapLabelSide(node.mapLabelSide)
+    }
     base.children = (node.children ?? []).map((child) => mapEditorNodeToPayloadItem(child, false))
   }
 
@@ -356,7 +438,15 @@ function mapEditorNodeToPayloadItem(
  * Enforces max 2 levels for header and flat items for footer without changing schema.
  */
 export function editorTreeToNavigationPayload(tree: NavEditorTree): NavGlobalUpdatePayload {
+  const bayWorldPayload: NavEditorBayWorldSettings | undefined = tree.bayWorld
+    ? {
+        enabled: tree.bayWorld.enabled === true,
+        homeLabel: tree.bayWorld.homeLabel.trim() || BAY_WORLD_HOME_LABEL_DEFAULT,
+      }
+    : undefined
+
   return {
+    ...(bayWorldPayload ? { bayWorld: bayWorldPayload } : {}),
     header: tree.header.map((item) => mapEditorNodeToPayloadItem(item, true)),
     footer: tree.footer.map((col) => ({
       ...(col.id ? { id: col.id } : {}),
@@ -788,7 +878,7 @@ export function inspectNavigationTreeHealth(
   }
 }
 
-function serializeComparableNode(node: NavEditorItemNode): string {
+function serializeComparableNode(node: NavEditorItemNode, includeZone = false): string {
   return JSON.stringify({
     label: node.label,
     linkType: node.linkType,
@@ -802,18 +892,42 @@ function serializeComparableNode(node: NavEditorItemNode): string {
     openInNewTab: node.openInNewTab,
     visible: node.visible,
     featureFlag: node.featureFlag,
+    ...(includeZone
+      ? {
+          zoneCode: normalizeZoneCode(node.zoneCode),
+          distanceM:
+            typeof node.distanceM === 'number' && Number.isFinite(node.distanceM)
+              ? node.distanceM
+              : null,
+          headingDeg:
+            typeof node.headingDeg === 'number' && Number.isFinite(node.headingDeg)
+              ? node.headingDeg
+              : null,
+          mapLabelSide: normalizeMapLabelSide(node.mapLabelSide),
+        }
+      : {}),
   })
 }
 
 function flattenTreeSignatures(tree: NavEditorTree): Map<string, string> {
   const map = new Map<string, string>()
 
+  if (tree.bayWorld !== undefined) {
+    map.set(
+      'bayWorld',
+      JSON.stringify({
+        enabled: tree.bayWorld.enabled === true,
+        homeLabel: tree.bayWorld.homeLabel.trim() || BAY_WORLD_HOME_LABEL_DEFAULT,
+      }),
+    )
+  }
+
   tree.header.forEach((item, idx) => {
-    map.set(`h:${item.clientId}`, `root:${idx}:${serializeComparableNode(item)}`)
+    map.set(`h:${item.clientId}`, `root:${idx}:${serializeComparableNode(item, true)}`)
     item.children.forEach((child, childIdx) => {
       map.set(
         `hc:${child.clientId}`,
-        `${item.clientId}:${childIdx}:${serializeComparableNode(child)}`,
+        `${item.clientId}:${childIdx}:${serializeComparableNode(child, false)}`,
       )
     })
   })
@@ -1258,6 +1372,15 @@ const leafItemSchema = z
   })
   .superRefine(validateNavItemTarget)
 
+const mapLabelSideSchema = z.enum(BAY_WORLD_MAP_LABEL_SIDES).nullable().optional()
+
+const bayWorldSettingsSchema = z
+  .object({
+    enabled: z.boolean().optional().default(false),
+    homeLabel: z.string().max(40).optional().default(BAY_WORLD_HOME_LABEL_DEFAULT),
+  })
+  .optional()
+
 const headerRootItemSchema = z
   .object({
     clientId: z.string().min(1),
@@ -1271,9 +1394,65 @@ const headerRootItemSchema = z
     openInNewTab: z.boolean().optional().default(false),
     visible: z.boolean().optional().default(true),
     featureFlag: featureFlagSchema.default(null),
+    zoneCode: z.string().nullable().optional(),
+    distanceM: z.number().nullable().optional(),
+    headingDeg: z.number().nullable().optional(),
+    mapLabelSide: mapLabelSideSchema,
     children: z.array(leafItemSchema).max(30).optional().default([]),
   })
-  .superRefine(validateNavItemTarget)
+  .superRefine((item, ctx) => {
+    validateNavItemTarget(item, ctx)
+    const normalizedZone = normalizeZoneCode(item.zoneCode)
+    if (normalizedZone) {
+      if (normalizedZone.length > BAY_WORLD_ZONE_CODE_MAX_LENGTH) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['zoneCode'],
+          message: `Mục "${item.label || 'Chưa đặt tên'}": mã khu vực BAY World tối đa ${BAY_WORLD_ZONE_CODE_MAX_LENGTH} ký tự.`,
+        })
+      }
+      if (typeof item.distanceM !== 'number' || !Number.isFinite(item.distanceM)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['distanceM'],
+          message: `Mục "${item.label || 'Chưa đặt tên'}": vui lòng nhập khoảng cách D (${BAY_WORLD_DISTANCE_MIN_M}–${BAY_WORLD_DISTANCE_MAX_M} m).`,
+        })
+      }
+      if (typeof item.headingDeg !== 'number' || !Number.isFinite(item.headingDeg)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['headingDeg'],
+          message: `Mục "${item.label || 'Chưa đặt tên'}": vui lòng nhập hướng (${BAY_WORLD_HEADING_MIN_DEG}–${BAY_WORLD_HEADING_MAX_DEG}°).`,
+        })
+      }
+    }
+    if (typeof item.distanceM === 'number') {
+      if (
+        !Number.isFinite(item.distanceM) ||
+        item.distanceM < BAY_WORLD_DISTANCE_MIN_M ||
+        item.distanceM > BAY_WORLD_DISTANCE_MAX_M
+      ) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['distanceM'],
+          message: `Mục "${item.label || 'Chưa đặt tên'}": khoảng cách D phải từ ${BAY_WORLD_DISTANCE_MIN_M} đến ${BAY_WORLD_DISTANCE_MAX_M} m.`,
+        })
+      }
+    }
+    if (typeof item.headingDeg === 'number') {
+      if (
+        !Number.isFinite(item.headingDeg) ||
+        item.headingDeg < BAY_WORLD_HEADING_MIN_DEG ||
+        item.headingDeg > BAY_WORLD_HEADING_MAX_DEG
+      ) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['headingDeg'],
+          message: `Mục "${item.label || 'Chưa đặt tên'}": hướng phải từ ${BAY_WORLD_HEADING_MIN_DEG} đến ${BAY_WORLD_HEADING_MAX_DEG}°.`,
+        })
+      }
+    }
+  })
 
 const footerColumnSchema = z
   .object({
@@ -1294,7 +1473,25 @@ const footerColumnSchema = z
     }
   })
 
-export const navigationEditorTreeSchema = z.object({
-  header: z.array(headerRootItemSchema).max(20),
-  footer: z.array(footerColumnSchema).max(10),
-})
+export const navigationEditorTreeSchema = z
+  .object({
+    bayWorld: bayWorldSettingsSchema,
+    header: z.array(headerRootItemSchema).max(20),
+    footer: z.array(footerColumnSchema).max(10),
+  })
+  .superRefine((tree, ctx) => {
+    const seen = new Set<string>()
+    tree.header.forEach((item, index) => {
+      const code = normalizeZoneCode(item.zoneCode)
+      if (!code) return
+      if (seen.has(code)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['header', index, 'zoneCode'],
+          message: `Mã khu vực "${code}" bị trùng với mục menu khác.`,
+        })
+      } else {
+        seen.add(code)
+      }
+    })
+  })

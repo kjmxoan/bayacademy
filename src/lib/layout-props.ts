@@ -10,6 +10,7 @@ import {
   type ParsedAnimatedMetric,
   parseAnimatedMetricValue,
 } from '@/lib/animated-metric'
+import { type BayWorldConfig, type BayWorldZone, DEFAULT_BAY_WORLD_CONFIG } from '@/lib/bay-world'
 import { type BrandAssetInfo, resolveBrandLogoForSurface } from '@/lib/branding'
 import {
   buildFooterCompanyProps,
@@ -74,6 +75,8 @@ export interface SiteHeaderProps {
   ctaHref: string
   ctaExternal: boolean
   accountsEnabled?: boolean
+  bayWorld?: BayWorldConfig
+  zones?: BayWorldZone[]
 }
 
 export interface SiteFooterProps {
@@ -110,6 +113,8 @@ export interface SiteLayoutProps {
   footer: SiteFooterProps
   floating: FloatingContactsProps
   trustStrip: TrustStripProps
+  bayWorld: BayWorldConfig
+  zones: BayWorldZone[]
 }
 
 export function buildTelHref(rawPhone: string | null | undefined): string | null {
@@ -136,6 +141,8 @@ function cleanSafeUrl(raw: string | null | undefined): string | null {
 export function buildSiteLayoutProps(params: {
   navigation: ResolvedNavigation
   settings: SiteSettingsLayoutInput
+  bayWorld?: BayWorldConfig
+  zones?: BayWorldZone[]
 }): SiteLayoutProps {
   const siteName = resolveSiteName(params.settings.siteName)
   const contact = params.settings.contact ?? {}
@@ -213,6 +220,9 @@ export function buildSiteLayoutProps(params: {
     'dark',
   )
 
+  const bayWorld: BayWorldConfig = params.bayWorld ?? { ...DEFAULT_BAY_WORLD_CONFIG }
+  const zones: BayWorldZone[] = params.zones ?? []
+
   return {
     header: {
       siteName,
@@ -224,6 +234,8 @@ export function buildSiteLayoutProps(params: {
       ctaHref,
       ctaExternal,
       accountsEnabled: params.settings.features?.accounts === true,
+      bayWorld,
+      zones,
     },
     footer: {
       siteName,
@@ -249,6 +261,8 @@ export function buildSiteLayoutProps(params: {
     trustStrip: {
       stats,
     },
+    bayWorld,
+    zones,
   }
 }
 
