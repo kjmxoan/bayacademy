@@ -5,6 +5,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 import type { ResolvedNavigationItem } from '@/domain/navigation'
+import { formatStudentShortName, type StudentPublicProfile } from '@/domain/student/shared'
 import type { BrandAssetInfo } from '@/lib/branding'
 
 import { BrandMark } from './BrandMark'
@@ -33,6 +34,10 @@ export interface MobileNavDrawerProps {
   navItems: ResolvedNavigationItem[]
   activePathname?: string | null
   showSearch?: boolean
+  accountsEnabled?: boolean
+  student?: StudentPublicProfile | null
+  loggingOut?: boolean
+  onLogout?: (onComplete?: () => void) => Promise<void>
 }
 
 function isActiveMobileHref(href: string, activePathname: string | null | undefined): boolean {
@@ -143,6 +148,10 @@ export function MobileNavDrawer({
   navItems,
   activePathname = null,
   showSearch = false,
+  accountsEnabled = false,
+  student = null,
+  loggingOut = false,
+  onLogout,
 }: MobileNavDrawerProps) {
   const [open, setOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
@@ -332,6 +341,65 @@ export function MobileNavDrawer({
                   </ul>
                 ) : null}
               </nav>
+
+              {accountsEnabled ? (
+                <div
+                  data-testid="mobile-account-section"
+                  className="mt-6 border-t border-white/15 pt-5"
+                >
+                  {student ? (
+                    <div className="space-y-3">
+                      <p className="font-mono text-xs uppercase tracking-[0.12em] text-accent-text">
+                        {formatStudentShortName(student.fullName)}
+                      </p>
+                      <div className="flex flex-col gap-2.5">
+                        <Link
+                          href="/account/"
+                          onClick={closeDrawer}
+                          data-testid="mobile-account-link"
+                          className="bay-btn-primary inline-flex min-h-[46px] w-full items-center justify-center rounded-btn px-4 text-sm font-semibold"
+                        >
+                          Tài khoản của tôi
+                        </Link>
+                        <button
+                          type="button"
+                          disabled={loggingOut}
+                          data-testid="mobile-logout-btn"
+                          onClick={() => {
+                            if (onLogout) {
+                              void onLogout(closeDrawer)
+                            } else {
+                              closeDrawer()
+                            }
+                          }}
+                          className="inline-flex min-h-[44px] w-full items-center justify-center rounded-btn border border-white/35 px-4 text-sm font-medium text-white"
+                        >
+                          {loggingOut ? 'Đang đăng xuất...' : 'Đăng xuất'}
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex flex-col gap-2.5">
+                      <Link
+                        href="/login/"
+                        onClick={closeDrawer}
+                        data-testid="mobile-login-link"
+                        className="bay-btn-primary inline-flex min-h-[46px] w-full items-center justify-center rounded-btn px-4 text-sm font-semibold"
+                      >
+                        Đăng nhập
+                      </Link>
+                      <Link
+                        href="/register/"
+                        onClick={closeDrawer}
+                        data-testid="mobile-register-link"
+                        className="inline-flex min-h-[44px] w-full items-center justify-center rounded-btn border border-white/35 px-4 text-sm font-medium text-white"
+                      >
+                        Đăng ký tài khoản
+                      </Link>
+                    </div>
+                  )}
+                </div>
+              ) : null}
             </div>
           </div>,
           document.body,

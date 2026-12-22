@@ -15,6 +15,7 @@ export const USER_ROLE_OPTIONS = USER_ROLES.map((value) => ({
 
 interface UserLike {
   id?: number | string
+  collection?: unknown
   roles?: unknown
   active?: unknown
 }
@@ -38,9 +39,25 @@ export function isActiveUser(user: unknown): boolean {
   return candidate.active !== false
 }
 
+export function isStudentUser(user: unknown): boolean {
+  const candidate = asUserLike(user)
+  if (!candidate || candidate.collection !== 'students') {
+    return false
+  }
+  if (candidate.active === false) {
+    return false
+  }
+  return candidate.id !== undefined && candidate.id !== null
+}
+
 export function getUserRoles(user: unknown): UserRole[] {
   const candidate = asUserLike(user)
-  if (!candidate || !isActiveUser(candidate) || !Array.isArray(candidate.roles)) {
+  if (
+    !candidate ||
+    candidate.collection === 'students' ||
+    !isActiveUser(candidate) ||
+    !Array.isArray(candidate.roles)
+  ) {
     return []
   }
   return candidate.roles.filter(isUserRole)

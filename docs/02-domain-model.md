@@ -193,6 +193,7 @@ Slot mặc định trang chủ (seed): `home.hero`, `home.showreel` (video nền
 | source | select: web, phone, zalo, facebook, manual, walk_in, other | Nguồn tiếp nhận (nhập tay E5-10 chỉ nhận nguồn khác `web`: phone, zalo, facebook, walk_in, other) |
 | utm | group (source, medium, campaign) | |
 | assignedTo | relationship → users (role consultant/admin) | |
+| student | relationship → students, tùy chọn (ACC-01) | Tự gắn khi học viên đang đăng nhập gửi form đăng ký mới; staff/admin gắn tay trong quản trị; KHÔNG tự ghép phiếu cũ theo SĐT/email chưa xác thực |
 | nextFollowUpAt | date | Hẹn gọi lại |
 | heldAt, paidAt, cancelledAt | date (chỉ đọc) | Tự điền khi chuyển trạng thái |
 | cancelReasonType, cancelReason | select + textarea | Bắt buộc khi CANCELLED |
@@ -219,3 +220,16 @@ Không cho phép xóa (chỉ Admin được hủy kèm lý do): registration, am
 
 ## 8. Người dùng Admin `users`
 email, name, roles (multi: admin, consultant, editor), active. Xem `05-roles-permissions.md`.
+
+## 9. Tài khoản học viên `students` (ACC-01)
+Auth collection tách biệt hoàn toàn với `users` (`admin.user` vẫn là `users`; học viên không thể vào `/admin`, sử dụng cookie riêng `bay-student-token`, `maxLoginAttempts: 5`, `lockTime: 15 phút`, mật khẩu tối thiểu 8 ký tự). Bật/tắt bằng công tắc `site-settings.features.accounts` (mặc định `false`).
+
+| Trường | Kiểu | Ghi chú |
+| --- | --- | --- |
+| fullName | text, bắt buộc | 2–80 ký tự |
+| email | email unique (Payload auth) | Tự chuẩn hóa chữ thường; học viên không tự đổi trực tiếp |
+| phone | text, tùy chọn, index | Chuẩn hóa theo `tryNormalizePhone` (`0xxxxxxxxx`) |
+| emailVerified | checkbox, mặc định `false` | Chỉ Quản trị viên sửa (chuẩn bị cho ACC-03) |
+| consentAt | date (UTC) | Thời điểm học viên đồng ý Chính sách bảo mật khi đăng ký |
+| active | checkbox, mặc định `true` | Chỉ Quản trị viên sửa; tắt sẽ khóa đăng nhập |
+| authProvider | select: `password`, `google` | Mặc định `password` (chuẩn bị cho ACC-02); chỉ Quản trị viên sửa |

@@ -3,6 +3,7 @@ import { type CollectionConfig, Forbidden, ValidationError } from 'payload'
 import {
   hasAnyRole,
   isAdminField,
+  isAdminOrConsultantField,
   isAdminUser,
   isConsultantUser,
   nobodyField,
@@ -590,6 +591,21 @@ export const Registrations: CollectionConfig = {
       },
     },
     {
+      name: 'student',
+      type: 'relationship',
+      relationTo: 'students',
+      label: 'Tài khoản học viên',
+      index: true,
+      access: {
+        create: isAdminOrConsultantField,
+        update: isAdminOrConsultantField,
+      },
+      admin: {
+        description:
+          'Tài khoản học viên gắn với phiếu này (tự gắn khi học viên đăng nhập gửi form, hoặc nhân sự gắn thủ công).',
+      },
+    },
+    {
       name: 'course',
       type: 'relationship',
       relationTo: 'courses',
@@ -645,6 +661,7 @@ export const Registrations: CollectionConfig = {
       label: 'Tư vấn viên phụ trách',
       index: true,
       access: {
+        read: isAdminOrConsultantField,
         create: ({ req, data }) => {
           if (isAdminUser(req.user)) {
             return true
@@ -693,6 +710,9 @@ export const Registrations: CollectionConfig = {
       name: 'utm',
       type: 'group',
       label: 'Thông số chiến dịch (UTM)',
+      access: {
+        read: isAdminOrConsultantField,
+      },
       admin: {
         description: 'Thông tin nguồn chiến dịch tiếp thị khi khách gửi form từ website.',
       },
@@ -761,6 +781,9 @@ export const Registrations: CollectionConfig = {
       name: 'internalNote',
       type: 'textarea',
       label: 'Ghi chú nội bộ',
+      access: {
+        read: isAdminOrConsultantField,
+      },
       admin: {
         description:
           'Ghi chú riêng của tư vấn viên và quản trị viên trong quá trình chăm sóc khách.',
@@ -790,6 +813,9 @@ export const Registrations: CollectionConfig = {
       type: 'date',
       label: 'Lịch hẹn gọi lại',
       index: true,
+      access: {
+        read: isAdminOrConsultantField,
+      },
       admin: {
         date: {
           pickerAppearance: 'dayAndTime',
@@ -881,6 +907,9 @@ export const Registrations: CollectionConfig = {
       type: 'select',
       label: 'Nhóm lý do hủy phiếu',
       options: REGISTRATION_CANCEL_REASON_OPTIONS,
+      access: {
+        read: isAdminOrConsultantField,
+      },
       admin: {
         description: 'Phân loại nguyên nhân hủy phiếu phục vụ thống kê tuyển sinh.',
       },
@@ -889,6 +918,9 @@ export const Registrations: CollectionConfig = {
       name: 'cancelReason',
       type: 'textarea',
       label: 'Chi tiết lý do hủy phiếu',
+      access: {
+        read: isAdminOrConsultantField,
+      },
       admin: {
         description: 'Mô tả cụ thể lý do hủy phiếu hoặc ghi chú xử lý hoàn tiền.',
       },

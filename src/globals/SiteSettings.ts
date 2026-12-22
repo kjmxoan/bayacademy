@@ -758,7 +758,8 @@ export const SiteSettings: GlobalConfig = {
                   required: true,
                   defaultValue: false,
                   admin: {
-                    description: 'Tính năng giai đoạn 2; giữ tắt ở giai đoạn 1.',
+                    description:
+                      'Bật đăng ký, đăng nhập và trang Tài khoản của tôi cho học viên (tắt sẽ ẩn nút Đăng nhập và trả 404). Mặc định tắt.',
                   },
                 },
                 {

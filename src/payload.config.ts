@@ -27,6 +27,7 @@ import { RegistrationActivities } from './collections/RegistrationActivities'
 import { Registrations } from './collections/Registrations'
 import { Services } from './collections/Services'
 import { Slots } from './collections/Slots'
+import { Students } from './collections/Students'
 import { StudentStories } from './collections/StudentStories'
 import { SystemAuditLogs } from './collections/SystemAuditLogs'
 import { Terms } from './collections/Terms'
@@ -316,6 +317,8 @@ export default buildConfig({
     Registrations,
     ContactRequests,
     Payments,
+    // Học viên & Đăng ký
+    Students,
     // Khóa học & Lớp
     Courses,
     Classes,

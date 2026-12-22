@@ -168,10 +168,11 @@ function auditFields(fields: Field[], prefix: string, violations: FieldViolation
   }
 }
 
-describe('E1-05 / UX-06 — Vietnamese Admin UI localization, 5 usage-frequency menu groups, and field labels/descriptions', () => {
-  it('defines the 5 usage-frequency Vietnamese ADMIN_GROUPS in order', () => {
+describe('E1-05 / UX-06 / ACC-01 — Vietnamese Admin UI localization, usage-frequency menu groups, and field labels/descriptions', () => {
+  it('defines the Vietnamese ADMIN_GROUPS in usage-frequency order (including Học viên & Đăng ký for ACC-01)', () => {
     expect(ADMIN_GROUPS).toEqual({
       ENROLLMENT: 'Tuyển sinh',
+      STUDENTS: 'Học viên & Đăng ký',
       COURSES_CLASSES: 'Khóa học & Lớp',
       WEBSITE_CONTENT: 'Nội dung website',
       SETTINGS: 'Cài đặt',
@@ -179,6 +180,7 @@ describe('E1-05 / UX-06 — Vietnamese Admin UI localization, 5 usage-frequency 
     })
     expect(ADMIN_GROUP_LIST).toEqual([
       'Tuyển sinh',
+      'Học viên & Đăng ký',
       'Khóa học & Lớp',
       'Nội dung website',
       'Cài đặt',

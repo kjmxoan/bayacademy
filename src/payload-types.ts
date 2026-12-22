@@ -63,6 +63,7 @@ export type SupportedTimezones =
 
 export interface Config {
   auth: {
+    students: StudentAuthOperations;
     users: UserAuthOperations;
   };
   blocks: {};
@@ -70,6 +71,7 @@ export interface Config {
     registrations: Registration;
     'contact-requests': ContactRequest;
     payments: Payment;
+    students: Student;
     courses: Course;
     classes: Class;
     locations: Location;
@@ -101,6 +103,7 @@ export interface Config {
     registrations: RegistrationsSelect<false> | RegistrationsSelect<true>;
     'contact-requests': ContactRequestsSelect<false> | ContactRequestsSelect<true>;
     payments: PaymentsSelect<false> | PaymentsSelect<true>;
+    students: StudentsSelect<false> | StudentsSelect<true>;
     courses: CoursesSelect<false> | CoursesSelect<true>;
     classes: ClassesSelect<false> | ClassesSelect<true>;
     locations: LocationsSelect<false> | LocationsSelect<true>;
@@ -143,10 +146,28 @@ export interface Config {
   widgets: {
     collections: CollectionsWidget;
   };
-  user: User;
+  user: Student | User;
   jobs: {
     tasks: unknown;
     workflows: unknown;
+  };
+}
+export interface StudentAuthOperations {
+  forgotPassword: {
+    email: string;
+    password: string;
+  };
+  login: {
+    email: string;
+    password: string;
+  };
+  registerFirstUser: {
+    email: string;
+    password: string;
+  };
+  unlock: {
+    email: string;
+    password: string;
   };
 }
 export interface UserAuthOperations {
@@ -207,6 +228,10 @@ export interface Registration {
    * Số hoặc tên tài khoản Zalo dùng để tư vấn viên liên hệ (nếu khác SĐT chính).
    */
   zalo?: string | null;
+  /**
+   * Tài khoản học viên gắn với phiếu này (tự gắn khi học viên đăng nhập gửi form, hoặc nhân sự gắn thủ công).
+   */
+  student?: (number | null) | Student;
   /**
    * Khóa học mà khách hàng đăng ký hoặc chờ mở lớp.
    */
@@ -310,6 +335,58 @@ export interface Registration {
   anonymizedAt?: string | null;
   updatedAt: string;
   createdAt: string;
+}
+/**
+ * Quản lý tài khoản học viên đăng ký trên website công khai, tách riêng khỏi tài khoản quản trị.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "students".
+ */
+export interface Student {
+  id: number;
+  /**
+   * Họ tên hiển thị của học viên trên hồ sơ và trang Tài khoản của tôi.
+   */
+  fullName: string;
+  /**
+   * Số điện thoại di động Việt Nam, tự chuẩn hóa về dạng 0xxxxxxxxx.
+   */
+  phone?: string | null;
+  /**
+   * Đánh dấu địa chỉ email của học viên đã được xác thực. Chỉ Quản trị viên được sửa.
+   */
+  emailVerified?: boolean | null;
+  /**
+   * Ngày giờ học viên đồng ý Chính sách bảo mật khi tạo tài khoản.
+   */
+  consentAt?: string | null;
+  /**
+   * Tắt để tạm khóa quyền đăng nhập của tài khoản học viên mà không xóa lịch sử.
+   */
+  active?: boolean | null;
+  /**
+   * Nguồn xác thực của tài khoản học viên (Email & Mật khẩu hoặc Google).
+   */
+  authProvider?: ('password' | 'google') | null;
+  updatedAt: string;
+  createdAt: string;
+  email: string;
+  resetPasswordToken?: string | null;
+  resetPasswordExpiration?: string | null;
+  salt?: string | null;
+  hash?: string | null;
+  resetPasswordRequestedAt?: string | null;
+  loginAttempts?: number | null;
+  lockUntil?: string | null;
+  sessions?:
+    | {
+        id: string;
+        createdAt?: string | null;
+        expiresAt: string;
+      }[]
+    | null;
+  password?: string | null;
+  collection: 'students';
 }
 /**
  * Danh mục khóa học đào tạo UAV, Flycam, FPV và Dù lượn của BAY Academy.
@@ -2209,6 +2286,10 @@ export interface PayloadLockedDocument {
         value: number | Payment;
       } | null)
     | ({
+        relationTo: 'students';
+        value: number | Student;
+      } | null)
+    | ({
         relationTo: 'courses';
         value: number | Course;
       } | null)
@@ -2293,10 +2374,15 @@ export interface PayloadLockedDocument {
         value: number | Redirect;
       } | null);
   globalSlug?: string | null;
-  user: {
-    relationTo: 'users';
-    value: number | User;
-  };
+  user:
+    | {
+        relationTo: 'students';
+        value: number | Student;
+      }
+    | {
+        relationTo: 'users';
+        value: number | User;
+      };
   updatedAt: string;
   createdAt: string;
 }
@@ -2306,10 +2392,15 @@ export interface PayloadLockedDocument {
  */
 export interface PayloadPreference {
   id: number;
-  user: {
-    relationTo: 'users';
-    value: number | User;
-  };
+  user:
+    | {
+        relationTo: 'students';
+        value: number | Student;
+      }
+    | {
+        relationTo: 'users';
+        value: number | User;
+      };
   key?: string | null;
   value?:
     | {
@@ -2347,6 +2438,7 @@ export interface RegistrationsSelect<T extends boolean = true> {
   phone?: T;
   email?: T;
   zalo?: T;
+  student?: T;
   course?: T;
   class?: T;
   preferredLocation?: T;
@@ -2438,6 +2530,35 @@ export interface PaymentsSelect<T extends boolean = true> {
   cancelReason?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "students_select".
+ */
+export interface StudentsSelect<T extends boolean = true> {
+  fullName?: T;
+  phone?: T;
+  emailVerified?: T;
+  consentAt?: T;
+  active?: T;
+  authProvider?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  email?: T;
+  resetPasswordToken?: T;
+  resetPasswordExpiration?: T;
+  salt?: T;
+  hash?: T;
+  resetPasswordRequestedAt?: T;
+  loginAttempts?: T;
+  lockUntil?: T;
+  sessions?:
+    | T
+    | {
+        id?: T;
+        createdAt?: T;
+        expiresAt?: T;
+      };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

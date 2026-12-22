@@ -1,0 +1,120 @@
+export const STUDENT_COOKIE_NAME = 'bay-student-token'
+
+export const STUDENT_TOKEN_EXPIRATION_SECONDS = 7 * 24 * 60 * 60
+
+export const STUDENT_MIN_PASSWORD_LENGTH = 8
+
+export const STUDENT_MAX_PASSWORD_LENGTH = 128
+
+export const STUDENT_LOCK_TIME_MS = 15 * 60 * 1000
+
+export const STUDENT_MAX_LOGIN_ATTEMPTS = 5
+
+export const STUDENT_AUTH_PROVIDERS = ['password', 'google'] as const
+
+export type StudentAuthProvider = (typeof STUDENT_AUTH_PROVIDERS)[number]
+
+export const STUDENT_AUTH_PROVIDER_OPTIONS: Array<{ label: string; value: StudentAuthProvider }> = [
+  { label: 'Email & Mật khẩu', value: 'password' },
+  { label: 'Tài khoản Google', value: 'google' },
+]
+
+export const GENERIC_LOGIN_ERROR_MESSAGE = 'Email hoặc mật khẩu không đúng.'
+
+export const STUDENT_AUTH_CHANGE_EVENT = 'bay:student-auth-change'
+
+export interface StudentPublicProfile {
+  id: number
+  fullName: string
+  email: string
+  phone: string
+  emailVerified: boolean
+  authProvider: StudentAuthProvider
+  consentAt: string | null
+}
+
+export interface StudentCourseRegistrationItem {
+  id: number
+  code: string
+  courseTitle: string
+  courseHref: string | null
+  className: string | null
+  startDateLabel: string | null
+  locationLabel: string | null
+  status: string
+  statusLabel: string
+  typeLabel: string
+  createdAtLabel: string | null
+}
+
+export function normalizeStudentEmail(raw: string): string {
+  return raw.trim().toLowerCase()
+}
+
+/**
+ * Prevents open redirects on `?next=`: accepts ONLY single-slash relative internal paths
+ * resolving on the same origin, rejecting protocol-relative URLs (`//`), backslashes,
+ * control characters, external schemes, `@` authority tricks, and login/register redirect loops.
+ */
+export function sanitizeStudentRedirectPath(
+  raw: string | null | undefined,
+  fallback = '/account/',
+): string {
+  if (typeof raw !== 'string') {
+    return fallback
+  }
+  const trimmed = raw.trim()
+  if (!trimmed || !trimmed.startsWith('/')) {
+    return fallback
+  }
+  if (
+    trimmed.startsWith('//') ||
+    trimmed.startsWith('/\\') ||
+    trimmed.includes('\\') ||
+    /[\u0000-\u001F\u007F]/.test(trimmed)
+  ) {
+    return fallback
+  }
+  // Reject authority-like prefixes such as "/@evil.com"
+  if (/^\/[^/?#]*@/.test(trimmed)) {
+    return fallback
+  }
+
+  try {
+    const base = 'https://bayacademy.com.vn'
+    const parsed = new URL(trimmed, base)
+    if (parsed.origin !== base) {
+      return fallback
+    }
+    const normalizedPath = `${parsed.pathname}${parsed.search}${parsed.hash}`
+    const lowerPath = parsed.pathname.toLowerCase()
+    if (
+      lowerPath === '/login' ||
+      lowerPath === '/login/' ||
+      lowerPath === '/register' ||
+      lowerPath === '/register/'
+    ) {
+      return fallback
+    }
+    return normalizedPath
+  } catch {
+    return fallback
+  }
+}
+
+/**
+ * Formats a concise student display name for the site header (e.g. "Nguyễn Văn An" -> "Văn An").
+ */
+export function formatStudentShortName(fullName: string | null | undefined): string {
+  if (typeof fullName !== 'string') {
+    return 'Tài khoản'
+  }
+  const parts = fullName.trim().split(/\s+/).filter(Boolean)
+  if (parts.length === 0) {
+    return 'Tài khoản'
+  }
+  if (parts.length <= 2) {
+    return parts.join(' ')
+  }
+  return parts.slice(-2).join(' ')
+}

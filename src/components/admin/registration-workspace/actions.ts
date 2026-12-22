@@ -10,6 +10,7 @@ import { PREFERRED_MONTH_REGEX, REGISTRATION_STATUSES } from '@/domain/registrat
 import {
   addQuickRegistrationActivityNote,
   queryRegistrationListWorkspace,
+  type RegistrationLinkedStudentSummary,
   type RegistrationListWorkspaceResult,
   type RegistrationTimelineItem,
 } from '@/lib/registration-workspace'
@@ -76,6 +77,19 @@ export type UpdateRegistrationCertificateActionResult =
 const updateCertificateSchema = z.object({
   registrationId: z.union([z.number().int().positive(), z.string().trim().min(1)]),
   certificateNumber: z.string().trim().max(64).nullable().optional(),
+})
+
+export type UpdateRegistrationStudentActionResult =
+  | {
+      ok: true
+      linkedStudent: RegistrationLinkedStudentSummary | null
+      message: string
+    }
+  | { ok: false; error: string }
+
+const updateStudentSchema = z.object({
+  registrationId: z.union([z.number().int().positive(), z.string().trim().min(1)]),
+  studentId: z.number().int().positive().nullable(),
 })
 
 async function getAuthenticatedContext() {
@@ -308,6 +322,80 @@ export async function updateRegistrationCertificateAction(input: {
     return {
       ok: false,
       error: 'Không thể cập nhật số chứng chỉ lúc này. Vui lòng thử lại.',
+    }
+  }
+}
+
+export async function updateRegistrationStudentAction(input: {
+  registrationId: number | string
+  studentId: number | null
+}): Promise<UpdateRegistrationStudentActionResult> {
+  try {
+    const parsed = updateStudentSchema.safeParse(input)
+    if (!parsed.success) {
+      return { ok: false, error: 'Tài khoản học viên được chọn không hợp lệ.' }
+    }
+
+    const { payload, user } = await getAuthenticatedContext()
+    if (!user || user.active === false) {
+      return { ok: false, error: 'Vui lòng đăng nhập để liên kết tài khoản học viên.' }
+    }
+
+    const numericRegId =
+      typeof parsed.data.registrationId === 'number'
+        ? parsed.data.registrationId
+        : /^\d+$/.test(parsed.data.registrationId)
+          ? Number(parsed.data.registrationId)
+          : undefined
+    if (numericRegId === undefined) {
+      return { ok: false, error: 'Mã phiếu đăng ký không hợp lệ.' }
+    }
+
+    const updated = await payload.update({
+      collection: 'registrations',
+      id: numericRegId,
+      data: {
+        student: parsed.data.studentId,
+      },
+      depth: 1,
+      user,
+      overrideAccess: false,
+    })
+
+    const studentObj =
+      updated.student && typeof updated.student === 'object'
+        ? (updated.student as { id?: number; fullName?: string; email?: string })
+        : null
+
+    const linkedStudent: RegistrationLinkedStudentSummary | null =
+      studentObj && typeof studentObj.id === 'number'
+        ? {
+            id: studentObj.id,
+            fullName:
+              studentObj.fullName?.trim() ||
+              studentObj.email?.trim() ||
+              `Học viên #${studentObj.id}`,
+            email: studentObj.email?.trim() || '',
+          }
+        : null
+
+    return {
+      ok: true,
+      linkedStudent,
+      message: linkedStudent
+        ? `Đã gắn tài khoản học viên: ${linkedStudent.fullName}.`
+        : 'Đã gỡ liên kết tài khoản học viên khỏi phiếu.',
+    }
+  } catch (err) {
+    if (err instanceof Error && err.name === 'Forbidden') {
+      return {
+        ok: false,
+        error: 'Hãy bấm Nhận phiếu trước khi gắn tài khoản học viên.',
+      }
+    }
+    return {
+      ok: false,
+      error: 'Không thể cập nhật liên kết tài khoản học viên lúc này. Vui lòng thử lại.',
     }
   }
 }

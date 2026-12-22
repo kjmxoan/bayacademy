@@ -402,10 +402,11 @@ export async function submitPublicRegistrationCore(params: {
   payload: Payload
   input: PublicRegistrationActionInput
   clientIp: string
+  authenticatedStudentId?: number
   now?: Date
   ipRateLimiter?: SlidingWindowRateLimiter
 }): Promise<PublicRegistrationActionResult> {
-  const { payload, input, clientIp } = params
+  const { payload, input, clientIp, authenticatedStudentId } = params
   const now = params.now ?? new Date()
   const nowMs = now.getTime()
   const ipLimiter = params.ipRateLimiter ?? defaultIpRateLimiter
@@ -597,6 +598,7 @@ export async function submitPublicRegistrationCore(params: {
           phone: parsed.phone,
           ...(parsed.email ? { email: parsed.email } : {}),
           ...(parsed.zalo ? { zalo: parsed.zalo } : {}),
+          ...(authenticatedStudentId !== undefined ? { student: authenticatedStudentId } : {}),
           course: courseId,
           ...(validatedClassId !== undefined ? { class: validatedClassId } : {}),
           ...(validatedLocationId !== undefined ? { preferredLocation: validatedLocationId } : {}),

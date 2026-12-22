@@ -130,9 +130,10 @@ test.describe('UX-06 — Admin usability: 5 menu groups, upgraded dashboard, Vie
       await page.getByTestId('getting-started-show-btn').click()
       await expect(page.getByTestId('dashboard-getting-started')).toBeVisible()
 
-      // 3. Exact 5 group order on Dashboard, with "Nâng cao" collapsed by default
+      // 3. Exact group order on Dashboard, with "Nâng cao" collapsed by default (ACC-01 adds "Học viên & Đăng ký")
       const expectedGroups = [
         'Tuyển sinh',
+        'Học viên & Đăng ký',
         'Khóa học & Lớp',
         'Nội dung website',
         'Cài đặt',

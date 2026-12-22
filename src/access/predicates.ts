@@ -1,6 +1,13 @@
-import type { Access, FieldAccess, PayloadRequest } from 'payload'
+import type { Access, FieldAccess, PayloadRequest, Where } from 'payload'
 
-import { hasAnyRole, isAdminUser, isConsultantUser, isEditorUser, isStaffUser } from './roles'
+import {
+  hasAnyRole,
+  isAdminUser,
+  isConsultantUser,
+  isEditorUser,
+  isStaffUser,
+  isStudentUser,
+} from './roles'
 
 export const anyone: Access = () => true
 
@@ -16,6 +23,9 @@ export const isStaffField: FieldAccess = ({ req }) => isStaffUser(req.user)
 
 export const isEditorOrAdminField: FieldAccess = ({ req }) =>
   hasAnyRole(req.user, ['admin', 'editor'])
+
+export const isAdminOrConsultantField: FieldAccess = ({ req }) =>
+  hasAnyRole(req.user, ['admin', 'consultant'])
 
 export const isAdminOrConsultant: Access = ({ req }) =>
   hasAnyRole(req.user, ['admin', 'consultant'])
@@ -93,11 +103,38 @@ export const canDeleteDraftOrAdmin: Access = ({ req }) => {
   return false
 }
 
+export const isStaffOrSelfStudent: Access = ({ req }) => {
+  if (isStaffUser(req.user)) {
+    return true
+  }
+  if (isStudentUser(req.user) && req.user?.id !== undefined) {
+    return {
+      id: {
+        equals: req.user.id,
+      },
+    }
+  }
+  return false
+}
+
+export const isAdminOrSelfStudent: Access = ({ req }) => {
+  if (isAdminUser(req.user)) {
+    return true
+  }
+  if (isStudentUser(req.user) && req.user?.id !== undefined) {
+    return {
+      id: {
+        equals: req.user.id,
+      },
+    }
+  }
+  return false
+}
+
 /**
- * BR-REG-07 / AC-REG-11: Consultants may READ their own registrations and unassigned registrations
- * (so they can review unassigned tickets and click "Nhận phiếu").
+ * Contact requests are strictly staff CRM records (admin/consultant only; never accessible to students).
  */
-export const canAccessRegistration: Access = ({ req }) => {
+export const canAccessContactRequest: Access = ({ req }) => {
   if (isAdminUser(req.user)) {
     return true
   }
@@ -116,6 +153,44 @@ export const canAccessRegistration: Access = ({ req }) => {
         },
       ],
     }
+  }
+  return false
+}
+
+/**
+ * BR-REG-07 / AC-REG-11 / ACC-01:
+ * - Admin: full read access.
+ * - Consultants: own assigned registrations and unassigned registrations.
+ * - Authenticated Students: strictly their own linked registrations (`student === self.id`), read-only.
+ */
+export const canAccessRegistration: Access = ({ req }) => {
+  if (isAdminUser(req.user)) {
+    return true
+  }
+  if (isConsultantUser(req.user) && req.user?.id !== undefined) {
+    const consultantWhere: Where = {
+      or: [
+        {
+          assignedTo: {
+            equals: req.user.id,
+          },
+        },
+        {
+          assignedTo: {
+            exists: false,
+          },
+        },
+      ],
+    }
+    return consultantWhere
+  }
+  if (isStudentUser(req.user) && req.user?.id !== undefined) {
+    const studentWhere: Where = {
+      student: {
+        equals: req.user.id,
+      },
+    }
+    return studentWhere
   }
   return false
 }
