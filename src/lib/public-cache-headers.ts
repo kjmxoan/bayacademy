@@ -39,7 +39,12 @@ const RSC_OR_ACTION_HEADERS = [
   'next-action',
 ] as const
 
-const BYPASS_COOKIE_NAMES = ['__prerender_bypass', '__next_preview_data', 'payload-token'] as const
+const BYPASS_COOKIE_NAMES = [
+  '__prerender_bypass',
+  '__next_preview_data',
+  'payload-token',
+  'bay-student-token',
+] as const
 
 export interface ProxyCacheControlRequestLike {
   method: string

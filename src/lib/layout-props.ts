@@ -45,6 +45,9 @@ export interface SiteSettingsLayoutInput {
   }> | null
   company?: FooterCompanyInput | null
   map?: FooterMapInput | null
+  features?: {
+    accounts?: boolean | null
+  } | null
 }
 
 export type SocialPlatform = 'facebook' | 'youtube' | 'tiktok' | 'zalo'
@@ -70,6 +73,7 @@ export interface SiteHeaderProps {
   ctaLabel: string
   ctaHref: string
   ctaExternal: boolean
+  accountsEnabled?: boolean
 }
 
 export interface SiteFooterProps {
@@ -219,6 +223,7 @@ export function buildSiteLayoutProps(params: {
       ctaLabel: 'Đăng ký tư vấn',
       ctaHref,
       ctaExternal,
+      accountsEnabled: params.settings.features?.accounts === true,
     },
     footer: {
       siteName,

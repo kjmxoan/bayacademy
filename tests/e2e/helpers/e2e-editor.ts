@@ -692,6 +692,83 @@ async function main(): Promise<void> {
         .catch(() => {})
 
       process.stdout.write('\nE2E_EDITOR_JSON:{"ok":true}\n')
+    } else if (action === 'set-accounts-feature') {
+      const enabled = process.argv[3] === 'true'
+      const current = await payload.findGlobal({
+        slug: 'site-settings',
+        depth: 0,
+        overrideAccess: true,
+      })
+      const previous = current?.features?.accounts === true
+      await payload.updateGlobal({
+        slug: 'site-settings',
+        data: {
+          features: {
+            store: current?.features?.store === true,
+            onlinePayment: current?.features?.onlinePayment === true,
+            accounts: enabled,
+          },
+        },
+        overrideAccess: true,
+      })
+      process.stdout.write(`\nE2E_EDITOR_JSON:${JSON.stringify({ previous, current: enabled })}\n`)
+    } else if (action === 'delete-student') {
+      const target = process.argv[3]
+      if (target) {
+        const numericId = Number(target)
+        let studentId: number | null =
+          Number.isInteger(numericId) && numericId > 0 ? numericId : null
+        if (!studentId) {
+          const found = await payload.find({
+            collection: 'students',
+            where: { email: { equals: target.trim().toLowerCase() } },
+            limit: 1,
+            depth: 0,
+            overrideAccess: true,
+          })
+          studentId = found.docs[0]?.id ?? null
+        }
+        if (studentId) {
+          const regs = await payload.find({
+            collection: 'registrations',
+            where: { student: { equals: studentId } },
+            limit: 50,
+            depth: 0,
+            overrideAccess: true,
+          })
+          for (const reg of regs.docs) {
+            await payload
+              .delete({
+                collection: 'payments',
+                where: { registration: { equals: reg.id } },
+                overrideAccess: true,
+              })
+              .catch(() => {})
+            await payload
+              .delete({
+                collection: 'registration-activities',
+                where: { registration: { equals: reg.id } },
+                overrideAccess: true,
+              })
+              .catch(() => {})
+            await payload
+              .delete({
+                collection: 'registrations',
+                id: reg.id,
+                overrideAccess: true,
+              })
+              .catch(() => {})
+          }
+          await payload
+            .delete({
+              collection: 'students',
+              id: studentId,
+              overrideAccess: true,
+            })
+            .catch(() => {})
+        }
+      }
+      process.stdout.write('\nE2E_EDITOR_JSON:{"ok":true}\n')
     } else {
       throw new Error(`Unknown action: ${String(action)}`)
     }

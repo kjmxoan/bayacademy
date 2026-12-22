@@ -42,10 +42,13 @@ const getCachedSiteLayoutProps = unstable_cache(
         company: settings.company,
         map: settings.map,
         trustStats: settings.trustStats,
+        features: {
+          accounts: settings.features?.accounts === true,
+        },
       },
     })
   },
-  ['site-layout-props-v5'],
+  ['site-layout-props-v6'],
   {
     revalidate: HOME_REVALIDATE_SECONDS,
     tags: [

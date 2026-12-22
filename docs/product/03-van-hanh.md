@@ -1,6 +1,6 @@
 # 03 — Hướng dẫn vận hành
 
-Cập nhật: 17/12/2026
+Cập nhật: 22/12/2026
 
 Tài liệu mô tả cách vận hành theo thiết kế. Các phần ghi "(E5)", "(E8)" sẽ được bổ sung ảnh chụp màn hình và thao tác chi tiết khi tính năng đó hoàn thành.
 
@@ -128,6 +128,24 @@ stateDiagram-v2
 4. **Cấp và quản lý Số chứng chỉ (chỉ Quản trị viên):**
    - Mở phiếu đăng ký của học viên → nhập **Số chứng chỉ** ngay trong mục **Khóa học & Lớp đăng ký** trên trang tổng quan phiếu (hoặc ở cột phải màn **Chỉnh sửa đầy đủ**).
    - Số chứng chỉ là tùy chọn nhưng **không được trùng nhau** giữa các học viên khi đã điền; sau khi lưu sẽ hiển thị ngay trong khung **"Học viên của lớp"**.
+
+### Quản lý Tài khoản học viên & cách bật tính năng (ACC-01)
+
+Tính năng Tài khoản học viên mặc định **tắt** trên môi trường chính thức (`features.accounts = false`). Khi tắt, thanh đầu trang không hiển thị nút **Đăng nhập** và cả 3 địa chỉ `/register/`, `/login/`, `/account/` đều trả trang lỗi 404.
+
+1. **Cách bật hoặc tắt tính năng (chỉ Quản trị viên):**
+   - Đăng nhập trang quản trị bằng tài khoản **Quản trị viên (Admin)**.
+   - Vào menu trái **Cài đặt → Cài đặt hệ thống** (`/admin/globals/site-settings`).
+   - Chọn tab **Vận hành** → tìm nhóm **Bật / tắt phân hệ tính năng**.
+   - Đánh dấu (bật) hoặc bỏ chọn (tắt) ô **Bật tài khoản học viên** → bấm **Lưu**.
+   - Website tự động làm mới ngay lập tức: khi bật, nút **Đăng nhập** xuất hiện ở góc phải đầu trang máy tính và trong menu di động; khách có thể đăng ký tại `/register/`, đăng nhập tại `/login/` và quản lý hồ sơ/khóa học tại `/account/`.
+2. **Theo dõi danh sách tài khoản học viên:**
+   - Mở nhóm **Học viên & Đăng ký → Tài khoản học viên** (`/admin/collections/students`) để xem họ tên, email, số điện thoại chuẩn hóa, trạng thái xác thực email và ngày tạo.
+   - Tài khoản học viên tách biệt hoàn toàn với tài khoản quản trị (`users`) và **không thể đăng nhập vào `/admin`**.
+   - Nếu cần tạm khóa đăng nhập của một học viên mà vẫn giữ lịch sử đăng ký, Quản trị viên bỏ chọn **Đang hoạt động** và bấm Lưu. Chỉ Quản trị viên được sửa trạng thái **Đã xác thực email**, **Đang hoạt động** hoặc xóa tài khoản.
+3. **Liên kết phiếu đăng ký với tài khoản học viên:**
+   - Khi học viên **đang đăng nhập** và gửi biểu mẫu đăng ký khóa học mới trên website, hệ thống tự động gắn phiếu đó vào tài khoản của họ để hiển thị ngay trong mục **Khóa học của tôi** tại `/account/`.
+   - **Lưu ý bảo mật (chống xem trộm phiếu cũ):** Hệ thống **tuyệt đối không tự ghép** các phiếu đăng ký cũ chỉ vì người đăng ký nhập cùng SĐT hoặc email. Khi học viên đã đăng ký khóa trước đó và muốn xem phiếu cũ trong tài khoản, Tư vấn viên (đã nhận phiếu) hoặc Quản trị viên xác minh đúng chủ tài khoản qua điện thoại/Zalo rồi mở trang chi tiết phiếu đăng ký → tại khung **Thông tin khách hàng**, chọn đúng tài khoản ở ô **Tài khoản học viên** và bấm **Lưu liên kết**.
 
 ### Cài đặt thông báo phiếu mới qua Telegram (E5-11)
 
@@ -364,3 +382,4 @@ Khi khách hàng liên hệ qua Hotline/Email yêu cầu xem, trích xuất, ẩ
 | 15/12/2026 | Cập nhật hướng dẫn vận hành trang quản trị sau nâng cấp UX-06: menu gom theo 5 nhóm tần suất sử dụng (**Tuyển sinh → Khóa học & Lớp → Nội dung website → Cài đặt → Nâng cao** mặc định thu gọn; ẩn nhóm Nâng cao với Tư vấn viên), Bảng điều khiển đưa **Việc cần làm hôm nay**, hàng nút **Thao tác nhanh** và ô **Bắt đầu sử dụng** (ẩn/hiện được) lên đầu, định dạng tiền `24.000.000 ₫` và ngày giờ `dd/MM/yyyy HH:mm` giờ Việt Nam, nhãn **Bật/Tắt**, ẩn tab API và giao diện nền sáng mặc định |
 | 15/12/2026 | Làm gọn biểu mẫu nhập liệu quản trị cho 6 loại nội dung chính (Khóa học, Lớp học, Dự án, Bài viết, Dịch vụ, Trang tĩnh — UX-07): chia 4 tab (**Thông tin chính · Nội dung chi tiết · Hiển thị & SEO · Nâng cao**), đưa Trạng thái xuất bản / Ngày cập nhật / Đường dẫn sang cột phải kèm cảnh báo khi đổi đường dẫn đã xuất bản, gom cặp trường ngắn theo hàng ngang, bổ sung nút **"Xem trên web"** ở đầu biểu mẫu (tự phân biệt trang công khai và bản xem trước nháp, tự ẩn khi chưa lưu) |
 | 15/12/2026 | Bổ sung quy trình theo dõi lớp đang đào tạo và chốt hoàn thành khóa (OPS-02): dùng 2 thẻ **"Lớp đang đào tạo"** và **"Lớp đã kết thúc chưa chốt"** trên Bảng điều khiển hoặc bộ lọc tiến độ trên Danh sách lớp học (kèm cột **Học viên** `đã TT/sức chứa` và số giữ chỗ); mở tab **Thông tin chính** của lớp để xem danh sách **Học viên của lớp** (SĐT che dạng `090****111`, bấm dòng mở phiếu) và bấm **"Chốt hoàn thành cả lớp"** (chỉ Quản trị viên, khi lớp đã kết thúc) để chuyển hàng loạt phiếu `Đã thanh toán → Hoàn thành khóa học`, sau đó Quản trị viên có thể nhập **Số chứng chỉ** duy nhất ngay trên màn chi tiết phiếu hoặc cột phải biểu mẫu đầy đủ |
+| 22/12/2026 | Bổ sung hướng dẫn bật/tắt tính năng **Tài khoản học viên** (`Cài đặt → Cài đặt hệ thống → tab Vận hành → Bật tài khoản học viên`), quản lý danh sách học viên trong nhóm **Học viên & Đăng ký → Tài khoản học viên** và cách Tư vấn viên/Quản trị viên gắn tay **Tài khoản học viên** trên trang chi tiết phiếu đăng ký sau khi xác minh danh tính (ACC-01) |

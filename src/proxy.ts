@@ -72,6 +72,19 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     response.headers.set('X-Robots-Tag', 'noindex, nofollow')
   }
 
+  if (
+    pathname === '/login' ||
+    pathname === '/login/' ||
+    pathname === '/register' ||
+    pathname === '/register/' ||
+    pathname === '/account' ||
+    pathname === '/account/'
+  ) {
+    response.headers.set('X-Robots-Tag', 'noindex, nofollow')
+    response.headers.set('Cache-Control', 'no-store, private')
+    return response
+  }
+
   const cacheControl = resolveProxyCacheControl(request)
   if (cacheControl) {
     response.headers.set('Cache-Control', cacheControl)

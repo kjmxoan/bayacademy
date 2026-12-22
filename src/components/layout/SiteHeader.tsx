@@ -8,6 +8,7 @@ import type { ResolvedNavigationItem } from '@/domain/navigation'
 import type { SiteHeaderProps } from '@/lib/layout-props'
 
 import { BrandMark } from './BrandMark'
+import { HeaderAccountMenu, useStudentSession } from './HeaderAccountMenu'
 import { MobileNavDrawer } from './MobileNavDrawer'
 import { SearchOverlay } from './SearchOverlay'
 
@@ -77,6 +78,9 @@ function isInitialDarkHeroRoute(pathname: string | null): boolean {
     normalized === '/about/' ||
     normalized === '/contact/' ||
     normalized === '/search/' ||
+    normalized === '/login/' ||
+    normalized === '/register/' ||
+    normalized === '/account/' ||
     normalized.startsWith('/projects/') ||
     (normalized.startsWith('/blog/') && normalized !== '/blog/') ||
     normalized.startsWith('/student-stories/') ||
@@ -147,11 +151,12 @@ function DesktopSubnavList({
  * - Multi-level black dropdown with hairline border; pure black full-screen mobile overlay
  * - Search pill gated by `ENABLE_HEADER_SEARCH` (UI-05); Login/Account/VN-EN omitted (ACC-01/I18N-01)
  */
-export function SiteHeader({ siteName, logo, navItems }: SiteHeaderProps) {
+export function SiteHeader({ siteName, logo, navItems, accountsEnabled = false }: SiteHeaderProps) {
   const pathname = usePathname() ?? ''
   const [hasDarkHero, setHasDarkHero] = useState<boolean>(() => isInitialDarkHeroRoute(pathname))
   const [scrolled, setScrolled] = useState<boolean>(false)
   const [searchOpen, setSearchOpen] = useState<boolean>(false)
+  const { student, loggingOut, logout } = useStudentSession(accountsEnabled)
   const desktopSearchTriggerRef = React.useRef<HTMLButtonElement>(null)
   const mobileSearchTriggerRef = React.useRef<HTMLButtonElement>(null)
   const activeSearchTriggerRef = React.useRef<HTMLElement | null>(null)
@@ -221,31 +226,37 @@ export function SiteHeader({ siteName, logo, navItems }: SiteHeaderProps) {
           </ul>
         </nav>
 
-        {ENABLE_HEADER_SEARCH ? (
-          <div className="ml-auto hidden items-center lg:flex">
-            <button
-              ref={desktopSearchTriggerRef}
-              type="button"
-              data-testid="header-search-trigger"
-              aria-label="Mở tìm kiếm"
-              aria-haspopup="dialog"
-              aria-expanded={searchOpen}
-              aria-controls="site-search-overlay"
-              onClick={() => openSearchFrom(desktopSearchTriggerRef.current)}
-              className="legacy-search-pill cursor-pointer text-left"
-            >
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="currentColor"
-                aria-hidden="true"
-                className="shrink-0 opacity-75"
+        {ENABLE_HEADER_SEARCH || accountsEnabled ? (
+          <div className="ml-auto hidden items-center gap-3 lg:flex">
+            {ENABLE_HEADER_SEARCH ? (
+              <button
+                ref={desktopSearchTriggerRef}
+                type="button"
+                data-testid="header-search-trigger"
+                aria-label="Mở tìm kiếm"
+                aria-haspopup="dialog"
+                aria-expanded={searchOpen}
+                aria-controls="site-search-overlay"
+                onClick={() => openSearchFrom(desktopSearchTriggerRef.current)}
+                className="legacy-search-pill cursor-pointer text-left"
               >
-                <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
-              </svg>
-              <span className="truncate text-sm text-muted">Tìm kiếm...</span>
-            </button>
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                  aria-hidden="true"
+                  className="shrink-0 opacity-75"
+                >
+                  <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
+                </svg>
+                <span className="truncate text-sm text-muted">Tìm kiếm...</span>
+              </button>
+            ) : null}
+
+            {accountsEnabled ? (
+              <HeaderAccountMenu student={student} loggingOut={loggingOut} onLogout={logout} />
+            ) : null}
           </div>
         ) : null}
 
@@ -280,6 +291,10 @@ export function SiteHeader({ siteName, logo, navItems }: SiteHeaderProps) {
             navItems={navItems}
             activePathname={pathname}
             showSearch={false}
+            accountsEnabled={accountsEnabled}
+            student={student}
+            loggingOut={loggingOut}
+            onLogout={logout}
           />
         </div>
       </div>

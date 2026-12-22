@@ -20,11 +20,12 @@ R = xem, C = tạo, U = sửa, D = xóa, — = không có quyền.
 | slots, placement-items | CRUD | — | CRUD | gián tiếp qua trang |
 | navigation, redirects | CRUD | — | RU | gián tiếp |
 | site-settings | RU | R (bank, thresholds) | — | gián tiếp |
-| registrations | CRUD | R phiếu của mình hoặc chưa ai nhận; U phiếu của mình (phải **Nhận phiếu** trước khi sửa/xử lý); C | — | C qua form công khai |
+| registrations | CRUD | R phiếu của mình hoặc chưa ai nhận; U phiếu của mình (phải **Nhận phiếu** trước khi sửa/xử lý); C | — | C qua form công khai; học viên đã đăng nhập chỉ R phiếu có `student = chính mình` (ẩn trường nội bộ CRM) |
 | Chuyển trạng thái phiếu | Mọi chuyển hợp lệ (kể cả phiếu chưa phân công) | Theo bảng BR-REG-04 trên phiếu của chính mình (phải **Nhận phiếu** trước khi xử lý; không trả chỗ) | — | — |
 | registration-activities | R, C (append-only, không sửa/xóa) | R phiếu của mình hoặc chưa ai nhận; C trên phiếu của chính mình (phải **Nhận phiếu** trước khi xử lý; không sửa/xóa) | — | — |
 | payments | R, C, U (không xóa, chỉ hủy kèm lý do) | R phiếu của mình hoặc chưa ai nhận; C trên phiếu của chính mình (phải **Nhận phiếu** trước khi xử lý) | — | — |
 | users | CRUD | RU chính mình (họ tên, mật khẩu) | RU chính mình (họ tên, mật khẩu) | — |
+| students (ACC-01) | CRUD | R tất cả (gắn tay vào phiếu thuộc quyền) | R tất cả | Đăng ký qua `/api/student-auth/register` khi `features.accounts = true`; học viên chỉ R/U hồ sơ chính mình (không tự sửa `emailVerified`, `active`, `authProvider`, `consentAt`, `email`); tuyệt đối không vào `/admin` |
 | Xuất/xóa dữ liệu cá nhân (BR-PRV-02) | ✓ | — | — | — |
 
 ## Quy tắc triển khai quyền

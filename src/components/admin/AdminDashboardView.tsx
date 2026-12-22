@@ -42,6 +42,7 @@ import { DashboardWaitlistGroups } from './DashboardWaitlistGroups'
 function formatRecordCountLabel(slug: string, count: number): string {
   const formatted = new Intl.NumberFormat('vi-VN').format(count)
   if (slug === 'registrations') return `${formatted} phiếu`
+  if (slug === 'students') return `${formatted} học viên`
   if (slug === 'payments') return `${formatted} khoản`
   if (slug === 'courses') return `${formatted} khóa`
   if (slug === 'classes') return `${formatted} lớp`
@@ -83,7 +84,7 @@ export async function AdminDashboardView(props: ServerProps) {
   const isCrmRole = isAdmin || isConsultantUser(user)
 
   const displayName =
-    typeof user.name === 'string' && user.name.trim()
+    'name' in user && typeof user.name === 'string' && user.name.trim()
       ? user.name.trim()
       : typeof user.email === 'string' && user.email.trim()
         ? user.email.split('@')[0]!

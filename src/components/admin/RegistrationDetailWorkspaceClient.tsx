@@ -6,6 +6,7 @@ import React, { useMemo, useState, useTransition } from 'react'
 
 import type {
   RegistrationDetailWorkspaceData,
+  RegistrationLinkedStudentSummary,
   RegistrationTimelineItem,
 } from '@/lib/registration-workspace'
 
@@ -16,6 +17,7 @@ import {
   addQuickActivityNoteAction,
   updateRegistrationCertificateAction,
   updateRegistrationFollowUpAction,
+  updateRegistrationStudentAction,
 } from './registration-workspace/actions'
 
 export interface RegistrationDetailWorkspaceClientProps {
@@ -77,6 +79,16 @@ export function RegistrationDetailWorkspaceClient({
   const [certError, setCertError] = useState<string | null>(null)
   const [certSuccess, setCertSuccess] = useState<string | null>(null)
   const [isCertPending, startCertTransition] = useTransition()
+
+  const [linkedStudent, setLinkedStudent] = useState<RegistrationLinkedStudentSummary | null>(
+    data.linkedStudent,
+  )
+  const [studentSelectValue, setStudentSelectValue] = useState<string>(
+    data.linkedStudent ? String(data.linkedStudent.id) : '',
+  )
+  const [studentError, setStudentError] = useState<string | null>(null)
+  const [studentSuccess, setStudentSuccess] = useState<string | null>(null)
+  const [isStudentPending, startStudentTransition] = useTransition()
 
   // Merge newly appended local notes with server timeline (deduplicated by ID, newest on top)
   const timeline = useMemo(() => {
@@ -202,6 +214,27 @@ export function RegistrationDetailWorkspaceClient({
       setCertLabel(res.certificateNumber)
       setCertInput(res.certificateNumber ?? '')
       setCertSuccess(res.message)
+      router.refresh()
+    })
+  }
+
+  function handleSaveLinkedStudent(rawId: string | null) {
+    setStudentError(null)
+    setStudentSuccess(null)
+    const parsedId = rawId && /^\d+$/.test(rawId) ? Number(rawId) : null
+
+    startStudentTransition(async () => {
+      const res = await updateRegistrationStudentAction({
+        registrationId: data.id,
+        studentId: parsedId,
+      })
+      if (!res.ok) {
+        setStudentError(res.error)
+        return
+      }
+      setLinkedStudent(res.linkedStudent)
+      setStudentSelectValue(res.linkedStudent ? String(res.linkedStudent.id) : '')
+      setStudentSuccess(res.message)
       router.refresh()
     })
   }
@@ -341,6 +374,22 @@ export function RegistrationDetailWorkspaceClient({
                   <span className="bay-reg-kv-val">{data.consentAtLabel}</span>
                 </div>
               ) : null}
+              <div className="bay-reg-kv-row">
+                <span className="bay-reg-kv-key">Tài khoản học viên</span>
+                <span className="bay-reg-kv-val" data-testid="workspace-linked-student">
+                  {linkedStudent ? (
+                    <Link
+                      href={`/admin/collections/students/${linkedStudent.id}`}
+                      style={{ textDecoration: 'underline' }}
+                    >
+                      {linkedStudent.fullName}
+                      {linkedStudent.email ? ` (${linkedStudent.email})` : ''}
+                    </Link>
+                  ) : (
+                    'Chưa liên kết'
+                  )}
+                </span>
+              </div>
             </div>
 
             <div className="bay-reg-contact-actions">
@@ -418,6 +467,72 @@ export function RegistrationDetailWorkspaceClient({
                     data-testid="followup-success"
                   >
                     {followUpSuccess}
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+
+            {data.canAddQuickNote ? (
+              <div className="bay-reg-followup-box" data-testid="workspace-student-editor">
+                <label htmlFor="workspace-student-select" className="bay-reg-field-label">
+                  Tài khoản học viên (gắn thủ công sau khi xác minh)
+                </label>
+                <div className="bay-reg-followup-controls">
+                  <select
+                    id="workspace-student-select"
+                    className="bay-reg-select"
+                    value={studentSelectValue}
+                    onChange={(e) => {
+                      setStudentSelectValue(e.target.value)
+                      if (studentError) {
+                        setStudentError(null)
+                      }
+                    }}
+                    disabled={isStudentPending}
+                    data-testid="workspace-student-select"
+                  >
+                    <option value="">— Chưa liên kết tài khoản học viên —</option>
+                    {data.studentOptions.map((opt) => (
+                      <option key={opt.id} value={String(opt.id)}>
+                        {opt.fullName}
+                        {opt.email ? ` (${opt.email})` : ''}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    className="bay-reg-btn bay-reg-btn--primary bay-reg-btn--sm"
+                    disabled={isStudentPending}
+                    onClick={() => handleSaveLinkedStudent(studentSelectValue)}
+                    data-testid="workspace-student-save-btn"
+                  >
+                    {isStudentPending ? 'Đang lưu…' : 'Lưu liên kết'}
+                  </button>
+                  {linkedStudent ? (
+                    <button
+                      type="button"
+                      className="bay-reg-btn bay-reg-btn--sm"
+                      disabled={isStudentPending}
+                      onClick={() => handleSaveLinkedStudent(null)}
+                      data-testid="workspace-student-clear-btn"
+                    >
+                      Gỡ liên kết
+                    </button>
+                  ) : null}
+                </div>
+                {studentError ? (
+                  <div role="alert" className="bay-reg-alert" style={{ marginTop: '6px' }}>
+                    {studentError}
+                  </div>
+                ) : null}
+                {studentSuccess ? (
+                  <div
+                    role="status"
+                    className="bay-reg-success"
+                    style={{ marginTop: '6px' }}
+                    data-testid="workspace-student-success"
+                  >
+                    {studentSuccess}
                   </div>
                 ) : null}
               </div>

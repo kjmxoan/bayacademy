@@ -125,6 +125,12 @@ export interface RegistrationTimelineItem {
   note: string
 }
 
+export interface RegistrationLinkedStudentSummary {
+  id: number
+  fullName: string
+  email: string
+}
+
 export interface RegistrationDetailWorkspaceData {
   id: number
   code: string
@@ -138,6 +144,8 @@ export interface RegistrationDetailWorkspaceData {
   email: string | null
   zalo: string | null
   zaloHref: string | null
+  linkedStudent: RegistrationLinkedStudentSummary | null
+  studentOptions: RegistrationLinkedStudentSummary[]
   sourceLabel: string
   courseTitle: string
   className: string | null
@@ -742,7 +750,7 @@ export async function getRegistrationDetailWorkspace(
     return null
   }
 
-  const [assignmentState, transitionState, paymentState, activitiesRes, siteSettings] =
+  const [assignmentState, transitionState, paymentState, activitiesRes, siteSettings, studentsRes] =
     await Promise.all([
       getRegistrationAssignmentPanelState(payload, { registrationId: registration.id, user }),
       getRegistrationTransitionPanelState(payload, { registrationId: registration.id, user }),
@@ -765,6 +773,20 @@ export async function getRegistrationDetailWorkspace(
           overrideAccess: true,
         })
         .catch(() => null),
+      payload
+        .find({
+          collection: 'students',
+          sort: 'fullName',
+          limit: 200,
+          depth: 0,
+          select: {
+            fullName: true,
+            email: true,
+          },
+          user: user as never,
+          overrideAccess: false,
+        })
+        .catch(() => ({ docs: [] })),
     ])
 
   const status = registration.status as RegistrationStatus
@@ -854,6 +876,29 @@ export async function getRegistrationDetailWorkspace(
   const normalizedPhone = registration.phone.trim()
   const rawZalo = registration.zalo?.trim() || null
 
+  const studentObj =
+    registration.student && typeof registration.student === 'object'
+      ? (registration.student as { id?: number; fullName?: string; email?: string })
+      : null
+  const linkedStudent: RegistrationLinkedStudentSummary | null =
+    studentObj && typeof studentObj.id === 'number'
+      ? {
+          id: studentObj.id,
+          fullName:
+            studentObj.fullName?.trim() || studentObj.email?.trim() || `Học viên #${studentObj.id}`,
+          email: studentObj.email?.trim() || '',
+        }
+      : null
+
+  const studentOptions: RegistrationLinkedStudentSummary[] = studentsRes.docs.map((doc) => ({
+    id: doc.id,
+    fullName: doc.fullName?.trim() || doc.email?.trim() || `Học viên #${doc.id}`,
+    email: doc.email?.trim() || '',
+  }))
+  if (linkedStudent && !studentOptions.some((opt) => opt.id === linkedStudent.id)) {
+    studentOptions.unshift(linkedStudent)
+  }
+
   return {
     id: registration.id,
     code: registration.code,
@@ -867,6 +912,8 @@ export async function getRegistrationDetailWorkspace(
     email: registration.email?.trim() || null,
     zalo: rawZalo,
     zaloHref: buildZaloContactUrl(rawZalo || normalizedPhone),
+    linkedStudent,
+    studentOptions,
     sourceLabel: REGISTRATION_SOURCE_LABELS[registration.source] ?? registration.source,
     courseTitle,
     className,

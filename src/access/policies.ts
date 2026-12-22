@@ -4,6 +4,7 @@ import {
   activeOrStaff,
   anyone,
   canAccessAdmin,
+  canAccessContactRequest,
   canAccessRegistration,
   canAccessRelatedRegistrationRecord,
   canDeleteDraftOrAdmin,
@@ -11,7 +12,9 @@ import {
   isAdmin,
   isAdminOrConsultant,
   isAdminOrSelf,
+  isAdminOrSelfStudent,
   isEditorOrAdmin,
+  isStaffOrSelfStudent,
   nobody,
   publishedOrStaff,
   visibleOrStaff,
@@ -98,7 +101,7 @@ export const registrationAccess = {
 }
 
 export const contactRequestAccess = {
-  read: canAccessRegistration,
+  read: canAccessContactRequest,
   create: isAdminOrConsultant,
   update: canEditRegistration,
   delete: isAdmin,
@@ -137,5 +140,19 @@ export const userAccess = {
   read: isAdminOrSelf,
   create: isAdmin,
   update: isAdminOrSelf,
+  delete: isAdmin,
+}
+
+/**
+ * ACC-01: Student accounts are strictly separated from admin `users`:
+ * - Students NEVER access `/admin` (`admin: nobody`).
+ * - Students read/update ONLY their own profile (sensitive fields locked to admin at field level).
+ * - Admin & staff read all students; only Admin creates (via admin) or deletes.
+ */
+export const studentAccess = {
+  admin: (_args: { req: AccessArgs['req'] }): boolean => false,
+  read: isStaffOrSelfStudent,
+  create: isAdmin,
+  update: isAdminOrSelfStudent,
   delete: isAdmin,
 }

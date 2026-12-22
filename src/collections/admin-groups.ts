@@ -5,6 +5,7 @@ import { hasAnyRole, isAdminUser } from '@/access'
  */
 export const ADMIN_GROUPS = {
   ENROLLMENT: 'Tuyển sinh',
+  STUDENTS: 'Học viên & Đăng ký',
   COURSES_CLASSES: 'Khóa học & Lớp',
   WEBSITE_CONTENT: 'Nội dung website',
   SETTINGS: 'Cài đặt',
@@ -15,6 +16,7 @@ export type AdminGroup = (typeof ADMIN_GROUPS)[keyof typeof ADMIN_GROUPS]
 
 export const ADMIN_GROUP_LIST: readonly AdminGroup[] = [
   ADMIN_GROUPS.ENROLLMENT,
+  ADMIN_GROUPS.STUDENTS,
   ADMIN_GROUPS.COURSES_CLASSES,
   ADMIN_GROUPS.WEBSITE_CONTENT,
   ADMIN_GROUPS.SETTINGS,
@@ -46,6 +48,7 @@ export function hideUnlessConsultantOrAdmin({ user }: { user?: unknown }): boole
  */
 export const ADMIN_ENTITY_DESCRIPTIONS: Record<string, string> = {
   registrations: 'Theo dõi phiếu đăng ký mới, gọi tư vấn, giữ chỗ và xác nhận học phí.',
+  students: 'Quản lý tài khoản học viên đăng ký trên website và trạng thái xác thực email.',
   'contact-requests': 'Tiếp nhận và theo dõi xử lý yêu cầu liên hệ và khiếu nại gửi từ website.',
   payments: 'Lịch sử các khoản chuyển khoản và thu tiền mặt của học viên.',
   courses: 'Thông tin chương trình đào tạo, học phí tham khảo và lộ trình học.',
