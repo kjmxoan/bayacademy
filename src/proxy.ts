@@ -1,10 +1,12 @@
 import { type NextRequest, NextResponse } from 'next/server'
 
 import { getTrailingSlashRedirectPath, isTrailingSlashExcludedPath } from '@/domain/redirects'
+import { GOOGLE_NOTICE_COOKIE_NAME } from '@/domain/student/shared'
 import { isPolicyAliasPath } from '@/lib/policy-routes'
 import { resolveProxyCacheControl } from '@/lib/public-cache-headers'
 import { lookupRedirectInDb } from '@/lib/redirects-db'
 import { getRobotsTagHeaderValue } from '@/lib/site-env'
+import { buildExpiredGoogleNoticeCookieHeader } from '@/lib/student-auth-cookie'
 
 function applyStagingRobotsHeader(
   response: NextResponse,
@@ -82,6 +84,12 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   ) {
     response.headers.set('X-Robots-Tag', 'noindex, nofollow')
     response.headers.set('Cache-Control', 'no-store, private')
+    if (
+      (pathname === '/account' || pathname === '/account/') &&
+      request.cookies.get(GOOGLE_NOTICE_COOKIE_NAME)
+    ) {
+      response.headers.append('Set-Cookie', buildExpiredGoogleNoticeCookieHeader())
+    }
     return response
   }
 

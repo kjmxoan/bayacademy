@@ -7,6 +7,7 @@ import React from 'react'
 import { StudentRegisterForm } from '@/components/account/StudentRegisterForm'
 import { BayWorldZoneHero } from '@/components/layout/BayWorldZoneHero'
 import { Container } from '@/components/ui'
+import { getGoogleLoginStatusMessage, sanitizeStudentRedirectPath } from '@/domain/student/shared'
 import { buildPublicPageMetadata } from '@/lib/seo'
 import { loadSiteSeoSettings } from '@/lib/site-seo'
 import { loadStudentAccountSettings } from '@/lib/student-auth'
@@ -27,17 +28,28 @@ export async function generateMetadata(): Promise<Metadata> {
   })
 }
 
-export default async function RegisterPage() {
+export default async function RegisterPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string | string[]; google?: string | string[] }>
+}) {
   const payload = await getPayload({ config })
-  const { accountsEnabled, consentText } = await loadStudentAccountSettings(payload)
+  const { accountsEnabled, googleLoginAvailable, consentText } =
+    await loadStudentAccountSettings(payload)
   if (!accountsEnabled) {
     notFound()
   }
 
+  const sp = await searchParams
+  const rawNext = Array.isArray(sp.next) ? sp.next[0] : sp.next
+  const rawGoogle = Array.isArray(sp.google) ? sp.google[0] : sp.google
+  const safeNext = sanitizeStudentRedirectPath(rawNext, '/account/')
+  const googleAlertMessage = getGoogleLoginStatusMessage(rawGoogle)
+
   const reqHeaders = await headers()
   const student = await getAuthenticatedStudentFromHeaders(payload, reqHeaders).catch(() => null)
   if (student) {
-    redirect('/account/')
+    redirect(safeNext)
   }
 
   return (
@@ -62,7 +74,12 @@ export default async function RegisterPage() {
       <section className="bay-clean-page-body bg-surface py-12 sm:py-16">
         <Container>
           <div className="mx-auto max-w-xl">
-            <StudentRegisterForm consentText={consentText} />
+            <StudentRegisterForm
+              consentText={consentText}
+              googleLoginAvailable={googleLoginAvailable}
+              nextPath={safeNext}
+              googleAlertMessage={googleAlertMessage}
+            />
           </div>
         </Container>
       </section>

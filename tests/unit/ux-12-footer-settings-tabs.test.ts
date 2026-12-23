@@ -63,6 +63,7 @@ const BASELINE_SITE_SETTINGS_DATA_PATHS = [
   'features',
   'features.store',
   'features.accounts',
+  'features.googleLogin',
   'features.onlinePayment',
   'legal',
   'legal.consentText',

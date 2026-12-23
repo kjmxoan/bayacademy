@@ -216,6 +216,7 @@ describe('ACC-01 — Student accounts domain validation, open-redirect guard, sc
         'fullName',
         'email',
         'phone',
+        'authProvider',
         'emailVerified',
         'createdAt',
       ])
@@ -422,11 +423,13 @@ describe('ACC-01 — Student accounts domain validation, open-redirect guard, sc
         phone: '0912345678',
         emailVerified: false,
         authProvider: 'password',
+        googleLinked: false,
         consentAt: '2026-12-22T00:00:00.000Z',
       })
       expect('hash' in pub).toBe(false)
       expect('salt' in pub).toBe(false)
       expect('sessions' in pub).toBe(false)
+      expect('googleSub' in pub).toBe(false)
 
       const mockPayload = {
         config: { cookiePrefix: 'payload' },

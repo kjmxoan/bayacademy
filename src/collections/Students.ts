@@ -22,7 +22,7 @@ export const Students: CollectionConfig = {
   },
   admin: {
     useAsTitle: 'fullName',
-    defaultColumns: ['fullName', 'email', 'phone', 'emailVerified', 'createdAt'],
+    defaultColumns: ['fullName', 'email', 'phone', 'authProvider', 'emailVerified', 'createdAt'],
     group: ADMIN_GROUPS.STUDENTS,
     description:
       'Quản lý tài khoản học viên đăng ký trên website công khai, tách riêng khỏi tài khoản quản trị.',
@@ -85,6 +85,11 @@ export const Students: CollectionConfig = {
           }
         } else if (data.phone === '') {
           data.phone = null
+        }
+
+        if (typeof data.googleSub === 'string') {
+          const trimmedSub = data.googleSub.trim()
+          data.googleSub = trimmedSub.length > 0 ? trimmedSub : null
         }
 
         if (typeof data.password === 'string') {
@@ -213,6 +218,23 @@ export const Students: CollectionConfig = {
         description: 'Nguồn xác thực của tài khoản học viên (Email & Mật khẩu hoặc Google).',
       },
       access: {
+        create: isAdminField,
+        update: isAdminField,
+      },
+    },
+    {
+      name: 'googleSub',
+      type: 'text',
+      label: 'Google Subject ID (sub)',
+      unique: true,
+      index: true,
+      admin: {
+        readOnly: true,
+        description:
+          'Mã định danh duy nhất từ tài khoản Google đã liên kết (chỉ Quản trị viên xem, không chỉnh sửa tay).',
+      },
+      access: {
+        read: isAdminField,
         create: isAdminField,
         update: isAdminField,
       },

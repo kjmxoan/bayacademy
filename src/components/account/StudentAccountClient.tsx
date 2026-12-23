@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation'
 import React, { useState } from 'react'
 
 import {
+  GOOGLE_ACCOUNT_SECURITY_NOTICE,
+  GOOGLE_NO_PASSWORD_MESSAGE,
   STUDENT_AUTH_CHANGE_EVENT,
   STUDENT_MIN_PASSWORD_LENGTH,
   type StudentCourseRegistrationItem,
@@ -14,6 +16,7 @@ import {
 export interface StudentAccountClientProps {
   initialProfile: StudentPublicProfile
   registrations: StudentCourseRegistrationItem[]
+  initialGoogleSecurityNotice?: boolean
 }
 
 function getStatusBadgeClasses(status: string): string {
@@ -30,7 +33,11 @@ function getStatusBadgeClasses(status: string): string {
   }
 }
 
-export function StudentAccountClient({ initialProfile, registrations }: StudentAccountClientProps) {
+export function StudentAccountClient({
+  initialProfile,
+  registrations,
+  initialGoogleSecurityNotice = false,
+}: StudentAccountClientProps) {
   const router = useRouter()
   const [profile, setProfile] = useState<StudentPublicProfile>(initialProfile)
   const [fullName, setFullName] = useState(initialProfile.fullName)
@@ -170,6 +177,16 @@ export function StudentAccountClient({ initialProfile, registrations }: StudentA
 
   return (
     <div className="space-y-8" data-testid="student-account-page">
+      {initialGoogleSecurityNotice ? (
+        <div
+          role="status"
+          data-testid="account-google-security-notice"
+          className="rounded-btn border border-warning/35 bg-warning-bg px-4 py-3.5 text-sm font-medium text-warning"
+        >
+          {GOOGLE_ACCOUNT_SECURITY_NOTICE}
+        </div>
+      ) : null}
+
       {/* Top account bar */}
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-card border border-border bg-card p-5 sm:p-6">
         <div className="min-w-0 space-y-1">
@@ -183,6 +200,14 @@ export function StudentAccountClient({ initialProfile, registrations }: StudentA
             <span className="inline-flex items-center rounded-chip border border-border bg-surface px-2.5 py-0.5 font-mono text-xs text-text">
               {profile.emailVerified ? 'Email đã xác thực' : 'Chưa xác thực email'}
             </span>
+            {profile.googleLinked ? (
+              <span
+                data-testid="account-google-linked-badge"
+                className="inline-flex items-center rounded-chip border border-success/35 bg-success-bg px-2.5 py-0.5 font-mono text-xs font-medium text-success"
+              >
+                Đã liên kết Google
+              </span>
+            ) : null}
           </div>
           <p className="break-all font-mono text-xs text-muted sm:text-[13px]">
             {profile.email}
@@ -419,104 +444,115 @@ export function StudentAccountClient({ initialProfile, registrations }: StudentA
             Đổi mật khẩu
           </h2>
 
-          <form
-            onSubmit={handleChangePassword}
-            noValidate
-            data-testid="account-password-form"
-            className="mt-5 space-y-4"
-          >
-            {passwordNotice ? (
-              <div
-                role={passwordNotice.tone === 'error' ? 'alert' : 'status'}
-                data-testid="account-password-notice"
-                className={`rounded-btn border px-3.5 py-2.5 text-sm font-medium ${
-                  passwordNotice.tone === 'error'
-                    ? 'border-danger/35 bg-danger-bg text-danger'
-                    : 'border-success/35 bg-success-bg text-success'
-                }`}
-              >
-                {passwordNotice.text}
-              </div>
-            ) : null}
-
-            <div className="space-y-1.5">
-              <label htmlFor="pwd-current" className="block text-sm font-semibold text-text">
-                Mật khẩu hiện tại <span className="text-danger">*</span>
-              </label>
-              <input
-                id="pwd-current"
-                name="currentPassword"
-                type="password"
-                autoComplete="current-password"
-                required
-                value={currentPassword}
-                disabled={passwordSaving}
-                aria-invalid={Boolean(passwordFieldErrors.currentPassword)}
-                onChange={(e) => setCurrentPassword(e.target.value)}
-                className="bay-input min-h-[44px] w-full px-3.5 py-2 text-sm"
-              />
-              {passwordFieldErrors.currentPassword ? (
-                <p className="text-xs font-medium text-danger">
-                  {passwordFieldErrors.currentPassword}
-                </p>
-              ) : null}
-            </div>
-
-            <div className="space-y-1.5">
-              <label htmlFor="pwd-new" className="block text-sm font-semibold text-text">
-                Mật khẩu mới <span className="text-danger">*</span>
-              </label>
-              <input
-                id="pwd-new"
-                name="newPassword"
-                type="password"
-                autoComplete="new-password"
-                required
-                minLength={STUDENT_MIN_PASSWORD_LENGTH}
-                value={newPassword}
-                disabled={passwordSaving}
-                aria-invalid={Boolean(passwordFieldErrors.newPassword)}
-                onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="Tối thiểu 8 ký tự"
-                className="bay-input min-h-[44px] w-full px-3.5 py-2 text-sm"
-              />
-              {passwordFieldErrors.newPassword ? (
-                <p className="text-xs font-medium text-danger">{passwordFieldErrors.newPassword}</p>
-              ) : null}
-            </div>
-
-            <div className="space-y-1.5">
-              <label htmlFor="pwd-confirm" className="block text-sm font-semibold text-text">
-                Nhập lại mật khẩu mới <span className="text-danger">*</span>
-              </label>
-              <input
-                id="pwd-confirm"
-                name="confirmNewPassword"
-                type="password"
-                autoComplete="new-password"
-                required
-                value={confirmNewPassword}
-                disabled={passwordSaving}
-                aria-invalid={Boolean(passwordFieldErrors.confirmNewPassword)}
-                onChange={(e) => setConfirmNewPassword(e.target.value)}
-                className="bay-input min-h-[44px] w-full px-3.5 py-2 text-sm"
-              />
-              {passwordFieldErrors.confirmNewPassword ? (
-                <p className="text-xs font-medium text-danger">
-                  {passwordFieldErrors.confirmNewPassword}
-                </p>
-              ) : null}
-            </div>
-
-            <button
-              type="submit"
-              disabled={passwordSaving}
-              data-testid="account-password-submit"
-              className="bay-btn-secondary inline-flex min-h-[48px] items-center justify-center rounded-btn px-5 py-2.5 text-sm font-semibold transition-colors disabled:opacity-60"
+          {profile.authProvider === 'google' ? (
+            <p
+              data-testid="account-google-no-password"
+              className="mt-5 rounded-btn border border-border bg-surface px-4 py-3.5 text-sm leading-relaxed text-muted"
             >
-              {passwordSaving ? 'Đang cập nhật...' : 'Đổi mật khẩu'}
-            </button>
-          </form>
+              {GOOGLE_NO_PASSWORD_MESSAGE}
+            </p>
+          ) : (
+            <form
+              onSubmit={handleChangePassword}
+              noValidate
+              data-testid="account-password-form"
+              className="mt-5 space-y-4"
+            >
+              {passwordNotice ? (
+                <div
+                  role={passwordNotice.tone === 'error' ? 'alert' : 'status'}
+                  data-testid="account-password-notice"
+                  className={`rounded-btn border px-3.5 py-2.5 text-sm font-medium ${
+                    passwordNotice.tone === 'error'
+                      ? 'border-danger/35 bg-danger-bg text-danger'
+                      : 'border-success/35 bg-success-bg text-success'
+                  }`}
+                >
+                  {passwordNotice.text}
+                </div>
+              ) : null}
+
+              <div className="space-y-1.5">
+                <label htmlFor="pwd-current" className="block text-sm font-semibold text-text">
+                  Mật khẩu hiện tại <span className="text-danger">*</span>
+                </label>
+                <input
+                  id="pwd-current"
+                  name="currentPassword"
+                  type="password"
+                  autoComplete="current-password"
+                  required
+                  value={currentPassword}
+                  disabled={passwordSaving}
+                  aria-invalid={Boolean(passwordFieldErrors.currentPassword)}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  className="bay-input min-h-[44px] w-full px-3.5 py-2 text-sm"
+                />
+                {passwordFieldErrors.currentPassword ? (
+                  <p className="text-xs font-medium text-danger">
+                    {passwordFieldErrors.currentPassword}
+                  </p>
+                ) : null}
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="pwd-new" className="block text-sm font-semibold text-text">
+                  Mật khẩu mới <span className="text-danger">*</span>
+                </label>
+                <input
+                  id="pwd-new"
+                  name="newPassword"
+                  type="password"
+                  autoComplete="new-password"
+                  required
+                  minLength={STUDENT_MIN_PASSWORD_LENGTH}
+                  value={newPassword}
+                  disabled={passwordSaving}
+                  aria-invalid={Boolean(passwordFieldErrors.newPassword)}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="Tối thiểu 8 ký tự"
+                  className="bay-input min-h-[44px] w-full px-3.5 py-2 text-sm"
+                />
+                {passwordFieldErrors.newPassword ? (
+                  <p className="text-xs font-medium text-danger">
+                    {passwordFieldErrors.newPassword}
+                  </p>
+                ) : null}
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="pwd-confirm" className="block text-sm font-semibold text-text">
+                  Nhập lại mật khẩu mới <span className="text-danger">*</span>
+                </label>
+                <input
+                  id="pwd-confirm"
+                  name="confirmNewPassword"
+                  type="password"
+                  autoComplete="new-password"
+                  required
+                  value={confirmNewPassword}
+                  disabled={passwordSaving}
+                  aria-invalid={Boolean(passwordFieldErrors.confirmNewPassword)}
+                  onChange={(e) => setConfirmNewPassword(e.target.value)}
+                  className="bay-input min-h-[44px] w-full px-3.5 py-2 text-sm"
+                />
+                {passwordFieldErrors.confirmNewPassword ? (
+                  <p className="text-xs font-medium text-danger">
+                    {passwordFieldErrors.confirmNewPassword}
+                  </p>
+                ) : null}
+              </div>
+
+              <button
+                type="submit"
+                disabled={passwordSaving}
+                data-testid="account-password-submit"
+                className="bay-btn-secondary inline-flex min-h-[48px] items-center justify-center rounded-btn px-5 py-2.5 text-sm font-semibold transition-colors disabled:opacity-60"
+              >
+                {passwordSaving ? 'Đang cập nhật...' : 'Đổi mật khẩu'}
+              </button>
+            </form>
+          )}
         </section>
       </div>
     </div>

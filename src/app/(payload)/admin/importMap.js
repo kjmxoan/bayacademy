@@ -51,6 +51,7 @@ import { ClassPublishStatusField as ClassPublishStatusField_d3ce35303174ace57492
 import { ClassCancelField as ClassCancelField_903edb5618fa52b2e4a0f3fed731a31e } from '../../../components/admin/ClassCancelField'
 import { ClassListView as ClassListView_5c1d00be829d902e677f3a7b0c7481fe } from '../../../components/admin/ClassListView'
 import { SiteSettingsBankWarningField as SiteSettingsBankWarningField_615d78c13eec711b56f060713d2bb9b1 } from '../../../components/admin/SiteSettingsBankWarningField'
+import { SiteSettingsGoogleOAuthWarningField as SiteSettingsGoogleOAuthWarningField_3c9d369ef31b69a2df683fc0c2638d03 } from '../../../components/admin/SiteSettingsGoogleOAuthWarningField'
 import { NavigationEditorView as NavigationEditorView_3b0ea43d98c591c164653812353fa623 } from '../../../components/admin/NavigationEditorView'
 import { NavigationAdvancedFormView as NavigationAdvancedFormView_39016713bb40fe3ac2e26ef8ba15c5c5 } from '../../../components/admin/NavigationAdvancedFormView'
 import { AdminUserAvatar as AdminUserAvatar_327638342eb8ad834305ba3181e38649 } from '../../../components/admin/AdminUserAvatar'
@@ -123,6 +124,7 @@ export const importMap = {
   "./components/admin/ClassCancelField#ClassCancelField": ClassCancelField_903edb5618fa52b2e4a0f3fed731a31e,
   "./components/admin/ClassListView#ClassListView": ClassListView_5c1d00be829d902e677f3a7b0c7481fe,
   "./components/admin/SiteSettingsBankWarningField#SiteSettingsBankWarningField": SiteSettingsBankWarningField_615d78c13eec711b56f060713d2bb9b1,
+  "./components/admin/SiteSettingsGoogleOAuthWarningField#SiteSettingsGoogleOAuthWarningField": SiteSettingsGoogleOAuthWarningField_3c9d369ef31b69a2df683fc0c2638d03,
   "./components/admin/NavigationEditorView#NavigationEditorView": NavigationEditorView_3b0ea43d98c591c164653812353fa623,
   "./components/admin/NavigationAdvancedFormView#NavigationAdvancedFormView": NavigationAdvancedFormView_39016713bb40fe3ac2e26ef8ba15c5c5,
   "./components/admin/AdminUserAvatar#AdminUserAvatar": AdminUserAvatar_327638342eb8ad834305ba3181e38649,

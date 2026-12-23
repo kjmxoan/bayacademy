@@ -3,6 +3,7 @@ import crypto from 'node:crypto'
 import type { AuthStrategy, Payload } from 'payload'
 
 import {
+  GOOGLE_NOTICE_COOKIE_NAME,
   STUDENT_COOKIE_NAME,
   STUDENT_TOKEN_EXPIRATION_SECONDS,
   type StudentAuthProvider,
@@ -20,6 +21,7 @@ export interface AuthenticatedStudent {
   emailVerified: boolean
   active: boolean
   authProvider: StudentAuthProvider
+  googleLinked: boolean
   consentAt: string | null
   _sid?: string
   _strategy?: string
@@ -173,6 +175,39 @@ export function buildExpiredStudentCookieHeader(): string {
   return parts.join('; ')
 }
 
+export function buildGoogleNoticeCookieHeader(
+  secure: boolean = process.env.NODE_ENV === 'production',
+): string {
+  const parts = [
+    `${GOOGLE_NOTICE_COOKIE_NAME}=1`,
+    'Path=/account/',
+    'HttpOnly',
+    'SameSite=Lax',
+    'Max-Age=300',
+  ]
+  if (secure) {
+    parts.push('Secure')
+  }
+  return parts.join('; ')
+}
+
+export function buildExpiredGoogleNoticeCookieHeader(
+  secure: boolean = process.env.NODE_ENV === 'production',
+): string {
+  const parts = [
+    `${GOOGLE_NOTICE_COOKIE_NAME}=`,
+    'Path=/account/',
+    'HttpOnly',
+    'SameSite=Lax',
+    'Max-Age=0',
+    'Expires=Thu, 01 Jan 1970 00:00:00 GMT',
+  ]
+  if (secure) {
+    parts.push('Secure')
+  }
+  return parts.join('; ')
+}
+
 export function toStudentPublicProfile(doc: {
   id: number | string
   fullName?: string | null
@@ -180,8 +215,14 @@ export function toStudentPublicProfile(doc: {
   phone?: string | null
   emailVerified?: boolean | null
   authProvider?: string | null
+  googleSub?: string | null
+  googleLinked?: boolean | null
   consentAt?: string | null
 }): StudentPublicProfile {
+  const googleLinked =
+    doc.googleLinked === true ||
+    (typeof doc.googleSub === 'string' && doc.googleSub.trim().length > 0)
+
   return {
     id: Number(doc.id),
     fullName: typeof doc.fullName === 'string' ? doc.fullName : '',
@@ -189,6 +230,7 @@ export function toStudentPublicProfile(doc: {
     phone: typeof doc.phone === 'string' ? doc.phone : '',
     emailVerified: doc.emailVerified === true,
     authProvider: doc.authProvider === 'google' ? 'google' : 'password',
+    googleLinked,
     consentAt: typeof doc.consentAt === 'string' ? doc.consentAt : null,
   }
 }
@@ -240,6 +282,7 @@ export async function verifyStudentToken(
     emailVerified: record.emailVerified === true,
     active: record.active !== false,
     authProvider: record.authProvider === 'google' ? 'google' : 'password',
+    googleLinked: typeof record.googleSub === 'string' && record.googleSub.trim().length > 0,
     consentAt: typeof record.consentAt === 'string' ? record.consentAt : null,
     ...(decoded.sid ? { _sid: decoded.sid } : {}),
     _strategy: 'student-cookie-jwt',

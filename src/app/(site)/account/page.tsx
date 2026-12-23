@@ -7,11 +7,13 @@ import React from 'react'
 import { StudentAccountClient } from '@/components/account/StudentAccountClient'
 import { BayWorldZoneHero } from '@/components/layout/BayWorldZoneHero'
 import { Container } from '@/components/ui'
+import { GOOGLE_NOTICE_COOKIE_NAME } from '@/domain/student/shared'
 import { buildPublicPageMetadata } from '@/lib/seo'
 import { loadSiteSeoSettings } from '@/lib/site-seo'
 import { loadStudentAccountSettings, loadStudentRegistrations } from '@/lib/student-auth'
 import {
   getAuthenticatedStudentFromHeaders,
+  parseCookieHeader,
   toStudentPublicProfile,
 } from '@/lib/student-auth-cookie'
 import config from '@/payload.config'
@@ -44,6 +46,8 @@ export default async function AccountPage() {
   }
 
   const registrations = await loadStudentRegistrations(payload, student)
+  const incomingCookies = parseCookieHeader(reqHeaders.get('cookie'))
+  const initialGoogleSecurityNotice = incomingCookies.get(GOOGLE_NOTICE_COOKIE_NAME) === '1'
 
   return (
     <>
@@ -68,6 +72,7 @@ export default async function AccountPage() {
           <StudentAccountClient
             initialProfile={toStudentPublicProfile(student)}
             registrations={registrations}
+            initialGoogleSecurityNotice={initialGoogleSecurityNotice}
           />
         </Container>
       </section>

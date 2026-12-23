@@ -23,6 +23,26 @@ export const GENERIC_LOGIN_ERROR_MESSAGE = 'Email hoặc mật khẩu không đ�
 
 export const STUDENT_AUTH_CHANGE_EVENT = 'bay:student-auth-change'
 
+export const GOOGLE_NOTICE_COOKIE_NAME = 'bay-student-google-notice'
+
+export const GOOGLE_ACCOUNT_SECURITY_NOTICE =
+  'Tài khoản đã được xác minh qua Google. Mật khẩu cũ đã bị vô hiệu hóa vì lý do bảo mật.'
+
+export const GOOGLE_NO_PASSWORD_MESSAGE = 'Bạn đăng nhập bằng Google nên không cần mật khẩu.'
+
+export function getGoogleLoginStatusMessage(code: string | null | undefined): string | null {
+  switch (code) {
+    case 'cancelled':
+      return 'Bạn đã hủy đăng nhập bằng Google.'
+    case 'error':
+      return 'Không thể đăng nhập bằng Google lúc này. Vui lòng thử lại hoặc dùng email.'
+    case 'disabled':
+      return 'Tài khoản của bạn hiện đã bị vô hiệu hóa. Vui lòng liên hệ BAY Academy để được hỗ trợ.'
+    default:
+      return null
+  }
+}
+
 export interface StudentPublicProfile {
   id: number
   fullName: string
@@ -30,6 +50,7 @@ export interface StudentPublicProfile {
   phone: string
   emailVerified: boolean
   authProvider: StudentAuthProvider
+  googleLinked?: boolean
   consentAt: string | null
 }
 

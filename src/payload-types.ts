@@ -368,6 +368,10 @@ export interface Student {
    * Nguồn xác thực của tài khoản học viên (Email & Mật khẩu hoặc Google).
    */
   authProvider?: ('password' | 'google') | null;
+  /**
+   * Mã định danh duy nhất từ tài khoản Google đã liên kết (chỉ Quản trị viên xem, không chỉnh sửa tay).
+   */
+  googleSub?: string | null;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -2612,6 +2616,7 @@ export interface StudentsSelect<T extends boolean = true> {
   consentAt?: T;
   active?: T;
   authProvider?: T;
+  googleSub?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;
@@ -3461,6 +3466,10 @@ export interface SiteSetting {
      */
     accounts: boolean;
     /**
+     * Bật nút "Tiếp tục với Google" trên trang Đăng nhập và Đăng ký (chỉ hoạt động khi đã bật tài khoản học viên và cấu hình đủ biến môi trường Google OAuth trên server). Mặc định tắt.
+     */
+    googleLogin?: boolean | null;
+    /**
      * Tính năng giai đoạn 2; giai đoạn 1 xác nhận chuyển khoản thủ công.
      */
     onlinePayment: boolean;
@@ -3813,6 +3822,7 @@ export interface SiteSettingsSelect<T extends boolean = true> {
     | {
         store?: T;
         accounts?: T;
+        googleLogin?: T;
         onlinePayment?: T;
       };
   legal?:

@@ -7,7 +7,7 @@ import React from 'react'
 import { StudentLoginForm } from '@/components/account/StudentLoginForm'
 import { BayWorldZoneHero } from '@/components/layout/BayWorldZoneHero'
 import { Container } from '@/components/ui'
-import { sanitizeStudentRedirectPath } from '@/domain/student/shared'
+import { getGoogleLoginStatusMessage, sanitizeStudentRedirectPath } from '@/domain/student/shared'
 import { buildPublicPageMetadata } from '@/lib/seo'
 import { loadSiteSeoSettings } from '@/lib/site-seo'
 import { loadStudentAccountSettings } from '@/lib/student-auth'
@@ -31,17 +31,19 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string | string[] }>
+  searchParams: Promise<{ next?: string | string[]; google?: string | string[] }>
 }) {
   const payload = await getPayload({ config })
-  const { accountsEnabled } = await loadStudentAccountSettings(payload)
+  const { accountsEnabled, googleLoginAvailable } = await loadStudentAccountSettings(payload)
   if (!accountsEnabled) {
     notFound()
   }
 
   const sp = await searchParams
   const rawNext = Array.isArray(sp.next) ? sp.next[0] : sp.next
+  const rawGoogle = Array.isArray(sp.google) ? sp.google[0] : sp.google
   const safeNext = sanitizeStudentRedirectPath(rawNext, '/account/')
+  const googleAlertMessage = getGoogleLoginStatusMessage(rawGoogle)
 
   const reqHeaders = await headers()
   const student = await getAuthenticatedStudentFromHeaders(payload, reqHeaders).catch(() => null)
@@ -70,7 +72,11 @@ export default async function LoginPage({
       <section className="bay-clean-page-body bg-surface py-12 sm:py-16">
         <Container>
           <div className="mx-auto max-w-md">
-            <StudentLoginForm nextPath={safeNext} />
+            <StudentLoginForm
+              nextPath={safeNext}
+              googleLoginAvailable={googleLoginAvailable}
+              googleAlertMessage={googleAlertMessage}
+            />
           </div>
         </Container>
       </section>
