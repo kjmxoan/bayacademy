@@ -11,9 +11,13 @@ import {
   loadHomepageEditorData,
   loadHomepageSelectableDocs,
   removeHomepageSlotItem,
+  reorderHomepageBlocks,
   toggleHomepageHeroBackdropMedia,
   toggleHomepageSlotEnabled,
+  updateHomepageCampaignConfig,
+  updateHomepageExploreItems,
   updateHomepageHeroMedia,
+  updateHomepageProofConfig,
   updateHomepageSlotItem,
   updateHomepageSlotSettings,
   updateHomepageTrustStats,
@@ -274,6 +278,106 @@ export async function updateHomepageTrustStatsAction(input: {
     safeRevalidateAdminHomepage()
     const data = await loadHomepageEditorData(payload, user)
     return { ok: true, data, message: 'Đã lưu dải số liệu uy tín và cập nhật trang chủ.' }
+  } catch (err) {
+    return { ok: false, error: formatActionError(err) }
+  }
+}
+
+export async function reorderHomepageBlocksAction(input: {
+  orderedSlotKeys: string[]
+}): Promise<HomepageEditorActionResult> {
+  try {
+    const { payload, user } = await getAuthenticatedContext()
+    await reorderHomepageBlocks(payload, {
+      user,
+      orderedSlotKeys: input.orderedSlotKeys,
+    })
+    safeRevalidateAdminHomepage()
+    const data = await loadHomepageEditorData(payload, user)
+    return { ok: true, data, message: 'Đã cập nhật thứ tự các khối trên trang chủ.' }
+  } catch (err) {
+    return { ok: false, error: formatActionError(err) }
+  }
+}
+
+export async function updateHomepageCampaignAction(input: {
+  slotId: number | string
+  title?: string | null
+  eyebrow?: string | null
+  secondaryCtaLabel?: string | null
+  secondaryCtaHref?: string | null
+  footnote?: string | null
+  courseIds: (number | string)[]
+}): Promise<HomepageEditorActionResult> {
+  try {
+    const { payload, user } = await getAuthenticatedContext()
+    await updateHomepageCampaignConfig(payload, {
+      user,
+      slotId: input.slotId,
+      title: input.title,
+      eyebrow: input.eyebrow,
+      secondaryCtaLabel: input.secondaryCtaLabel,
+      secondaryCtaHref: input.secondaryCtaHref,
+      footnote: input.footnote,
+      courseIds: input.courseIds,
+    })
+    safeRevalidateAdminHomepage()
+    const data = await loadHomepageEditorData(payload, user)
+    return { ok: true, data, message: 'Đã lưu cấu hình khối Tuyển sinh chứng chỉ.' }
+  } catch (err) {
+    return { ok: false, error: formatActionError(err) }
+  }
+}
+
+export async function updateHomepageExploreAction(input: {
+  slotId: number | string
+  title?: string | null
+  subtitle?: string | null
+  items: {
+    id?: string
+    imageId: number | string | null
+    title: string
+    description: string
+    href: string
+  }[]
+}): Promise<HomepageEditorActionResult> {
+  try {
+    const { payload, user } = await getAuthenticatedContext()
+    await updateHomepageExploreItems(payload, {
+      user,
+      slotId: input.slotId,
+      title: input.title,
+      subtitle: input.subtitle,
+      items: input.items,
+    })
+    safeRevalidateAdminHomepage()
+    const data = await loadHomepageEditorData(payload, user)
+    return { ok: true, data, message: 'Đã lưu cấu hình khối Khám phá.' }
+  } catch (err) {
+    return { ok: false, error: formatActionError(err) }
+  }
+}
+
+export async function updateHomepageProofAction(input: {
+  slotId: number | string
+  title?: string | null
+  subtitle?: string | null
+  storyId: number | string | null
+  personId: number | string | null
+}): Promise<HomepageEditorActionResult> {
+  try {
+    const { payload, user } = await getAuthenticatedContext()
+    await updateHomepageProofConfig(payload, {
+      user,
+      slotId: input.slotId,
+      title: input.title,
+      subtitle: input.subtitle,
+      storyId: input.storyId,
+      personId: input.personId,
+    })
+    safeRevalidateAdminHomepage()
+    const data = await loadHomepageEditorData(payload, user)
+    return { ok: true, data, message: 'Đã lưu cấu hình khối Bay thật. Người thật.' }
   } catch (err) {
     return { ok: false, error: formatActionError(err) }
   }

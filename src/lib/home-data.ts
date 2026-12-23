@@ -5,24 +5,32 @@ import { DEFAULT_ALMOST_FULL_SEATS } from '@/domain/class'
 import { CACHE_TAGS, HOME_REVALIDATE_SECONDS } from '@/lib/cache'
 import { loadSeatsTakenByClassIds } from '@/lib/course-data'
 import {
+  type CampaignBlockProps,
   type CommunityBlockProps,
   type CourseClassSummaryInput,
   type CourseGridBlockProps,
   type CourseTaxonomyTermInput,
+  type ExploreBlockProps,
+  type ExploreRawItemInput,
   type HeroBlockProps,
   HOME_SLOT_KEYS,
   type HomeSlotKey,
   type HotTrendBlockProps,
+  mapCampaignBlockProps,
   mapCommunityBlockProps,
   mapCourseGridBlockProps,
+  mapExploreBlockProps,
   mapHeroBlockProps,
   mapHotTrendBlockProps,
   mapProjectFeatureGridProps,
+  mapProofBlockProps,
   mapScheduleListBlockProps,
   mapStudentStoriesBlockProps,
   mapWhyBayBlockProps,
   type ProjectFeatureGridBlockProps,
+  type ProofBlockProps,
   type ScheduleListBlockProps,
+  sortHomepageSlotKeys,
   type StudentStoriesBlockProps,
   type WhyBayBlockProps,
 } from '@/lib/home-props'
@@ -38,13 +46,24 @@ import config from '@/payload.config'
 
 export type HomeRenderSection =
   | { kind: 'hero'; key: string; props: HeroBlockProps }
+  | { kind: 'campaign'; key: string; props: CampaignBlockProps }
   | { kind: 'hot_trend'; key: string; props: HotTrendBlockProps }
   | { kind: 'courses'; key: string; props: CourseGridBlockProps }
+  | { kind: 'explore'; key: string; props: ExploreBlockProps }
   | { kind: 'schedule'; key: string; props: ScheduleListBlockProps }
   | { kind: 'projects'; key: string; props: ProjectFeatureGridBlockProps }
   | { kind: 'student_stories'; key: string; props: StudentStoriesBlockProps }
+  | { kind: 'proof'; key: string; props: ProofBlockProps }
   | { kind: 'why_bay'; key: string; props: WhyBayBlockProps }
   | { kind: 'community'; key: string; props: CommunityBlockProps }
+
+const DEFAULT_HOME_SLOT_ORDER = new Map<string, number>(
+  HOME_SLOT_KEYS.map((key, idx) => [key, idx + 1]),
+)
+
+const PLACEMENT_BASED_HOME_SLOTS = HOME_SLOT_KEYS.filter(
+  (key) => key !== 'home.explore' && key !== 'home.proof',
+)
 
 export interface HomePageData {
   siteName: string
@@ -90,14 +109,14 @@ const getCachedHomePageData = unstable_cache(
         collection: 'slots',
         where: { key: { in: [...HOME_SLOT_KEYS] } },
         limit: HOME_SLOT_KEYS.length + 5,
-        depth: 0,
+        depth: 2,
         overrideAccess: true,
       }),
     ])
 
     const slotByKey = new Map(slotsResult.docs.map((slot) => [slot.key, slot]))
     const slotResults = await Promise.all(
-      HOME_SLOT_KEYS.map((slotKey) =>
+      PLACEMENT_BASED_HOME_SLOTS.map((slotKey) =>
         resolveSlotFromDb(payload, slotKey, {
           now,
           depth: 2,
@@ -109,7 +128,7 @@ const getCachedHomePageData = unstable_cache(
     )
 
     const resolvedByKey = new Map<HomeSlotKey, (typeof slotResults)[number]>()
-    HOME_SLOT_KEYS.forEach((slotKey, index) => {
+    PLACEMENT_BASED_HOME_SLOTS.forEach((slotKey, index) => {
       const result = slotResults[index]
       if (result) {
         resolvedByKey.set(slotKey, result)
@@ -188,12 +207,113 @@ const getCachedHomePageData = unstable_cache(
       showreelItems: showreelRes?.items ?? [],
     })
 
+    // HOME-01: Pre-compute active campaign block so `home.schedule` deduplicates its courses
+    // regardless of the admin-configured section order.
+    const campaignSlot = slotByKey.get('home.campaign') ?? null
+    let campaignProps: CampaignBlockProps | null = null
+    if (campaignSlot?.enabled) {
+      const configuredCourses: Record<string, unknown>[] = []
+      const rawCampaignCourses = campaignSlot.campaignConfig?.courses
+      if (Array.isArray(rawCampaignCourses)) {
+        for (const entry of rawCampaignCourses) {
+          if (entry && typeof entry === 'object') {
+            configuredCourses.push(entry as unknown as Record<string, unknown>)
+          }
+        }
+      }
+      const fallbackManualCourses =
+        configuredCourses.length === 0
+          ? (resolvedByKey.get('home.campaign')?.items ?? [])
+              .filter((item) => item.contentType === 'courses')
+              .map((item) => item.data)
+          : []
+
+      campaignProps = mapCampaignBlockProps({
+        slot: campaignSlot,
+        config: campaignSlot.campaignConfig ?? null,
+        courses: configuredCourses.length > 0 ? configuredCourses : fallbackManualCourses,
+        classes: classSummaries,
+        now,
+        almostFullSeats,
+      })
+    }
+
+    const excludedCampaignCourseIds = campaignProps
+      ? new Set<string>(campaignProps.courseIds)
+      : undefined
+
+    const displayOrderByKey = new Map<string, number | null | undefined>()
+    for (const [key, slotDoc] of slotByKey.entries()) {
+      displayOrderByKey.set(key, slotDoc.displayOrder)
+    }
+    const orderedSlotKeys = sortHomepageSlotKeys(
+      HOME_SLOT_KEYS,
+      displayOrderByKey,
+      DEFAULT_HOME_SLOT_ORDER,
+    )
+
     const sections: HomeRenderSection[] = []
 
-    for (const slotKey of HOME_SLOT_KEYS) {
+    for (const slotKey of orderedSlotKeys) {
       if (slotKey === 'home.hero' || slotKey === 'home.showreel' || slotKey === 'home.store') {
         continue
       }
+
+      if (slotKey === 'home.campaign') {
+        if (campaignProps) {
+          sections.push({ kind: 'campaign', key: slotKey, props: campaignProps })
+        }
+        continue
+      }
+
+      if (slotKey === 'home.explore') {
+        const exploreSlot = slotByKey.get('home.explore') ?? null
+        if (exploreSlot?.enabled) {
+          const rawExploreItems: ExploreRawItemInput[] = Array.isArray(exploreSlot.exploreItems)
+            ? exploreSlot.exploreItems.map((item) => ({
+                id: item.id,
+                image: item.image,
+                title: item.title,
+                description: item.description,
+                href: item.href,
+              }))
+            : []
+          const props = mapExploreBlockProps({
+            slot: exploreSlot,
+            items: rawExploreItems,
+            bayWorldEnabled: false,
+            zones: [],
+          })
+          if (props) {
+            sections.push({ kind: 'explore', key: slotKey, props })
+          }
+        }
+        continue
+      }
+
+      if (slotKey === 'home.proof') {
+        const proofSlot = slotByKey.get('home.proof') ?? null
+        if (proofSlot?.enabled) {
+          const storyDoc =
+            proofSlot.proofConfig?.story && typeof proofSlot.proofConfig.story === 'object'
+              ? (proofSlot.proofConfig.story as unknown as Record<string, unknown>)
+              : null
+          const personDoc =
+            proofSlot.proofConfig?.person && typeof proofSlot.proofConfig.person === 'object'
+              ? (proofSlot.proofConfig.person as unknown as Record<string, unknown>)
+              : null
+          const props = mapProofBlockProps({
+            slot: proofSlot,
+            story: storyDoc,
+            person: personDoc,
+          })
+          if (props) {
+            sections.push({ kind: 'proof', key: slotKey, props })
+          }
+        }
+        continue
+      }
+
       const resolved = resolvedByKey.get(slotKey)
       if (!resolved || !resolved.slot || !resolved.slot.enabled || resolved.items.length === 0) {
         continue
@@ -229,6 +349,7 @@ const getCachedHomePageData = unstable_cache(
           now,
           almostFullSeats,
           seatsTakenByClassId: seatsTakenMap,
+          excludeCourseIds: excludedCampaignCourseIds,
         })
         if (props) {
           sections.push({ kind: 'schedule', key: slotKey, props })
@@ -329,7 +450,7 @@ const getCachedHomePageData = unstable_cache(
       videoJsonLdList,
     }
   },
-  ['home-page-data-v3'],
+  ['home-page-data-v4'],
   {
     revalidate: HOME_REVALIDATE_SECONDS,
     tags: [

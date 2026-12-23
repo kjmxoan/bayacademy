@@ -24,13 +24,18 @@ import {
   loadHomepageSelectableDocsAction,
   refreshHomepageEditorAction,
   removeHomepageSlotItemAction,
+  reorderHomepageBlocksAction,
   toggleHeroBackdropMediaAction,
   toggleHomepageSlotAction,
+  updateHomepageCampaignAction,
+  updateHomepageExploreAction,
   updateHomepageHeroMediaAction,
+  updateHomepageProofAction,
   updateHomepageSlotItemAction,
   updateHomepageSlotSettingsAction,
   updateHomepageTrustStatsAction,
 } from './homepage-editor/actions'
+import { HomeBlockConfigPanel } from './homepage-editor/HomeBlockConfigPanel'
 import { PlacementDrawerClient } from './PlacementDrawerClient'
 
 export interface HomepageEditorClientProps {
@@ -146,6 +151,8 @@ export function HomepageEditorClient({ initialData }: HomepageEditorClientProps)
   const [pendingSlotId, setPendingSlotId] = useState<number | null>(null)
   const [pendingBackdropSlotId, setPendingBackdropSlotId] = useState<number | null>(null)
   const [pendingHeroKey, setPendingHeroKey] = useState<string | null>(null)
+  const [draggedSlotKey, setDraggedSlotKey] = useState<string | null>(null)
+  const [dragOverSlotKey, setDragOverSlotKey] = useState<string | null>(null)
   const [isPending, startTransition] = useTransition()
 
   // Drawer state
@@ -503,6 +510,114 @@ export function HomepageEditorClient({ initialData }: HomepageEditorClientProps)
     })
   }
 
+  const handleReorderBlocks = (sourceKey: string, targetKey: string) => {
+    if (!sourceKey || !targetKey || sourceKey === targetKey) return
+    const reorderableBlocks = data.blocks.filter((b) => b.reorderable)
+    const keys = reorderableBlocks.map((b) => b.slotKey)
+    const fromIdx = keys.indexOf(sourceKey as (typeof keys)[number])
+    const toIdx = keys.indexOf(targetKey as (typeof keys)[number])
+    if (fromIdx === -1 || toIdx === -1 || fromIdx === toIdx) return
+
+    const nextKeys = [...keys]
+    const [moved] = nextKeys.splice(fromIdx, 1)
+    nextKeys.splice(toIdx, 0, moved!)
+
+    setGlobalNotice(null)
+    startTransition(async () => {
+      const result = await reorderHomepageBlocksAction({ orderedSlotKeys: nextKeys })
+      if (result.ok) {
+        syncAfterDataUpdate(result.data)
+        setGlobalNotice({
+          tone: 'success',
+          text: result.message ?? 'Đã cập nhật thứ tự khối trên trang chủ.',
+        })
+      } else {
+        setGlobalNotice({ tone: 'error', text: result.error })
+      }
+    })
+  }
+
+  const handleMoveBlockStep = (slotKey: string, delta: -1 | 1) => {
+    const reorderableBlocks = data.blocks.filter((b) => b.reorderable)
+    const keys = reorderableBlocks.map((b) => b.slotKey)
+    const idx = keys.indexOf(slotKey as (typeof keys)[number])
+    const targetIdx = idx + delta
+    if (idx === -1 || targetIdx < 0 || targetIdx >= keys.length) return
+    handleReorderBlocks(slotKey, keys[targetIdx]!)
+  }
+
+  const handleSaveCampaign = (input: {
+    slotId: number
+    title: string
+    eyebrow: string
+    secondaryCtaLabel: string
+    secondaryCtaHref: string
+    footnote: string
+    courseIds: number[]
+  }) => {
+    setDrawerNotice(null)
+    startTransition(async () => {
+      const result = await updateHomepageCampaignAction(input)
+      if (result.ok) {
+        syncAfterDataUpdate(result.data)
+        setSettingsTitle(input.title)
+        setDrawerNotice({ tone: 'success', text: result.message ?? 'Đã lưu khối Tuyển sinh.' })
+      } else {
+        setDrawerNotice({ tone: 'error', text: result.error })
+      }
+    })
+  }
+
+  const handleSaveExplore = (input: {
+    slotId: number
+    title: string
+    subtitle: string
+    items: {
+      id?: string
+      imageId: number | null
+      title: string
+      description: string
+      href: string
+    }[]
+  }) => {
+    setDrawerNotice(null)
+    startTransition(async () => {
+      const result = await updateHomepageExploreAction(input)
+      if (result.ok) {
+        syncAfterDataUpdate(result.data)
+        setSettingsTitle(input.title)
+        setSettingsSubtitle(input.subtitle)
+        setDrawerNotice({ tone: 'success', text: result.message ?? 'Đã lưu khối Khám phá.' })
+      } else {
+        setDrawerNotice({ tone: 'error', text: result.error })
+      }
+    })
+  }
+
+  const handleSaveProof = (input: {
+    slotId: number
+    title: string
+    subtitle: string
+    storyId: number | null
+    personId: number | null
+  }) => {
+    setDrawerNotice(null)
+    startTransition(async () => {
+      const result = await updateHomepageProofAction(input)
+      if (result.ok) {
+        syncAfterDataUpdate(result.data)
+        setSettingsTitle(input.title)
+        setSettingsSubtitle(input.subtitle)
+        setDrawerNotice({
+          tone: 'success',
+          text: result.message ?? 'Đã lưu khối Bay thật. Người thật.',
+        })
+      } else {
+        setDrawerNotice({ tone: 'error', text: result.error })
+      }
+    })
+  }
+
   const stepNav = useMemo(() => [{ label: 'Trang chủ' }], [])
 
   const trustDirty = useMemo(() => {
@@ -582,12 +697,18 @@ export function HomepageEditorClient({ initialData }: HomepageEditorClientProps)
 
       <div className="bay-home-blocks-list" data-testid="homepage-blocks-list">
         {data.blocks.map((block) => {
+          const reorderableBlocks = data.blocks.filter((b) => b.reorderable)
+          const reorderIdx = block.reorderable
+            ? reorderableBlocks.findIndex((b) => b.slotKey === block.slotKey)
+            : -1
           const isTogglingThis = isPending && pendingSlotId === block.slotId
           const isTogglingBackdrop = isPending && pendingBackdropSlotId === block.slotId
           const isSavingHeroThis = isPending && pendingHeroKey === block.slotKey
           const isBackdropHidden = block.slotKey === 'home.hero' && !block.showBackdropMedia
           const heroDraft = heroDrafts[block.slotKey]
           const heroMsg = heroFeedback[block.slotKey]
+          const isDraggingThis = draggedSlotKey === block.slotKey
+          const isDragTarget = dragOverSlotKey === block.slotKey && draggedSlotKey !== block.slotKey
 
           const heroDirty =
             block.supportsHeroMedia && block.heroMedia && heroDraft
@@ -610,13 +731,57 @@ export function HomepageEditorClient({ initialData }: HomepageEditorClientProps)
           return (
             <React.Fragment key={block.slotKey}>
               <article
-                className={`bay-card bay-home-card${block.enabled ? '' : ' bay-home-card--disabled'}`}
+                className={`bay-card bay-home-card${block.enabled ? '' : ' bay-home-card--disabled'}${isDraggingThis ? ' bay-home-card--dragging' : ''}${isDragTarget ? ' bay-home-card--drag-over' : ''}`}
                 data-home-block-key={block.slotKey}
                 data-testid={`home-block-card-${block.slotKey}`}
+                draggable={block.reorderable && !isPending}
+                onDragStart={(event) => {
+                  if (!block.reorderable) return
+                  setDraggedSlotKey(block.slotKey)
+                  event.dataTransfer.effectAllowed = 'move'
+                  event.dataTransfer.setData('text/plain', block.slotKey)
+                }}
+                onDragOver={(event) => {
+                  if (!block.reorderable || !draggedSlotKey || draggedSlotKey === block.slotKey) {
+                    return
+                  }
+                  event.preventDefault()
+                  event.dataTransfer.dropEffect = 'move'
+                  if (dragOverSlotKey !== block.slotKey) {
+                    setDragOverSlotKey(block.slotKey)
+                  }
+                }}
+                onDragLeave={() => {
+                  if (dragOverSlotKey === block.slotKey) {
+                    setDragOverSlotKey(null)
+                  }
+                }}
+                onDrop={(event) => {
+                  event.preventDefault()
+                  const sourceKey = draggedSlotKey || event.dataTransfer.getData('text/plain')
+                  setDraggedSlotKey(null)
+                  setDragOverSlotKey(null)
+                  if (block.reorderable && sourceKey && sourceKey !== block.slotKey) {
+                    handleReorderBlocks(sourceKey, block.slotKey)
+                  }
+                }}
+                onDragEnd={() => {
+                  setDraggedSlotKey(null)
+                  setDragOverSlotKey(null)
+                }}
               >
                 {/* Card Top Bar */}
                 <div className="bay-home-card-top">
                   <div className="bay-home-card-identity">
+                    {block.reorderable ? (
+                      <span
+                        className="bay-home-drag-handle"
+                        title="Kéo thả để đổi thứ tự hiển thị"
+                        aria-hidden="true"
+                      >
+                        ⋮⋮
+                      </span>
+                    ) : null}
                     <span className="bay-home-order-badge" aria-hidden="true">
                       {formatOrderBadge(block.order)}
                     </span>
@@ -660,6 +825,30 @@ export function HomepageEditorClient({ initialData }: HomepageEditorClientProps)
                   </div>
 
                   <div className="bay-home-card-controls">
+                    {block.reorderable ? (
+                      <div className="bay-home-reorder-btns">
+                        <button
+                          type="button"
+                          className="bay-nav-move-btn"
+                          aria-label={`Di chuyển khối ${block.vietnameseName} lên trên`}
+                          data-testid={`home-block-move-up-${block.slotKey}`}
+                          disabled={isPending || reorderIdx <= 0}
+                          onClick={() => handleMoveBlockStep(block.slotKey, -1)}
+                        >
+                          ↑
+                        </button>
+                        <button
+                          type="button"
+                          className="bay-nav-move-btn"
+                          aria-label={`Di chuyển khối ${block.vietnameseName} xuống dưới`}
+                          data-testid={`home-block-move-down-${block.slotKey}`}
+                          disabled={isPending || reorderIdx >= reorderableBlocks.length - 1}
+                          onClick={() => handleMoveBlockStep(block.slotKey, 1)}
+                        >
+                          ↓
+                        </button>
+                      </div>
+                    ) : null}
                     <button
                       type="button"
                       role="switch"
@@ -1330,247 +1519,266 @@ export function HomepageEditorClient({ initialData }: HomepageEditorClientProps)
 
             <div className="bay-home-drawer-body">
               {drawerTab === 'items' ? (
-                <div className="bay-home-drawer-stack">
-                  {/* Manual pinned items list */}
-                  <section className="bay-home-drawer-section">
-                    <h3 className="bay-home-drawer-section-title">Nội dung đang ghim thủ công</h3>
-                    {activeBlock.manualItems.length === 0 ? (
-                      <p className="bay-home-empty-hint">
-                        {activeBlock.mode === 'auto'
-                          ? 'Khối này đang ở chế độ Tự động — hệ thống tự chọn nội dung mới nhất theo quy tắc.'
-                          : 'Chưa có nội dung nào được ghim thủ công vào khối này.'}
-                      </p>
-                    ) : (
-                      <div className="bay-home-drawer-items">
-                        {activeBlock.manualItems.map((item) => {
-                          const draftOrder = itemOrderDrafts[item.id] ?? String(item.order)
-                          const orderDirty = draftOrder.trim() !== String(item.order)
-                          const canInspect = isDrawerSupportedCollection(item.contentType)
-                          const isInspecting =
-                            inspectTarget &&
-                            inspectTarget.collectionSlug === item.contentType &&
-                            String(inspectTarget.docId) === String(item.docId)
+                activeBlock.slotKey === 'home.campaign' ||
+                activeBlock.slotKey === 'home.explore' ||
+                activeBlock.slotKey === 'home.proof' ? (
+                  <HomeBlockConfigPanel
+                    key={`${activeBlock.slotKey}:${activeBlock.slotId}`}
+                    block={activeBlock}
+                    mediaItems={data.mediaItems}
+                    publishedCourses={data.publishedCourses}
+                    publishedConsentedStories={data.publishedConsentedStories}
+                    publishedPeople={data.publishedPeople}
+                    isPending={isPending}
+                    onSaveCampaign={handleSaveCampaign}
+                    onSaveExplore={handleSaveExplore}
+                    onSaveProof={handleSaveProof}
+                  />
+                ) : (
+                  <div className="bay-home-drawer-stack">
+                    {/* Manual pinned items list */}
+                    <section className="bay-home-drawer-section">
+                      <h3 className="bay-home-drawer-section-title">Nội dung đang ghim thủ công</h3>
+                      {activeBlock.manualItems.length === 0 ? (
+                        <p className="bay-home-empty-hint">
+                          {activeBlock.mode === 'auto'
+                            ? 'Khối này đang ở chế độ Tự động — hệ thống tự chọn nội dung mới nhất theo quy tắc.'
+                            : 'Chưa có nội dung nào được ghim thủ công vào khối này.'}
+                        </p>
+                      ) : (
+                        <div className="bay-home-drawer-items">
+                          {activeBlock.manualItems.map((item) => {
+                            const draftOrder = itemOrderDrafts[item.id] ?? String(item.order)
+                            const orderDirty = draftOrder.trim() !== String(item.order)
+                            const canInspect = isDrawerSupportedCollection(item.contentType)
+                            const isInspecting =
+                              inspectTarget &&
+                              inspectTarget.collectionSlug === item.contentType &&
+                              String(inspectTarget.docId) === String(item.docId)
 
-                          return (
-                            <div
-                              key={item.id}
-                              className={`bay-home-drawer-item${isInspecting ? ' bay-home-drawer-item--selected' : ''}`}
-                              data-testid={`drawer-placement-item-${item.id}`}
-                            >
-                              <div className="bay-home-drawer-item-top">
-                                <span className="bay-home-thumb-box">
-                                  {item.thumbnailUrl ? (
-                                    // eslint-disable-next-line @next/next/no-img-element
-                                    <img
-                                      src={item.thumbnailUrl}
-                                      alt={item.title}
-                                      className="bay-home-thumb-img"
-                                    />
-                                  ) : (
-                                    <span className="bay-home-thumb-fallback" aria-hidden="true">
-                                      {getInitials(item.title)}
-                                    </span>
-                                  )}
-                                </span>
+                            return (
+                              <div
+                                key={item.id}
+                                className={`bay-home-drawer-item${isInspecting ? ' bay-home-drawer-item--selected' : ''}`}
+                                data-testid={`drawer-placement-item-${item.id}`}
+                              >
+                                <div className="bay-home-drawer-item-top">
+                                  <span className="bay-home-thumb-box">
+                                    {item.thumbnailUrl ? (
+                                      // eslint-disable-next-line @next/next/no-img-element
+                                      <img
+                                        src={item.thumbnailUrl}
+                                        alt={item.title}
+                                        className="bay-home-thumb-img"
+                                      />
+                                    ) : (
+                                      <span className="bay-home-thumb-fallback" aria-hidden="true">
+                                        {getInitials(item.title)}
+                                      </span>
+                                    )}
+                                  </span>
 
-                                <div className="bay-home-drawer-item-info">
-                                  <div className="bay-home-drawer-item-title">{item.title}</div>
-                                  <div className="bay-home-drawer-item-sub">
-                                    <span>
-                                      {CONTENT_TYPE_LABELS[item.contentType] ?? item.contentType}
-                                    </span>
-                                    <span>·</span>
-                                    <span>{item.enabled ? 'Đang bật' : 'Đang tắt'}</span>
+                                  <div className="bay-home-drawer-item-info">
+                                    <div className="bay-home-drawer-item-title">{item.title}</div>
+                                    <div className="bay-home-drawer-item-sub">
+                                      <span>
+                                        {CONTENT_TYPE_LABELS[item.contentType] ?? item.contentType}
+                                      </span>
+                                      <span>·</span>
+                                      <span>{item.enabled ? 'Đang bật' : 'Đang tắt'}</span>
+                                    </div>
                                   </div>
+
+                                  <Link
+                                    href={`/admin/collections/${item.contentType}/${item.docId}`}
+                                    className="bay-text-link"
+                                  >
+                                    Mở bài ↗
+                                  </Link>
                                 </div>
 
-                                <Link
-                                  href={`/admin/collections/${item.contentType}/${item.docId}`}
-                                  className="bay-text-link"
-                                >
-                                  Mở bài ↗
-                                </Link>
-                              </div>
-
-                              <div className="bay-home-drawer-item-actions">
-                                <label
-                                  htmlFor={`home-item-order-${item.id}`}
-                                  className="bay-home-order-label"
-                                >
-                                  Thứ tự
-                                </label>
-                                <input
-                                  id={`home-item-order-${item.id}`}
-                                  type="number"
-                                  min={0}
-                                  max={999}
-                                  className="bay-home-order-input"
-                                  value={draftOrder}
-                                  disabled={isPending}
-                                  onChange={(event) =>
-                                    setItemOrderDrafts((prev) => ({
-                                      ...prev,
-                                      [item.id]: event.target.value,
-                                    }))
-                                  }
-                                />
-                                {orderDirty ? (
-                                  <button
-                                    type="button"
-                                    className="bay-home-btn-orange bay-btn-sm"
-                                    disabled={isPending}
-                                    onClick={() => handleSaveItemOrder(item.id)}
+                                <div className="bay-home-drawer-item-actions">
+                                  <label
+                                    htmlFor={`home-item-order-${item.id}`}
+                                    className="bay-home-order-label"
                                   >
-                                    Lưu
-                                  </button>
-                                ) : null}
+                                    Thứ tự
+                                  </label>
+                                  <input
+                                    id={`home-item-order-${item.id}`}
+                                    type="number"
+                                    min={0}
+                                    max={999}
+                                    className="bay-home-order-input"
+                                    value={draftOrder}
+                                    disabled={isPending}
+                                    onChange={(event) =>
+                                      setItemOrderDrafts((prev) => ({
+                                        ...prev,
+                                        [item.id]: event.target.value,
+                                      }))
+                                    }
+                                  />
+                                  {orderDirty ? (
+                                    <button
+                                      type="button"
+                                      className="bay-home-btn-orange bay-btn-sm"
+                                      disabled={isPending}
+                                      onClick={() => handleSaveItemOrder(item.id)}
+                                    >
+                                      Lưu
+                                    </button>
+                                  ) : null}
 
-                                <button
-                                  type="button"
-                                  className="bay-btn-secondary bay-btn-sm"
-                                  disabled={isPending}
-                                  onClick={() => handleToggleItemEnabled(item.id, item.enabled)}
-                                >
-                                  {item.enabled ? 'Tắt' : 'Bật'}
-                                </button>
-
-                                {canInspect ? (
                                   <button
                                     type="button"
                                     className="bay-btn-secondary bay-btn-sm"
-                                    onClick={() =>
-                                      setInspectTarget({
-                                        collectionSlug:
-                                          item.contentType as PlacementDrawerCollection,
-                                        docId: item.docId,
-                                        title: item.title,
-                                      })
-                                    }
+                                    disabled={isPending}
+                                    onClick={() => handleToggleItemEnabled(item.id, item.enabled)}
                                   >
-                                    Vị trí hiển thị
+                                    {item.enabled ? 'Tắt' : 'Bật'}
                                   </button>
-                                ) : null}
 
-                                <button
-                                  type="button"
-                                  className="bay-home-btn-danger bay-btn-sm"
-                                  disabled={isPending}
-                                  onClick={() => handleRemoveItem(item.id)}
-                                >
-                                  Gỡ
-                                </button>
+                                  {canInspect ? (
+                                    <button
+                                      type="button"
+                                      className="bay-btn-secondary bay-btn-sm"
+                                      onClick={() =>
+                                        setInspectTarget({
+                                          collectionSlug:
+                                            item.contentType as PlacementDrawerCollection,
+                                          docId: item.docId,
+                                          title: item.title,
+                                        })
+                                      }
+                                    >
+                                      Vị trí hiển thị
+                                    </button>
+                                  ) : null}
+
+                                  <button
+                                    type="button"
+                                    className="bay-home-btn-danger bay-btn-sm"
+                                    disabled={isPending}
+                                    onClick={() => handleRemoveItem(item.id)}
+                                  >
+                                    Gỡ
+                                  </button>
+                                </div>
                               </div>
-                            </div>
-                          )
-                        })}
-                      </div>
-                    )}
-                  </section>
+                            )
+                          })}
+                        </div>
+                      )}
+                    </section>
 
-                  {/* Pin a new content document into this slot */}
-                  {activeBlock.mode !== 'auto' &&
-                  getConcreteAllowedTypes(activeBlock.allowedTypes).length > 0 ? (
-                    <section className="bay-home-drawer-section">
-                      <h3 className="bay-home-drawer-section-title">Ghim thêm nội dung vào khối</h3>
-                      <form onSubmit={handleAddManualItem} className="bay-home-add-form">
-                        <div className="bay-home-add-row">
+                    {/* Pin a new content document into this slot */}
+                    {activeBlock.mode !== 'auto' &&
+                    getConcreteAllowedTypes(activeBlock.allowedTypes).length > 0 ? (
+                      <section className="bay-home-drawer-section">
+                        <h3 className="bay-home-drawer-section-title">
+                          Ghim thêm nội dung vào khối
+                        </h3>
+                        <form onSubmit={handleAddManualItem} className="bay-home-add-form">
+                          <div className="bay-home-add-row">
+                            <div className="bay-home-field">
+                              <label htmlFor="home-add-type" className="bay-home-field-label">
+                                Loại nội dung
+                              </label>
+                              <select
+                                id="home-add-type"
+                                className="bay-home-select"
+                                value={addType}
+                                disabled={isPending}
+                                onChange={(event) => {
+                                  const nextType = event.target.value
+                                  setAddType(nextType)
+                                  void loadSelectableDocsForType(nextType)
+                                }}
+                              >
+                                {getConcreteAllowedTypes(activeBlock.allowedTypes).map((slug) => (
+                                  <option key={slug} value={slug}>
+                                    {CONTENT_TYPE_LABELS[slug] ?? slug}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+
+                            <div className="bay-home-field bay-home-field--narrow">
+                              <label htmlFor="home-add-order" className="bay-home-field-label">
+                                Thứ tự
+                              </label>
+                              <input
+                                id="home-add-order"
+                                type="number"
+                                min={0}
+                                max={999}
+                                className="bay-home-input"
+                                value={addOrder}
+                                disabled={isPending}
+                                onChange={(event) => setAddOrder(event.target.value)}
+                              />
+                            </div>
+                          </div>
+
                           <div className="bay-home-field">
-                            <label htmlFor="home-add-type" className="bay-home-field-label">
-                              Loại nội dung
+                            <label htmlFor="home-add-doc" className="bay-home-field-label">
+                              Chọn nội dung
                             </label>
                             <select
-                              id="home-add-type"
+                              id="home-add-doc"
                               className="bay-home-select"
-                              value={addType}
-                              disabled={isPending}
-                              onChange={(event) => {
-                                const nextType = event.target.value
-                                setAddType(nextType)
-                                void loadSelectableDocsForType(nextType)
-                              }}
+                              value={addDocId}
+                              disabled={isPending || loadingDocs || selectableDocs.length === 0}
+                              onChange={(event) => setAddDocId(event.target.value)}
                             >
-                              {getConcreteAllowedTypes(activeBlock.allowedTypes).map((slug) => (
-                                <option key={slug} value={slug}>
-                                  {CONTENT_TYPE_LABELS[slug] ?? slug}
-                                </option>
-                              ))}
+                              {loadingDocs ? (
+                                <option value="">Đang tải danh sách...</option>
+                              ) : selectableDocs.length === 0 ? (
+                                <option value="">Chưa có nội dung phù hợp</option>
+                              ) : (
+                                selectableDocs.map((doc) => (
+                                  <option key={doc.id} value={String(doc.id)}>
+                                    {doc.title} ({doc.statusLabel})
+                                  </option>
+                                ))
+                              )}
                             </select>
                           </div>
 
-                          <div className="bay-home-field bay-home-field--narrow">
-                            <label htmlFor="home-add-order" className="bay-home-field-label">
-                              Thứ tự
-                            </label>
-                            <input
-                              id="home-add-order"
-                              type="number"
-                              min={0}
-                              max={999}
-                              className="bay-home-input"
-                              value={addOrder}
-                              disabled={isPending}
-                              onChange={(event) => setAddOrder(event.target.value)}
-                            />
+                          <div className="bay-home-form-actions">
+                            <button
+                              type="submit"
+                              className="bay-home-btn-orange bay-btn-sm"
+                              disabled={isPending || !addDocId}
+                              data-testid="drawer-add-item-submit"
+                            >
+                              + Ghim vào khối
+                            </button>
                           </div>
-                        </div>
+                        </form>
+                      </section>
+                    ) : null}
 
-                        <div className="bay-home-field">
-                          <label htmlFor="home-add-doc" className="bay-home-field-label">
-                            Chọn nội dung
-                          </label>
-                          <select
-                            id="home-add-doc"
-                            className="bay-home-select"
-                            value={addDocId}
-                            disabled={isPending || loadingDocs || selectableDocs.length === 0}
-                            onChange={(event) => setAddDocId(event.target.value)}
-                          >
-                            {loadingDocs ? (
-                              <option value="">Đang tải danh sách...</option>
-                            ) : selectableDocs.length === 0 ? (
-                              <option value="">Chưa có nội dung phù hợp</option>
-                            ) : (
-                              selectableDocs.map((doc) => (
-                                <option key={doc.id} value={String(doc.id)}>
-                                  {doc.title} ({doc.statusLabel})
-                                </option>
-                              ))
-                            )}
-                          </select>
+                    {/* Reused PlacementDrawerClient for fine-grained schedule, notes & cross-slot placement */}
+                    {inspectTarget ? (
+                      <section className="bay-home-drawer-section">
+                        <div className="bay-home-drawer-inspect-head">
+                          <h3 className="bay-home-drawer-section-title">
+                            Chi tiết vị trí hiển thị: {inspectTarget.title}
+                          </h3>
                         </div>
-
-                        <div className="bay-home-form-actions">
-                          <button
-                            type="submit"
-                            className="bay-home-btn-orange bay-btn-sm"
-                            disabled={isPending || !addDocId}
-                            data-testid="drawer-add-item-submit"
-                          >
-                            + Ghim vào khối
-                          </button>
-                        </div>
-                      </form>
-                    </section>
-                  ) : null}
-
-                  {/* Reused PlacementDrawerClient for fine-grained schedule, notes & cross-slot placement */}
-                  {inspectTarget ? (
-                    <section className="bay-home-drawer-section">
-                      <div className="bay-home-drawer-inspect-head">
-                        <h3 className="bay-home-drawer-section-title">
-                          Chi tiết vị trí hiển thị: {inspectTarget.title}
-                        </h3>
-                      </div>
-                      <PlacementDrawerClient
-                        key={`${inspectTarget.collectionSlug}:${String(inspectTarget.docId)}`}
-                        collectionSlug={inspectTarget.collectionSlug}
-                        initialDocId={inspectTarget.docId}
-                        initialState={null}
-                        onStateChange={refreshEditorFromServer}
-                      />
-                    </section>
-                  ) : null}
-                </div>
+                        <PlacementDrawerClient
+                          key={`${inspectTarget.collectionSlug}:${String(inspectTarget.docId)}`}
+                          collectionSlug={inspectTarget.collectionSlug}
+                          initialDocId={inspectTarget.docId}
+                          initialState={null}
+                          onStateChange={refreshEditorFromServer}
+                        />
+                      </section>
+                    ) : null}
+                  </div>
+                )
               ) : (
                 /* Slot Settings Tab */
                 <form onSubmit={handleSaveSlotSettings} className="bay-home-drawer-stack">

@@ -1954,6 +1954,48 @@ export interface Slot {
    * Dòng mô tả ngắn phía dưới tiêu đề khối (tùy chọn).
    */
   subtitle?: string | null;
+  /**
+   * Thứ tự sắp xếp khối từ trên xuống dưới trên trang chủ (kéo thả ở màn Trang chủ).
+   */
+  displayOrder?: number | null;
+  /**
+   * Chọn 1–2 khóa học tuyển sinh nổi bật, nút phụ và dòng chú thích pháp lý.
+   */
+  campaignConfig?: {
+    eyebrow?: string | null;
+    secondaryCtaLabel?: string | null;
+    /**
+     * Đường dẫn nội bộ tới trang nhóm Chứng chỉ UAV (ví dụ: /courses/?linh-vuc=chung-chi-uav).
+     */
+    secondaryCtaHref?: string | null;
+    /**
+     * Chọn 1 đến 2 khóa học đã xuất bản. Khi khối này bật, Lịch khai giảng sẽ tự ẩn các lớp thuộc những khóa này để tránh lặp.
+     */
+    courses?: (number | Course)[] | null;
+    footnote?: string | null;
+  };
+  /**
+   * Nhập từ 3 đến 4 ô ảnh dọc (tỉ lệ 3:4). Khối tự ẩn nếu có ít hơn 3 ô hợp lệ.
+   */
+  exploreItems?:
+    | {
+        image: number | Media;
+        title: string;
+        description: string;
+        /**
+         * Ví dụ: /courses/, /projects/, /blog/, /about/.
+         */
+        href: string;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Chọn 1 câu chuyện học viên (đã xuất bản và đã có đồng ý hiển thị) cùng 1 giảng viên trong đội ngũ.
+   */
+  proofConfig?: {
+    story?: (number | null) | StudentStory;
+    person?: (number | null) | Person;
+  };
   updatedAt: string;
   createdAt: string;
 }
@@ -3021,6 +3063,31 @@ export interface SlotsSelect<T extends boolean = true> {
   emptyBehavior?: T;
   title?: T;
   subtitle?: T;
+  displayOrder?: T;
+  campaignConfig?:
+    | T
+    | {
+        eyebrow?: T;
+        secondaryCtaLabel?: T;
+        secondaryCtaHref?: T;
+        courses?: T;
+        footnote?: T;
+      };
+  exploreItems?:
+    | T
+    | {
+        image?: T;
+        title?: T;
+        description?: T;
+        href?: T;
+        id?: T;
+      };
+  proofConfig?:
+    | T
+    | {
+        story?: T;
+        person?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
 }

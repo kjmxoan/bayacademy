@@ -886,15 +886,33 @@
   flex-direction: column;
   cursor: pointer;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  transform: translate3d(0, var(--bay-minimap-offset-y, 0px), 0);
+  will-change: transform;
   transition:
     border-color 0.2s ease,
-    transform 0.2s ease;
+    transform 0.14s ease-out;
 }
 
 .bay-world-minimap:hover,
 .bay-world-minimap:focus-visible {
   border-color: #ff4800;
-  transform: translateY(-2px);
+  transform: translate3d(0, calc(var(--bay-minimap-offset-y, 0px) - 2px), 0);
+}
+
+.bay-world-minimap[data-footer-compact='true'] {
+  width: auto;
+  min-height: 44px;
+  justify-content: center;
+}
+
+.bay-world-minimap[data-footer-compact='true'] .bay-world-minimap-svg {
+  display: none;
+}
+
+.bay-world-minimap[data-footer-compact='true'] .bay-world-minimap-label {
+  border-top: 0;
+  padding: 10px 12px;
+  font-size: 11px;
 }
 
 @media (min-width: 700px) {
@@ -1473,6 +1491,8 @@
 body:has(.bay-world-minimap) .legacy-floating-buttons {
   bottom: 232px;
   right: 20px;
+  transform: translate3d(0, var(--bay-floating-offset-y, 0px), 0);
+  transition: transform 0.14s ease-out;
 }
 
 @media (max-width: 768px) {
@@ -1503,6 +1523,90 @@ body:has(.bay-world-minimap) .legacy-floating-buttons {
     bottom: 118px;
     right: 16px;
   }
+
+  body:has(.bay-world-minimap) .legacy-footer {
+    padding-bottom: 68px;
+  }
+}
+
+/* --- HOME-01: Campaign Band (`home.campaign`), Explore Grid (`home.explore`) & Proof (`home.proof`) --- */
+.bay-campaign-band {
+  background-color: var(--accent);
+  color: var(--accent-on);
+}
+
+.bay-campaign-secondary-btn {
+  background-color: #000000;
+  color: #ffffff;
+  border: 1px solid #000000;
+}
+
+.bay-campaign-card {
+  background-color: #000000;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 2px;
+}
+
+.bay-campaign-card .text-muted {
+  color: #d4d4d4;
+}
+
+.bay-explore-tile {
+  background-color: #0a0a0a;
+}
+
+.bay-explore-tile-img {
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.bay-explore-tile:hover .bay-explore-tile-img,
+.bay-explore-tile:focus-visible .bay-explore-tile-img {
+  transform: scale(1.04);
+}
+
+.bay-explore-tile-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.08) 0%,
+    rgba(0, 0, 0, 0.48) 46%,
+    rgba(0, 0, 0, 0.9) 74%,
+    rgba(0, 0, 0, 0.96) 100%
+  );
+  pointer-events: none;
+}
+
+.bay-explore-tile-content {
+  position: absolute;
+  inset: auto 0 0 0;
+  z-index: 2;
+  padding: 20px;
+}
+
+.bay-explore-tile-zone {
+  display: inline-block;
+  margin-bottom: 6px;
+  font-family: var(--font-technical);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: 0.09em;
+  color: #ff7a45;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+}
+
+.bay-explore-tile-title {
+  color: #ffffff;
+}
+
+.bay-explore-tile-desc {
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.bay-proof-quote-mark {
+  color: var(--accent);
 }
 
 .legacy-search-pill {
@@ -2333,6 +2437,16 @@ body:has(.bay-world-minimap) .legacy-floating-buttons {
 
   .bay-return-home-btn {
     transition: none;
+  }
+
+  .bay-explore-tile-img,
+  body:has(.bay-world-minimap) .legacy-floating-buttons {
+    transition: none;
+  }
+
+  .bay-explore-tile:hover .bay-explore-tile-img,
+  .bay-explore-tile:focus-visible .bay-explore-tile-img {
+    transform: none;
   }
 
   .bay-signal-lost-dot {

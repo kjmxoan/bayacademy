@@ -160,7 +160,7 @@ describe('E3-01 — Slots & PlacementItems collections, validation, permissions 
     })
   })
 
-  it('seeds all 12 default homepage and course slots idempotently', async () => {
+  it('seeds all 15 default homepage and course slots idempotently', async () => {
     const first = await seedSampleData(payload, { now: new Date('2026-12-08T03:00:00.000Z') })
     for (const id of first.media.ids) {
       createdMediaIds.add(id)
@@ -174,7 +174,7 @@ describe('E3-01 — Slots & PlacementItems collections, validation, permissions 
 
     const keys = slots.docs.map((doc) => doc.key).sort()
     expect(keys).toEqual([...DEFAULT_SLOT_KEYS].sort())
-    expect(keys).toHaveLength(12)
+    expect(keys).toHaveLength(15)
 
     // Running seed twice creates 0 duplicate slots
     const second = await seedSampleData(payload, { now: new Date('2026-12-08T03:00:00.000Z') })
@@ -182,6 +182,6 @@ describe('E3-01 — Slots & PlacementItems collections, validation, permissions 
       createdMediaIds.add(id)
     }
     expect(second.slots.created).toBe(0)
-    expect(second.slots.reused).toBe(12)
+    expect(second.slots.reused).toBe(15)
   })
 })

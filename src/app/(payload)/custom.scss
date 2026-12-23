@@ -9907,3 +9907,40 @@ summary:focus-visible,
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* HOME-01: Homepage block drag-and-drop & step reorder controls */
+.bay-home-drag-handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 28px;
+  border-radius: 6px;
+  color: var(--bay-text-muted);
+  font-size: 14px;
+  letter-spacing: -1px;
+  cursor: grab;
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.bay-home-drag-handle:hover {
+  background: var(--bay-card-muted);
+  color: var(--bay-text-primary);
+}
+
+.bay-home-card--dragging {
+  opacity: 0.55;
+  border-style: dashed;
+}
+
+.bay-home-card--drag-over {
+  border-color: var(--bay-accent);
+  box-shadow: 0 0 0 2px rgba(255, 72, 0, 0.22);
+}
+
+.bay-home-reorder-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}

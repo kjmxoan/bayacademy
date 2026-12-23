@@ -1,6 +1,6 @@
 import { hasAnyRole } from '@/access'
 import { isPlacementDrawerCollection, type PlacementDrawerCollection } from '@/domain/placement'
-import type { HomeSlotKey } from '@/lib/home-props'
+import { type HomeSlotKey, sortHomepageSlotKeys } from '@/lib/home-props'
 
 export const HERO_VIDEO_HELPER_NOTE = 'MP4 tối đa 15MB, dài tối đa 35 giây'
 export const HERO_VIDEO_DEFAULT_STATUS_LABEL = 'Đang dùng hình động mặc định'
@@ -45,6 +45,8 @@ export interface HomepageEditorBlockDefinition {
   anchor: string
   supportsHeroMedia: boolean
   gatedByStoreFlag?: boolean
+  /** `home.hero` and `home.showreel` remain pinned at the top; all body blocks can be reordered. */
+  reorderable?: boolean
 }
 
 export const HOMEPAGE_EDITOR_BLOCKS: readonly HomepageEditorBlockDefinition[] = [
@@ -56,6 +58,7 @@ export const HOMEPAGE_EDITOR_BLOCKS: readonly HomepageEditorBlockDefinition[] = 
       'Tiêu đề chính, mô tả ngắn, ảnh nền và nút kêu gọi hành động ở đầu trang chủ.',
     anchor: 'hero',
     supportsHeroMedia: true,
+    reorderable: false,
   },
   {
     slotKey: 'home.showreel',
@@ -64,78 +67,148 @@ export const HOMEPAGE_EDITOR_BLOCKS: readonly HomepageEditorBlockDefinition[] = 
     shortDescription: 'Video nền chuyển động và nút xem Showreel nổi bật trên đầu trang.',
     anchor: 'showreel',
     supportsHeroMedia: true,
+    reorderable: false,
+  },
+  {
+    slotKey: 'home.campaign',
+    order: 3,
+    vietnameseName: 'Tuyển sinh chứng chỉ',
+    shortDescription:
+      'Dải cam nổi bật ngay sau Hero với 1–2 khóa học chứng chỉ UAV, ngày khai giảng gần nhất và học phí.',
+    anchor: 'campaign',
+    supportsHeroMedia: false,
+    reorderable: true,
   },
   {
     slotKey: 'home.hot_trend',
-    order: 3,
+    order: 4,
     vietnameseName: 'Đang được quan tâm',
     shortDescription: 'Dải thẻ cuộn ngang giới thiệu khóa học, dự án và bài viết nổi bật.',
     anchor: 'hot-trend',
     supportsHeroMedia: false,
+    reorderable: true,
   },
   {
     slotKey: 'home.courses',
-    order: 4,
+    order: 5,
     vietnameseName: 'Khóa học',
     shortDescription: 'Lưới chương trình đào tạo theo nhóm lĩnh vực và học phí tham khảo.',
     anchor: 'courses',
     supportsHeroMedia: false,
+    reorderable: true,
+  },
+  {
+    slotKey: 'home.explore',
+    order: 6,
+    vietnameseName: 'Khám phá',
+    shortDescription:
+      '3–4 ô ảnh dọc tỉ lệ 3:4 dẫn tới các chuyên mục chính (hiện nhãn khu vực khi bật BAY World).',
+    anchor: 'explore',
+    supportsHeroMedia: false,
+    reorderable: true,
   },
   {
     slotKey: 'home.schedule',
-    order: 5,
+    order: 7,
     vietnameseName: 'Lịch khai giảng',
     shortDescription: 'Danh sách các lớp học sắp khai giảng và tình trạng chỗ ngồi thực tế.',
     anchor: 'schedule',
     supportsHeroMedia: false,
+    reorderable: true,
   },
   {
     slotKey: 'home.projects',
-    order: 6,
+    order: 8,
     vietnameseName: 'Dự án',
     shortDescription: 'Khối trưng bày các dự án quay chụp, khảo sát và bay thực tế đã triển khai.',
     anchor: 'projects',
     supportsHeroMedia: false,
+    reorderable: true,
   },
   {
     slotKey: 'home.student_stories',
-    order: 7,
+    order: 9,
     vietnameseName: 'Câu chuyện học viên',
     shortDescription: 'Hành trình học viên đi làm và nhận dự án thực tế sau khóa học.',
     anchor: 'student-stories',
     supportsHeroMedia: false,
+    reorderable: true,
+  },
+  {
+    slotKey: 'home.proof',
+    order: 10,
+    vietnameseName: 'Bay thật. Người thật.',
+    shortDescription:
+      'Bố cục 2 cột kết hợp ảnh/video câu chuyện học viên đã đồng ý hiển thị cùng thẻ giảng viên đội ngũ.',
+    anchor: 'proof',
+    supportsHeroMedia: false,
+    reorderable: true,
   },
   {
     slotKey: 'home.why_bay',
-    order: 8,
+    order: 11,
     vietnameseName: 'Vì sao chọn BAY',
     shortDescription: 'Các điểm mạnh cốt lõi và lợi thế đào tạo thực chiến của học viện.',
     anchor: 'why-bay',
     supportsHeroMedia: false,
+    reorderable: true,
   },
   {
     slotKey: 'home.community',
-    order: 9,
+    order: 12,
     vietnameseName: 'Cộng đồng',
     shortDescription: 'Bài viết kiến thức bay và cảm nhận thực tế từ cộng đồng học viên.',
     anchor: 'community',
     supportsHeroMedia: false,
+    reorderable: true,
   },
   {
     slotKey: 'home.store',
-    order: 10,
+    order: 13,
     vietnameseName: 'BAY Store',
     shortDescription:
       'Khối giới thiệu thiết bị bay chính hãng (hiển thị khi bật tính năng BAY Store).',
     anchor: 'store',
     supportsHeroMedia: false,
     gatedByStoreFlag: true,
+    reorderable: true,
   },
 ]
 
 const BLOCK_DEF_BY_KEY = new Map<HomeSlotKey, HomepageEditorBlockDefinition>(
   HOMEPAGE_EDITOR_BLOCKS.map((def) => [def.slotKey, def]),
 )
+const DEFAULT_ORDER_BY_KEY = new Map<string, number>(
+  HOMEPAGE_EDITOR_BLOCKS.map((def) => [def.slotKey, def.order]),
+)
+
+export interface HomepageEditorCampaignConfig {
+  eyebrow: string
+  secondaryCtaLabel: string
+  secondaryCtaHref: string
+  footnote: string
+  courseIds: number[]
+}
+
+export interface HomepageEditorExploreItem {
+  id?: string
+  imageId: number | null
+  imageUrl: string | null
+  title: string
+  description: string
+  href: string
+}
+
+export interface HomepageEditorProofConfig {
+  storyId: number | null
+  personId: number | null
+}
+
+export interface HomepageEditorSimpleOption {
+  id: number
+  label: string
+  meta?: string | null
+}
 
 export interface HomepageEditorActiveItem {
   contentType: string
@@ -190,6 +263,7 @@ export interface HomepageEditorRawBlockInput {
   slotLabel: string
   slotTitle: string | null
   slotSubtitle: string | null
+  displayOrder?: number | null
   enabled: boolean
   showBackdropMedia?: boolean | null
   mode: SlotMode
@@ -198,11 +272,16 @@ export interface HomepageEditorRawBlockInput {
   activeItems: HomepageEditorActiveItem[]
   manualItems: HomepageEditorManualItem[]
   heroMedia: HomepageEditorRawHeroMedia | null
+  campaignConfig?: HomepageEditorCampaignConfig | null
+  exploreItems?: HomepageEditorExploreItem[]
+  proofConfig?: HomepageEditorProofConfig | null
 }
 
 export interface HomepageEditorBlockCard {
   slotKey: HomeSlotKey
   order: number
+  displayOrder: number | null
+  reorderable: boolean
   vietnameseName: string
   shortDescription: string
   anchor: string
@@ -222,6 +301,9 @@ export interface HomepageEditorBlockCard {
   manualItems: HomepageEditorManualItem[]
   supportsHeroMedia: boolean
   heroMedia: HomepageEditorHeroMedia | null
+  campaignConfig: HomepageEditorCampaignConfig | null
+  exploreItems: HomepageEditorExploreItem[]
+  proofConfig: HomepageEditorProofConfig | null
   storeGatedOff: boolean
 }
 
@@ -275,6 +357,9 @@ export interface HomepageEditorViewData {
   blocks: HomepageEditorBlockCard[]
   backgroundVideos: HomepageEditorVideoOption[]
   mediaItems: HomepageEditorMediaOption[]
+  publishedCourses: HomepageEditorSimpleOption[]
+  publishedConsentedStories: HomepageEditorSimpleOption[]
+  publishedPeople: HomepageEditorSimpleOption[]
   storeFeatureEnabled: boolean
   enabledBlockCount: number
   totalBlockCount: number
@@ -332,22 +417,32 @@ export function buildHomepageEditorViewData(input: {
   blocks: readonly HomepageEditorRawBlockInput[]
   backgroundVideos: readonly HomepageEditorVideoOption[]
   mediaItems: readonly HomepageEditorMediaOption[]
+  publishedCourses?: readonly HomepageEditorSimpleOption[]
+  publishedConsentedStories?: readonly HomepageEditorSimpleOption[]
+  publishedPeople?: readonly HomepageEditorSimpleOption[]
   storeFeatureEnabled: boolean
   trustStats?: readonly HomepageTrustStatItem[]
   canEditTrustStats?: boolean
 }): HomepageEditorViewData {
   const byKey = new Map<HomeSlotKey, HomepageEditorRawBlockInput>()
+  const displayOrderByKey = new Map<string, number | null | undefined>()
   for (const block of input.blocks) {
     if (BLOCK_DEF_BY_KEY.has(block.slotKey)) {
       byKey.set(block.slotKey, block)
+      displayOrderByKey.set(block.slotKey, block.displayOrder)
     }
   }
 
+  const presentKeys = HOMEPAGE_EDITOR_BLOCKS.map((d) => d.slotKey).filter((k) => byKey.has(k))
+  const sortedKeys = sortHomepageSlotKeys(presentKeys, displayOrderByKey, DEFAULT_ORDER_BY_KEY)
+
   const orderedCards: HomepageEditorBlockCard[] = []
 
-  for (const def of HOMEPAGE_EDITOR_BLOCKS) {
-    const raw = byKey.get(def.slotKey)
-    if (!raw) {
+  for (let idx = 0; idx < sortedKeys.length; idx += 1) {
+    const slotKey = sortedKeys[idx]!
+    const def = BLOCK_DEF_BY_KEY.get(slotKey)
+    const raw = byKey.get(slotKey)
+    if (!def || !raw) {
       continue
     }
 
@@ -384,7 +479,10 @@ export function buildHomepageEditorViewData(input: {
 
     orderedCards.push({
       slotKey: def.slotKey,
-      order: def.order,
+      order: idx + 1,
+      displayOrder: typeof raw.displayOrder === 'number' ? raw.displayOrder : null,
+      reorderable:
+        def.reorderable !== false && def.slotKey !== 'home.hero' && def.slotKey !== 'home.showreel',
       vietnameseName: def.vietnameseName,
       shortDescription: def.shortDescription,
       anchor: def.anchor,
@@ -404,6 +502,9 @@ export function buildHomepageEditorViewData(input: {
       manualItems: [...raw.manualItems].sort((a, b) => a.order - b.order || a.id - b.id),
       supportsHeroMedia: def.supportsHeroMedia,
       heroMedia,
+      campaignConfig: raw.campaignConfig ?? null,
+      exploreItems: raw.exploreItems ?? [],
+      proofConfig: raw.proofConfig ?? null,
       storeGatedOff,
     })
   }
@@ -414,6 +515,9 @@ export function buildHomepageEditorViewData(input: {
     blocks: orderedCards,
     backgroundVideos: [...input.backgroundVideos],
     mediaItems: [...input.mediaItems],
+    publishedCourses: [...(input.publishedCourses ?? [])],
+    publishedConsentedStories: [...(input.publishedConsentedStories ?? [])],
+    publishedPeople: [...(input.publishedPeople ?? [])],
     storeFeatureEnabled: input.storeFeatureEnabled,
     enabledBlockCount,
     totalBlockCount: orderedCards.length,

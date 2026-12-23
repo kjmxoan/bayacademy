@@ -6,6 +6,7 @@ import {
   createRevalidateAfterChangeHook,
   createRevalidateAfterDeleteHook,
 } from '@/hooks/revalidate'
+import { extractRelationId } from '@/lib/seo'
 
 export const SLOT_CONTENT_TYPE_OPTIONS = [
   { label: 'Khóa học', value: 'courses' },
@@ -51,6 +52,17 @@ function validatePositiveLimit(value: number | null | undefined): true | string 
   return true
 }
 
+function validateInternalPath(value: string | null | undefined): true | string {
+  if (typeof value !== 'string' || !value.trim()) {
+    return 'Vui lòng nhập đường dẫn nội bộ (ví dụ: /courses/).'
+  }
+  const trimmed = value.trim()
+  if (!trimmed.startsWith('/') || trimmed.startsWith('//')) {
+    return 'Đường dẫn nội bộ phải bắt đầu bằng dấu "/" và không trỏ ra tên miền ngoài.'
+  }
+  return true
+}
+
 export const Slots: CollectionConfig = {
   slug: 'slots',
   labels: {
@@ -67,7 +79,7 @@ export const Slots: CollectionConfig = {
   access: placementAccess,
   hooks: {
     beforeValidate: [
-      ({ collection, data, req }) => {
+      async ({ collection, data, originalDoc, req }) => {
         if (!data) {
           return data
         }
@@ -88,6 +100,118 @@ export const Slots: CollectionConfig = {
           }
           data.key = normalized
         }
+
+        const effectiveKey =
+          typeof data.key === 'string'
+            ? data.key
+            : typeof (originalDoc as { key?: unknown } | undefined)?.key === 'string'
+              ? String((originalDoc as { key: string }).key)
+              : ''
+
+        // HOME-01: Validate campaignConfig courses (max 2)
+        if (effectiveKey === 'home.campaign' && data.campaignConfig) {
+          const cfg = data.campaignConfig as Record<string, unknown>
+          if (Array.isArray(cfg.courses) && cfg.courses.length > 2) {
+            throw new ValidationError({
+              collection: collection.slug,
+              errors: [
+                {
+                  message: 'Khối Tuyển sinh chứng chỉ chỉ chọn tối đa 2 khóa học.',
+                  path: 'campaignConfig.courses',
+                },
+              ],
+              req,
+            })
+          }
+        }
+
+        // HOME-01: Validate exploreItems (max 4, safe internal href)
+        if (effectiveKey === 'home.explore' && Array.isArray(data.exploreItems)) {
+          if (data.exploreItems.length > 4) {
+            throw new ValidationError({
+              collection: collection.slug,
+              errors: [
+                {
+                  message: 'Khối Khám phá chỉ hỗ trợ tối đa 4 ô.',
+                  path: 'exploreItems',
+                },
+              ],
+              req,
+            })
+          }
+          for (let i = 0; i < data.exploreItems.length; i += 1) {
+            const row = data.exploreItems[i] as Record<string, unknown> | null
+            const hrefCheck = validateInternalPath(
+              typeof row?.href === 'string' ? row.href : undefined,
+            )
+            if (hrefCheck !== true) {
+              throw new ValidationError({
+                collection: collection.slug,
+                errors: [{ message: hrefCheck, path: `exploreItems.${i}.href` }],
+                req,
+              })
+            }
+          }
+        }
+
+        // HOME-01: Validate proofConfig (story MUST be published AND consentConfirmed = true; person published)
+        if (effectiveKey === 'home.proof' && data.proofConfig && req?.payload) {
+          const cfg = data.proofConfig as Record<string, unknown>
+          const storyId = extractRelationId(cfg.story)
+          if (storyId !== undefined) {
+            const storyDoc = await req.payload
+              .findByID({
+                collection: 'student-stories',
+                id: storyId,
+                depth: 0,
+                overrideAccess: true,
+                req,
+              })
+              .catch(() => null)
+            if (
+              !storyDoc ||
+              storyDoc._status !== 'published' ||
+              storyDoc.consentConfirmed !== true
+            ) {
+              throw new ValidationError({
+                collection: collection.slug,
+                errors: [
+                  {
+                    message:
+                      'Chỉ được chọn câu chuyện học viên đã xuất bản và đã có xác nhận đồng ý hiển thị.',
+                    path: 'proofConfig.story',
+                  },
+                ],
+                req,
+              })
+            }
+          }
+          const personId = extractRelationId(cfg.person)
+          if (personId !== undefined) {
+            const personDoc = await req.payload
+              .findByID({
+                collection: 'people',
+                id: personId,
+                depth: 0,
+                overrideAccess: true,
+                req,
+              })
+              .catch(() => null)
+            if (!personDoc || personDoc._status !== 'published') {
+              throw new ValidationError({
+                collection: collection.slug,
+                errors: [
+                  {
+                    message: 'Chỉ được chọn thành viên đội ngũ đã xuất bản.',
+                    path: 'proofConfig.person',
+                  },
+                ],
+                req,
+              })
+            }
+          }
+        }
+
         return data
       },
     ],
@@ -249,6 +373,170 @@ export const Slots: CollectionConfig = {
       admin: {
         description: 'Dòng mô tả ngắn phía dưới tiêu đề khối (tùy chọn).',
       },
+    },
+    {
+      name: 'displayOrder',
+      type: 'number',
+      label: 'Thứ tự hiển thị trên trang chủ',
+      min: 0,
+      index: true,
+      admin: {
+        description:
+          'Thứ tự sắp xếp khối từ trên xuống dưới trên trang chủ (kéo thả ở màn Trang chủ).',
+      },
+    },
+    {
+      name: 'campaignConfig',
+      type: 'group',
+      label: 'Cấu hình khối Tuyển sinh chứng chỉ',
+      admin: {
+        condition: (data) => data?.key === 'home.campaign',
+        description: 'Chọn 1–2 khóa học tuyển sinh nổi bật, nút phụ và dòng chú thích pháp lý.',
+      },
+      fields: [
+        {
+          name: 'eyebrow',
+          type: 'text',
+          label: 'Nhãn nhỏ phía trên tiêu đề (Eyebrow)',
+          defaultValue: 'Đang tuyển sinh',
+          admin: {
+            description: 'Dòng nhãn kỹ thuật ngắn hiển thị ngay phía trên tiêu đề khối tuyển sinh.',
+          },
+        },
+        {
+          name: 'secondaryCtaLabel',
+          type: 'text',
+          label: 'Nhãn nút phụ',
+          defaultValue: 'So sánh các hạng',
+          admin: {
+            description:
+              'Chữ hiển thị trên nút nền đen cạnh tiêu đề khối (ví dụ: So sánh các hạng).',
+          },
+        },
+        {
+          name: 'secondaryCtaHref',
+          type: 'text',
+          label: 'Đường dẫn nút phụ',
+          defaultValue: '/courses/?linh-vuc=chung-chi-uav',
+          admin: {
+            description:
+              'Đường dẫn nội bộ tới trang nhóm Chứng chỉ UAV (ví dụ: /courses/?linh-vuc=chung-chi-uav).',
+          },
+        },
+        {
+          name: 'courses',
+          type: 'relationship',
+          relationTo: 'courses',
+          hasMany: true,
+          maxRows: 2,
+          label: 'Khóa học tuyển sinh (1–2 khóa)',
+          filterOptions: {
+            _status: {
+              equals: 'published',
+            },
+          },
+          admin: {
+            description:
+              'Chọn 1 đến 2 khóa học đã xuất bản. Khi khối này bật, Lịch khai giảng sẽ tự ẩn các lớp thuộc những khóa này để tránh lặp.',
+          },
+        },
+        {
+          name: 'footnote',
+          type: 'text',
+          label: 'Dòng chú thích nhỏ cuối khối',
+          defaultValue: 'Sát hạch theo quy định hiện hành, chứng chỉ do đơn vị có thẩm quyền cấp.',
+          admin: {
+            description: 'Dòng ghi chú pháp lý hoặc lưu ý ngắn hiển thị ở chân khối tuyển sinh.',
+          },
+        },
+      ],
+    },
+    {
+      name: 'exploreItems',
+      type: 'array',
+      label: 'Các ô khám phá (3–4 ô)',
+      maxRows: 4,
+      admin: {
+        condition: (data) => data?.key === 'home.explore',
+        description: 'Nhập từ 3 đến 4 ô ảnh dọc (tỉ lệ 3:4). Khối tự ẩn nếu có ít hơn 3 ô hợp lệ.',
+      },
+      fields: [
+        {
+          name: 'image',
+          type: 'upload',
+          relationTo: 'media',
+          required: true,
+          label: 'Ảnh nền ô',
+          admin: {
+            description: 'Chọn ảnh dọc hoặc ảnh chất lượng cao từ Thư viện ảnh cho ô khám phá.',
+          },
+        },
+        {
+          name: 'title',
+          type: 'text',
+          required: true,
+          label: 'Tiêu đề',
+          admin: {
+            description: 'Tên ngắn gọn của chuyên mục hoặc nhóm nội dung (ví dụ: Khóa học).',
+          },
+        },
+        {
+          name: 'description',
+          type: 'text',
+          required: true,
+          label: 'Mô tả ngắn (1 câu)',
+          admin: {
+            description: 'Một câu ngắn gọn mô tả nội dung sẽ thấy khi bấm vào ô này.',
+          },
+        },
+        {
+          name: 'href',
+          type: 'text',
+          required: true,
+          label: 'Đường dẫn nội bộ',
+          validate: validateInternalPath,
+          admin: {
+            description: 'Ví dụ: /courses/, /projects/, /blog/, /about/.',
+          },
+        },
+      ],
+    },
+    {
+      name: 'proofConfig',
+      type: 'group',
+      label: 'Cấu hình khối Bay thật. Người thật.',
+      admin: {
+        condition: (data) => data?.key === 'home.proof',
+        description:
+          'Chọn 1 câu chuyện học viên (đã xuất bản và đã có đồng ý hiển thị) cùng 1 giảng viên trong đội ngũ.',
+      },
+      fields: [
+        {
+          name: 'story',
+          type: 'relationship',
+          relationTo: 'student-stories',
+          label: 'Câu chuyện học viên',
+          filterOptions: {
+            and: [{ _status: { equals: 'published' } }, { consentConfirmed: { equals: true } }],
+          },
+          admin: {
+            description:
+              'Chỉ cho chọn câu chuyện học viên đã xuất bản và đã xác nhận đồng ý hiển thị.',
+          },
+        },
+        {
+          name: 'person',
+          type: 'relationship',
+          relationTo: 'people',
+          label: 'Giảng viên / Đội ngũ',
+          filterOptions: {
+            _status: { equals: 'published' },
+          },
+          admin: {
+            description: 'Chọn một thành viên đội ngũ đã xuất bản để giới thiệu ở thẻ giảng viên.',
+          },
+        },
+      ],
     },
   ],
 }
