@@ -525,6 +525,186 @@
   background-color: rgba(255, 72, 0, 0.1);
 }
 
+/* --- UI-11: Header account button (guest outline icon, member 28px avatar, <700px icon-only 44x44, zero CLS) --- */
+.bay-header-account-slot {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  width: 152px;
+  height: 40px;
+  flex-shrink: 0;
+}
+
+.bay-header-account-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 40px;
+  padding: 0 14px;
+  border-radius: 2px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.25;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.bay-header-account-trigger--guest {
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background-color: transparent;
+  color: #ffffff;
+}
+
+.bay-header-account-trigger--guest:hover,
+.bay-header-account-trigger--guest:focus-visible {
+  border-color: var(--accent);
+  background-color: var(--accent);
+  color: var(--accent-on);
+}
+
+.bay-header-account-trigger--member {
+  justify-content: flex-start;
+  gap: 6px;
+  padding: 0 10px 0 6px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background-color: rgba(0, 0, 0, 0.4);
+  color: #ffffff;
+}
+
+.bay-header-account-trigger--member:hover,
+.bay-header-account-trigger--member:focus-visible {
+  border-color: var(--accent);
+}
+
+.bay-header-account-slot[data-surface='light'] .bay-header-account-trigger--guest {
+  border-color: rgba(17, 17, 17, 0.35);
+  color: var(--text);
+}
+
+.bay-header-account-slot[data-surface='light'] .bay-header-account-trigger--guest:hover,
+.bay-header-account-slot[data-surface='light'] .bay-header-account-trigger--guest:focus-visible {
+  border-color: var(--accent);
+  background-color: var(--accent);
+  color: var(--accent-on);
+}
+
+.bay-header-account-slot[data-surface='light'] .bay-header-account-trigger--member {
+  border-color: rgba(17, 17, 17, 0.3);
+  background-color: var(--bg);
+  color: var(--text);
+}
+
+.bay-header-account-slot[data-surface='light'] .bay-header-account-trigger--member:hover,
+.bay-header-account-slot[data-surface='light'] .bay-header-account-trigger--member:focus-visible {
+  border-color: var(--accent);
+}
+
+.bay-header-account-guest-icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+.bay-header-account-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  background-color: var(--accent);
+  color: #ffffff;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.bay-header-account-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bay-header-account-trigger--member .bay-header-account-label {
+  flex: 1 1 auto;
+  text-align: left;
+}
+
+.bay-header-account-chevron {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  transition: transform 0.2s ease;
+}
+
+.bay-header-account-chevron[data-open='true'] {
+  transform: rotate(180deg);
+}
+
+@media (max-width: 699px) {
+  .bay-header-account-slot {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .bay-header-account-trigger {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    justify-content: center;
+    border-color: transparent;
+    background-color: transparent;
+  }
+
+  .bay-header-account-slot[data-surface='light'] .bay-header-account-trigger--guest,
+  .bay-header-account-slot[data-surface='light'] .bay-header-account-trigger--member {
+    border-color: transparent;
+    background-color: transparent;
+    color: var(--text);
+  }
+
+  .bay-header-account-trigger--guest:hover,
+  .bay-header-account-trigger--guest:focus-visible,
+  .bay-header-account-slot[data-surface='light'] .bay-header-account-trigger--guest:hover,
+  .bay-header-account-slot[data-surface='light'] .bay-header-account-trigger--guest:focus-visible {
+    border-color: transparent;
+    background-color: transparent;
+    color: var(--accent);
+  }
+
+  .bay-header-account-trigger--member:hover,
+  .bay-header-account-trigger--member:focus-visible,
+  .bay-header-account-slot[data-surface='light'] .bay-header-account-trigger--member:hover,
+  .bay-header-account-slot[data-surface='light'] .bay-header-account-trigger--member:focus-visible {
+    border-color: transparent;
+    background-color: transparent;
+  }
+
+  .bay-header-account-guest-icon {
+    width: 20px;
+    height: 20px;
+  }
+
+  .bay-header-account-label,
+  .bay-header-account-chevron {
+    display: none;
+  }
+}
+
 .bay-world-map-overlay {
   position: fixed;
   inset: 0;
@@ -2471,6 +2651,8 @@
   .legacy-subnav a,
   .bay-world-nav-tooltip,
   .bay-world-header-map-btn,
+  .bay-header-account-trigger,
+  .bay-header-account-chevron,
   .bay-world-map-close-btn,
   .bay-world-map-diamond,
   .bay-world-map-home-sq,
