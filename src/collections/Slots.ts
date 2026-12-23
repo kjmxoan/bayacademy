@@ -45,7 +45,7 @@ export const SLOT_AUTO_SORT_OPTIONS = [
 
 export const HERO_SECONDARY_CTA_OPTIONS = [
   {
-    label: 'Tự động: Mở bản đồ khi BAY World bật, ngược lại Xem showreel',
+    label: 'Tự động (khuyên dùng)',
     value: 'auto',
   },
   { label: 'Mở bản đồ BAY World', value: 'map' },
@@ -280,7 +280,7 @@ export const Slots: CollectionConfig = {
       admin: {
         condition: (data) => data?.key === 'home.hero',
         description:
-          'Chọn nút phụ hiển thị cạnh nút chính ở đầu trang chủ (Mở bản đồ BAY World, Xem showreel hoặc ẩn).',
+          'Tự động: Mở bản đồ khi BAY World bật, ngược lại Xem showreel. Hoặc chọn cố định Mở bản đồ BAY World, Xem showreel hay ẩn nút phụ.',
       },
     },
     {

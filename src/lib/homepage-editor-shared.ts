@@ -13,12 +13,15 @@ export const HERO_SECONDARY_CTA_SELECT_OPTIONS: ReadonlyArray<{
 }> = [
   {
     value: 'auto',
-    label: 'Tự động: Mở bản đồ khi BAY World bật, ngược lại Xem showreel',
+    label: 'Tự động (khuyên dùng)',
   },
   { value: 'map', label: 'Mở bản đồ BAY World' },
   { value: 'showreel', label: 'Xem showreel' },
   { value: 'none', label: 'Không hiện nút phụ' },
 ]
+
+export const HERO_SECONDARY_CTA_DESCRIPTION =
+  'Tự động: Mở bản đồ khi BAY World bật, ngược lại Xem showreel. Hoặc chọn cố định Mở bản đồ BAY World, Xem showreel hay ẩn nút phụ.'
 
 export const HERO_VIDEO_HELPER_NOTE = 'MP4 tối đa 15MB, dài tối đa 35 giây'
 export const HERO_VIDEO_DEFAULT_STATUS_LABEL = 'Đang dùng hình động mặc định'

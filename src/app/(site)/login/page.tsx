@@ -7,7 +7,11 @@ import React from 'react'
 import { StudentLoginForm } from '@/components/account/StudentLoginForm'
 import { BayWorldZoneHero } from '@/components/layout/BayWorldZoneHero'
 import { Container } from '@/components/ui'
-import { getGoogleLoginStatusMessage, sanitizeStudentRedirectPath } from '@/domain/student/shared'
+import {
+  getGoogleLoginStatusMessage,
+  getStudentLoginPageSubtitle,
+  sanitizeStudentRedirectPath,
+} from '@/domain/student/shared'
 import { buildPublicPageMetadata } from '@/lib/seo'
 import { loadSiteSeoSettings } from '@/lib/site-seo'
 import { loadStudentAccountSettings } from '@/lib/student-auth'
@@ -63,8 +67,11 @@ export default async function LoginPage({
           <h1 className="mt-2 font-heading text-3xl font-bold text-text sm:text-4xl">
             Đăng nhập học viên
           </h1>
-          <p className="mt-3 max-w-xl text-sm leading-relaxed text-text/80 sm:text-base">
-            Đăng nhập bằng email và mật khẩu để truy cập trang Tài khoản của tôi.
+          <p
+            data-testid="login-page-subtitle"
+            className="mt-3 max-w-xl text-sm leading-relaxed text-text/80 sm:text-base"
+          >
+            {getStudentLoginPageSubtitle(googleLoginAvailable)}
           </p>
         </Container>
       </BayWorldZoneHero>

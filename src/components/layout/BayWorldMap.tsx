@@ -1,16 +1,18 @@
 'use client'
 
 import { usePathname, useRouter } from 'next/navigation'
-import React, { useCallback, useEffect, useRef } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 import {
   BAY_WORLD_GRID_LINES,
   BAY_WORLD_HOME_LABEL_DEFAULT,
   BAY_WORLD_MAP_VIEWBOX,
+  BAY_WORLD_PING_MAX_RADIUS,
   BAY_WORLD_RANGE_RINGS,
   type BayWorldZone,
   formatDistance,
+  formatRadarPingDelay,
   STATIC_BAY_WORLD_CONTOURS,
   zoneButtonPositionPercent,
   zoneForPath,
@@ -34,6 +36,20 @@ function getFocusableElements(container: HTMLElement): HTMLElement[] {
       element.getAttribute('aria-hidden') !== 'true' &&
       !element.hasAttribute('disabled'),
   )
+}
+
+function isFocusVisibleElement(
+  element: HTMLElement,
+  lastModality: 'keyboard' | 'pointer',
+): boolean {
+  try {
+    if (element.matches(':focus-visible')) {
+      return true
+    }
+  } catch {
+    return lastModality === 'keyboard'
+  }
+  return lastModality === 'keyboard'
 }
 
 export interface BayWorldMapProps {
@@ -67,17 +83,28 @@ export function BayWorldMap({
   const closeButtonRef = useRef<HTMLButtonElement>(null)
   const wasOpenRef = useRef(false)
   const skipFocusRestoreRef = useRef(false)
+  const focusModalityRef = useRef<'keyboard' | 'pointer'>('keyboard')
+  const [hoveredZoneCode, setHoveredZoneCode] = useState<string | null>(null)
+  const [focusedZoneCode, setFocusedZoneCode] = useState<string | null>(null)
+  const [isDocumentHidden, setIsDocumentHidden] = useState(
+    () => typeof document !== 'undefined' && document.hidden,
+  )
 
   const activeZone = zoneForPath(pathname, zones)
+  const activeRadialZoneCode = hoveredZoneCode ?? focusedZoneCode
 
   const handleClose = useCallback(() => {
     skipFocusRestoreRef.current = false
+    setHoveredZoneCode(null)
+    setFocusedZoneCode(null)
     onClose()
   }, [onClose])
 
   const handleSelectZone = useCallback(
     (zone: BayWorldZone) => {
       skipFocusRestoreRef.current = true
+      setHoveredZoneCode(null)
+      setFocusedZoneCode(null)
       onClose()
       if (bayWorldContextEnabled) {
         flyTo(zone.href)
@@ -110,7 +137,17 @@ export function BayWorldMap({
     document.body.style.overflow = 'hidden'
     closeButtonRef.current?.focus()
 
+    const syncVisibility = () => {
+      setIsDocumentHidden(document.hidden)
+    }
+    document.addEventListener('visibilitychange', syncVisibility)
+
+    const onPointerDown = () => {
+      focusModalityRef.current = 'pointer'
+    }
+
     const onKeyDown = (event: KeyboardEvent) => {
+      focusModalityRef.current = 'keyboard'
       if (event.key === 'Escape') {
         event.preventDefault()
         handleClose()
@@ -149,8 +186,11 @@ export function BayWorldMap({
     }
 
     document.addEventListener('keydown', onKeyDown)
+    document.addEventListener('pointerdown', onPointerDown, true)
     return () => {
       document.removeEventListener('keydown', onKeyDown)
+      document.removeEventListener('pointerdown', onPointerDown, true)
+      document.removeEventListener('visibilitychange', syncVisibility)
       document.body.style.overflow = previousOverflow
     }
   }, [open, handleClose, returnFocusRef])
@@ -173,6 +213,7 @@ export function BayWorldMap({
       aria-describedby="bay-world-map-subtitle"
       tabIndex={-1}
       data-theme="dark"
+      data-animations-paused={isDocumentHidden ? 'true' : undefined}
       className="bay-world-map-overlay"
       onClick={(event) => {
         if (event.target === event.currentTarget) {
@@ -293,18 +334,39 @@ export function BayWorldMap({
 
               {/* Faint dashed radial lines from Homepoint to each zone */}
               <g className="bay-world-map-radials">
-                {nonHomeZones.map((zone) => (
-                  <line
-                    key={`radial-${zone.zoneCode}`}
-                    x1={BAY_WORLD_MAP_VIEWBOX.homeX}
-                    y1={BAY_WORLD_MAP_VIEWBOX.homeY}
-                    x2={zone.point.x}
-                    y2={zone.point.y}
-                    stroke="rgba(255, 255, 255, 0.2)"
-                    strokeWidth="0.75"
-                    strokeDasharray="2.5 3.5"
-                  />
-                ))}
+                {nonHomeZones.map((zone) => {
+                  const isRadialActive = activeRadialZoneCode === zone.zoneCode
+                  return (
+                    <line
+                      key={`radial-${zone.zoneCode}`}
+                      data-testid="bay-world-map-radial"
+                      data-zone-code={zone.zoneCode}
+                      x1={BAY_WORLD_MAP_VIEWBOX.homeX}
+                      y1={BAY_WORLD_MAP_VIEWBOX.homeY}
+                      x2={zone.point.x}
+                      y2={zone.point.y}
+                      className={`bay-world-map-radial${isRadialActive ? ' active' : ''}`}
+                    />
+                  )
+                })}
+              </g>
+
+              {/* UI-12: Single radar ping wave expanding from Homepoint to 1.5km ring (3.5s cycle) */}
+              <g
+                className="bay-world-map-ping-group"
+                transform={`translate(${BAY_WORLD_MAP_VIEWBOX.homeX} ${BAY_WORLD_MAP_VIEWBOX.homeY})`}
+                aria-hidden="true"
+              >
+                <circle
+                  data-testid="bay-world-map-ping"
+                  className="bay-world-map-ping"
+                  cx={0}
+                  cy={0}
+                  r={BAY_WORLD_PING_MAX_RADIUS}
+                  fill="none"
+                  vectorEffect="non-scaling-stroke"
+                  aria-hidden="true"
+                />
               </g>
 
               {/* Subtle compass axis markers */}
@@ -353,6 +415,7 @@ export function BayWorldMap({
               const isCurrent = activeZone?.zoneCode === zone.zoneCode
               const displayLabel = zone.isHome ? 'Trang chủ' : zone.label
               const metaLine = `${zone.zoneCode} · D ${formatDistance(zone.distanceM)}`
+              const pingDelay = zone.isHome ? undefined : formatRadarPingDelay(zone.point)
 
               return (
                 <button
@@ -365,13 +428,38 @@ export function BayWorldMap({
                   aria-current={isCurrent ? 'page' : undefined}
                   aria-label={`${displayLabel} — ${metaLine}${isCurrent ? ' (trang hiện tại)' : ''}`}
                   onClick={() => handleSelectZone(zone)}
+                  onMouseEnter={!zone.isHome ? () => setHoveredZoneCode(zone.zoneCode) : undefined}
+                  onMouseLeave={
+                    !zone.isHome
+                      ? () => setHoveredZoneCode((prev) => (prev === zone.zoneCode ? null : prev))
+                      : undefined
+                  }
+                  onFocus={
+                    !zone.isHome
+                      ? (event) => {
+                          if (
+                            isFocusVisibleElement(event.currentTarget, focusModalityRef.current)
+                          ) {
+                            setFocusedZoneCode(zone.zoneCode)
+                          }
+                        }
+                      : undefined
+                  }
+                  onBlur={
+                    !zone.isHome
+                      ? () => setFocusedZoneCode((prev) => (prev === zone.zoneCode ? null : prev))
+                      : undefined
+                  }
                   className={`bay-world-map-node bay-world-map-node--${zone.mapLabelSide}${
                     isCurrent ? ' bay-world-map-node--active' : ''
                   }`}
-                  style={{
-                    left: `${leftPct}%`,
-                    top: `${topPct}%`,
-                  }}
+                  style={
+                    {
+                      left: `${leftPct}%`,
+                      top: `${topPct}%`,
+                      ...(pingDelay ? { '--ping-delay': pingDelay } : {}),
+                    } as React.CSSProperties
+                  }
                 >
                   {zone.isHome ? (
                     <span className="bay-world-map-home-sq" aria-hidden="true">

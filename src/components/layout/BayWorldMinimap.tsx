@@ -5,6 +5,7 @@ import React, { useEffect, useRef, useState } from 'react'
 
 import {
   BAY_WORLD_MAP_VIEWBOX,
+  BAY_WORLD_PING_MAX_RADIUS,
   BAY_WORLD_RANGE_RINGS,
   type BayWorldZone,
   STATIC_BAY_WORLD_CONTOURS,
@@ -42,6 +43,9 @@ export function BayWorldMinimap({ zones, buttonTabIndex }: BayWorldMinimapProps)
   const buttonRef = useRef<HTMLButtonElement | null>(null)
   const arrowGroupRef = useRef<SVGGElement | null>(null)
   const [arrivedFlightId, setArrivedFlightId] = useState<number | null>(null)
+  const [isDocumentHidden, setIsDocumentHidden] = useState(
+    () => typeof document !== 'undefined' && document.hidden,
+  )
   const [footerAvoidance, setFooterAvoidance] = useState<{
     offsetY: number
     compact: boolean
@@ -55,6 +59,19 @@ export function BayWorldMinimap({ zones, buttonTabIndex }: BayWorldMinimapProps)
   )
 
   const isVisible = enabled && !isCleanModeRoute(pathname, enabled)
+
+  useEffect(() => {
+    if (!isVisible || typeof document === 'undefined') {
+      return
+    }
+    const syncVisibility = () => {
+      setIsDocumentHidden(document.hidden)
+    }
+    document.addEventListener('visibilitychange', syncVisibility)
+    return () => {
+      document.removeEventListener('visibilitychange', syncVisibility)
+    }
+  }, [isVisible])
 
   // HOME-01 Fix 4 (NAV-05): Observe footer#footer with IntersectionObserver so the fixed minimap
   // (and FloatingContacts above it) lift cleanly above the footer via GPU translate3d (zero CLS)
@@ -237,6 +254,7 @@ export function BayWorldMinimap({ zones, buttonTabIndex }: BayWorldMinimapProps)
       data-minimap-status={minimapStatus}
       data-footer-avoiding={footerAvoidance.avoiding ? 'true' : undefined}
       data-footer-compact={footerAvoidance.compact ? 'true' : undefined}
+      data-animations-paused={isDocumentHidden ? 'true' : undefined}
       aria-label="Mở bản đồ BAY World"
       aria-haspopup="dialog"
       aria-expanded={isMapOpen}
@@ -304,6 +322,24 @@ export function BayWorldMinimap({ zones, buttonTabIndex }: BayWorldMinimapProps)
             strokeDasharray="3 4"
           />
         ))}
+
+        {/* UI-12: Subtle minimap radar ping (opacity max 0.35, 8s cycle, no diamond catch-wave) */}
+        <g
+          className="bay-world-minimap-ping-group"
+          transform={`translate(${BAY_WORLD_MAP_VIEWBOX.homeX} ${BAY_WORLD_MAP_VIEWBOX.homeY})`}
+          aria-hidden="true"
+        >
+          <circle
+            data-testid="bay-world-minimap-ping"
+            className="bay-world-minimap-ping"
+            cx={0}
+            cy={0}
+            r={BAY_WORLD_PING_MAX_RADIUS}
+            fill="none"
+            vectorEffect="non-scaling-stroke"
+            aria-hidden="true"
+          />
+        </g>
 
         {/* Active flight trajectory vector */}
         {activeFlight ? (
