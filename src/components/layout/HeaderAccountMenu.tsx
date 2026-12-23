@@ -5,6 +5,8 @@ import { usePathname, useRouter } from 'next/navigation'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
 
 import {
+  buildStudentAccountAriaLabel,
+  formatStudentInitial,
   formatStudentShortName,
   STUDENT_AUTH_CHANGE_EVENT,
   type StudentPublicProfile,
@@ -134,37 +136,72 @@ export function HeaderAccountMenu({
 
   if (!student) {
     return (
-      <Link
-        href="/login/"
-        data-testid="header-login-link"
-        className={
-          isLight
-            ? 'inline-flex h-10 items-center justify-center whitespace-nowrap rounded-btn border border-border-strong/35 px-4 text-sm font-medium text-text transition-colors hover:border-accent hover:bg-accent hover:text-accent-on'
-            : 'inline-flex h-10 items-center justify-center whitespace-nowrap rounded-btn border border-white/35 px-4 text-sm font-medium text-white transition-colors hover:border-accent hover:bg-accent hover:text-accent-on'
-        }
+      <div
+        ref={containerRef}
+        data-testid="header-account-slot"
+        data-surface={surface}
+        className="bay-header-account-slot"
       >
-        Đăng nhập
-      </Link>
+        <Link
+          href="/login/"
+          data-testid="header-login-link"
+          aria-label="Đăng nhập"
+          className="bay-header-account-trigger bay-header-account-trigger--guest"
+        >
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+            data-testid="header-account-guest-icon"
+            className="bay-header-account-guest-icon"
+          >
+            <circle cx="12" cy="7" r="4" />
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+          </svg>
+          <span data-testid="header-account-label" className="bay-header-account-label">
+            Đăng nhập
+          </span>
+        </Link>
+      </div>
     )
   }
 
   const shortName = formatStudentShortName(student.fullName)
+  const initial = formatStudentInitial(student.fullName, student.email)
+  const accountAriaLabel = buildStudentAccountAriaLabel(student.fullName)
 
   return (
-    <div ref={containerRef} className="relative">
+    <div
+      ref={containerRef}
+      data-testid="header-account-slot"
+      data-surface={surface}
+      className="bay-header-account-slot"
+    >
       <button
         type="button"
         data-testid="header-account-menu-trigger"
+        aria-label={accountAriaLabel}
         aria-haspopup="menu"
         aria-expanded={menuOpen}
         onClick={() => setMenuOpen((prev) => !prev)}
-        className={
-          isLight
-            ? 'inline-flex h-10 max-w-[180px] items-center gap-2 rounded-btn border border-border-strong/30 bg-bg px-3.5 text-sm font-medium text-text transition-colors hover:border-accent'
-            : 'inline-flex h-10 max-w-[180px] items-center gap-2 rounded-btn border border-white/30 bg-chrome/40 px-3.5 text-sm font-medium text-white transition-colors hover:border-accent'
-        }
+        className="bay-header-account-trigger bay-header-account-trigger--member"
       >
-        <span className="truncate">{shortName}</span>
+        <span
+          data-testid="header-account-avatar"
+          aria-hidden="true"
+          className="bay-header-account-avatar"
+        >
+          {initial}
+        </span>
+        <span data-testid="header-account-label" className="bay-header-account-label">
+          {shortName}
+        </span>
         <svg
           width="14"
           height="14"
@@ -175,7 +212,9 @@ export function HeaderAccountMenu({
           strokeLinecap="round"
           strokeLinejoin="round"
           aria-hidden="true"
-          className={`shrink-0 transition-transform ${menuOpen ? 'rotate-180' : ''}`}
+          data-testid="header-account-chevron"
+          data-open={menuOpen ? 'true' : undefined}
+          className="bay-header-account-chevron"
         >
           <path d="M6 9l6 6 6-6" />
         </svg>

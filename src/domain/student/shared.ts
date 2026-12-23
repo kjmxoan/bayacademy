@@ -118,3 +118,42 @@ export function formatStudentShortName(fullName: string | null | undefined): str
   }
   return parts.slice(-2).join(' ')
 }
+
+/**
+ * Extracts a single uppercase Vietnamese initial from the student's given name
+ * (last word of full name, e.g. "Nguyễn Hoàng An" -> "A", "Lê Minh Đức" -> "Đ"),
+ * falling back to the email local part when the name is blank.
+ */
+export function formatStudentInitial(
+  fullName: string | null | undefined,
+  email?: string | null,
+): string {
+  if (typeof fullName === 'string') {
+    const parts = fullName.trim().split(/\s+/).filter(Boolean)
+    const givenName = parts[parts.length - 1]
+    if (givenName) {
+      const firstChar = Array.from(givenName)[0]
+      if (firstChar) {
+        return firstChar.toLocaleUpperCase('vi-VN')
+      }
+    }
+  }
+  if (typeof email === 'string') {
+    const local = email.trim().split('@')[0]?.trim()
+    if (local) {
+      const firstChar = Array.from(local)[0]
+      if (firstChar) {
+        return firstChar.toLocaleUpperCase('vi-VN')
+      }
+    }
+  }
+  return '?'
+}
+
+/**
+ * Builds the accessible Vietnamese label for the logged-in header account trigger.
+ */
+export function buildStudentAccountAriaLabel(fullName: string | null | undefined): string {
+  const cleaned = typeof fullName === 'string' ? fullName.trim().replace(/\s+/g, ' ') : ''
+  return cleaned ? `Tài khoản của ${cleaned}` : 'Tài khoản của bạn'
+}
