@@ -886,6 +886,111 @@
   pointer-events: none;
 }
 
+/* UI-12: Radar ping wave & animated radial hover lines (pure CSS transform/opacity/dashoffset) */
+@keyframes bay-world-radar-ping {
+  0% {
+    transform: scale(0);
+    opacity: 0.55;
+    animation-timing-function: ease-out;
+  }
+  68.57% {
+    transform: scale(1);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+@keyframes bay-world-diamond-ping {
+  0% {
+    opacity: 0;
+  }
+  2.5% {
+    opacity: 1;
+  }
+  10% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes bay-world-radial-flow {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -12;
+  }
+}
+
+@keyframes bay-world-minimap-ping {
+  0% {
+    transform: scale(0);
+    opacity: 0.35;
+    animation-timing-function: ease-out;
+  }
+  30% {
+    transform: scale(1);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+.bay-world-map-ping {
+  stroke: var(--accent);
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(0);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation: bay-world-radar-ping 3.5s ease-out infinite;
+}
+
+.bay-world-map-radial {
+  stroke: rgba(255, 255, 255, 0.2);
+  stroke-width: 0.75;
+  stroke-dasharray: 2.5 3.5;
+  transition:
+    stroke 0.18s ease,
+    stroke-width 0.18s ease;
+}
+
+.bay-world-map-radial.active {
+  stroke: var(--accent);
+  stroke-width: 1.25;
+  animation: bay-world-radial-flow 1.2s linear infinite;
+}
+
+.bay-world-minimap-ping {
+  stroke: var(--accent);
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(0);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation: bay-world-minimap-ping 8s ease-out infinite;
+}
+
+.bay-world-map-overlay[data-animations-paused='true'] .bay-world-map-ping,
+.bay-world-map-overlay[data-animations-paused='true'] .bay-world-map-diamond::after,
+.bay-world-map-overlay[data-animations-paused='true'] .bay-world-map-radial.active,
+.bay-world-minimap[data-animations-paused='true'] .bay-world-minimap-ping {
+  animation-play-state: paused;
+}
+
 .bay-world-map-current-marker {
   position: absolute;
   transform: translate(-50%, calc(-100% - 14px));
@@ -916,6 +1021,7 @@
 }
 
 .bay-world-map-diamond {
+  position: relative;
   display: inline-block;
   width: 12px;
   height: 12px;
@@ -927,6 +1033,17 @@
     background-color 0.18s ease,
     transform 0.18s ease,
     box-shadow 0.18s ease;
+}
+
+.bay-world-map-stage .bay-world-map-diamond::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-color: var(--accent);
+  box-shadow: 0 0 10px rgba(255, 72, 0, 0.72);
+  opacity: 0;
+  pointer-events: none;
+  animation: bay-world-diamond-ping 3.5s ease-out var(--ping-delay, 0s) infinite;
 }
 
 .bay-world-map-home-sq {
@@ -2759,6 +2876,19 @@
   .bay-world-toast {
     animation: none !important;
     transform: none !important;
+  }
+
+  .bay-world-map-ping,
+  .bay-world-minimap-ping,
+  .bay-world-map-stage .bay-world-map-diamond::after {
+    animation: none !important;
+    opacity: 0 !important;
+  }
+
+  .bay-world-map-radial,
+  .bay-world-map-radial.active {
+    animation: none !important;
+    transition: none;
   }
 
   .bay-return-home-btn {

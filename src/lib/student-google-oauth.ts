@@ -63,15 +63,19 @@ function isLocalLoopbackHttpUrl(raw: string | undefined): string | null {
   }
 }
 
+function isGoogleOAuthMockOverrideAllowed(env: Record<string, string | undefined>): boolean {
+  return env.NODE_ENV === 'test' || env.E2E_GOOGLE_OAUTH_MOCK === '1'
+}
+
 /**
- * Resolves the Google token endpoint. In production (`SITE_ENV === 'production'`),
- * ALWAYS returns the hardcoded official Google token endpoint. Outside production,
- * permits a strictly loopback HTTP override for deterministic Playwright E2E tests.
+ * Resolves the Google token endpoint. Permits a strictly loopback HTTP override ONLY when
+ * `NODE_ENV === 'test'` or `E2E_GOOGLE_OAUTH_MOCK === '1'` (set by E2E scripts);
+ * in all other environments, ALWAYS returns the official Google token endpoint regardless of `SITE_ENV`.
  */
 export function resolveGoogleTokenEndpoint(
   env: Record<string, string | undefined> = process.env,
 ): string {
-  if (env.SITE_ENV?.trim().toLowerCase() !== 'production') {
+  if (isGoogleOAuthMockOverrideAllowed(env)) {
     const override = isLocalLoopbackHttpUrl(env.GOOGLE_OAUTH_TOKEN_URL_OVERRIDE)
     if (override) {
       return override
@@ -81,14 +85,14 @@ export function resolveGoogleTokenEndpoint(
 }
 
 /**
- * Resolves the Google JWKS endpoint. In production (`SITE_ENV === 'production'`),
- * ALWAYS returns the hardcoded official Google JWKS endpoint. Outside production,
- * permits a strictly loopback HTTP override for deterministic Playwright E2E tests.
+ * Resolves the Google JWKS endpoint. Permits a strictly loopback HTTP override ONLY when
+ * `NODE_ENV === 'test'` or `E2E_GOOGLE_OAUTH_MOCK === '1'` (set by E2E scripts);
+ * in all other environments, ALWAYS returns the official Google JWKS endpoint regardless of `SITE_ENV`.
  */
 export function resolveGoogleJwksUrl(
   env: Record<string, string | undefined> = process.env,
 ): string {
-  if (env.SITE_ENV?.trim().toLowerCase() !== 'production') {
+  if (isGoogleOAuthMockOverrideAllowed(env)) {
     const override = isLocalLoopbackHttpUrl(env.GOOGLE_OAUTH_JWKS_URL_OVERRIDE)
     if (override) {
       return override

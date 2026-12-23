@@ -8,6 +8,7 @@ import type { PlacementDrawerCollection } from '@/domain/placement'
 import type { HeroSecondaryCtaMode } from '@/lib/home-props'
 import {
   CONTENT_TYPE_LABELS,
+  HERO_SECONDARY_CTA_DESCRIPTION,
   HERO_SECONDARY_CTA_SELECT_OPTIONS,
   type HomepageEditorBlockCard,
   type HomepageEditorMediaOption,
@@ -1032,9 +1033,11 @@ export function HomepageEditorClient({ initialData }: HomepageEditorClientProps)
                             >
                               Nút phụ của hero
                             </label>
-                            <span className="bay-home-hero-media-note">
-                              Chọn nút hiển thị cạnh nút chính ở đầu trang chủ (mặc định mở bản đồ
-                              khi BAY World bật, ngược lại xem showreel).
+                            <span
+                              className="bay-home-hero-media-note"
+                              data-testid="hero-secondary-cta-description"
+                            >
+                              {HERO_SECONDARY_CTA_DESCRIPTION}
                             </span>
                           </div>
                           <select
@@ -1990,6 +1993,12 @@ export function HomepageEditorClient({ initialData }: HomepageEditorClientProps)
                             </option>
                           ))}
                         </select>
+                        <span
+                          className="bay-home-hero-media-note"
+                          data-testid="drawer-hero-secondary-cta-description"
+                        >
+                          {HERO_SECONDARY_CTA_DESCRIPTION}
+                        </span>
                       </div>
                     </>
                   ) : null}

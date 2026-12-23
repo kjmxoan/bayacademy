@@ -43,5 +43,8 @@ export default defineConfig({
     url: `${baseURL}/api/health`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
+    env: {
+      E2E_GOOGLE_OAUTH_MOCK: '1',
+    },
   },
 })

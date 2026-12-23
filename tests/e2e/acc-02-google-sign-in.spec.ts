@@ -445,6 +445,7 @@ test.describe('ACC-02 — Google Sign-In OAuth PKCE, linking, takeover protectio
           ...process.env,
           NODE_ENV: hasProdBuild ? 'production' : 'development',
           SITE_ENV: 'local',
+          E2E_GOOGLE_OAUTH_MOCK: '1',
           NEXT_PUBLIC_SITE_URL: oauthBaseUrl,
           NEXT_DIST_DIR: distDirName,
           GOOGLE_OAUTH_CLIENT_ID: MOCK_CLIENT_ID,

@@ -30,6 +30,11 @@ export const BAY_WORLD_MAP_VIEWBOX = {
 
 export const BAY_WORLD_MAP_SCALE = 130 / 1500
 
+export const BAY_WORLD_PING_EXPAND_S = 2.4
+export const BAY_WORLD_PING_CYCLE_S = 3.5
+export const BAY_WORLD_PING_MAX_RADIUS = 130
+export const BAY_WORLD_MINIMAP_PING_CYCLE_S = 8
+
 export const BAY_WORLD_MAP_LABEL_SIDES = ['right', 'left', 'below'] as const
 export type BayWorldMapLabelSide = (typeof BAY_WORLD_MAP_LABEL_SIDES)[number]
 
@@ -192,6 +197,31 @@ export const BAY_WORLD_RANGE_RINGS: readonly BayWorldRangeRing[] = [500, 1000, 1
     label: formatDistance(distanceM),
   }),
 )
+
+/**
+ * UI-12: Computes the CSS `--ping-delay` (in seconds) for a point on the 400×300 BAY World
+ * radar map so its diamond illuminates exactly as the expanding 2.4s ping wave crosses it:
+ *   delay = clamp(radius / 130, 0, 1) × 2.4s
+ * Points beyond the 1.5km ring (radius > 130) are clamped to 2.4s.
+ */
+export function computeRadarPingDelaySec(point: BayWorldPoint): number {
+  if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) {
+    return 0
+  }
+  const dx = point.x - BAY_WORLD_MAP_VIEWBOX.homeX
+  const dy = point.y - BAY_WORLD_MAP_VIEWBOX.homeY
+  const radius = Math.hypot(dx, dy)
+  const ratio = Math.min(1, Math.max(0, radius / BAY_WORLD_PING_MAX_RADIUS))
+  const delay = ratio * BAY_WORLD_PING_EXPAND_S
+  return Number(delay.toFixed(3))
+}
+
+/**
+ * Formats the CSS custom property value for `--ping-delay` (e.g. `"0s"`, `"1.2s"`, `"2.4s"`).
+ */
+export function formatRadarPingDelay(point: BayWorldPoint): string {
+  return `${computeRadarPingDelaySec(point)}s`
+}
 
 /**
  * Converts a point on the 400×300 BAY World viewBox into exact CSS absolute percentages

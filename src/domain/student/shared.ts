@@ -30,6 +30,17 @@ export const GOOGLE_ACCOUNT_SECURITY_NOTICE =
 
 export const GOOGLE_NO_PASSWORD_MESSAGE = 'Bạn đăng nhập bằng Google nên không cần mật khẩu.'
 
+export const STUDENT_LOGIN_SUBTITLE_WITH_GOOGLE = 'Đăng nhập để truy cập trang Tài khoản của tôi.'
+
+export const STUDENT_LOGIN_SUBTITLE_EMAIL_ONLY =
+  'Đăng nhập bằng email và mật khẩu để truy cập trang Tài khoản của tôi.'
+
+export function getStudentLoginPageSubtitle(googleLoginAvailable: boolean): string {
+  return googleLoginAvailable
+    ? STUDENT_LOGIN_SUBTITLE_WITH_GOOGLE
+    : STUDENT_LOGIN_SUBTITLE_EMAIL_ONLY
+}
+
 export function getGoogleLoginStatusMessage(code: string | null | undefined): string | null {
   switch (code) {
     case 'cancelled':

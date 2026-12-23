@@ -129,7 +129,7 @@ describe('HOME-02 — Hero secondary CTA ("Mở bản đồ BAY World" vs "Xem s
       expect(field.defaultValue).toBe('auto')
       expect(field.options).toEqual([
         {
-          label: 'Tự động: Mở bản đồ khi BAY World bật, ngược lại Xem showreel',
+          label: 'Tự động (khuyên dùng)',
           value: 'auto',
         },
         { label: 'Mở bản đồ BAY World', value: 'map' },
