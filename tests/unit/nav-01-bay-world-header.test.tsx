@@ -173,7 +173,7 @@ describe('NAV-01 — SiteHeader & MobileNavDrawer BAY World chip and distance la
     expect(drawer!.querySelectorAll('[data-testid="mobile-nav-zone-distance"]')).toHaveLength(0)
   })
 
-  it('renders HOMEPOINT chip on "/", TRAINING ZONE on "/courses/" & course detail, CONTROL TOWER on "/contact/", and hides chip on unmatched routes', () => {
+  it('renders HOMEPOINT chip on "/", TRAINING ZONE on "/courses/", MISSION FIELD on project detail, hides chip on clean course detail (NAV-05), renders CONTROL TOWER on "/contact/", and hides chip on unmatched routes', () => {
     // 1. Homepage -> D 0m HOMEPOINT
     mockedPathname = '/'
     act(() => {
@@ -198,14 +198,21 @@ describe('NAV-01 — SiteHeader & MobileNavDrawer BAY World chip and distance la
       'Khoảng cách từ Homepoint: 450 mét, khu vực Training Zone',
     )
 
-    // 3. Course detail -> D 450m TRAINING ZONE
-    mockedPathname = '/courses/fpv-co-ban/'
+    // 3a. Non-clean detail route (/projects/<slug>/) -> longest prefix match -> D 650m MISSION FIELD
+    mockedPathname = '/projects/du-an-bay-quay/'
     act(() => {
       root.render(React.createElement(SiteHeader, makeHeaderProps(true)))
     })
     chip = container.querySelector('[data-testid="bay-world-chip"]')
     expect(chip).not.toBeNull()
-    expect(chip!.textContent?.replace(/\s+/g, ' ').trim()).toBe('D 450m TRAINING ZONE')
+    expect(chip!.textContent?.replace(/\s+/g, ' ').trim()).toBe('D 650m MISSION FIELD')
+
+    // 3b. Course detail (/courses/<slug>/) -> NAV-05 clean transactional mode hides chip D on header
+    mockedPathname = '/courses/fpv-co-ban/'
+    act(() => {
+      root.render(React.createElement(SiteHeader, makeHeaderProps(true)))
+    })
+    expect(container.querySelector('[data-testid="bay-world-chip"]')).toBeNull()
 
     // 4. /contact/ -> D 1.2km CONTROL TOWER
     mockedPathname = '/contact/'

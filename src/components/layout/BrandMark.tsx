@@ -5,6 +5,7 @@ import { type BrandAssetInfo, computeFixedLogoDimensions } from '@/lib/branding'
 export interface BrandMarkProps {
   siteName: string
   logo?: BrandAssetInfo | null
+  surface?: 'dark' | 'light'
   heightPx: number
   maxWidthPx?: number
   emblemSize?: 'sm' | 'md'
@@ -16,11 +17,12 @@ const LEGACY_LOGO_ASPECT = 521 / 184
 
 /**
  * Renders the CMS-configured brand logo at fixed dimensions (zero CLS) with `alt={siteName}`,
- * or falls back cleanly to the self-hosted solid-white BAY Academy legacy logo PNG.
+ * or falls back cleanly to the self-hosted BAY Academy legacy logo PNG (inverted cleanly for light surfaces).
  */
 export function BrandMark({
   siteName,
   logo,
+  surface = 'dark',
   heightPx,
   maxWidthPx = 220,
   imgTestId,
@@ -60,7 +62,11 @@ export function BrandMark({
         style={{ height: `${fallbackHeight}px`, width: 'auto', maxWidth: `${maxWidthPx}px` }}
         loading="eager"
         decoding="async"
-        className="block shrink-0 object-contain"
+        className={
+          surface === 'light'
+            ? 'bay-brand-fallback-light block shrink-0 object-contain'
+            : 'block shrink-0 object-contain'
+        }
       />
       <span className="sr-only">{siteName}</span>
     </span>

@@ -5,6 +5,7 @@ import { getPayload } from 'payload'
 import React from 'react'
 
 import { StudentLoginForm } from '@/components/account/StudentLoginForm'
+import { BayWorldZoneHero } from '@/components/layout/BayWorldZoneHero'
 import { Container } from '@/components/ui'
 import { sanitizeStudentRedirectPath } from '@/domain/student/shared'
 import { buildPublicPageMetadata } from '@/lib/seo'
@@ -50,9 +51,10 @@ export default async function LoginPage({
 
   return (
     <>
-      <section
-        data-theme="dark"
-        className="bay-section-dark pb-12 pt-28 text-text sm:pb-14 sm:pt-32"
+      <BayWorldZoneHero
+        testId="auth-hero"
+        fallbackTheme="dark"
+        fallbackClassName="bay-section-dark pb-12 pt-28 text-text sm:pb-14 sm:pt-32"
       >
         <Container>
           <p className="bay-mono-tag uppercase tracking-[0.14em]">BAY ACADEMY / TÀI KHOẢN</p>
@@ -63,9 +65,9 @@ export default async function LoginPage({
             Đăng nhập bằng email và mật khẩu để truy cập trang Tài khoản của tôi.
           </p>
         </Container>
-      </section>
+      </BayWorldZoneHero>
 
-      <section className="bg-surface py-12 sm:py-16">
+      <section className="bay-clean-page-body bg-surface py-12 sm:py-16">
         <Container>
           <div className="mx-auto max-w-md">
             <StudentLoginForm nextPath={safeNext} />

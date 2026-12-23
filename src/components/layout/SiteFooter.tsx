@@ -7,6 +7,7 @@ import type { SiteFooterProps, SocialPlatform } from '@/lib/layout-props'
 
 import { BrandMark } from './BrandMark'
 import { FooterLegalDetails } from './FooterLegalDetails'
+import { ReturnHomeButton } from './ReturnHomeButton'
 
 function getVietnamYear(): string {
   return new Intl.DateTimeFormat('en-CA', {
@@ -91,6 +92,8 @@ export function SiteFooter({
                   {company.tagline}
                 </p>
               ) : null}
+
+              <ReturnHomeButton variant="footer" />
 
               <FooterLegalDetails rows={company.businessRegRows} />
             </div>

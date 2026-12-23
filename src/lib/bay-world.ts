@@ -804,6 +804,66 @@ export function zoneForZoneHero(
   return null
 }
 
+export const HOMEPOINT_TOAST_SESSION_KEY = 'bay_world_homepoint_welcomed'
+export const HOMEPOINT_FIRST_VISIT_DELAY_MS = 700
+export const HOMEPOINT_FIRST_VISIT_DURATION_MS = 1500
+export const HOMEPOINT_RETURNED_DURATION_MS = 1400
+
+export type HomepointToastKind = 'updated' | 'returned'
+
+export interface HomepointToastSpec {
+  kind: HomepointToastKind
+  title: string
+  subtitle: string
+  delayMs: number
+  durationMs: number
+}
+
+export interface HomepointToastDecisionInput {
+  enabled: boolean
+  pathname: string | null | undefined
+  isCleanMode: boolean
+  hasSeenSessionToast: boolean
+  arrivedViaFlightHome: boolean
+}
+
+/**
+ * Pure decision gate for the Homepoint HUD toast (NAV-05):
+ * - First visit to `/` in a browser session -> `"HOMEPOINT IS UPDATED"` / `"D 0m · GPS 18"` (700ms delay, 1500ms display)
+ * - Arriving back at `/` via a BAY World flight from another zone -> `"RETURNED TO HOMEPOINT"` / `"D 0m · Chào mừng bạn trở về"` (1400ms display)
+ * - Never shown when disabled, on clean-mode routes, or on non-home routes.
+ */
+export function resolveHomepointToast(
+  input: HomepointToastDecisionInput,
+): HomepointToastSpec | null {
+  if (!input.enabled || input.isCleanMode) {
+    return null
+  }
+  const normalized = normalizeBayWorldPath(input.pathname)
+  if (normalized !== '/') {
+    return null
+  }
+  if (input.arrivedViaFlightHome) {
+    return {
+      kind: 'returned',
+      title: 'RETURNED TO HOMEPOINT',
+      subtitle: 'D 0m · Chào mừng bạn trở về',
+      delayMs: 0,
+      durationMs: HOMEPOINT_RETURNED_DURATION_MS,
+    }
+  }
+  if (!input.hasSeenSessionToast) {
+    return {
+      kind: 'updated',
+      title: 'HOMEPOINT IS UPDATED',
+      subtitle: 'D 0m · GPS 18',
+      delayMs: HOMEPOINT_FIRST_VISIT_DELAY_MS,
+      durationMs: HOMEPOINT_FIRST_VISIT_DURATION_MS,
+    }
+  }
+  return null
+}
+
 /**
  * Normalizes and validates level-1 header BAY World zone fields in-place for Payload hooks.
  * Rules:

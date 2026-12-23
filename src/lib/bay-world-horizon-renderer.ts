@@ -37,15 +37,21 @@ export interface BayWorldHorizonPalette {
   skyWarmAmber: string
   skyHorizonHot: string
   groundDeep: string
+  groundWarmBand: string
   bgSolid: string
   bloomCore: string
   bloomMid: string
   bloomEdge: string
+  zoneRightBloomCore: string
+  zoneRightBloomMid: string
   horizonLineStr: string
   mountainStyles: ReadonlyArray<{ fill: string; rim: string }>
   innerGridTop: string
   innerGridMid: string
   innerGridBot: string
+  zoneInnerGridTop: string
+  zoneInnerGridMid: string
+  zoneInnerGridBot: string
   outerGridTop: string
   outerGridMid: string
   outerGridBot: string
@@ -63,6 +69,8 @@ export interface DrawBayWorldHorizonParams {
   pitchDeg?: number
   rollDeg?: number
   forwardOffset?: number
+  /** `'zone-hero'` lifts sky/horizon bloom & grid density on wide compact hero banners so flight arrival blends smoothly without darkening the scene. */
+  sceneVariant?: 'flight' | 'zone-hero'
 }
 
 function rgba(rgb: readonly [number, number, number], alpha: number): string {
@@ -97,10 +105,11 @@ export function computeHorizonGridReach(viewport: FpvViewport): HorizonGridReach
 
   const isPortrait = safeH > safeW
   const lowPower = safeW < MOBILE_BREAKPOINT_PX
+  const isWideBanner = safeW / safeH > 2.2
 
   const rayNearZ = Math.max(0.32, Math.min(0.85, requiredNearZ * 0.72))
   const minRowZ = Math.max(0.38, Math.min(0.95, requiredNearZ * 0.85))
-  const rowSpacing = isPortrait ? 1.15 : lowPower ? 1.45 : FPV_GRID_Z_SPACING
+  const rowSpacing = isPortrait ? 1.15 : lowPower ? 1.45 : isWideBanner ? 1.35 : FPV_GRID_Z_SPACING
   const rayHalfCount = lowPower ? MOBILE_RAY_HALF_COUNT : FPV_GRID_X_HALF_COUNT
 
   return {
@@ -137,10 +146,13 @@ export function buildBayWorldHorizonPalette(hostElement: Element): BayWorldHoriz
     skyWarmAmber: rgba(mixRgb(bgRgb, accentRgb, 0.34), 1),
     skyHorizonHot: rgba(mixRgb(accentRgb, [255, 118, 36], 0.3), 1),
     groundDeep: rgba(mixRgb(bgRgb, accentRgb, 0.08), 1),
+    groundWarmBand: rgba(mixRgb(accentRgb, [255, 108, 28], 0.28), 0.38),
     bgSolid: rgba(bgRgb, 1),
     bloomCore: rgba(mixRgb(accentRgb, [255, 110, 32], 0.32), 0.52),
     bloomMid: rgba(mixRgb(accentRgb, [199, 58, 8], 0.4), 0.24),
     bloomEdge: rgba(bgRgb, 0),
+    zoneRightBloomCore: rgba(mixRgb(accentRgb, [255, 128, 44], 0.36), 0.64),
+    zoneRightBloomMid: rgba(mixRgb(accentRgb, [224, 72, 14], 0.34), 0.32),
     horizonLineStr: rgba(mixRgb(accentRgb, [255, 124, 42], 0.34), 0.68),
     mountainStyles: FPV_MOUNTAIN_LAYERS.map((layer) => ({
       fill: rgba(mixRgb(bgRgb, mountainUmber, layer.shadeMix), layer.fillAlpha),
@@ -149,6 +161,12 @@ export function buildBayWorldHorizonPalette(hostElement: Element): BayWorldHoriz
     innerGridTop: rgba(gridColor, computeGridLineAlpha(0.02, 1, false)),
     innerGridMid: rgba(gridColor, computeGridLineAlpha(0.45, 1, false)),
     innerGridBot: rgba(gridColor, botStandardAlpha),
+    zoneInnerGridTop: rgba(
+      gridRhythmColor,
+      Math.min(0.92, computeGridLineAlpha(0.02, 1, false) * 1.38),
+    ),
+    zoneInnerGridMid: rgba(gridColor, Math.min(0.65, computeGridLineAlpha(0.45, 1, false) * 1.45)),
+    zoneInnerGridBot: rgba(gridColor, Math.min(0.36, botStandardAlpha * 1.4)),
     outerGridTop: rgba(gridColor, computeGridLineAlpha(0.02, 0.62, false)),
     outerGridMid: rgba(gridColor, computeGridLineAlpha(0.45, 0.62, false)),
     outerGridBot: rgba(gridColor, botOuterAlpha),
@@ -177,7 +195,9 @@ export function drawBayWorldHorizonFrame(
     pitchDeg = 0,
     rollDeg = 0,
     forwardOffset = 0,
+    sceneVariant = 'flight',
   } = params
+  const isZoneHero = sceneVariant === 'zone-hero'
 
   const viewport: FpvViewport = { width, height }
   const reach = computeHorizonGridReach(viewport)
@@ -209,13 +229,23 @@ export function drawBayWorldHorizonFrame(
 
   // 1. Sky + Horizon + Ground atmospheric gradient
   const skyGrad = ctx.createLinearGradient(0, skyTop, 0, skyBottom)
-  skyGrad.addColorStop(0, palette.bgSolid)
-  skyGrad.addColorStop(Math.max(0, horizonStop - 0.22), palette.skyDeepAmber)
-  skyGrad.addColorStop(Math.max(0, horizonStop - 0.08), palette.skyWarmAmber)
-  skyGrad.addColorStop(horizonStop, palette.skyHorizonHot)
-  skyGrad.addColorStop(Math.min(1, horizonStop + 0.06), palette.groundDeep)
-  skyGrad.addColorStop(Math.min(1, horizonStop + 0.28), palette.bgSolid)
-  skyGrad.addColorStop(1, palette.bgSolid)
+  if (isZoneHero) {
+    // NAV-05 Fix 4a: richer sky + horizon band on compact 440px hero so arrival blends smoothly
+    skyGrad.addColorStop(0, palette.skyDeepAmber)
+    skyGrad.addColorStop(Math.max(0, horizonStop - 0.18), palette.skyWarmAmber)
+    skyGrad.addColorStop(horizonStop, palette.skyHorizonHot)
+    skyGrad.addColorStop(Math.min(1, horizonStop + 0.14), palette.groundDeep)
+    skyGrad.addColorStop(Math.min(1, horizonStop + 0.42), palette.bgSolid)
+    skyGrad.addColorStop(1, palette.bgSolid)
+  } else {
+    skyGrad.addColorStop(0, palette.bgSolid)
+    skyGrad.addColorStop(Math.max(0, horizonStop - 0.22), palette.skyDeepAmber)
+    skyGrad.addColorStop(Math.max(0, horizonStop - 0.08), palette.skyWarmAmber)
+    skyGrad.addColorStop(horizonStop, palette.skyHorizonHot)
+    skyGrad.addColorStop(Math.min(1, horizonStop + 0.06), palette.groundDeep)
+    skyGrad.addColorStop(Math.min(1, horizonStop + 0.28), palette.bgSolid)
+    skyGrad.addColorStop(1, palette.bgSolid)
+  }
   ctx.fillStyle = skyGrad
   ctx.fillRect(-overscan, skyTop, width + overscan * 2, totalSpan)
 
@@ -227,6 +257,25 @@ export function drawBayWorldHorizonFrame(
   bloomGrad.addColorStop(1, palette.bloomEdge)
   ctx.fillStyle = bloomGrad
   ctx.fillRect(-overscan, skyTop, width + overscan * 2, totalSpan)
+
+  // NAV-05 Fix 4a: brighten right-half sky & horizon band (no-text zone) to match flight arrival
+  if (isZoneHero) {
+    const rightBloomX = width * 0.68
+    const rightBloomR = Math.max(width, height) * 0.5
+    const rightBloom = ctx.createRadialGradient(
+      rightBloomX,
+      horizonY,
+      6,
+      rightBloomX,
+      horizonY,
+      rightBloomR,
+    )
+    rightBloom.addColorStop(0, palette.zoneRightBloomCore)
+    rightBloom.addColorStop(0.42, palette.zoneRightBloomMid)
+    rightBloom.addColorStop(1, palette.bloomEdge)
+    ctx.fillStyle = rightBloom
+    ctx.fillRect(-overscan, skyTop, width + overscan * 2, totalSpan)
+  }
 
   // 2. Three parallax mountain silhouette bands via `generateMountainPoints`
   const normalizedHeading = ((headingDeg % 360) + 360) % 360
@@ -300,17 +349,27 @@ export function drawBayWorldHorizonFrame(
   ctx.moveTo(-overscan, horizonY)
   ctx.lineTo(width + overscan, horizonY)
   ctx.strokeStyle = palette.horizonLineStr
-  ctx.lineWidth = 1
+  ctx.lineWidth = isZoneHero ? 1.5 : 1
   ctx.stroke()
+
+  // Warm orange ground-horizon bounce beneath the horizon line on Zone Hero so ground grid matches flight arrival
+  if (isZoneHero) {
+    const floorGlowH = Math.max(80, (height - horizonY) * 0.55)
+    const floorGlow = ctx.createLinearGradient(0, horizonY, 0, horizonY + floorGlowH)
+    floorGlow.addColorStop(0, palette.groundWarmBand)
+    floorGlow.addColorStop(1, palette.bloomEdge)
+    ctx.fillStyle = floorGlow
+    ctx.fillRect(-overscan, horizonY, width + overscan * 2, floorGlowH)
+  }
 
   // 3. Full-bleed batched 1px 3D perspective orange grid (reaches past bottom edge on portrait & landscape)
   ctx.lineWidth = 1
   const gridGradBottom = Math.max(horizonY + 80, height + overscan * 0.5)
 
   const innerGrad = ctx.createLinearGradient(0, horizonY, 0, gridGradBottom)
-  innerGrad.addColorStop(0, palette.innerGridTop)
-  innerGrad.addColorStop(0.45, palette.innerGridMid)
-  innerGrad.addColorStop(1, palette.innerGridBot)
+  innerGrad.addColorStop(0, isZoneHero ? palette.zoneInnerGridTop : palette.innerGridTop)
+  innerGrad.addColorStop(0.45, isZoneHero ? palette.zoneInnerGridMid : palette.innerGridMid)
+  innerGrad.addColorStop(1, isZoneHero ? palette.zoneInnerGridBot : palette.innerGridBot)
 
   const rhythmGrad = ctx.createLinearGradient(0, horizonY, 0, gridGradBottom)
   rhythmGrad.addColorStop(0, palette.rhythmGridTop)

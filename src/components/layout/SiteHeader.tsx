@@ -11,6 +11,7 @@ import {
   formatDistance,
   zoneForZoneHero,
 } from '@/lib/bay-world'
+import { isCleanModeRoute } from '@/lib/bay-world-flight'
 import type { SiteHeaderProps } from '@/lib/layout-props'
 
 import { useBayWorld } from './BayWorldContext'
@@ -162,6 +163,7 @@ function DesktopSubnavList({
 export function SiteHeader({
   siteName,
   logo,
+  logoOnLight,
   navItems,
   accountsEnabled = false,
   bayWorld = DEFAULT_BAY_WORLD_CONFIG,
@@ -169,11 +171,13 @@ export function SiteHeader({
 }: SiteHeaderProps) {
   const pathname = usePathname() ?? ''
   const bayWorldEnabled = bayWorld.enabled === true
+  const isCleanMode = isCleanModeRoute(pathname, bayWorldEnabled)
   const { isMapOpen, openBayWorldMap } = useBayWorld()
   const [hasDarkHero, setHasDarkHero] = useState<boolean>(
     () =>
-      isInitialDarkHeroRoute(pathname) ||
-      zoneForZoneHero(pathname, zones, bayWorldEnabled) !== null,
+      !isCleanMode &&
+      (isInitialDarkHeroRoute(pathname) ||
+        zoneForZoneHero(pathname, zones, bayWorldEnabled) !== null),
   )
   const [scrolled, setScrolled] = useState<boolean>(false)
   const [searchOpen, setSearchOpen] = useState<boolean>(false)
@@ -218,15 +222,22 @@ export function SiteHeader({
     }
   }, [bayWorldEnabled, pathname, zones])
 
-  const headerState: 'transparent' | 'solid' = hasDarkHero && !scrolled ? 'transparent' : 'solid'
+  const headerState: 'transparent' | 'solid' =
+    !isCleanMode && hasDarkHero && !scrolled ? 'transparent' : 'solid'
 
   return (
-    <header data-theme="dark" data-header-state={headerState} className="legacy-navbar">
+    <header
+      data-theme={isCleanMode ? 'light' : 'dark'}
+      data-header-surface={isCleanMode ? 'clean' : 'dark'}
+      data-header-state={headerState}
+      className={isCleanMode ? 'legacy-navbar legacy-navbar--clean' : 'legacy-navbar'}
+    >
       <div className="legacy-navbar-container">
         <Link href="/" className="legacy-navbar-logo-link">
           <BrandMark
             siteName={siteName}
-            logo={logo}
+            logo={isCleanMode ? (logoOnLight ?? null) : logo}
+            surface={isCleanMode ? 'light' : 'dark'}
             heightPx={40}
             maxWidthPx={200}
             imgTestId="site-header-logo-img"
@@ -234,7 +245,7 @@ export function SiteHeader({
           />
         </Link>
 
-        {bayWorldEnabled ? (
+        {bayWorldEnabled && !isCleanMode ? (
           <BayWorldDistanceChip zones={zones} homeLabel={bayWorld.homeLabel} />
         ) : null}
 
@@ -331,7 +342,12 @@ export function SiteHeader({
             ) : null}
 
             {accountsEnabled ? (
-              <HeaderAccountMenu student={student} loggingOut={loggingOut} onLogout={logout} />
+              <HeaderAccountMenu
+                student={student}
+                loggingOut={loggingOut}
+                onLogout={logout}
+                surface={isCleanMode ? 'light' : 'dark'}
+              />
             ) : null}
           </div>
         ) : null}

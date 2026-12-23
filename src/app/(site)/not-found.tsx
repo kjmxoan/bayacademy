@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import React from 'react'
 
+import { ReturnHomeButton } from '@/components/layout/ReturnHomeButton'
 import { Button, Container } from '@/components/ui'
 import { SEARCH_MAX_QUERY_LENGTH } from '@/lib/search-props'
 
@@ -112,10 +113,7 @@ export default function SiteNotFoundPage() {
           </p>
 
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-            <Button variant="primary" size="md" href="/">
-              <span>Về điểm xuất phát</span>
-              <span aria-hidden="true">→</span>
-            </Button>
+            <ReturnHomeButton variant="primary" fallbackLabel="Về điểm xuất phát" />
             <Button variant="secondary" size="md" href="/courses/">
               Xem khóa học
             </Button>

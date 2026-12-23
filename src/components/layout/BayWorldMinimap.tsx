@@ -1,17 +1,23 @@
 'use client'
 
 import { usePathname } from 'next/navigation'
-import React, { useEffect, useRef } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 
 import {
   BAY_WORLD_MAP_VIEWBOX,
   BAY_WORLD_RANGE_RINGS,
   type BayWorldZone,
-  shouldShowBayWorldMinimap,
   STATIC_BAY_WORLD_CONTOURS,
   zoneForPath,
 } from '@/lib/bay-world'
-import { computeBearingDeg, subscribeFlightLiveFrame } from '@/lib/bay-world-flight'
+import {
+  computeBearingDeg,
+  FLIGHT_ARRIVAL_START,
+  type FlightLiveFrame,
+  getLatestFlightLiveFrame,
+  isCleanModeRoute,
+  subscribeFlightLiveFrame,
+} from '@/lib/bay-world-flight'
 
 import { useBayWorld } from './BayWorldContext'
 
@@ -20,45 +26,76 @@ export interface BayWorldMinimapProps {
 }
 
 /**
- * NAV-02 / NAV-03: Compact bottom-right tactical minimap trigger (`width: 168px`, `right: 12px`, `bottom: 60px`).
- * - Hidden on `/login`, `/register`, `/account`, and course detail/registration routes.
+ * NAV-02 / NAV-03 / NAV-04 / NAV-05: Compact bottom-right tactical minimap trigger
+ * (`width: 168px`, `right: 12px`, `bottom: 60px`).
+ * - Hidden on clean transactional routes (`/login/`, `/register/`, `/account/`, `/dang-ky/`,
+ *   `/courses/<slug>/`) via `isCleanModeRoute` (single source of truth).
  * - Below 700px hides the miniature SVG and displays only the compact text label.
- * - During active cross-zone flight renders the flight trajectory line and animates
- *   the orange location arrow smoothly along the flight path via live telemetry frames.
+ * - During active cross-zone flight animates the orange arrow along the trajectory and switches
+ *   its label from `"BAY WORLD · EN ROUTE"` to the destination zone name right at ARRIVAL (`t >= 0.7`),
+ *   synchronized with the header distance chip.
  */
 export function BayWorldMinimap({ zones }: BayWorldMinimapProps) {
   const pathname = usePathname()
-  const { enabled, isMapOpen, activeFlight, openBayWorldMap } = useBayWorld()
+  const { enabled, isMapOpen, activeFlight, landingState, openBayWorldMap } = useBayWorld()
   const arrowGroupRef = useRef<SVGGElement | null>(null)
+  const [arrivedFlightId, setArrivedFlightId] = useState<number | null>(null)
 
   const isFlying = activeFlight !== null
+  const isFlightArrived = Boolean(
+    activeFlight &&
+    (arrivedFlightId === activeFlight.id || landingState?.flightId === activeFlight.id),
+  )
 
   useEffect(() => {
-    if (!isFlying) {
+    if (!activeFlight) {
       return
     }
-    return subscribeFlightLiveFrame((frame) => {
-      const el = arrowGroupRef.current
-      if (!el) {
-        return
-      }
-      el.setAttribute(
-        'transform',
-        `translate(${frame.point.x.toFixed(1)} ${frame.point.y.toFixed(1)}) rotate(${Math.round(frame.bearingDeg)})`,
-      )
-    })
-  }, [isFlying])
+    const flightId = activeFlight.id
 
-  if (!enabled || !shouldShowBayWorldMinimap(pathname)) {
+    const applyFrame = (frame: FlightLiveFrame) => {
+      const el = arrowGroupRef.current
+      if (el) {
+        el.setAttribute(
+          'transform',
+          `translate(${frame.point.x.toFixed(1)} ${frame.point.y.toFixed(1)}) rotate(${Math.round(frame.bearingDeg)})`,
+        )
+      }
+      if (frame.phase === 'arrival' || frame.progress >= FLIGHT_ARRIVAL_START) {
+        setArrivedFlightId((prev) => (prev === flightId ? prev : flightId))
+      }
+    }
+
+    const latest = getLatestFlightLiveFrame()
+    if (latest && latest.active) {
+      applyFrame(latest)
+    }
+
+    return subscribeFlightLiveFrame(applyFrame)
+  }, [activeFlight])
+
+  if (!enabled || isCleanModeRoute(pathname, enabled)) {
     return null
   }
 
   const activeZone = zoneForPath(pathname, zones)
   const nonHomeZones = zones.filter((z) => !z.isHome)
-  const initialArrowPoint = activeFlight ? activeFlight.fromZone.point : (activeZone?.point ?? null)
+  const latestActiveFrame = isFlying ? getLatestFlightLiveFrame() : null
+  const initialArrowPoint = activeFlight
+    ? latestActiveFrame && latestActiveFrame.active
+      ? latestActiveFrame.point
+      : activeFlight.fromZone.point
+    : (activeZone?.point ?? null)
   const initialArrowDeg = activeFlight
     ? Math.round(computeBearingDeg(activeFlight.fromZone.point, activeFlight.toZone.point))
     : Math.round(activeZone?.headingDeg ?? 0)
+
+  const minimapStatus = isFlying ? (isFlightArrived ? 'arrived' : 'en-route') : 'idle'
+  const minimapLabelText = isFlying
+    ? isFlightArrived
+      ? activeFlight.toZone.zoneCode
+      : 'BAY WORLD · EN ROUTE'
+    : 'BAY WORLD · Mở bản đồ'
 
   return (
     <button
@@ -66,6 +103,7 @@ export function BayWorldMinimap({ zones }: BayWorldMinimapProps) {
       data-testid="bay-world-minimap"
       data-theme="dark"
       data-flight-active={isFlying ? 'true' : undefined}
+      data-minimap-status={minimapStatus}
       aria-haspopup="dialog"
       aria-expanded={isMapOpen}
       aria-controls="bay-world-map-dialog"
@@ -190,9 +228,7 @@ export function BayWorldMinimap({ zones }: BayWorldMinimapProps) {
 
       <span className="bay-world-minimap-label">
         <span className="bay-world-minimap-dot" aria-hidden="true" />
-        <span className="truncate">
-          {isFlying ? 'BAY WORLD · EN ROUTE' : 'BAY WORLD · Mở bản đồ'}
-        </span>
+        <span className="truncate">{minimapLabelText}</span>
       </span>
     </button>
   )

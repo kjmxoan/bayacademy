@@ -96,9 +96,15 @@ export interface HeaderAccountMenuProps {
   student: StudentPublicProfile | null
   loggingOut: boolean
   onLogout: () => Promise<void>
+  surface?: 'dark' | 'light'
 }
 
-export function HeaderAccountMenu({ student, loggingOut, onLogout }: HeaderAccountMenuProps) {
+export function HeaderAccountMenu({
+  student,
+  loggingOut,
+  onLogout,
+  surface = 'dark',
+}: HeaderAccountMenuProps) {
   const [menuOpen, setMenuOpen] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
 
@@ -124,12 +130,18 @@ export function HeaderAccountMenu({ student, loggingOut, onLogout }: HeaderAccou
     }
   }, [menuOpen])
 
+  const isLight = surface === 'light'
+
   if (!student) {
     return (
       <Link
         href="/login/"
         data-testid="header-login-link"
-        className="inline-flex h-10 items-center justify-center whitespace-nowrap rounded-btn border border-white/35 px-4 text-sm font-medium text-white transition-colors hover:border-accent hover:bg-accent hover:text-accent-on"
+        className={
+          isLight
+            ? 'inline-flex h-10 items-center justify-center whitespace-nowrap rounded-btn border border-border-strong/35 px-4 text-sm font-medium text-text transition-colors hover:border-accent hover:bg-accent hover:text-accent-on'
+            : 'inline-flex h-10 items-center justify-center whitespace-nowrap rounded-btn border border-white/35 px-4 text-sm font-medium text-white transition-colors hover:border-accent hover:bg-accent hover:text-accent-on'
+        }
       >
         Đăng nhập
       </Link>
@@ -146,7 +158,11 @@ export function HeaderAccountMenu({ student, loggingOut, onLogout }: HeaderAccou
         aria-haspopup="menu"
         aria-expanded={menuOpen}
         onClick={() => setMenuOpen((prev) => !prev)}
-        className="inline-flex h-10 max-w-[180px] items-center gap-2 rounded-btn border border-white/30 bg-chrome/40 px-3.5 text-sm font-medium text-white transition-colors hover:border-accent"
+        className={
+          isLight
+            ? 'inline-flex h-10 max-w-[180px] items-center gap-2 rounded-btn border border-border-strong/30 bg-bg px-3.5 text-sm font-medium text-text transition-colors hover:border-accent'
+            : 'inline-flex h-10 max-w-[180px] items-center gap-2 rounded-btn border border-white/30 bg-chrome/40 px-3.5 text-sm font-medium text-white transition-colors hover:border-accent'
+        }
       >
         <span className="truncate">{shortName}</span>
         <svg
@@ -169,14 +185,22 @@ export function HeaderAccountMenu({ student, loggingOut, onLogout }: HeaderAccou
         <div
           role="menu"
           data-testid="header-account-menu"
-          className="absolute right-0 top-[calc(100%+8px)] z-50 min-w-[200px] rounded-card border border-white/15 bg-black py-1.5 shadow-xl"
+          className={
+            isLight
+              ? 'absolute right-0 top-[calc(100%+8px)] z-50 min-w-[200px] rounded-card border border-border bg-bg py-1.5 shadow-lg'
+              : 'absolute right-0 top-[calc(100%+8px)] z-50 min-w-[200px] rounded-card border border-white/15 bg-black py-1.5 shadow-xl'
+          }
         >
           <Link
             href="/account/"
             role="menuitem"
             data-testid="header-account-link"
             onClick={() => setMenuOpen(false)}
-            className="block px-4 py-2.5 text-sm text-white/90 transition-colors hover:bg-white/10 hover:text-white"
+            className={
+              isLight
+                ? 'block px-4 py-2.5 text-sm text-text transition-colors hover:bg-surface'
+                : 'block px-4 py-2.5 text-sm text-white/90 transition-colors hover:bg-white/10 hover:text-white'
+            }
           >
             Tài khoản của tôi
           </Link>
@@ -189,7 +213,11 @@ export function HeaderAccountMenu({ student, loggingOut, onLogout }: HeaderAccou
               setMenuOpen(false)
               void onLogout()
             }}
-            className="block w-full px-4 py-2.5 text-left text-sm text-white/80 transition-colors hover:bg-white/10 hover:text-accent-text disabled:opacity-60"
+            className={
+              isLight
+                ? 'block w-full px-4 py-2.5 text-left text-sm text-muted transition-colors hover:bg-surface hover:text-text disabled:opacity-60'
+                : 'block w-full px-4 py-2.5 text-left text-sm text-white/80 transition-colors hover:bg-white/10 hover:text-accent-text disabled:opacity-60'
+            }
           >
             {loggingOut ? 'Đang đăng xuất...' : 'Đăng xuất'}
           </button>
