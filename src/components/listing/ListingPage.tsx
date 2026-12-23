@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import React from 'react'
 
+import { BayWorldZoneHero, BayWorldZoneLabel } from '@/components/layout/BayWorldZoneHero'
 import { Container } from '@/components/ui'
 import type { ListingPaginationProps } from '@/lib/listing-query'
 
@@ -65,11 +66,11 @@ export function ListingPage({
 
   return (
     <>
-      <section
-        data-testid="listing-hero"
-        data-theme="dark"
-        data-surface-tone="dark"
-        className="bay-section-dark border-b border-border pb-10 text-text sm:pb-14"
+      <BayWorldZoneHero
+        testId="listing-hero"
+        fallbackTheme="dark"
+        fallbackSurfaceTone="dark"
+        fallbackClassName="bay-section-dark border-b border-border pb-10 text-text sm:pb-14"
       >
         <Container>
           {breadcrumbs && breadcrumbs.length > 0 ? (
@@ -96,6 +97,8 @@ export function ListingPage({
             </nav>
           ) : null}
 
+          <BayWorldZoneLabel />
+
           <p data-testid="listing-eyebrow" className="bay-mono-tag uppercase">
             {eyebrow}
           </p>
@@ -112,7 +115,7 @@ export function ListingPage({
 
           {headerExtra ? <div className="mt-6">{headerExtra}</div> : null}
         </Container>
-      </section>
+      </BayWorldZoneHero>
 
       <section
         data-testid="listing-content"

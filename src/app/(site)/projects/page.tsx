@@ -3,6 +3,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import React from 'react'
 
+import { BayWorldZoneHero, BayWorldZoneLabel } from '@/components/layout/BayWorldZoneHero'
 import { Button, Container, MediaPlaceholder, VideoFacade } from '@/components/ui'
 import { loadProjectsListData } from '@/lib/projects-data'
 import { buildPublicPageMetadata, hasNonEmptyQueryParams } from '@/lib/seo'
@@ -41,7 +42,11 @@ export default async function ProjectsListPage(props: {
 
   return (
     <>
-      <section data-theme="dark" className="border-b border-border bg-bg py-12 text-text sm:py-16">
+      <BayWorldZoneHero
+        testId="projects-hero"
+        fallbackTheme="dark"
+        fallbackClassName="border-b border-border bg-bg py-12 text-text sm:py-16"
+      >
         <Container>
           <nav aria-label="Breadcrumb" className="mb-4 text-xs text-muted">
             <ol className="flex flex-wrap items-center gap-2">
@@ -57,6 +62,8 @@ export default async function ProjectsListPage(props: {
               <li className="font-semibold text-text">Dự án thực tế</li>
             </ol>
           </nav>
+
+          <BayWorldZoneLabel />
 
           <h1 className="text-3xl font-extrabold tracking-tight text-text sm:text-4xl">
             Dự án thực tế
@@ -97,7 +104,7 @@ export default async function ProjectsListPage(props: {
             </div>
           ) : null}
         </Container>
-      </section>
+      </BayWorldZoneHero>
 
       <section className="bg-surface py-12 sm:py-16">
         <Container>

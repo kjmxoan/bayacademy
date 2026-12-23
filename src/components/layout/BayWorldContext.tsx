@@ -42,11 +42,20 @@ const LazyBayWorldFlightOverlay = dynamic(
 
 export type { ActiveBayWorldFlight }
 
+export interface BayWorldLandingState {
+  pathname: string
+  zoneCode: string
+  flightId: number
+}
+
 export interface BayWorldContextValue {
   enabled: boolean
+  zones: readonly BayWorldZone[]
+  currentPathname: string
   isMapOpen: boolean
   isFlying: boolean
   activeFlight: ActiveBayWorldFlight | null
+  landingState: BayWorldLandingState | null
   openBayWorldMap: (triggerEl?: HTMLElement | null) => void
   closeBayWorldMap: () => void
   toggleBayWorldMap: (triggerEl?: HTMLElement | null) => void
@@ -58,9 +67,12 @@ const NOOP = () => {}
 
 const DEFAULT_CONTEXT_VALUE: BayWorldContextValue = {
   enabled: false,
+  zones: [],
+  currentPathname: '/',
   isMapOpen: false,
   isFlying: false,
   activeFlight: null,
+  landingState: null,
   openBayWorldMap: NOOP,
   closeBayWorldMap: NOOP,
   toggleBayWorldMap: NOOP,
@@ -74,7 +86,7 @@ let activeOpener: ((triggerEl?: HTMLElement | null) => void) | null = null
 let activeFlyTo: ((href: string) => void) | null = null
 
 /**
- * Opens the BAY World map dialog from any client component (e.g. Hero CTA in NAV-04)
+ * Opens the BAY World map dialog from any client component (e.g. Hero CTA)
  * when BAY World is enabled. No-ops safely when disabled or unmounted.
  */
 export function openBayWorldMap(triggerEl?: HTMLElement | null): void {
@@ -116,18 +128,20 @@ function getPrefersReducedMotion(): boolean {
 
 /**
  * Lightweight client context for BAY World map state, global `M` keyboard shortcut,
- * cross-zone FPV flight transitions (NAV-03), and on-demand `next/dynamic` loading of
- * both `BayWorldMap` and `BayWorldFlightOverlay`.
+ * cross-zone FPV flight transitions (NAV-03), Zone Hero landing flag (NAV-04), and on-demand
+ * `next/dynamic` loading of both `BayWorldMap` and `BayWorldFlightOverlay`.
  * Rendered in `SiteLayout` ONLY when `bayWorld.enabled === true`.
  */
 export function BayWorldProvider({ bayWorld, zones, children }: BayWorldProviderProps) {
   const enabled = bayWorld.enabled === true
   const router = useRouter()
-  const pathname = usePathname() ?? '/'
+  const rawPathname = usePathname() ?? '/'
+  const pathname = normalizeBayWorldPath(rawPathname) ?? rawPathname
 
   const [isMapOpen, setIsMapOpen] = useState(false)
   const [hasLoadedMap, setHasLoadedMap] = useState(false)
   const [activeFlight, setActiveFlight] = useState<ActiveBayWorldFlight | null>(null)
+  const [landingState, setLandingState] = useState<BayWorldLandingState | null>(null)
 
   const returnFocusRef = useRef<HTMLElement | null>(null)
   const isMapOpenRef = useRef(false)
@@ -149,6 +163,18 @@ export function BayWorldProvider({ bayWorld, zones, children }: BayWorldProvider
   useEffect(() => {
     lastCommittedPathnameRef.current = pathname
   }, [pathname])
+
+  // Clear stale landing flag whenever the user navigates away to a different path without a flight
+  useEffect(() => {
+    if (!landingState) {
+      return
+    }
+    const flightTargetingLanding =
+      activeFlightRef.current?.destinationPathname === landingState.pathname
+    if (pathname !== landingState.pathname && !flightTargetingLanding) {
+      setLandingState(null)
+    }
+  }, [landingState, pathname])
 
   const clearSafetyTimer = useCallback(() => {
     if (safetyTimerRef.current !== null && typeof window !== 'undefined') {
@@ -209,6 +235,7 @@ export function BayWorldProvider({ bayWorld, zones, children }: BayWorldProvider
         needsRouterPush: params.needsRouterPush,
       }
 
+      setLandingState(null)
       activeFlightRef.current = nextFlight
       setActiveFlight(nextFlight)
 
@@ -254,12 +281,39 @@ export function BayWorldProvider({ bayWorld, zones, children }: BayWorldProvider
     [router],
   )
 
+  const handleFlightArrivalStart = useCallback((flightId: number) => {
+    const flight = activeFlightRef.current
+    if (!flight || flight.id !== flightId) {
+      return
+    }
+    if (getPrefersReducedMotion()) {
+      return
+    }
+    setLandingState({
+      pathname: flight.destinationPathname,
+      zoneCode: flight.toZone.zoneCode,
+      flightId: flight.id,
+    })
+  }, [])
+
   const handleFlightComplete = useCallback(
     (flightId: number) => {
-      if (activeFlightRef.current?.id !== flightId) {
+      const flight = activeFlightRef.current
+      if (!flight || flight.id !== flightId) {
         return
       }
       clearSafetyTimer()
+      if (!getPrefersReducedMotion()) {
+        setLandingState((prev) =>
+          prev?.flightId === flight.id
+            ? prev
+            : {
+                pathname: flight.destinationPathname,
+                zoneCode: flight.toZone.zoneCode,
+                flightId: flight.id,
+              },
+        )
+      }
       activeFlightRef.current = null
       setActiveFlight(null)
     },
@@ -598,16 +652,31 @@ export function BayWorldProvider({ bayWorld, zones, children }: BayWorldProvider
   const value = useMemo<BayWorldContextValue>(
     () => ({
       enabled,
+      zones,
+      currentPathname: pathname,
       isMapOpen,
       isFlying: activeFlight !== null,
       activeFlight,
+      landingState,
       openBayWorldMap: openMap,
       closeBayWorldMap: closeMap,
       toggleBayWorldMap: toggleMap,
       flyTo: handleFlyTo,
       cancelFlight,
     }),
-    [activeFlight, cancelFlight, closeMap, enabled, handleFlyTo, isMapOpen, openMap, toggleMap],
+    [
+      activeFlight,
+      cancelFlight,
+      closeMap,
+      enabled,
+      handleFlyTo,
+      isMapOpen,
+      landingState,
+      openMap,
+      pathname,
+      toggleMap,
+      zones,
+    ],
   )
 
   return (
@@ -617,8 +686,9 @@ export function BayWorldProvider({ bayWorld, zones, children }: BayWorldProvider
         <LazyBayWorldFlightOverlay
           key={activeFlight.id}
           flight={activeFlight}
-          committedPathname={normalizeBayWorldPath(pathname) ?? pathname}
+          committedPathname={pathname}
           onMidpointNavigate={handleFlightMidpointNavigate}
+          onArrivalStart={handleFlightArrivalStart}
           onComplete={handleFlightComplete}
         />
       ) : null}

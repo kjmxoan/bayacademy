@@ -1101,6 +1101,131 @@
   will-change: transform;
 }
 
+/* --- NAV-04: BAY World Zone Hero (static FPV Horizon backdrop, fixed height, landing reveal) --- */
+.bay-zone-hero {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 340px;
+  padding-bottom: 2.5rem;
+  background-color: #000000;
+}
+
+@media (min-width: 768px) {
+  .bay-zone-hero {
+    min-height: 440px;
+    padding-bottom: 3.5rem;
+  }
+}
+
+.bay-zone-hero-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      ellipse 68% 36% at 50% 44%,
+      rgba(255, 102, 24, 0.5) 0%,
+      rgba(199, 58, 8, 0.26) 42%,
+      rgba(0, 0, 0, 0) 78%
+    ),
+    linear-gradient(
+      180deg,
+      #000000 0%,
+      #220900 22%,
+      #561a02 36%,
+      #943105 44%,
+      #240a01 52%,
+      #080200 74%,
+      #000000 100%
+    );
+}
+
+.bay-zone-hero-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.bay-zone-hero-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.9) 0%,
+      rgba(0, 0, 0, 0.76) 46%,
+      rgba(0, 0, 0, 0.34) 76%,
+      rgba(0, 0, 0, 0.14) 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(0, 0, 0, 0.56) 0%,
+      rgba(0, 0, 0, 0.14) 36%,
+      rgba(0, 0, 0, 0.44) 72%,
+      rgba(0, 0, 0, 0.88) 100%
+    );
+}
+
+.bay-zone-hero-content {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+}
+
+.bay-zone-hero .text-muted {
+  color: #d4d4d4;
+}
+
+.bay-zone-hero-label {
+  display: inline-block;
+  margin: 0 0 8px;
+  font-family: var(--font-technical);
+  font-size: 12px;
+  line-height: 1.4;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  color: #ff6b2b;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.95);
+}
+
+@keyframes bay-zone-label-type {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes bay-zone-content-land {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.bay-zone-hero--landing .bay-zone-hero-label {
+  animation: bay-zone-label-type 0.55s steps(30, end) both;
+}
+
+.bay-zone-hero--landing .bay-zone-hero-content {
+  animation: bay-zone-content-land 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 .bay-world-minimap-svg {
   display: block;
   width: 100%;
@@ -1112,14 +1237,14 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  padding: 7px 8px;
+  gap: 5px;
+  padding: 7px 6px;
   border-top: 1px solid rgba(255, 255, 255, 0.14);
   font-family: var(--font-technical);
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 500;
   line-height: 1.2;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.02em;
   color: #ffffff;
   white-space: nowrap;
 }
@@ -1979,6 +2104,14 @@ body:has(.bay-world-minimap) .legacy-floating-buttons {
   .bay-signal-lost-scanbeam,
   .bay-signal-lost-dot {
     animation: none !important;
+  }
+
+  .bay-zone-hero--landing .bay-zone-hero-label,
+  .bay-zone-hero--landing .bay-zone-hero-content {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    clip-path: none !important;
   }
 
   .bay-signal-lost-dot {
