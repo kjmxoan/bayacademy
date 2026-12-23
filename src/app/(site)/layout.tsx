@@ -4,10 +4,9 @@ import React from 'react'
 
 import {
   BayWorldHomepointToast,
-  BayWorldMinimap,
   BayWorldProvider,
   FlightViewTransition,
-  FloatingContacts,
+  FloatingCluster,
   SiteFooter,
   SiteHeader,
 } from '@/components/layout'
@@ -127,8 +126,11 @@ export default async function SiteLayout(props: { children: React.ReactNode }) {
             <SiteHeader {...layoutProps.header} />
             <main className="site-main flex-1">{children}</main>
             <SiteFooter {...layoutProps.footer} />
-            <FloatingContacts {...layoutProps.floating} />
-            <BayWorldMinimap zones={layoutProps.zones} />
+            <FloatingCluster
+              floating={layoutProps.floating}
+              zones={layoutProps.zones}
+              bayWorldEnabled
+            />
             <BayWorldHomepointToast />
           </BayWorldProvider>
         ) : (
@@ -136,7 +138,7 @@ export default async function SiteLayout(props: { children: React.ReactNode }) {
             <SiteHeader {...layoutProps.header} />
             <main className="site-main flex-1">{children}</main>
             <SiteFooter {...layoutProps.footer} />
-            <FloatingContacts {...layoutProps.floating} />
+            <FloatingCluster floating={layoutProps.floating} />
           </>
         )}
       </body>

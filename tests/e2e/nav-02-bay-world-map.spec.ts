@@ -203,7 +203,8 @@ test.describe('NAV-02 — BAY World full-screen map dialog, minimap, keyboard sh
       const minimap = page.getByTestId('bay-world-minimap')
       await expect(minimap).toBeVisible()
       await expect(minimap).toContainText('BAY WORLD · Mở bản đồ')
-      await expect(minimap.locator('svg')).toBeVisible()
+      await expect(minimap.locator('.bay-world-minimap-svg')).toBeVisible()
+      await expect(minimap.locator('.bay-world-minimap-mobile-icon')).toBeHidden()
 
       const minimapBox = await minimap.boundingBox()
       expect(minimapBox).not.toBeNull()
@@ -321,7 +322,8 @@ test.describe('NAV-02 — BAY World full-screen map dialog, minimap, keyboard sh
       await expect(page.getByTestId('bay-world-minimap')).toHaveCount(0)
 
       // ------------------------------------------------------------------
-      // 6. Mobile 390px: minimap text-only (no SVG, no FloatingContacts overlap) & map renders list >= 48px
+      // 6. Mobile 390px (updated in FIX-06): minimap renders as 48x48 circular map icon inside
+      //    the unified mobile cluster (mini SVG & text bar hidden, no overlap) & map renders list >= 48px
       // ------------------------------------------------------------------
       await page.setViewportSize({ width: 390, height: 844 })
       await page.goto('/courses/', { waitUntil: 'networkidle' })
@@ -333,8 +335,10 @@ test.describe('NAV-02 — BAY World full-screen map dialog, minimap, keyboard sh
       expect(mobileOverflow).toBeLessThanOrEqual(1)
 
       await expect(minimap).toBeVisible()
-      await expect(minimap.locator('svg')).toBeHidden()
-      await expect(minimap).toContainText('BAY WORLD · Mở bản đồ')
+      await expect(minimap.locator('.bay-world-minimap-svg')).toBeHidden()
+      await expect(minimap.locator('.bay-world-minimap-label')).toBeHidden()
+      await expect(minimap.locator('.bay-world-minimap-mobile-icon')).toBeVisible()
+      await expect(minimap).toHaveAttribute('aria-label', 'Mở bản đồ BAY World')
 
       const mobileMinimapBox = await minimap.boundingBox()
       expect(mobileMinimapBox).not.toBeNull()

@@ -143,6 +143,7 @@ export function ScheduleListBlock({
                         size="sm"
                         href={row.ctaHref}
                         dataTestId="schedule-row-cta"
+                        floatingAvoid
                         className="w-full min-w-[164px] justify-center text-center"
                       >
                         {row.ctaLabel}
