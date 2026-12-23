@@ -1415,6 +1415,13 @@
   max-width: calc(100vw - 24px);
 }
 
+/* HOME-02: Below 700px place toast cleanly beneath top-left HOMEPOINT HUD so text never overlaps (zero CLS) */
+@media (max-width: 699px) {
+  .bay-world-toast-region {
+    top: calc(var(--header-height) + 80px);
+  }
+}
+
 @keyframes bay-world-toast-enter {
   from {
     opacity: 0;

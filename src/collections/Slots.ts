@@ -43,6 +43,16 @@ export const SLOT_AUTO_SORT_OPTIONS = [
   { label: 'Theo tên A → Z', value: 'titleAsc' },
 ]
 
+export const HERO_SECONDARY_CTA_OPTIONS = [
+  {
+    label: 'Tự động: Mở bản đồ khi BAY World bật, ngược lại Xem showreel',
+    value: 'auto',
+  },
+  { label: 'Mở bản đồ BAY World', value: 'map' },
+  { label: 'Xem showreel', value: 'showreel' },
+  { label: 'Không hiện nút phụ', value: 'none' },
+]
+
 const SLOT_KEY_REGEX = /^[a-z0-9]+(?:[._-][a-z0-9]+)*$/
 
 function validatePositiveLimit(value: number | null | undefined): true | string {
@@ -259,6 +269,18 @@ export const Slots: CollectionConfig = {
         condition: (data) => data?.key === 'home.hero',
         description:
           'Bật để hiển thị ảnh bìa hoặc video nền phía sau phần mở đầu trang chủ. Tắt để chỉ dùng nền FPV Horizon đầy đủ độ sáng.',
+      },
+    },
+    {
+      name: 'heroSecondaryCta',
+      type: 'select',
+      label: 'Nút phụ của hero',
+      defaultValue: 'auto',
+      options: HERO_SECONDARY_CTA_OPTIONS,
+      admin: {
+        condition: (data) => data?.key === 'home.hero',
+        description:
+          'Chọn nút phụ hiển thị cạnh nút chính ở đầu trang chủ (Mở bản đồ BAY World, Xem showreel hoặc ẩn).',
       },
     },
     {

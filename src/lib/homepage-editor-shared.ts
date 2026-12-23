@@ -1,6 +1,24 @@
 import { hasAnyRole } from '@/access'
 import { isPlacementDrawerCollection, type PlacementDrawerCollection } from '@/domain/placement'
-import { type HomeSlotKey, sortHomepageSlotKeys } from '@/lib/home-props'
+import {
+  type HeroSecondaryCtaMode,
+  type HomeSlotKey,
+  normalizeHeroSecondaryCtaMode,
+  sortHomepageSlotKeys,
+} from '@/lib/home-props'
+
+export const HERO_SECONDARY_CTA_SELECT_OPTIONS: ReadonlyArray<{
+  value: HeroSecondaryCtaMode
+  label: string
+}> = [
+  {
+    value: 'auto',
+    label: 'Tự động: Mở bản đồ khi BAY World bật, ngược lại Xem showreel',
+  },
+  { value: 'map', label: 'Mở bản đồ BAY World' },
+  { value: 'showreel', label: 'Xem showreel' },
+  { value: 'none', label: 'Không hiện nút phụ' },
+]
 
 export const HERO_VIDEO_HELPER_NOTE = 'MP4 tối đa 15MB, dài tối đa 35 giây'
 export const HERO_VIDEO_DEFAULT_STATUS_LABEL = 'Đang dùng hình động mặc định'
@@ -266,6 +284,7 @@ export interface HomepageEditorRawBlockInput {
   displayOrder?: number | null
   enabled: boolean
   showBackdropMedia?: boolean | null
+  heroSecondaryCta?: HeroSecondaryCtaMode | null
   mode: SlotMode
   limit: number
   allowedTypes: string[]
@@ -292,6 +311,7 @@ export interface HomepageEditorBlockCard {
   slotSubtitle: string | null
   enabled: boolean
   showBackdropMedia: boolean
+  heroSecondaryCta: HeroSecondaryCtaMode
   mode: SlotMode
   modeLabel: string
   limit: number
@@ -493,6 +513,7 @@ export function buildHomepageEditorViewData(input: {
       slotSubtitle: raw.slotSubtitle,
       enabled: raw.enabled,
       showBackdropMedia: raw.showBackdropMedia !== false,
+      heroSecondaryCta: normalizeHeroSecondaryCtaMode(raw.heroSecondaryCta),
       mode: raw.mode,
       modeLabel: SLOT_MODE_LABELS[raw.mode] ?? raw.mode,
       limit: raw.limit,

@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache'
 import { headers } from 'next/headers'
 import { getPayload } from 'payload'
 
+import type { HeroSecondaryCtaMode } from '@/lib/home-props'
 import {
   addHomepageSlotItem,
   HomepageEditorError,
@@ -17,6 +18,7 @@ import {
   updateHomepageCampaignConfig,
   updateHomepageExploreItems,
   updateHomepageHeroMedia,
+  updateHomepageHeroSecondaryCta,
   updateHomepageProofConfig,
   updateHomepageSlotItem,
   updateHomepageSlotSettings,
@@ -134,6 +136,29 @@ export async function toggleHeroBackdropMediaAction(input: {
   }
 }
 
+export async function updateHeroSecondaryCtaAction(input: {
+  slotId: number | string
+  heroSecondaryCta: HeroSecondaryCtaMode
+}): Promise<HomepageEditorActionResult> {
+  try {
+    const { payload, user } = await getAuthenticatedContext()
+    await updateHomepageHeroSecondaryCta(payload, {
+      user,
+      slotId: input.slotId,
+      heroSecondaryCta: input.heroSecondaryCta,
+    })
+    safeRevalidateAdminHomepage()
+    const data = await loadHomepageEditorData(payload, user)
+    return {
+      ok: true,
+      data,
+      message: 'Đã lưu nút phụ của hero và cập nhật trang chủ.',
+    }
+  } catch (err) {
+    return { ok: false, error: formatActionError(err) }
+  }
+}
+
 export async function updateHomepageSlotSettingsAction(input: {
   slotId: number | string
   title?: string | null
@@ -142,6 +167,7 @@ export async function updateHomepageSlotSettingsAction(input: {
   limit: number | string
   enabled: boolean
   showBackdropMedia?: boolean
+  heroSecondaryCta?: HeroSecondaryCtaMode
 }): Promise<HomepageEditorActionResult> {
   try {
     const { payload, user } = await getAuthenticatedContext()
@@ -154,6 +180,7 @@ export async function updateHomepageSlotSettingsAction(input: {
       limit: input.limit,
       enabled: input.enabled,
       showBackdropMedia: input.showBackdropMedia,
+      heroSecondaryCta: input.heroSecondaryCta,
     })
     safeRevalidateAdminHomepage()
     const data = await loadHomepageEditorData(payload, user)

@@ -179,6 +179,7 @@ export default async function HomePage() {
       {homeData.hero ? (
         <HeroBlock
           {...homeData.hero}
+          bayWorldEnabled={layoutProps.header.bayWorld?.enabled === true}
           bottomSlot={
             embedTrustStripInHero ? <TrustStrip {...layoutProps.trustStrip} embedded /> : null
           }
