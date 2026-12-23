@@ -5,8 +5,10 @@ import Link from 'next/link'
 import React, { useCallback, useEffect, useMemo, useState, useTransition } from 'react'
 
 import type { PlacementDrawerCollection } from '@/domain/placement'
+import type { HeroSecondaryCtaMode } from '@/lib/home-props'
 import {
   CONTENT_TYPE_LABELS,
+  HERO_SECONDARY_CTA_SELECT_OPTIONS,
   type HomepageEditorBlockCard,
   type HomepageEditorMediaOption,
   type HomepageEditorVideoOption,
@@ -27,6 +29,7 @@ import {
   reorderHomepageBlocksAction,
   toggleHeroBackdropMediaAction,
   toggleHomepageSlotAction,
+  updateHeroSecondaryCtaAction,
   updateHomepageCampaignAction,
   updateHomepageExploreAction,
   updateHomepageHeroMediaAction,
@@ -150,6 +153,7 @@ export function HomepageEditorClient({ initialData }: HomepageEditorClientProps)
   } | null>(null)
   const [pendingSlotId, setPendingSlotId] = useState<number | null>(null)
   const [pendingBackdropSlotId, setPendingBackdropSlotId] = useState<number | null>(null)
+  const [pendingSecondaryCtaSlotId, setPendingSecondaryCtaSlotId] = useState<number | null>(null)
   const [pendingHeroKey, setPendingHeroKey] = useState<string | null>(null)
   const [draggedSlotKey, setDraggedSlotKey] = useState<string | null>(null)
   const [dragOverSlotKey, setDragOverSlotKey] = useState<string | null>(null)
@@ -179,6 +183,8 @@ export function HomepageEditorClient({ initialData }: HomepageEditorClientProps)
   const [settingsLimit, setSettingsLimit] = useState('6')
   const [settingsEnabled, setSettingsEnabled] = useState(true)
   const [settingsShowBackdropMedia, setSettingsShowBackdropMedia] = useState(true)
+  const [settingsHeroSecondaryCta, setSettingsHeroSecondaryCta] =
+    useState<HeroSecondaryCtaMode>('auto')
 
   // Manual item order drafts & PlacementDrawerClient target inside drawer
   const [itemOrderDrafts, setItemOrderDrafts] = useState<Record<number, string>>({})
@@ -257,6 +263,7 @@ export function HomepageEditorClient({ initialData }: HomepageEditorClientProps)
       setSettingsLimit(String(block.limit))
       setSettingsEnabled(block.enabled)
       setSettingsShowBackdropMedia(block.showBackdropMedia)
+      setSettingsHeroSecondaryCta(block.heroSecondaryCta)
 
       const orders: Record<number, string> = {}
       for (const item of block.manualItems) {
@@ -411,6 +418,46 @@ export function HomepageEditorClient({ initialData }: HomepageEditorClientProps)
     })
   }
 
+  const handleChangeHeroSecondaryCta = (
+    block: HomepageEditorBlockCard,
+    nextMode: HeroSecondaryCtaMode,
+  ) => {
+    if (block.slotKey !== 'home.hero') {
+      return
+    }
+    setPendingSecondaryCtaSlotId(block.slotId)
+    setHeroFeedback((prev) => {
+      const next = { ...prev }
+      delete next[block.slotKey]
+      return next
+    })
+    startTransition(async () => {
+      const result = await updateHeroSecondaryCtaAction({
+        slotId: block.slotId,
+        heroSecondaryCta: nextMode,
+      })
+      setPendingSecondaryCtaSlotId(null)
+      if (result.ok) {
+        syncAfterDataUpdate(result.data)
+        if (activeSlotKey === block.slotKey) {
+          setSettingsHeroSecondaryCta(nextMode)
+        }
+        setHeroFeedback((prev) => ({
+          ...prev,
+          [block.slotKey]: {
+            tone: 'success',
+            text: result.message ?? 'Đã lưu nút phụ của hero.',
+          },
+        }))
+      } else {
+        setHeroFeedback((prev) => ({
+          ...prev,
+          [block.slotKey]: { tone: 'error', text: result.error },
+        }))
+      }
+    })
+  }
+
   const handleSaveSlotSettings = (event: React.FormEvent) => {
     event.preventDefault()
     if (!activeBlock) return
@@ -424,7 +471,10 @@ export function HomepageEditorClient({ initialData }: HomepageEditorClientProps)
         limit: settingsLimit,
         enabled: settingsEnabled,
         ...(activeBlock.slotKey === 'home.hero'
-          ? { showBackdropMedia: settingsShowBackdropMedia }
+          ? {
+              showBackdropMedia: settingsShowBackdropMedia,
+              heroSecondaryCta: settingsHeroSecondaryCta,
+            }
           : {}),
       })
       if (result.ok) {
@@ -703,6 +753,7 @@ export function HomepageEditorClient({ initialData }: HomepageEditorClientProps)
             : -1
           const isTogglingThis = isPending && pendingSlotId === block.slotId
           const isTogglingBackdrop = isPending && pendingBackdropSlotId === block.slotId
+          const isSavingSecondaryCta = isPending && pendingSecondaryCtaSlotId === block.slotId
           const isSavingHeroThis = isPending && pendingHeroKey === block.slotKey
           const isBackdropHidden = block.slotKey === 'home.hero' && !block.showBackdropMedia
           const heroDraft = heroDrafts[block.slotKey]
@@ -966,6 +1017,45 @@ export function HomepageEditorClient({ initialData }: HomepageEditorClientProps)
                                   : 'Tắt'}
                             </span>
                           </button>
+                        </div>
+                      ) : null}
+
+                      {block.slotKey === 'home.hero' ? (
+                        <div
+                          className="bay-home-hero-backdrop-row"
+                          data-testid="hero-secondary-cta-row"
+                        >
+                          <div className="bay-home-hero-backdrop-copy">
+                            <label
+                              htmlFor="hero-secondary-cta-select"
+                              className="bay-home-field-label"
+                            >
+                              Nút phụ của hero
+                            </label>
+                            <span className="bay-home-hero-media-note">
+                              Chọn nút hiển thị cạnh nút chính ở đầu trang chủ (mặc định mở bản đồ
+                              khi BAY World bật, ngược lại xem showreel).
+                            </span>
+                          </div>
+                          <select
+                            id="hero-secondary-cta-select"
+                            className="bay-home-select bay-home-hero-secondary-select"
+                            data-testid="hero-secondary-cta-select"
+                            disabled={isSavingSecondaryCta}
+                            value={block.heroSecondaryCta}
+                            onChange={(event) =>
+                              handleChangeHeroSecondaryCta(
+                                block,
+                                event.target.value as HeroSecondaryCtaMode,
+                              )
+                            }
+                          >
+                            {HERO_SECONDARY_CTA_SELECT_OPTIONS.map((opt) => (
+                              <option key={opt.value} value={opt.value}>
+                                {opt.label}
+                              </option>
+                            ))}
+                          </select>
                         </div>
                       ) : null}
 
@@ -1861,20 +1951,47 @@ export function HomepageEditorClient({ initialData }: HomepageEditorClientProps)
                   </label>
 
                   {activeBlock.slotKey === 'home.hero' ? (
-                    <label
-                      htmlFor="slot-settings-show-backdrop-media"
-                      className="bay-home-checkbox-row"
-                    >
-                      <input
-                        id="slot-settings-show-backdrop-media"
-                        type="checkbox"
-                        checked={settingsShowBackdropMedia}
-                        disabled={isPending}
-                        data-testid="drawer-show-backdrop-media"
-                        onChange={(event) => setSettingsShowBackdropMedia(event.target.checked)}
-                      />
-                      <span>Hiện ảnh/video nền ở Hero</span>
-                    </label>
+                    <>
+                      <label
+                        htmlFor="slot-settings-show-backdrop-media"
+                        className="bay-home-checkbox-row"
+                      >
+                        <input
+                          id="slot-settings-show-backdrop-media"
+                          type="checkbox"
+                          checked={settingsShowBackdropMedia}
+                          disabled={isPending}
+                          data-testid="drawer-show-backdrop-media"
+                          onChange={(event) => setSettingsShowBackdropMedia(event.target.checked)}
+                        />
+                        <span>Hiện ảnh/video nền ở Hero</span>
+                      </label>
+
+                      <div className="bay-home-field">
+                        <label
+                          htmlFor="slot-settings-hero-secondary-cta"
+                          className="bay-home-field-label"
+                        >
+                          Nút phụ của hero
+                        </label>
+                        <select
+                          id="slot-settings-hero-secondary-cta"
+                          className="bay-home-select"
+                          data-testid="drawer-hero-secondary-cta-select"
+                          disabled={isPending}
+                          value={settingsHeroSecondaryCta}
+                          onChange={(event) =>
+                            setSettingsHeroSecondaryCta(event.target.value as HeroSecondaryCtaMode)
+                          }
+                        >
+                          {HERO_SECONDARY_CTA_SELECT_OPTIONS.map((opt) => (
+                            <option key={opt.value} value={opt.value}>
+                              {opt.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </>
                   ) : null}
 
                   <div className="bay-home-form-actions bay-home-form-actions--between">

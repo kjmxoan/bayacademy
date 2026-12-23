@@ -450,7 +450,7 @@ const getCachedHomePageData = unstable_cache(
       videoJsonLdList,
     }
   },
-  ['home-page-data-v4'],
+  ['home-page-data-v5'],
   {
     revalidate: HOME_REVALIDATE_SECONDS,
     tags: [

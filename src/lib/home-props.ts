@@ -136,6 +136,44 @@ export function computeCourseCardPriceLabel(params: {
   })
 }
 
+export type HeroSecondaryCtaMode = 'auto' | 'map' | 'showreel' | 'none'
+export type ResolvedHeroSecondaryCta = 'map' | 'showreel' | 'none'
+
+export const HERO_SECONDARY_CTA_MODES = ['auto', 'map', 'showreel', 'none'] as const
+
+export function normalizeHeroSecondaryCtaMode(value: unknown): HeroSecondaryCtaMode {
+  if (value === 'auto' || value === 'map' || value === 'showreel' || value === 'none') {
+    return value
+  }
+  return 'auto'
+}
+
+/**
+ * HOME-02: Pure resolver determining which secondary CTA appears in the homepage Hero:
+ * - `none`: hidden.
+ * - `showreel`: showreel button when a showreel video exists, otherwise hidden.
+ * - `map`: BAY World map button when BAY World is enabled; falls back to showreel when off.
+ * - `auto` (default): map button when BAY World is enabled, otherwise showreel (if video exists).
+ */
+export function resolveHeroSecondaryCta(
+  mode: HeroSecondaryCtaMode | null | undefined,
+  bayWorldEnabled: boolean,
+  hasShowreelVideo: boolean,
+): ResolvedHeroSecondaryCta {
+  const effectiveMode = normalizeHeroSecondaryCtaMode(mode)
+
+  if (effectiveMode === 'none') {
+    return 'none'
+  }
+  if (effectiveMode === 'showreel') {
+    return hasShowreelVideo ? 'showreel' : 'none'
+  }
+  if (bayWorldEnabled) {
+    return 'map'
+  }
+  return hasShowreelVideo ? 'showreel' : 'none'
+}
+
 export interface HeroBlockProps {
   slotKey: string
   eyebrow: string
@@ -149,6 +187,7 @@ export interface HeroBlockProps {
   clipAlt?: string | null
   showreelLabel: string | null
   showreelVideo: VideoFacadeData | null
+  heroSecondaryCta?: HeroSecondaryCtaMode
 }
 
 export interface HotTrendCardProps {
@@ -382,6 +421,7 @@ export function mapHeroBlockProps(params: {
     clipAlt,
     showreelLabel: showreelItem ? cleanString(params.showreelSlot?.title) : null,
     showreelVideo,
+    heroSecondaryCta: normalizeHeroSecondaryCtaMode(params.heroSlot?.heroSecondaryCta),
   }
 }
 

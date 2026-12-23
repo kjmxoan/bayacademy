@@ -1886,6 +1886,10 @@ export interface Slot {
    */
   showBackdropMedia?: boolean | null;
   /**
+   * Chọn nút phụ hiển thị cạnh nút chính ở đầu trang chủ (Mở bản đồ BAY World, Xem showreel hoặc ẩn).
+   */
+  heroSecondaryCta?: ('auto' | 'map' | 'showreel' | 'none') | null;
+  /**
    * Chọn tay: chỉ lấy các mục bạn gắn vào khối. Tự động: lấy theo quy tắc bên dưới. Kết hợp: ưu tiên mục chọn tay trước rồi tự động bù thêm cho đủ số lượng.
    */
   mode: 'manual' | 'auto' | 'mixed';
@@ -1962,7 +1966,13 @@ export interface Slot {
    * Chọn 1–2 khóa học tuyển sinh nổi bật, nút phụ và dòng chú thích pháp lý.
    */
   campaignConfig?: {
+    /**
+     * Dòng nhãn kỹ thuật ngắn hiển thị ngay phía trên tiêu đề khối tuyển sinh.
+     */
     eyebrow?: string | null;
+    /**
+     * Chữ hiển thị trên nút nền đen cạnh tiêu đề khối (ví dụ: So sánh các hạng).
+     */
     secondaryCtaLabel?: string | null;
     /**
      * Đường dẫn nội bộ tới trang nhóm Chứng chỉ UAV (ví dụ: /courses/?linh-vuc=chung-chi-uav).
@@ -1972,6 +1982,9 @@ export interface Slot {
      * Chọn 1 đến 2 khóa học đã xuất bản. Khi khối này bật, Lịch khai giảng sẽ tự ẩn các lớp thuộc những khóa này để tránh lặp.
      */
     courses?: (number | Course)[] | null;
+    /**
+     * Dòng ghi chú pháp lý hoặc lưu ý ngắn hiển thị ở chân khối tuyển sinh.
+     */
     footnote?: string | null;
   };
   /**
@@ -1979,8 +1992,17 @@ export interface Slot {
    */
   exploreItems?:
     | {
+        /**
+         * Chọn ảnh dọc hoặc ảnh chất lượng cao từ Thư viện ảnh cho ô khám phá.
+         */
         image: number | Media;
+        /**
+         * Tên ngắn gọn của chuyên mục hoặc nhóm nội dung (ví dụ: Khóa học).
+         */
         title: string;
+        /**
+         * Một câu ngắn gọn mô tả nội dung sẽ thấy khi bấm vào ô này.
+         */
         description: string;
         /**
          * Ví dụ: /courses/, /projects/, /blog/, /about/.
@@ -1993,7 +2015,13 @@ export interface Slot {
    * Chọn 1 câu chuyện học viên (đã xuất bản và đã có đồng ý hiển thị) cùng 1 giảng viên trong đội ngũ.
    */
   proofConfig?: {
+    /**
+     * Chỉ cho chọn câu chuyện học viên đã xuất bản và đã xác nhận đồng ý hiển thị.
+     */
     story?: (number | null) | StudentStory;
+    /**
+     * Chọn một thành viên đội ngũ đã xuất bản để giới thiệu ở thẻ giảng viên.
+     */
     person?: (number | null) | Person;
   };
   updatedAt: string;
@@ -3049,6 +3077,7 @@ export interface SlotsSelect<T extends boolean = true> {
   label?: T;
   enabled?: T;
   showBackdropMedia?: T;
+  heroSecondaryCta?: T;
   mode?: T;
   allowedTypes?: T;
   limit?: T;

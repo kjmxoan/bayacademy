@@ -16,7 +16,13 @@ import {
 } from '@/domain/placement'
 import { getTermWithDescendantIds } from '@/domain/taxonomy'
 import { revalidatePublicCache } from '@/lib/cache'
-import { HOME_SLOT_KEYS, type HomeSlotKey } from '@/lib/home-props'
+import {
+  HERO_SECONDARY_CTA_MODES,
+  type HeroSecondaryCtaMode,
+  HOME_SLOT_KEYS,
+  type HomeSlotKey,
+  normalizeHeroSecondaryCtaMode,
+} from '@/lib/home-props'
 import {
   buildHomepageEditorViewData,
   canAccessHomepageEditor,
@@ -720,6 +726,7 @@ export async function loadHomepageEditorData(
           displayOrder: typeof slot.displayOrder === 'number' ? slot.displayOrder : null,
           enabled: slot.enabled !== false,
           showBackdropMedia: slot.showBackdropMedia !== false,
+          heroSecondaryCta: normalizeHeroSecondaryCtaMode(slot.heroSecondaryCta),
           mode: slot.mode,
           limit: slot.limit,
           allowedTypes: (slot.allowedTypes ?? []) as string[],
@@ -798,6 +805,13 @@ const toggleHeroBackdropMediaSchema = z.object({
   showBackdropMedia: z.boolean(),
 })
 
+const updateHeroSecondaryCtaSchema = z.object({
+  slotId: z.coerce.number().int().positive('Mã khối không hợp lệ.'),
+  heroSecondaryCta: z.enum(HERO_SECONDARY_CTA_MODES, {
+    message: 'Giá trị nút phụ của hero không hợp lệ.',
+  }),
+})
+
 const updateSlotSettingsSchema = z.object({
   slotId: z.coerce.number().int().positive('Mã khối không hợp lệ.'),
   title: z.string().trim().max(160, 'Tiêu đề tối đa 160 ký tự.').optional().nullable(),
@@ -810,6 +824,7 @@ const updateSlotSettingsSchema = z.object({
     .max(24, 'Số mục hiển thị tối đa là 24.'),
   enabled: z.boolean(),
   showBackdropMedia: z.boolean().optional(),
+  heroSecondaryCta: z.enum(HERO_SECONDARY_CTA_MODES).optional(),
 })
 
 const updateHeroMediaSchema = z.object({
@@ -944,6 +959,43 @@ export async function toggleHomepageHeroBackdropMedia(
   return updated
 }
 
+export async function updateHomepageHeroSecondaryCta(
+  payload: Payload,
+  params: { user: unknown; slotId: number | string; heroSecondaryCta: HeroSecondaryCtaMode },
+): Promise<Slot> {
+  const actor = assertHomepageEditorAccess(params.user)
+  const parsed = updateHeroSecondaryCtaSchema.safeParse({
+    slotId: params.slotId,
+    heroSecondaryCta: params.heroSecondaryCta,
+  })
+  if (!parsed.success) {
+    throw new HomepageEditorError(
+      'INVALID_INPUT',
+      parsed.error.issues[0]?.message ?? 'Giá trị nút phụ của hero không hợp lệ.',
+    )
+  }
+
+  const slot = await assertHomepageSlot(payload, parsed.data.slotId, actor)
+  if (slot.key !== 'home.hero') {
+    throw new HomepageEditorError(
+      'INVALID_INPUT',
+      'Tùy chọn nút phụ chỉ áp dụng cho khối Đầu trang (Hero).',
+    )
+  }
+
+  const updated = await payload.update({
+    collection: 'slots',
+    id: parsed.data.slotId,
+    data: { heroSecondaryCta: parsed.data.heroSecondaryCta },
+    depth: 0,
+    user: actor,
+    overrideAccess: false,
+  })
+
+  revalidatePublicCache('slots', updated as unknown as Record<string, unknown>)
+  return updated
+}
+
 export async function updateHomepageSlotSettings(
   payload: Payload,
   params: {
@@ -955,6 +1007,7 @@ export async function updateHomepageSlotSettings(
     limit: number | string
     enabled: boolean
     showBackdropMedia?: boolean
+    heroSecondaryCta?: HeroSecondaryCtaMode
   },
 ): Promise<Slot> {
   const actor = assertHomepageEditorAccess(params.user)
@@ -968,6 +1021,7 @@ export async function updateHomepageSlotSettings(
     ...(params.showBackdropMedia !== undefined
       ? { showBackdropMedia: params.showBackdropMedia }
       : {}),
+    ...(params.heroSecondaryCta !== undefined ? { heroSecondaryCta: params.heroSecondaryCta } : {}),
   })
   if (!parsed.success) {
     throw new HomepageEditorError(
@@ -989,6 +1043,9 @@ export async function updateHomepageSlotSettings(
       enabled: parsed.data.enabled,
       ...(existingSlot.key === 'home.hero' && parsed.data.showBackdropMedia !== undefined
         ? { showBackdropMedia: parsed.data.showBackdropMedia }
+        : {}),
+      ...(existingSlot.key === 'home.hero' && parsed.data.heroSecondaryCta !== undefined
+        ? { heroSecondaryCta: parsed.data.heroSecondaryCta }
         : {}),
     },
     depth: 0,

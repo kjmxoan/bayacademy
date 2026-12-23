@@ -7261,6 +7261,12 @@ summary:focus-visible,
   flex: 1 1 260px;
 }
 
+.bay-home-hero-secondary-select {
+  flex: 0 1 360px;
+  min-width: 240px;
+  max-width: 100%;
+}
+
 .bay-home-hero-media-grid--muted {
   opacity: 0.62;
   transition: opacity 0.16s ease;

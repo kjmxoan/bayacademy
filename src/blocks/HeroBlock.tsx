@@ -2,15 +2,17 @@ import Image from 'next/image'
 import React from 'react'
 
 import { Button, Container } from '@/components/ui'
-import type { HeroBlockProps } from '@/lib/home-props'
+import { type HeroBlockProps, resolveHeroSecondaryCta } from '@/lib/home-props'
 
 import { HeroFpvHorizon } from './HeroFpvHorizon'
 import { HeroFpvHud } from './HeroFpvHud'
+import { HeroMapTrigger } from './HeroMapTrigger'
 import { HeroShowreelBackground } from './HeroShowreelMedia'
 import { HeroShowreelTrigger } from './HeroShowreelTrigger'
 
 export interface HeroBlockComponentProps extends HeroBlockProps {
   bottomSlot?: React.ReactNode
+  bayWorldEnabled?: boolean
 }
 
 function HeroStaticPosterBackground({
@@ -61,9 +63,17 @@ export function HeroBlock({
   clipAlt,
   showreelLabel,
   showreelVideo,
+  heroSecondaryCta = 'auto',
+  bayWorldEnabled = false,
   bottomSlot,
 }: HeroBlockComponentProps) {
   const hasBackdropMedia = Boolean(poster || clipUrl)
+  const resolvedSecondaryCta = resolveHeroSecondaryCta(
+    heroSecondaryCta,
+    bayWorldEnabled,
+    Boolean(showreelVideo),
+  )
+  const hudTelemetryLabel = resolvedSecondaryCta === 'map' ? 'BAY WORLD · PHÍM M' : showreelLabel
 
   return (
     <section
@@ -100,7 +110,7 @@ export function HeroBlock({
           className="bay-horizon-readability-scrim pointer-events-none absolute inset-0 z-[4]"
         />
 
-        <HeroFpvHud telemetryLabel={showreelLabel} />
+        <HeroFpvHud telemetryLabel={hudTelemetryLabel} />
 
         <Container className="relative z-20 flex flex-1 flex-col justify-end pb-10 pt-24 min-[700px]:pb-[66px] xl:pb-[72px]">
           <div data-testid="hero-copy" className="max-w-2xl space-y-3">
@@ -120,7 +130,11 @@ export function HeroBlock({
                 <span aria-hidden="true">→</span>
               </Button>
 
-              {showreelVideo ? <HeroShowreelTrigger video={showreelVideo} /> : null}
+              {resolvedSecondaryCta === 'map' ? (
+                <HeroMapTrigger />
+              ) : resolvedSecondaryCta === 'showreel' && showreelVideo ? (
+                <HeroShowreelTrigger video={showreelVideo} />
+              ) : null}
             </div>
           </div>
         </Container>

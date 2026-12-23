@@ -15,6 +15,7 @@ export interface SlotHeadingMeta {
   subtitle?: string | null
   label?: string | null
   showBackdropMedia?: boolean | null
+  heroSecondaryCta?: 'auto' | 'map' | 'showreel' | 'none' | null
 }
 
 export interface ProjectCardProps {

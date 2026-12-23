@@ -17,6 +17,9 @@ export interface ButtonProps {
   onClick?: React.MouseEventHandler<HTMLButtonElement>
   onNavigate?: () => void
   ariaLabel?: string
+  ariaHasPopup?: React.AriaAttributes['aria-haspopup']
+  ariaExpanded?: boolean
+  ariaControls?: string
   dataTestId?: string
   /** Marks primary CTAs that the mobile floating cluster should avoid overlapping (FIX-06) */
   floatingAvoid?: boolean
@@ -76,6 +79,9 @@ export function Button({
   onClick,
   onNavigate,
   ariaLabel,
+  ariaHasPopup,
+  ariaExpanded,
+  ariaControls,
   dataTestId,
   floatingAvoid = false,
 }: ButtonProps) {
@@ -138,6 +144,9 @@ export function Button({
       onClick={onClick}
       className={mergedClass}
       aria-label={ariaLabel}
+      aria-haspopup={ariaHasPopup}
+      aria-expanded={ariaExpanded}
+      aria-controls={ariaControls}
       data-testid={dataTestId}
       {...floatingAvoidAttr}
     >
