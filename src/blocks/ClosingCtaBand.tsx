@@ -64,7 +64,7 @@ export function ClosingCtaBand({
           </div>
 
           <div className="shrink-0">
-            <Button variant="primary" size="lg" href={resolvedCtaHref}>
+            <Button variant="primary" size="lg" href={resolvedCtaHref} floatingAvoid>
               <span>{resolvedCtaLabel}</span>
               <span aria-hidden="true">→</span>
             </Button>

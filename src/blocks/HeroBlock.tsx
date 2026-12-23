@@ -115,7 +115,7 @@ export function HeroBlock({
             ) : null}
 
             <div className="flex flex-wrap items-center gap-3 pt-2.5">
-              <Button variant="primary" size="md" href={primaryCtaHref}>
+              <Button variant="primary" size="md" href={primaryCtaHref} floatingAvoid>
                 <span>{primaryCtaLabel}</span>
                 <span aria-hidden="true">→</span>
               </Button>

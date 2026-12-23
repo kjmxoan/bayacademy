@@ -1487,45 +1487,113 @@
   flex-shrink: 0;
 }
 
-/* Shift FloatingContacts cleanly above the minimap whenever minimap is rendered */
-body:has(.bay-world-minimap) .legacy-floating-buttons {
-  bottom: 232px;
-  right: 20px;
-  transform: translate3d(0, var(--bay-floating-offset-y, 0px), 0);
-  transition: transform 0.14s ease-out;
+.bay-world-minimap-mobile-icon {
+  display: none;
 }
 
-@media (max-width: 768px) {
+/* FIX-06: Transparent wrapper on desktop (>=700px) so existing minimap + FloatingContacts stay unchanged */
+.bay-floating-cluster {
+  display: contents;
+}
+
+@media (min-width: 700px) {
+  /* Shift FloatingContacts cleanly above the minimap whenever minimap is rendered on desktop */
+  body:has(.bay-world-minimap) .legacy-floating-buttons {
+    bottom: 232px;
+    right: 20px;
+    transform: translate3d(0, var(--bay-floating-offset-y, 0px), 0);
+    transition: transform 0.14s ease-out;
+  }
+}
+
+@media (min-width: 700px) and (max-width: 768px) {
   body:has(.bay-world-minimap) .legacy-floating-buttons {
     bottom: 224px;
     right: 16px;
   }
 }
 
+/* FIX-06: Unified mobile (<700px) floating cluster at bottom-right (16px inset, 12px vertical gap) */
 @media (max-width: 699px) {
-  .bay-world-minimap {
-    width: auto;
-    min-height: 44px;
-    justify-content: center;
+  .bay-floating-cluster {
+    position: fixed;
+    right: 16px;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    z-index: 41;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    will-change: transform, opacity;
+    transition:
+      transform 200ms ease,
+      opacity 200ms ease;
   }
 
-  .bay-world-minimap-svg {
+  .bay-floating-cluster[data-floating-hidden='true'] {
+    opacity: 0;
+    transform: translate3d(calc(100% + 24px), 0, 0);
+    pointer-events: none;
+  }
+
+  .bay-floating-cluster .legacy-floating-buttons {
+    position: static;
+    right: auto;
+    bottom: auto;
+    z-index: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    transform: none;
+    transition: none;
+  }
+
+  .bay-floating-cluster .legacy-floating-btn {
+    width: 48px;
+    height: 48px;
+  }
+
+  .bay-floating-cluster .bay-world-minimap,
+  .bay-world-minimap {
+    position: static;
+    right: auto;
+    bottom: auto;
+    z-index: auto;
+    width: 48px;
+    height: 48px;
+    min-height: 48px;
+    padding: 0;
+    border-radius: 9999px;
+    border: 1px solid var(--accent);
+    background-color: rgba(0, 0, 0, 0.92);
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.42);
+    transform: none;
+    will-change: auto;
+  }
+
+  .bay-floating-cluster .bay-world-minimap:hover,
+  .bay-floating-cluster .bay-world-minimap:focus-visible,
+  .bay-world-minimap:hover,
+  .bay-world-minimap:focus-visible {
+    transform: none;
+    border-color: var(--accent);
+    background-color: #000000;
+  }
+
+  .bay-world-minimap-svg,
+  .bay-world-minimap-label {
     display: none;
   }
 
-  .bay-world-minimap-label {
-    border-top: 0;
-    padding: 10px 12px;
-    font-size: 11px;
-  }
-
-  body:has(.bay-world-minimap) .legacy-floating-buttons {
-    bottom: 118px;
-    right: 16px;
-  }
-
-  body:has(.bay-world-minimap) .legacy-footer {
-    padding-bottom: 68px;
+  .bay-world-minimap-mobile-icon {
+    display: block;
   }
 }
 
@@ -2023,7 +2091,7 @@ body:has(.bay-world-minimap) .legacy-floating-buttons {
   }
 }
 
-@media (max-width: 768px) {
+@media (min-width: 700px) and (max-width: 768px) {
   .legacy-floating-buttons {
     bottom: 20px;
     right: 16px;
@@ -2440,8 +2508,15 @@ body:has(.bay-world-minimap) .legacy-floating-buttons {
   }
 
   .bay-explore-tile-img,
+  .bay-floating-cluster,
   body:has(.bay-world-minimap) .legacy-floating-buttons {
     transition: none;
+  }
+
+  .bay-floating-cluster[data-floating-hidden='true'] {
+    transform: none;
+    opacity: 0;
+    pointer-events: none;
   }
 
   .bay-explore-tile:hover .bay-explore-tile-img,

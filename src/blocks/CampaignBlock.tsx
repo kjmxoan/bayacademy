@@ -117,6 +117,7 @@ export function CampaignBlock({
                   size="md"
                   href={course.ctaHref}
                   dataTestId="campaign-course-cta"
+                  floatingAvoid
                   className="w-full justify-center sm:w-auto sm:min-w-[168px]"
                 >
                   {course.ctaLabel}

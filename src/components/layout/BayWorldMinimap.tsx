@@ -23,19 +23,20 @@ import { useBayWorld } from './BayWorldContext'
 
 export interface BayWorldMinimapProps {
   zones: readonly BayWorldZone[]
+  /** Optional tabIndex forwarded when unified mobile floating cluster is hidden */
+  buttonTabIndex?: number
 }
 
 /**
- * NAV-02 / NAV-03 / NAV-04 / NAV-05: Compact bottom-right tactical minimap trigger
- * (`width: 168px`, `right: 12px`, `bottom: 60px`).
+ * NAV-02 / NAV-03 / NAV-04 / NAV-05 / FIX-06: Tactical BAY World minimap trigger:
+ * - Desktop (`>= 700px`): compact bottom-right tactical SVG minimap (`width: 168px`, `right: 12px`, `bottom: 60px`)
+ *   with footer-avoidance lift via IntersectionObserver.
+ * - Mobile (`< 700px`): 48x48 circular icon-only button (`aria-label="Mở bản đồ BAY World"`) inside
+ *   the unified `FloatingCluster` container (no text bar, no separate footer lift).
  * - Hidden on clean transactional routes (`/login/`, `/register/`, `/account/`, `/dang-ky/`,
  *   `/courses/<slug>/`) via `isCleanModeRoute` (single source of truth).
- * - Below 700px hides the miniature SVG and displays only the compact text label.
- * - During active cross-zone flight animates the orange arrow along the trajectory and switches
- *   its label from `"BAY WORLD · EN ROUTE"` to the destination zone name right at ARRIVAL (`t >= 0.7`),
- *   synchronized with the header distance chip.
  */
-export function BayWorldMinimap({ zones }: BayWorldMinimapProps) {
+export function BayWorldMinimap({ zones, buttonTabIndex }: BayWorldMinimapProps) {
   const pathname = usePathname()
   const { enabled, isMapOpen, activeFlight, landingState, openBayWorldMap } = useBayWorld()
   const buttonRef = useRef<HTMLButtonElement | null>(null)
@@ -90,55 +91,30 @@ export function BayWorldMinimap({ zones }: BayWorldMinimapProps) {
       const footerRect = footer.getBoundingClientRect()
       const vh = window.innerHeight
       const vw = window.innerWidth
-      const defaultBottomY = vh - 60
 
-      if (footerRect.top >= vh) {
+      // FIX-06: Mobile (< 700px) uses the unified FloatingCluster scroll/avoid logic instead of
+      // lifting a separate text-bar minimap above the footer.
+      if (vw < 700 || footerRect.top >= vh) {
         clearAvoidance()
         return
       }
 
+      const defaultBottomY = vh - 60
       let offsetY = 0
       let floatingOffsetY = 0
       let compact = false
 
-      if (vw >= 700) {
-        const desiredBottomY = footerRect.top - 16
-        const maxUpwardTravel = Math.max(0, defaultBottomY - 124)
+      const desiredBottomY = footerRect.top - 16
+      const maxUpwardTravel = Math.max(0, defaultBottomY - 124)
 
-        if (desiredBottomY < defaultBottomY) {
-          const rawLift = Math.ceil(defaultBottomY - desiredBottomY)
-          // Collapse minimap to its compact text bar when footer enters view so it sits
-          // cleanly between ClosingCtaBand's CTA and footer#footer with zero overlap on either.
-          compact = true
-          offsetY = -Math.min(rawLift, maxUpwardTravel)
-          const maxFloatingLift = Math.max(0, vh - 232 - 124)
-          floatingOffsetY = -Math.min(rawLift, maxFloatingLift)
-        }
-      } else {
-        // Mobile (<700px): minimap is already compact text-only (~44px).
-        const desiredBottomY = footerRect.top - 12
-        if (footerRect.top >= 136 && desiredBottomY < defaultBottomY) {
-          offsetY = -Math.ceil(defaultBottomY - desiredBottomY)
-          floatingOffsetY = offsetY
-        } else if (footerRect.top < 136) {
-          // Scrolled deep into tall mobile footer: check footer contact block position
-          const contactEl = footer.querySelector<HTMLElement>(
-            '[data-testid="footer-block-contact"]',
-          )
-          const contactRect = contactEl?.getBoundingClientRect() ?? null
-          const contactNearBottom = Boolean(
-            contactRect && contactRect.bottom > vh - 68 && contactRect.top < vh,
-          )
-          if (contactNearBottom) {
-            // Keep compact pill neatly tucked directly below header while contact block passes bottom
-            offsetY = -Math.max(0, defaultBottomY - 120)
-            floatingOffsetY = offsetY
-          } else {
-            // Dock cleanly in dedicated 68px bottom footer padding below copyright
-            offsetY = 48
-            floatingOffsetY = 0
-          }
-        }
+      if (desiredBottomY < defaultBottomY) {
+        const rawLift = Math.ceil(defaultBottomY - desiredBottomY)
+        // Collapse minimap to its compact text bar when footer enters view so it sits
+        // cleanly between ClosingCtaBand's CTA and footer#footer with zero overlap on either.
+        compact = true
+        offsetY = -Math.min(rawLift, maxUpwardTravel)
+        const maxFloatingLift = Math.max(0, vh - 232 - 124)
+        floatingOffsetY = -Math.min(rawLift, maxFloatingLift)
       }
 
       document.documentElement.style.setProperty('--bay-minimap-offset-y', `${offsetY}px`)
@@ -261,12 +237,32 @@ export function BayWorldMinimap({ zones }: BayWorldMinimapProps) {
       data-minimap-status={minimapStatus}
       data-footer-avoiding={footerAvoidance.avoiding ? 'true' : undefined}
       data-footer-compact={footerAvoidance.compact ? 'true' : undefined}
+      aria-label="Mở bản đồ BAY World"
       aria-haspopup="dialog"
       aria-expanded={isMapOpen}
       aria-controls="bay-world-map-dialog"
+      tabIndex={buttonTabIndex}
       onClick={(event) => openBayWorldMap(event.currentTarget)}
       className="bay-world-minimap"
     >
+      {/* Mobile (<700px) circular icon-only map trigger — same icon as SiteHeader */}
+      <svg
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+        className="bay-world-minimap-mobile-icon"
+      >
+        <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21" />
+        <line x1="9" y1="3" x2="9" y2="18" />
+        <line x1="15" y1="6" x2="15" y2="21" />
+      </svg>
+
       <svg
         viewBox={`0 0 ${BAY_WORLD_MAP_VIEWBOX.width} ${BAY_WORLD_MAP_VIEWBOX.height}`}
         className="bay-world-minimap-svg"

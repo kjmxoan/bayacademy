@@ -18,6 +18,8 @@ export interface ButtonProps {
   onNavigate?: () => void
   ariaLabel?: string
   dataTestId?: string
+  /** Marks primary CTAs that the mobile floating cluster should avoid overlapping (FIX-06) */
+  floatingAvoid?: boolean
 }
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
@@ -75,7 +77,9 @@ export function Button({
   onNavigate,
   ariaLabel,
   dataTestId,
+  floatingAvoid = false,
 }: ButtonProps) {
+  const floatingAvoidAttr = floatingAvoid ? { 'data-floating-avoid': 'true' } : {}
   const baseClass =
     'inline-flex items-center justify-center gap-3 whitespace-nowrap rounded-btn font-semibold transition disabled:pointer-events-none disabled:opacity-50'
   const mergedClass =
@@ -104,6 +108,7 @@ export function Button({
           className={mergedClass}
           aria-label={ariaLabel}
           data-testid={dataTestId}
+          {...floatingAvoidAttr}
           onClick={onNavigate}
           {...(openInNewTab ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
         >
@@ -118,6 +123,7 @@ export function Button({
         className={mergedClass}
         aria-label={ariaLabel}
         data-testid={dataTestId}
+        {...floatingAvoidAttr}
         onClick={onNavigate}
       >
         {content}
@@ -133,6 +139,7 @@ export function Button({
       className={mergedClass}
       aria-label={ariaLabel}
       data-testid={dataTestId}
+      {...floatingAvoidAttr}
     >
       {content}
     </button>

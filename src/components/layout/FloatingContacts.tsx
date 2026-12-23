@@ -8,13 +8,22 @@ export interface OpenCourseRegistrationEventDetail {
   handled: boolean
 }
 
+export interface FloatingContactsComponentProps extends FloatingContactsProps {
+  /** Optional tabIndex forwarded to links (used by mobile floating cluster when hidden on scroll) */
+  linkTabIndex?: number
+}
+
 /**
- * Legacy floating quick-contact buttons (UI-01):
+ * Legacy floating quick-contact buttons (UI-01 / FIX-06):
  * - Two white circular buttons stacked at bottom-right: Messenger and Zalo
  * - Messenger hides when `messengerUrl` is empty; Zalo hides when `zaloUrl` is empty
  * - Entire aside is omitted when both URLs are empty
  */
-export function FloatingContacts({ messengerUrl, zaloUrl }: FloatingContactsProps) {
+export function FloatingContacts({
+  messengerUrl,
+  zaloUrl,
+  linkTabIndex,
+}: FloatingContactsComponentProps) {
   if (!messengerUrl && !zaloUrl) {
     return null
   }
@@ -32,6 +41,7 @@ export function FloatingContacts({ messengerUrl, zaloUrl }: FloatingContactsProp
           rel="noopener noreferrer"
           data-testid="floating-messenger"
           aria-label="Nhắn Messenger tư vấn"
+          tabIndex={linkTabIndex}
           className="legacy-floating-btn"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -54,6 +64,7 @@ export function FloatingContacts({ messengerUrl, zaloUrl }: FloatingContactsProp
           rel="noopener noreferrer"
           data-testid="floating-zalo"
           aria-label="Nhắn Zalo tư vấn"
+          tabIndex={linkTabIndex}
           className="legacy-floating-btn"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
