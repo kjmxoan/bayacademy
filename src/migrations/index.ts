@@ -34,6 +34,7 @@ import * as migration_20261217_162141_add_contact_requests from './20261217_1621
 import * as migration_20261221_025911_add_slots_show_backdrop_media from './20261221_025911_add_slots_show_backdrop_media';
 import * as migration_20261222_052220_add_students_and_registration_student from './20261222_052220_add_students_and_registration_student';
 import * as migration_20261222_163433_add_navigation_bay_world_zones from './20261222_163433_add_navigation_bay_world_zones';
+import * as migration_20261223_031350_add_home_01_blocks_slots from './20261223_031350_add_home_01_blocks_slots';
 
 export const migrations = [
   {
@@ -214,6 +215,11 @@ export const migrations = [
   {
     up: migration_20261222_163433_add_navigation_bay_world_zones.up,
     down: migration_20261222_163433_add_navigation_bay_world_zones.down,
-    name: '20261222_163433_add_navigation_bay_world_zones'
+    name: '20261222_163433_add_navigation_bay_world_zones',
+  },
+  {
+    up: migration_20261223_031350_add_home_01_blocks_slots.up,
+    down: migration_20261223_031350_add_home_01_blocks_slots.down,
+    name: '20261223_031350_add_home_01_blocks_slots'
   },
 ];

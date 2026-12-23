@@ -38,14 +38,168 @@ export interface BayWorldMinimapProps {
 export function BayWorldMinimap({ zones }: BayWorldMinimapProps) {
   const pathname = usePathname()
   const { enabled, isMapOpen, activeFlight, landingState, openBayWorldMap } = useBayWorld()
+  const buttonRef = useRef<HTMLButtonElement | null>(null)
   const arrowGroupRef = useRef<SVGGElement | null>(null)
   const [arrivedFlightId, setArrivedFlightId] = useState<number | null>(null)
+  const [footerAvoidance, setFooterAvoidance] = useState<{
+    offsetY: number
+    compact: boolean
+    avoiding: boolean
+  }>({ offsetY: 0, compact: false, avoiding: false })
 
   const isFlying = activeFlight !== null
   const isFlightArrived = Boolean(
     activeFlight &&
     (arrivedFlightId === activeFlight.id || landingState?.flightId === activeFlight.id),
   )
+
+  const isVisible = enabled && !isCleanModeRoute(pathname, enabled)
+
+  // HOME-01 Fix 4 (NAV-05): Observe footer#footer with IntersectionObserver so the fixed minimap
+  // (and FloatingContacts above it) lift cleanly above the footer via GPU translate3d (zero CLS)
+  // and never overlap the footer contact block on desktop (1440px) or mobile (390px).
+  useEffect(() => {
+    if (!isVisible || typeof window === 'undefined') {
+      return
+    }
+    const footer = document.getElementById('footer')
+    if (!footer || typeof IntersectionObserver !== 'function') {
+      return
+    }
+
+    let isFooterInView = false
+    let rafId: number | null = null
+
+    const clearAvoidance = () => {
+      document.documentElement.style.removeProperty('--bay-minimap-offset-y')
+      document.documentElement.style.removeProperty('--bay-floating-offset-y')
+      setFooterAvoidance((prev) =>
+        prev.offsetY === 0 && !prev.compact && !prev.avoiding
+          ? prev
+          : { offsetY: 0, compact: false, avoiding: false },
+      )
+    }
+
+    const computeAvoidance = () => {
+      rafId = null
+      if (!isFooterInView) {
+        clearAvoidance()
+        return
+      }
+
+      const footerRect = footer.getBoundingClientRect()
+      const vh = window.innerHeight
+      const vw = window.innerWidth
+      const defaultBottomY = vh - 60
+
+      if (footerRect.top >= vh) {
+        clearAvoidance()
+        return
+      }
+
+      let offsetY = 0
+      let floatingOffsetY = 0
+      let compact = false
+
+      if (vw >= 700) {
+        const desiredBottomY = footerRect.top - 16
+        const maxUpwardTravel = Math.max(0, defaultBottomY - 124)
+
+        if (desiredBottomY < defaultBottomY) {
+          const rawLift = Math.ceil(defaultBottomY - desiredBottomY)
+          // Collapse minimap to its compact text bar when footer enters view so it sits
+          // cleanly between ClosingCtaBand's CTA and footer#footer with zero overlap on either.
+          compact = true
+          offsetY = -Math.min(rawLift, maxUpwardTravel)
+          const maxFloatingLift = Math.max(0, vh - 232 - 124)
+          floatingOffsetY = -Math.min(rawLift, maxFloatingLift)
+        }
+      } else {
+        // Mobile (<700px): minimap is already compact text-only (~44px).
+        const desiredBottomY = footerRect.top - 12
+        if (footerRect.top >= 136 && desiredBottomY < defaultBottomY) {
+          offsetY = -Math.ceil(defaultBottomY - desiredBottomY)
+          floatingOffsetY = offsetY
+        } else if (footerRect.top < 136) {
+          // Scrolled deep into tall mobile footer: check footer contact block position
+          const contactEl = footer.querySelector<HTMLElement>(
+            '[data-testid="footer-block-contact"]',
+          )
+          const contactRect = contactEl?.getBoundingClientRect() ?? null
+          const contactNearBottom = Boolean(
+            contactRect && contactRect.bottom > vh - 68 && contactRect.top < vh,
+          )
+          if (contactNearBottom) {
+            // Keep compact pill neatly tucked directly below header while contact block passes bottom
+            offsetY = -Math.max(0, defaultBottomY - 120)
+            floatingOffsetY = offsetY
+          } else {
+            // Dock cleanly in dedicated 68px bottom footer padding below copyright
+            offsetY = 48
+            floatingOffsetY = 0
+          }
+        }
+      }
+
+      document.documentElement.style.setProperty('--bay-minimap-offset-y', `${offsetY}px`)
+      document.documentElement.style.setProperty('--bay-floating-offset-y', `${floatingOffsetY}px`)
+      setFooterAvoidance((prev) =>
+        prev.offsetY === offsetY && prev.compact === compact && prev.avoiding
+          ? prev
+          : { offsetY, compact, avoiding: true },
+      )
+    }
+
+    const scheduleCompute = () => {
+      if (rafId !== null) {
+        return
+      }
+      rafId = window.requestAnimationFrame(computeAvoidance)
+    }
+
+    const attachScrollListeners = () => {
+      window.addEventListener('scroll', scheduleCompute, { passive: true })
+      window.addEventListener('resize', scheduleCompute, { passive: true })
+    }
+
+    const detachScrollListeners = () => {
+      window.removeEventListener('scroll', scheduleCompute)
+      window.removeEventListener('resize', scheduleCompute)
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0]
+        if (!entry) return
+        if (entry.isIntersecting) {
+          if (!isFooterInView) {
+            isFooterInView = true
+            attachScrollListeners()
+          }
+          scheduleCompute()
+        } else {
+          if (isFooterInView) {
+            isFooterInView = false
+            detachScrollListeners()
+          }
+          clearAvoidance()
+        }
+      },
+      { threshold: 0 },
+    )
+
+    observer.observe(footer)
+
+    return () => {
+      observer.disconnect()
+      detachScrollListeners()
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId)
+      }
+      document.documentElement.style.removeProperty('--bay-minimap-offset-y')
+      document.documentElement.style.removeProperty('--bay-floating-offset-y')
+    }
+  }, [isVisible, pathname])
 
   useEffect(() => {
     if (!activeFlight) {
@@ -74,7 +228,7 @@ export function BayWorldMinimap({ zones }: BayWorldMinimapProps) {
     return subscribeFlightLiveFrame(applyFrame)
   }, [activeFlight])
 
-  if (!enabled || isCleanModeRoute(pathname, enabled)) {
+  if (!isVisible) {
     return null
   }
 
@@ -99,11 +253,14 @@ export function BayWorldMinimap({ zones }: BayWorldMinimapProps) {
 
   return (
     <button
+      ref={buttonRef}
       type="button"
       data-testid="bay-world-minimap"
       data-theme="dark"
       data-flight-active={isFlying ? 'true' : undefined}
       data-minimap-status={minimapStatus}
+      data-footer-avoiding={footerAvoidance.avoiding ? 'true' : undefined}
+      data-footer-compact={footerAvoidance.compact ? 'true' : undefined}
       aria-haspopup="dialog"
       aria-expanded={isMapOpen}
       aria-controls="bay-world-map-dialog"

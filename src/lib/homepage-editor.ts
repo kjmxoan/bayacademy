@@ -24,10 +24,14 @@ import {
   CONTENT_TYPE_LABELS,
   filterHomepageBackgroundMedia,
   type HomepageEditorActiveItem,
+  type HomepageEditorCampaignConfig,
+  type HomepageEditorExploreItem,
   type HomepageEditorManualItem,
   type HomepageEditorMediaOption,
+  type HomepageEditorProofConfig,
   type HomepageEditorRawBlockInput,
   type HomepageEditorRawHeroMedia,
+  type HomepageEditorSimpleOption,
   type HomepageEditorVideoOption,
   type HomepageEditorViewData,
   type HomepageSelectableDocOption,
@@ -216,12 +220,20 @@ export async function loadHomepageEditorData(
 ): Promise<HomepageEditorViewData> {
   const actor = assertHomepageEditorAccess(user)
 
-  const [slotsRes, bgVideosRes, mediaRes, siteSettingsMeta] = await Promise.all([
+  const [
+    slotsRes,
+    bgVideosRes,
+    mediaRes,
+    siteSettingsMeta,
+    publishedCoursesRes,
+    publishedStoriesRes,
+    publishedPeopleRes,
+  ] = await Promise.all([
     payload.find({
       collection: 'slots',
       where: { key: { in: [...HOME_SLOT_KEYS] } },
       limit: HOME_SLOT_KEYS.length + 5,
-      depth: 0,
+      depth: 2,
       user: actor,
       overrideAccess: false,
     }),
@@ -289,6 +301,35 @@ export async function loadHomepageEditorData(
           excludedBrandMediaIds: new Set<number>(),
           trustStats: [] as HomepageTrustStatItem[],
         })),
+    payload.find({
+      collection: 'courses',
+      where: { _status: { equals: 'published' } },
+      sort: 'title',
+      limit: 100,
+      depth: 0,
+      user: actor,
+      overrideAccess: false,
+    }),
+    payload.find({
+      collection: 'student-stories',
+      where: {
+        and: [{ _status: { equals: 'published' } }, { consentConfirmed: { equals: true } }],
+      },
+      sort: '-publishedAt',
+      limit: 100,
+      depth: 0,
+      user: actor,
+      overrideAccess: false,
+    }),
+    payload.find({
+      collection: 'people',
+      where: { _status: { equals: 'published' } },
+      sort: 'name',
+      limit: 100,
+      depth: 0,
+      user: actor,
+      overrideAccess: false,
+    }),
   ])
 
   const { storeFeatureEnabled, excludedBrandMediaIds, trustStats } = siteSettingsMeta
@@ -494,7 +535,7 @@ export async function loadHomepageEditorData(
           features: { store: storeFeatureEnabled },
         })
 
-        const activeItems: HomepageEditorActiveItem[] = resolved.map((item) => {
+        let activeItems: HomepageEditorActiveItem[] = resolved.map((item) => {
           const thumb = extractDocThumbnail(item.data)
           return {
             contentType: item.contentType,
@@ -506,6 +547,118 @@ export async function loadHomepageEditorData(
             placementItemId: typeof item.placementItemId === 'number' ? item.placementItemId : null,
           }
         })
+
+        let campaignConfig: HomepageEditorCampaignConfig | null = null
+        let exploreItems: HomepageEditorExploreItem[] = []
+        let proofConfig: HomepageEditorProofConfig | null = null
+
+        if (slotKey === 'home.campaign') {
+          const cfg = slot.campaignConfig
+          const rawCourses = Array.isArray(cfg?.courses) ? cfg.courses : []
+          const courseIds: number[] = []
+          const campaignPreviews: HomepageEditorActiveItem[] = []
+          for (const rawCourse of rawCourses) {
+            const id = extractRelationId(rawCourse)
+            if (typeof id === 'number' && !courseIds.includes(id)) {
+              courseIds.push(id)
+              if (rawCourse && typeof rawCourse === 'object') {
+                const rec = rawCourse as unknown as Record<string, unknown>
+                const thumb = extractDocThumbnail(rec)
+                campaignPreviews.push({
+                  contentType: 'courses',
+                  docId: id,
+                  title: extractDocTitle('courses', rec),
+                  thumbnailUrl: thumb.url,
+                  thumbnailAlt: thumb.alt,
+                  source: 'manual',
+                  placementItemId: null,
+                })
+              }
+            }
+          }
+          campaignConfig = {
+            eyebrow: typeof cfg?.eyebrow === 'string' ? cfg.eyebrow : 'Đang tuyển sinh',
+            secondaryCtaLabel:
+              typeof cfg?.secondaryCtaLabel === 'string'
+                ? cfg.secondaryCtaLabel
+                : 'So sánh các hạng',
+            secondaryCtaHref:
+              typeof cfg?.secondaryCtaHref === 'string'
+                ? cfg.secondaryCtaHref
+                : '/courses/?linh-vuc=chung-chi-uav',
+            footnote:
+              typeof cfg?.footnote === 'string'
+                ? cfg.footnote
+                : 'Sát hạch theo quy định hiện hành, chứng chỉ do đơn vị có thẩm quyền cấp.',
+            courseIds: courseIds.slice(0, 2),
+          }
+          if (campaignPreviews.length > 0) {
+            activeItems = campaignPreviews.slice(0, 2)
+          }
+        } else if (slotKey === 'home.explore') {
+          const rawExplore = Array.isArray(slot.exploreItems) ? slot.exploreItems : []
+          exploreItems = rawExplore.slice(0, 4).map((row) => {
+            const img = extractPopulatedMedia(row.image)
+            const imgId = extractRelationId(row.image)
+            return {
+              ...(typeof row.id === 'string' && row.id ? { id: row.id } : {}),
+              imageId: typeof imgId === 'number' ? imgId : (img?.id ?? null),
+              imageUrl: img?.url ?? null,
+              title: typeof row.title === 'string' ? row.title : '',
+              description: typeof row.description === 'string' ? row.description : '',
+              href: typeof row.href === 'string' ? row.href : '/',
+            }
+          })
+          activeItems = exploreItems
+            .filter(
+              (item) => item.imageId !== null && item.title.trim() && item.href.startsWith('/'),
+            )
+            .map((item, idx) => ({
+              contentType: 'pages',
+              docId: item.id ?? `explore-${idx + 1}`,
+              title: item.title,
+              thumbnailUrl: item.imageUrl,
+              thumbnailAlt: item.title,
+              source: 'manual',
+              placementItemId: null,
+            }))
+        } else if (slotKey === 'home.proof') {
+          const cfg = slot.proofConfig
+          const storyId = extractRelationId(cfg?.story)
+          const personId = extractRelationId(cfg?.person)
+          proofConfig = {
+            storyId: typeof storyId === 'number' ? storyId : null,
+            personId: typeof personId === 'number' ? personId : null,
+          }
+          const proofPreviews: HomepageEditorActiveItem[] = []
+          if (cfg?.story && typeof cfg.story === 'object') {
+            const rec = cfg.story as unknown as Record<string, unknown>
+            const thumb = extractDocThumbnail(rec)
+            proofPreviews.push({
+              contentType: 'student-stories',
+              docId: typeof storyId === 'number' ? storyId : 0,
+              title: extractDocTitle('student-stories', rec),
+              thumbnailUrl: thumb.url,
+              thumbnailAlt: thumb.alt,
+              source: 'manual',
+              placementItemId: null,
+            })
+          }
+          if (cfg?.person && typeof cfg.person === 'object') {
+            const rec = cfg.person as unknown as Record<string, unknown>
+            const thumb = extractDocThumbnail(rec)
+            proofPreviews.push({
+              contentType: 'people',
+              docId: typeof personId === 'number' ? personId : 0,
+              title: extractDocTitle('people', rec),
+              thumbnailUrl: thumb.url,
+              thumbnailAlt: thumb.alt,
+              source: 'manual',
+              placementItemId: null,
+            })
+          }
+          activeItems = proofPreviews
+        }
 
         let heroMedia: HomepageEditorRawHeroMedia | null = null
         if (slotKey === 'home.hero' || slotKey === 'home.showreel') {
@@ -564,6 +717,7 @@ export async function loadHomepageEditorData(
           slotTitle: typeof slot.title === 'string' && slot.title.trim() ? slot.title.trim() : null,
           slotSubtitle:
             typeof slot.subtitle === 'string' && slot.subtitle.trim() ? slot.subtitle.trim() : null,
+          displayOrder: typeof slot.displayOrder === 'number' ? slot.displayOrder : null,
           enabled: slot.enabled !== false,
           showBackdropMedia: slot.showBackdropMedia !== false,
           mode: slot.mode,
@@ -572,6 +726,9 @@ export async function loadHomepageEditorData(
           activeItems,
           manualItems: manualItemsList,
           heroMedia,
+          campaignConfig,
+          exploreItems,
+          proofConfig,
         }
       }),
   )
@@ -598,10 +755,33 @@ export async function loadHomepageEditorData(
     }
   })
 
+  const publishedCourses: HomepageEditorSimpleOption[] = publishedCoursesRes.docs.map((doc) => ({
+    id: doc.id,
+    label: doc.title,
+    meta: doc.slug,
+  }))
+
+  const publishedConsentedStories: HomepageEditorSimpleOption[] = publishedStoriesRes.docs.map(
+    (doc) => ({
+      id: doc.id,
+      label: doc.title,
+      meta: doc.studentName,
+    }),
+  )
+
+  const publishedPeople: HomepageEditorSimpleOption[] = publishedPeopleRes.docs.map((doc) => ({
+    id: doc.id,
+    label: doc.name,
+    meta: doc.roleTitle ?? null,
+  }))
+
   return buildHomepageEditorViewData({
     blocks: rawBlocks,
     backgroundVideos,
     mediaItems,
+    publishedCourses,
+    publishedConsentedStories,
+    publishedPeople,
     storeFeatureEnabled,
     trustStats,
     canEditTrustStats: isAdminUser(actor),
@@ -1203,4 +1383,315 @@ export async function updateHomepageTrustStats(
         label: row.label,
       }))
     : []
+}
+
+const reorderBlocksSchema = z.object({
+  orderedSlotKeys: z.array(z.string().trim().min(1)).min(1),
+})
+
+/**
+ * HOME-01: Persists drag-and-drop / up-down ordering of homepage body slots onto `slots.displayOrder`.
+ * `home.hero` (1) and `home.showreel` (2) stay pinned at the top.
+ */
+export async function reorderHomepageBlocks(
+  payload: Payload,
+  params: { user: unknown; orderedSlotKeys: readonly string[] },
+): Promise<void> {
+  const actor = assertHomepageEditorAccess(params.user)
+  const parsed = reorderBlocksSchema.safeParse({ orderedSlotKeys: params.orderedSlotKeys })
+  if (!parsed.success) {
+    throw new HomepageEditorError('INVALID_INPUT', 'Thứ tự khối trang chủ không hợp lệ.')
+  }
+
+  const bodyKeys = parsed.data.orderedSlotKeys.filter(
+    (key) => HOME_SLOT_KEY_SET.has(key) && key !== 'home.hero' && key !== 'home.showreel',
+  )
+  if (bodyKeys.length === 0) {
+    throw new HomepageEditorError('INVALID_INPUT', 'Không có khối hợp lệ để sắp xếp.')
+  }
+
+  const slotsRes = await payload.find({
+    collection: 'slots',
+    where: { key: { in: bodyKeys } },
+    limit: HOME_SLOT_KEYS.length + 5,
+    depth: 0,
+    user: actor,
+    overrideAccess: false,
+  })
+  const slotByKey = new Map(slotsRes.docs.map((s) => [s.key, s]))
+
+  let nextOrder = 3
+  for (const key of bodyKeys) {
+    const slot = slotByKey.get(key)
+    if (!slot) {
+      continue
+    }
+    if (slot.displayOrder !== nextOrder) {
+      await payload.update({
+        collection: 'slots',
+        id: slot.id,
+        data: { displayOrder: nextOrder },
+        depth: 0,
+        user: actor,
+        overrideAccess: false,
+      })
+    }
+    nextOrder += 1
+  }
+
+  revalidatePublicCache('slots')
+}
+
+const updateCampaignSchema = z.object({
+  slotId: z.coerce.number().int().positive('Mã khối không hợp lệ.'),
+  title: z.string().trim().max(160).optional().nullable(),
+  eyebrow: z.string().trim().max(80).optional().nullable(),
+  secondaryCtaLabel: z.string().trim().max(80).optional().nullable(),
+  secondaryCtaHref: z
+    .string()
+    .trim()
+    .refine((val) => val === '' || (val.startsWith('/') && !val.startsWith('//')), {
+      message: 'Đường dẫn nút phụ phải là đường dẫn nội bộ bắt đầu bằng "/".',
+    })
+    .optional()
+    .nullable(),
+  footnote: z.string().trim().max(260).optional().nullable(),
+  courseIds: z
+    .array(z.coerce.number().int().positive())
+    .max(2, 'Chỉ chọn tối đa 2 khóa học cho khối Tuyển sinh chứng chỉ.'),
+})
+
+export async function updateHomepageCampaignConfig(
+  payload: Payload,
+  params: {
+    user: unknown
+    slotId: number | string
+    title?: string | null
+    eyebrow?: string | null
+    secondaryCtaLabel?: string | null
+    secondaryCtaHref?: string | null
+    footnote?: string | null
+    courseIds: readonly (number | string)[]
+  },
+): Promise<Slot> {
+  const actor = assertHomepageEditorAccess(params.user)
+  const parsed = updateCampaignSchema.safeParse({
+    slotId: params.slotId,
+    title: params.title ?? '',
+    eyebrow: params.eyebrow ?? '',
+    secondaryCtaLabel: params.secondaryCtaLabel ?? '',
+    secondaryCtaHref: params.secondaryCtaHref ?? '',
+    footnote: params.footnote ?? '',
+    courseIds: params.courseIds,
+  })
+  if (!parsed.success) {
+    throw new HomepageEditorError(
+      'INVALID_INPUT',
+      parsed.error.issues[0]?.message ?? 'Cấu hình khối Tuyển sinh chứng chỉ không hợp lệ.',
+    )
+  }
+
+  const slot = await assertHomepageSlot(payload, parsed.data.slotId, actor)
+  if (slot.key !== 'home.campaign') {
+    throw new HomepageEditorError(
+      'INVALID_INPUT',
+      'Khối được chọn không phải Tuyển sinh chứng chỉ.',
+    )
+  }
+
+  const uniqueCourseIds = Array.from(new Set(parsed.data.courseIds)).slice(0, 2)
+
+  const updated = await payload.update({
+    collection: 'slots',
+    id: slot.id,
+    data: {
+      title: parsed.data.title ?? '',
+      campaignConfig: {
+        eyebrow: parsed.data.eyebrow ?? '',
+        secondaryCtaLabel: parsed.data.secondaryCtaLabel ?? '',
+        secondaryCtaHref: parsed.data.secondaryCtaHref ?? '',
+        footnote: parsed.data.footnote ?? '',
+        courses: uniqueCourseIds,
+      },
+    },
+    depth: 0,
+    user: actor,
+    overrideAccess: false,
+  })
+
+  revalidatePublicCache('slots', updated as unknown as Record<string, unknown>)
+  return updated
+}
+
+const exploreItemRowSchema = z.object({
+  id: z.string().trim().min(1).optional(),
+  imageId: z.coerce.number().int().positive('Vui lòng chọn ảnh cho mỗi ô khám phá.'),
+  title: z.string().trim().min(1, 'Vui lòng nhập tiêu đề ô khám phá.').max(120),
+  description: z.string().trim().min(1, 'Vui lòng nhập mô tả ngắn cho ô khám phá.').max(220),
+  href: z
+    .string()
+    .trim()
+    .refine((val) => val.startsWith('/') && !val.startsWith('//'), {
+      message: 'Đường dẫn nội bộ phải bắt đầu bằng dấu "/" (ví dụ: /courses/).',
+    }),
+})
+
+const updateExploreSchema = z.object({
+  slotId: z.coerce.number().int().positive('Mã khối không hợp lệ.'),
+  title: z.string().trim().max(160).optional().nullable(),
+  subtitle: z.string().trim().max(400).optional().nullable(),
+  items: z.array(exploreItemRowSchema).max(4, 'Khối Khám phá chỉ hỗ trợ tối đa 4 ô.'),
+})
+
+export async function updateHomepageExploreItems(
+  payload: Payload,
+  params: {
+    user: unknown
+    slotId: number | string
+    title?: string | null
+    subtitle?: string | null
+    items: readonly {
+      id?: string
+      imageId: number | string | null
+      title: string
+      description: string
+      href: string
+    }[]
+  },
+): Promise<Slot> {
+  const actor = assertHomepageEditorAccess(params.user)
+  const parsed = updateExploreSchema.safeParse({
+    slotId: params.slotId,
+    title: params.title ?? '',
+    subtitle: params.subtitle ?? '',
+    items: params.items,
+  })
+  if (!parsed.success) {
+    throw new HomepageEditorError(
+      'INVALID_INPUT',
+      parsed.error.issues[0]?.message ?? 'Dữ liệu khối Khám phá không hợp lệ.',
+    )
+  }
+
+  const slot = await assertHomepageSlot(payload, parsed.data.slotId, actor)
+  if (slot.key !== 'home.explore') {
+    throw new HomepageEditorError('INVALID_INPUT', 'Khối được chọn không phải Khám phá.')
+  }
+
+  const updated = await payload.update({
+    collection: 'slots',
+    id: slot.id,
+    data: {
+      title: parsed.data.title ?? '',
+      subtitle: parsed.data.subtitle ?? '',
+      exploreItems: parsed.data.items.map((row) => ({
+        ...(row.id ? { id: row.id } : {}),
+        image: row.imageId,
+        title: row.title,
+        description: row.description,
+        href: row.href,
+      })),
+    },
+    depth: 0,
+    user: actor,
+    overrideAccess: false,
+  })
+
+  revalidatePublicCache('slots', updated as unknown as Record<string, unknown>)
+  return updated
+}
+
+const updateProofSchema = z.object({
+  slotId: z.coerce.number().int().positive('Mã khối không hợp lệ.'),
+  title: z.string().trim().max(160).optional().nullable(),
+  subtitle: z.string().trim().max(400).optional().nullable(),
+  storyId: z.union([z.coerce.number().int().positive(), z.null()]),
+  personId: z.union([z.coerce.number().int().positive(), z.null()]),
+})
+
+export async function updateHomepageProofConfig(
+  payload: Payload,
+  params: {
+    user: unknown
+    slotId: number | string
+    title?: string | null
+    subtitle?: string | null
+    storyId: number | string | null
+    personId: number | string | null
+  },
+): Promise<Slot> {
+  const actor = assertHomepageEditorAccess(params.user)
+  const parsed = updateProofSchema.safeParse({
+    slotId: params.slotId,
+    title: params.title ?? '',
+    subtitle: params.subtitle ?? '',
+    storyId: params.storyId === '' ? null : params.storyId,
+    personId: params.personId === '' ? null : params.personId,
+  })
+  if (!parsed.success) {
+    throw new HomepageEditorError(
+      'INVALID_INPUT',
+      parsed.error.issues[0]?.message ?? 'Cấu hình khối Bay thật. Người thật. không hợp lệ.',
+    )
+  }
+
+  const slot = await assertHomepageSlot(payload, parsed.data.slotId, actor)
+  if (slot.key !== 'home.proof') {
+    throw new HomepageEditorError(
+      'INVALID_INPUT',
+      'Khối được chọn không phải Bay thật. Người thật.',
+    )
+  }
+
+  if (parsed.data.storyId !== null) {
+    const storyDoc = await payload
+      .findByID({
+        collection: 'student-stories',
+        id: parsed.data.storyId,
+        depth: 0,
+        user: actor,
+        overrideAccess: false,
+      })
+      .catch(() => null)
+    if (!storyDoc || storyDoc._status !== 'published' || storyDoc.consentConfirmed !== true) {
+      throw new HomepageEditorError(
+        'INVALID_INPUT',
+        'Chỉ được chọn câu chuyện học viên đã xuất bản và đã có xác nhận đồng ý hiển thị.',
+      )
+    }
+  }
+
+  if (parsed.data.personId !== null) {
+    const personDoc = await payload
+      .findByID({
+        collection: 'people',
+        id: parsed.data.personId,
+        depth: 0,
+        user: actor,
+        overrideAccess: false,
+      })
+      .catch(() => null)
+    if (!personDoc || personDoc._status !== 'published') {
+      throw new HomepageEditorError('INVALID_INPUT', 'Chỉ được chọn giảng viên đã xuất bản.')
+    }
+  }
+
+  const updated = await payload.update({
+    collection: 'slots',
+    id: slot.id,
+    data: {
+      title: parsed.data.title ?? '',
+      subtitle: parsed.data.subtitle ?? '',
+      proofConfig: {
+        story: parsed.data.storyId,
+        person: parsed.data.personId,
+      },
+    },
+    depth: 0,
+    user: actor,
+    overrideAccess: false,
+  })
+
+  revalidatePublicCache('slots', updated as unknown as Record<string, unknown>)
+  return updated
 }

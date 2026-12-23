@@ -164,7 +164,7 @@ describe('OPS-01 — Unit: empty-DB guard, same-origin/CSRF protection, RBAC, an
       expect(planned.people).toBe(4)
       expect(planned.locations).toBe(3)
       expect(planned.media).toBe(7)
-      expect(planned.slots).toBe(12)
+      expect(planned.slots).toBe(15)
       expect(planned.placementItems).toBe(9)
       expect(planned.siteSettings).toBe(1)
       expect(planned.navigation).toBe(1)

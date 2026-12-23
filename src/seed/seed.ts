@@ -460,8 +460,10 @@ interface StarterContentInternalRefs {
 async function seedStarterContentInternal(
   payload: Payload,
   options: SeedStarterContentOptions = {},
+  internalOptions: { includeUatExploreItems?: boolean } = {},
 ): Promise<{ result: StarterContentResult; refs: StarterContentInternalRefs }> {
   const now = options.now ?? new Date()
+  const includeUatExploreItems = internalOptions.includeUatExploreItems === true
   const opOpts = () => buildPayloadOpOptions(options)
 
   // 1. Media
@@ -1752,9 +1754,40 @@ async function seedStarterContentInternal(
     pageStats.ids.push(privacyPageId)
   }
 
-  // 9. Default Placement Slots (E3-01)
+  // 9. Default Placement Slots (E3-01 / HOME-01)
   const slotStats = createEmptyStats()
   const slotIdByKey = new Map<string, number>()
+
+  const uatExploreItems = [
+    {
+      image: mediaIds.course,
+      title: 'Khóa học',
+      description: 'Lộ trình thực hành bài bản từ nhập môn đến chứng chỉ điều khiển UAV.',
+      href: '/courses/',
+    },
+    {
+      image: mediaIds.projectA,
+      title: 'Dự án thực tế',
+      description: 'Các dự án quay FPV, sự kiện, khảo sát địa hình và nông nghiệp đã triển khai.',
+      href: '/projects/',
+    },
+    {
+      image: mediaIds.post,
+      title: 'Cộng đồng',
+      description:
+        'Kiến thức pháp lý bay, kinh nghiệm chọn thiết bị và góc nhìn phi công thực chiến.',
+      href: '/blog/',
+    },
+    {
+      image: mediaIds.instructor,
+      title: 'Giới thiệu',
+      description:
+        'Đội ngũ giảng viên đang hành nghề cùng hệ thống sân bay thực hành chuẩn an toàn.',
+      href: '/about/',
+    },
+  ]
+
+  const firstStoryId = storyStats.ids[0]
 
   for (const spec of DEFAULT_SLOT_DEFINITIONS) {
     const existing = await payload.find({
@@ -1776,6 +1809,63 @@ async function seedStarterContentInternal(
           ...opOpts(),
         })
       }
+
+      // HOME-01 UAT defaults: populate ONLY when empty so admin edits are never overwritten
+      if (spec.key === 'home.campaign') {
+        const existingCourses = existingDoc.campaignConfig?.courses
+        if (!Array.isArray(existingCourses) || existingCourses.length === 0) {
+          await payload.update({
+            collection: 'slots',
+            id: existingDoc.id,
+            data: {
+              campaignConfig: {
+                eyebrow: existingDoc.campaignConfig?.eyebrow || spec.campaignConfig?.eyebrow,
+                secondaryCtaLabel:
+                  existingDoc.campaignConfig?.secondaryCtaLabel ||
+                  spec.campaignConfig?.secondaryCtaLabel,
+                secondaryCtaHref:
+                  existingDoc.campaignConfig?.secondaryCtaHref ||
+                  spec.campaignConfig?.secondaryCtaHref,
+                footnote: existingDoc.campaignConfig?.footnote || spec.campaignConfig?.footnote,
+                courses: [uavAId, uavBId],
+              },
+            },
+            overrideAccess: true,
+            ...opOpts(),
+          })
+        }
+      } else if (spec.key === 'home.explore' && includeUatExploreItems) {
+        const existingExplore = existingDoc.exploreItems
+        if (!Array.isArray(existingExplore) || existingExplore.length === 0) {
+          await payload.update({
+            collection: 'slots',
+            id: existingDoc.id,
+            data: {
+              exploreItems: uatExploreItems,
+            },
+            overrideAccess: true,
+            ...opOpts(),
+          })
+        }
+      } else if (spec.key === 'home.proof') {
+        const hasStory = Boolean(existingDoc.proofConfig?.story)
+        const hasPerson = Boolean(existingDoc.proofConfig?.person)
+        if (!hasStory && !hasPerson && firstStoryId !== undefined) {
+          await payload.update({
+            collection: 'slots',
+            id: existingDoc.id,
+            data: {
+              proofConfig: {
+                story: firstStoryId,
+                person: quanId,
+              },
+            },
+            overrideAccess: true,
+            ...opOpts(),
+          })
+        }
+      }
+
       slotIdByKey.set(spec.key, existingDoc.id)
       slotStats.reused += 1
       slotStats.ids.push(existingDoc.id)
@@ -1794,7 +1884,27 @@ async function seedStarterContentInternal(
         emptyBehavior: spec.emptyBehavior,
         title: spec.title,
         subtitle: spec.subtitle,
+        displayOrder: spec.displayOrder,
         autoRule: spec.autoRule,
+        ...(spec.key === 'home.campaign'
+          ? {
+              campaignConfig: {
+                ...spec.campaignConfig,
+                courses: [uavAId, uavBId],
+              },
+            }
+          : {}),
+        ...(spec.key === 'home.explore' && includeUatExploreItems
+          ? { exploreItems: uatExploreItems }
+          : {}),
+        ...(spec.key === 'home.proof' && firstStoryId !== undefined
+          ? {
+              proofConfig: {
+                story: firstStoryId,
+                person: quanId,
+              },
+            }
+          : {}),
       },
       overrideAccess: true,
       ...opOpts(),
@@ -2705,7 +2815,11 @@ export async function seedSampleData(
   options: SeedSampleOptions = {},
 ): Promise<SeedResult> {
   const now = options.now ?? new Date()
-  const { result: starter, refs } = await seedStarterContentInternal(payload, { now })
+  const { result: starter, refs } = await seedStarterContentInternal(
+    payload,
+    { now },
+    { includeUatExploreItems: true },
+  )
   const demo = await seedDemoOperations(payload, { now, refs })
 
   return {

@@ -21,16 +21,20 @@ import { type DateInput, formatVnDate, formatVnDayMonth, formatVnWeekday } from 
 
 import type { SlotHeadingMeta } from './home-secondary-props'
 
+export * from './home-blocks-props'
 export * from './home-secondary-props'
 
 export const HOME_SLOT_KEYS = [
   'home.hero',
   'home.showreel',
+  'home.campaign',
   'home.hot_trend',
   'home.courses',
+  'home.explore',
   'home.schedule',
   'home.projects',
   'home.student_stories',
+  'home.proof',
   'home.why_bay',
   'home.community',
   'home.store',
@@ -775,12 +779,15 @@ export function mapScheduleListBlockProps(params: {
   now: DateInput
   almostFullSeats?: number
   seatsTakenByClassId?: ReadonlyMap<string, number>
+  /** HOME-01: Exclude classes belonging to courses already featured in an active `home.campaign` slot. */
+  excludeCourseIds?: ReadonlySet<string>
 }): ScheduleListBlockProps | null {
   if (!params.slot || params.items.length === 0) {
     return null
   }
 
   const almostFullSeats = params.almostFullSeats ?? DEFAULT_ALMOST_FULL_SEATS
+  const excludeCourseIds = params.excludeCourseIds
   const rows: ScheduleRowProps[] = []
 
   for (const item of params.items) {
@@ -792,6 +799,13 @@ export function mapScheduleListBlockProps(params: {
     const startDate = doc.startDate as DateInput | undefined
     if (!className || !startDate) {
       continue
+    }
+
+    if (excludeCourseIds && excludeCourseIds.size > 0) {
+      const courseId = extractRelationId(doc.course)
+      if (courseId !== undefined && excludeCourseIds.has(String(courseId))) {
+        continue
+      }
     }
 
     const computed = computeClassStatus(

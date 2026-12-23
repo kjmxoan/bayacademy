@@ -292,7 +292,7 @@ describe('OPS-01 — Integration: POST /api/admin/starter-content, seed split, R
     expect(storiesCount.totalDocs).toBe(2)
     expect(postsCount.totalDocs).toBe(3)
     expect(pagesCount.totalDocs).toBe(5)
-    expect(slotsCount.totalDocs).toBe(12)
+    expect(slotsCount.totalDocs).toBe(15)
     expect(placementCount.totalDocs).toBe(9)
 
     // Strictly ZERO new users, ZERO registrations, ZERO registration-activities, ZERO payments

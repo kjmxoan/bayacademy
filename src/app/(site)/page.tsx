@@ -3,18 +3,22 @@ import { connection } from 'next/server'
 import React from 'react'
 
 import {
+  CampaignBlock,
   ClosingCtaBand,
   CommunityBlock,
   CourseGridBlock,
+  ExploreBlock,
   HeroBlock,
   HotTrendBlock,
   ProjectFeatureGridBlock,
+  ProofBlock,
   ScheduleListBlock,
   StudentStoriesBlock,
   WhyBayBlock,
 } from '@/blocks'
 import { TrustStrip } from '@/components/layout'
 import { JsonLd } from '@/components/seo/JsonLd'
+import type { BayWorldZone } from '@/lib/bay-world'
 import { type HomeRenderSection, loadHomePageData } from '@/lib/home-data'
 import {
   assignHomepageSectionThemes,
@@ -53,8 +57,11 @@ function renderSection(
   section: HomeRenderSection,
   surfaceTone: HomepageSurfaceTone,
   deferOffscreen: boolean,
+  bayWorld: { enabled: boolean; zones: readonly BayWorldZone[] },
 ): React.ReactNode {
   switch (section.kind) {
+    case 'campaign':
+      return <CampaignBlock key={section.key} {...section.props} deferOffscreen={deferOffscreen} />
     case 'hot_trend':
       return (
         <HotTrendBlock
@@ -69,6 +76,17 @@ function renderSection(
         <CourseGridBlock
           key={section.key}
           {...section.props}
+          surfaceTone={surfaceTone}
+          deferOffscreen={deferOffscreen}
+        />
+      )
+    case 'explore':
+      return (
+        <ExploreBlock
+          key={section.key}
+          {...section.props}
+          bayWorldEnabled={bayWorld.enabled}
+          zones={bayWorld.zones}
           surfaceTone={surfaceTone}
           deferOffscreen={deferOffscreen}
         />
@@ -94,6 +112,15 @@ function renderSection(
     case 'student_stories':
       return (
         <StudentStoriesBlock
+          key={section.key}
+          {...section.props}
+          surfaceTone={surfaceTone}
+          deferOffscreen={deferOffscreen}
+        />
+      )
+    case 'proof':
+      return (
+        <ProofBlock
           key={section.key}
           {...section.props}
           surfaceTone={surfaceTone}
@@ -167,6 +194,10 @@ export default async function HomePage() {
           section,
           toneByKey.get(section.key) ?? 'light',
           Boolean(homeData.hero) || index > 0,
+          {
+            enabled: layoutProps.header.bayWorld?.enabled === true,
+            zones: layoutProps.header.zones ?? [],
+          },
         ),
       )}
       <ClosingCtaBand
