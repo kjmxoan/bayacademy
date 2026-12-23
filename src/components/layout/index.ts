@@ -2,6 +2,7 @@ export {
   type ActiveBayWorldFlight,
   BayWorldContext,
   type BayWorldContextValue,
+  type BayWorldLandingState,
   BayWorldProvider,
   type BayWorldProviderProps,
   flyTo,
@@ -14,6 +15,7 @@ export { BayWorldDistanceChip, type BayWorldDistanceChipProps } from './BayWorld
 export type { BayWorldFlightOverlayProps } from './BayWorldFlightOverlay'
 export type { BayWorldMapProps } from './BayWorldMap'
 export { BayWorldMinimap, type BayWorldMinimapProps } from './BayWorldMinimap'
+export { BayWorldZoneHero, type BayWorldZoneHeroProps, BayWorldZoneLabel } from './BayWorldZoneHero'
 export { FlightViewTransition } from './FlightViewTransition'
 export { FloatingContacts } from './FloatingContacts'
 export { MobileNavDrawer, type MobileNavDrawerProps } from './MobileNavDrawer'

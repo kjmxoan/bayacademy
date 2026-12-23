@@ -8,7 +8,6 @@ import {
   computeFlightDpr,
   FLIGHT_ARRIVAL_START,
   FLIGHT_MAX_HOLD_MS,
-  FLIGHT_MOBILE_BREAKPOINT_PX,
   FLIGHT_NAVIGATE_PROGRESS,
   type FlightFrameSample,
   type FlightMode,
@@ -16,22 +15,10 @@ import {
   sampleFlightFrame,
 } from '@/lib/bay-world-flight'
 import {
-  clampAngles,
-  computeGridLineAlpha,
-  computeVanishingPoint,
-  FPV_GRID_FAR_Z,
-  FPV_GRID_NEAR_Z,
-  FPV_GRID_RHYTHM_STEP,
-  FPV_GRID_X_HALF_COUNT,
-  FPV_GRID_X_SPACING,
-  FPV_GRID_Z_SPACING,
-  FPV_HORIZON_RATIO,
-  FPV_MOUNTAIN_LAYERS,
-  type FpvPose,
-  generateMountainPoints,
-  parseRgbChannels,
-  projectGridPoint,
-} from '@/lib/fpv-horizon'
+  buildBayWorldHorizonPalette,
+  drawBayWorldHorizonFrame,
+} from '@/lib/bay-world-horizon-renderer'
+import { FPV_HORIZON_RATIO } from '@/lib/fpv-horizon'
 
 export interface ActiveBayWorldFlight {
   id: number
@@ -49,14 +36,10 @@ export interface BayWorldFlightOverlayProps {
   flight: ActiveBayWorldFlight
   committedPathname: string
   onMidpointNavigate: (flightId: number, destination: string) => void
+  onArrivalStart?: (flightId: number) => void
   onComplete: (flightId: number) => void
 }
 
-const DEFAULT_ACCENT_RGB: readonly [number, number, number] = [255, 72, 0]
-const DEFAULT_BG_RGB: readonly [number, number, number] = [0, 0, 0]
-const RAY_FAR_Z = 180
-const RAY_NEAR_Z = 1.8
-const MOBILE_RAY_HALF_COUNT = 14
 const CRUISE_GRID_SPEED_UNITS_PER_SEC = 18
 const COMPASS_PX_PER_DEG = 3.2
 
@@ -72,22 +55,6 @@ const COMPASS_TICKS: ReadonlyArray<{ deg: number; major: boolean; label: string 
   }
   return list
 })()
-
-function rgba(rgb: readonly [number, number, number], alpha: number): string {
-  return `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${alpha.toFixed(3)})`
-}
-
-function mixRgb(
-  a: readonly [number, number, number],
-  b: readonly [number, number, number],
-  t: number,
-): [number, number, number] {
-  return [
-    Math.round(a[0] + (b[0] - a[0]) * t),
-    Math.round(a[1] + (b[1] - a[1]) * t),
-    Math.round(a[2] + (b[2] - a[2]) * t),
-  ]
-}
 
 function formatCompassReadout(headingDeg: number): string {
   const rounded = ((Math.round(headingDeg) % 360) + 360) % 360
@@ -114,17 +81,19 @@ function readDeterministicFreezeT(): number | null {
 }
 
 /**
- * NAV-03: Full-screen BAY World cross-zone flight overlay.
+ * NAV-03 / NAV-04: Full-screen BAY World cross-zone flight overlay.
  * - Loaded via `next/dynamic` (never part of initial bundle).
  * - Mounted ONLY during an active flight; unmounts & cancels RAF cleanly when done.
- * - Reuses `src/lib/fpv-horizon.ts` sky/mountain/3D-grid projection math with smooth <= 5° bank roll,
- *   zero shake, zero speed lines, DPR capped at 1.5 desktop / 1 mobile.
+ * - Shares `drawBayWorldHorizonFrame` (built on `src/lib/fpv-horizon.ts`) with `BayWorldZoneHero`
+ *   so flight arrival blends seamlessly into the destination Zone Hero with full-bleed ground grid
+ *   on both desktop and tall portrait mobile viewports (390×844, 360×740).
  * - `aria-hidden="true"`, `pointer-events: none`, never steals keyboard focus.
  */
 export function BayWorldFlightOverlay({
   flight,
   committedPathname,
   onMidpointNavigate,
+  onArrivalStart,
   onComplete,
 }: BayWorldFlightOverlayProps) {
   const overlayRef = useRef<HTMLDivElement | null>(null)
@@ -138,6 +107,7 @@ export function BayWorldFlightOverlay({
     normalizeBayWorldPath(committedPathname) === flight.destinationPathname,
   )
   const onMidpointRef = useRef(onMidpointNavigate)
+  const onArrivalStartRef = useRef(onArrivalStart)
   const onCompleteRef = useRef(onComplete)
 
   useEffect(() => {
@@ -147,6 +117,10 @@ export function BayWorldFlightOverlay({
   useEffect(() => {
     onMidpointRef.current = onMidpointNavigate
   }, [onMidpointNavigate])
+
+  useEffect(() => {
+    onArrivalStartRef.current = onArrivalStart
+  }, [onArrivalStart])
 
   useEffect(() => {
     onCompleteRef.current = onComplete
@@ -163,47 +137,12 @@ export function BayWorldFlightOverlay({
       if (flight.needsRouterPush) {
         onMidpointRef.current(flight.id, flight.destination)
       }
+      onArrivalStartRef.current?.(flight.id)
       onCompleteRef.current(flight.id)
       return
     }
 
-    const computed = window.getComputedStyle(overlay)
-    const accentRgb = parseRgbChannels(
-      computed.getPropertyValue('--accent-rgb'),
-      DEFAULT_ACCENT_RGB,
-    )
-    const bgRgb = parseRgbChannels(computed.getPropertyValue('--bg-rgb'), DEFAULT_BG_RGB)
-
-    // Pre-computed palette strings strictly derived from CSS design tokens (zero per-frame allocs)
-    const skyDeepAmber = rgba(mixRgb(bgRgb, accentRgb, 0.14), 1)
-    const skyWarmAmber = rgba(mixRgb(bgRgb, accentRgb, 0.34), 1)
-    const skyHorizonHot = rgba(mixRgb(accentRgb, [255, 118, 36], 0.3), 1)
-    const groundDeep = rgba(mixRgb(bgRgb, accentRgb, 0.08), 1)
-    const bgSolid = rgba(bgRgb, 1)
-    const bloomCore = rgba(mixRgb(accentRgb, [255, 110, 32], 0.32), 0.52)
-    const bloomMid = rgba(mixRgb(accentRgb, [199, 58, 8], 0.4), 0.24)
-    const bloomEdge = rgba(bgRgb, 0)
-    const horizonLineStr = rgba(mixRgb(accentRgb, [255, 124, 42], 0.34), 0.68)
-
-    const mountainUmber = mixRgb(accentRgb, [145, 76, 42], 0.52)
-    const rimHighlight = mixRgb(accentRgb, [255, 138, 64], 0.42)
-    const mountainStyles = FPV_MOUNTAIN_LAYERS.map((layer) => ({
-      fill: rgba(mixRgb(bgRgb, mountainUmber, layer.shadeMix), layer.fillAlpha),
-      rim: rgba(rimHighlight, layer.rimAlpha),
-    }))
-
-    const gridColor = mixRgb(accentRgb, [255, 96, 28], 0.3)
-    const gridRhythmColor = mixRgb(accentRgb, [255, 162, 84], 0.48)
-
-    const innerGridTop = rgba(gridColor, computeGridLineAlpha(0.02, 1, false))
-    const innerGridMid = rgba(gridColor, computeGridLineAlpha(0.45, 1, false))
-    const innerGridBot = rgba(gridColor, computeGridLineAlpha(0.92, 1, false))
-    const outerGridTop = rgba(gridColor, computeGridLineAlpha(0.02, 0.62, false))
-    const outerGridMid = rgba(gridColor, computeGridLineAlpha(0.45, 0.62, false))
-    const outerGridBot = rgba(gridColor, computeGridLineAlpha(0.92, 0.62, false))
-    const rhythmGridTop = rgba(gridRhythmColor, computeGridLineAlpha(0.02, 1, true))
-    const rhythmGridMid = rgba(gridRhythmColor, computeGridLineAlpha(0.45, 1, true))
-    const rhythmGridBot = rgba(gridRhythmColor, computeGridLineAlpha(0.92, 1, true))
+    const palette = buildBayWorldHorizonPalette(overlay)
 
     let width = Math.max(1, Math.round(window.innerWidth))
     let height = Math.max(1, Math.round(window.innerHeight))
@@ -230,244 +169,30 @@ export function BayWorldFlightOverlay({
     }
 
     const drawScene = (sample: FlightFrameSample, forwardOffset: number): void => {
-      const viewport = { width, height }
-      const lowPower = width < FLIGHT_MOBILE_BREAKPOINT_PX
-
-      // Subtle yaw lead & forward cruise pitch strictly inside fpv-horizon limits; roll applied cohesively below
       const yawLead = Math.max(
         -8,
         Math.min(8, (sample.headingDeltaDeg / 18) * Math.sin(sample.t * Math.PI)),
       )
       const pitchCruise = -1.6 * Math.sin(sample.t * Math.PI)
-      const scenePose: FpvPose = clampAngles({
-        yaw: yawLead,
-        pitch: pitchCruise,
-        roll: 0,
+
+      drawBayWorldHorizonFrame(ctx, palette, {
+        width,
+        height,
+        dpr,
+        headingDeg: sample.headingDeg,
+        yawDeg: yawLead,
+        pitchDeg: pitchCruise,
+        rollDeg: sample.rollDeg,
+        forwardOffset,
       })
+    }
 
-      const vp = computeVanishingPoint(scenePose, viewport)
-      const rollRad = (sample.rollDeg * Math.PI) / 180
-      const horizonY = vp.y
-
-      ctx.save()
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-      ctx.clearRect(0, 0, width, height)
-
-      // Rotate full sky + mountains + 3D ground grid cleanly together (max ±5° bank, overscanned to prevent corner gaps)
-      ctx.translate(width * 0.5, horizonY)
-      ctx.rotate(rollRad)
-      ctx.translate(-width * 0.5, -horizonY)
-
-      const overscan = Math.ceil(Math.max(width, height) * 0.24)
-      const skyTop = -overscan
-      const skyBottom = height + overscan
-      const totalSpan = skyBottom - skyTop
-      const horizonStop = Math.max(0.15, Math.min(0.85, (horizonY - skyTop) / totalSpan))
-
-      // 1. Sky + Horizon + Ground atmospheric gradient (matching BAY Return Home FPV Horizon palette)
-      const skyGrad = ctx.createLinearGradient(0, skyTop, 0, skyBottom)
-      skyGrad.addColorStop(0, bgSolid)
-      skyGrad.addColorStop(Math.max(0, horizonStop - 0.22), skyDeepAmber)
-      skyGrad.addColorStop(Math.max(0, horizonStop - 0.08), skyWarmAmber)
-      skyGrad.addColorStop(horizonStop, skyHorizonHot)
-      skyGrad.addColorStop(Math.min(1, horizonStop + 0.06), groundDeep)
-      skyGrad.addColorStop(Math.min(1, horizonStop + 0.24), bgSolid)
-      skyGrad.addColorStop(1, bgSolid)
-      ctx.fillStyle = skyGrad
-      ctx.fillRect(-overscan, skyTop, width + overscan * 2, totalSpan)
-
-      // Horizon atmospheric bloom centered at vanishing point
-      const bloomRadius = Math.max(width, height) * 0.44
-      const bloomGrad = ctx.createRadialGradient(vp.x, horizonY, 4, vp.x, horizonY, bloomRadius)
-      bloomGrad.addColorStop(0, bloomCore)
-      bloomGrad.addColorStop(0.42, bloomMid)
-      bloomGrad.addColorStop(1, bloomEdge)
-      ctx.fillStyle = bloomGrad
-      ctx.fillRect(-overscan, skyTop, width + overscan * 2, totalSpan)
-
-      // 2. Three parallax mountain silhouette bands via `generateMountainPoints` from `src/lib/fpv-horizon.ts`
-      const headingPanPx = -(sample.headingDeg / 360) * Math.max(480, width * 1.15)
-      const parallaxShiftX = headingPanPx + (scenePose.yaw / 8) * Math.min(84, width * 0.065)
-      const parallaxShiftY = (scenePose.pitch / 8) * Math.min(34, height * 0.045)
-      const segmentCount = lowPower ? 16 : 38
-      const mountainFloorY = horizonY + 4
-
-      for (let layerIdx = 0; layerIdx < FPV_MOUNTAIN_LAYERS.length; layerIdx += 1) {
-        const style = mountainStyles[layerIdx]!
-        const pts = generateMountainPoints(
-          width,
-          horizonY,
-          layerIdx,
-          parallaxShiftX,
-          parallaxShiftY,
-          segmentCount,
-        )
-        if (pts.length < 2) {
-          continue
-        }
-
-        ctx.beginPath()
-        ctx.moveTo(pts[0]!.x, mountainFloorY)
-        ctx.lineTo(pts[0]!.x, Math.min(mountainFloorY, pts[0]!.y))
-        if (lowPower) {
-          for (let i = 1; i < pts.length; i += 1) {
-            ctx.lineTo(pts[i]!.x, Math.min(mountainFloorY, pts[i]!.y))
-          }
-        } else {
-          for (let i = 1; i < pts.length; i += 1) {
-            const prev = pts[i - 1]!
-            const curr = pts[i]!
-            const prevY = Math.min(mountainFloorY, prev.y)
-            const currY = Math.min(mountainFloorY, curr.y)
-            ctx.quadraticCurveTo(prev.x, prevY, (prev.x + curr.x) * 0.5, (prevY + currY) * 0.5)
-          }
-        }
-        const lastPt = pts[pts.length - 1]!
-        ctx.lineTo(lastPt.x, Math.min(mountainFloorY, lastPt.y))
-        ctx.lineTo(lastPt.x, mountainFloorY)
-        ctx.closePath()
-        ctx.fillStyle = style.fill
-        ctx.fill()
-
-        if (!lowPower || layerIdx < 2) {
-          ctx.beginPath()
-          ctx.moveTo(pts[0]!.x, Math.min(mountainFloorY, pts[0]!.y))
-          if (lowPower) {
-            for (let i = 1; i < pts.length; i += 1) {
-              ctx.lineTo(pts[i]!.x, Math.min(mountainFloorY, pts[i]!.y))
-            }
-          } else {
-            for (let i = 1; i < pts.length; i += 1) {
-              const prev = pts[i - 1]!
-              const curr = pts[i]!
-              const prevY = Math.min(mountainFloorY, prev.y)
-              const currY = Math.min(mountainFloorY, curr.y)
-              ctx.quadraticCurveTo(prev.x, prevY, (prev.x + curr.x) * 0.5, (prevY + currY) * 0.5)
-            }
-          }
-          ctx.strokeStyle = style.rim
-          ctx.lineWidth = 1
-          ctx.stroke()
-        }
+    let arrivalNotified = false
+    const notifyArrivalOnce = (sample: FlightFrameSample): void => {
+      if (!arrivalNotified && (sample.phase === 'arrival' || sample.t >= FLIGHT_ARRIVAL_START)) {
+        arrivalNotified = true
+        onArrivalStartRef.current?.(flight.id)
       }
-
-      // Luminous horizon line separating mountain foothills from the 3D ground grid
-      ctx.beginPath()
-      ctx.moveTo(-overscan, horizonY)
-      ctx.lineTo(width + overscan, horizonY)
-      ctx.strokeStyle = horizonLineStr
-      ctx.lineWidth = 1
-      ctx.stroke()
-
-      // 3. Batched 3D perspective orange grid via `projectGridPoint` & `computeGridLineAlpha` from `src/lib/fpv-horizon.ts`
-      ctx.lineWidth = 1
-      const gridGradBottom = Math.max(horizonY + 80, height + overscan * 0.5)
-
-      const innerGrad = ctx.createLinearGradient(0, horizonY, 0, gridGradBottom)
-      innerGrad.addColorStop(0, innerGridTop)
-      innerGrad.addColorStop(0.45, innerGridMid)
-      innerGrad.addColorStop(1, innerGridBot)
-
-      const rhythmGrad = ctx.createLinearGradient(0, horizonY, 0, gridGradBottom)
-      rhythmGrad.addColorStop(0, rhythmGridTop)
-      rhythmGrad.addColorStop(0.45, rhythmGridMid)
-      rhythmGrad.addColorStop(1, rhythmGridBot)
-
-      const rayHalfCount = lowPower ? MOBILE_RAY_HALF_COUNT : FPV_GRID_X_HALF_COUNT
-      const innerLimit = Math.min(14, rayHalfCount)
-      const rowSpacing = lowPower ? FPV_GRID_Z_SPACING * 1.45 : FPV_GRID_Z_SPACING
-      const baseRowIndex = Math.floor(forwardOffset / rowSpacing)
-      const zShift = forwardOffset - baseRowIndex * rowSpacing
-      const xDrift = (scenePose.yaw / 8) * 1.15
-
-      ctx.beginPath()
-      for (let gx = -innerLimit; gx <= innerLimit; gx += 1) {
-        const worldX = gx * FPV_GRID_X_SPACING - xDrift
-        const pNear = projectGridPoint(worldX, RAY_NEAR_Z, scenePose, viewport)
-        const pFar = projectGridPoint(worldX, RAY_FAR_Z, scenePose, viewport)
-        if (!pNear || !pFar) {
-          continue
-        }
-        ctx.moveTo(pNear.x, pNear.y)
-        ctx.lineTo(pFar.x, pFar.y)
-      }
-      ctx.strokeStyle = innerGrad
-      ctx.stroke()
-
-      if (rayHalfCount > innerLimit) {
-        const outerGrad = ctx.createLinearGradient(0, horizonY, 0, gridGradBottom)
-        outerGrad.addColorStop(0, outerGridTop)
-        outerGrad.addColorStop(0.45, outerGridMid)
-        outerGrad.addColorStop(1, outerGridBot)
-        ctx.beginPath()
-        for (let gx = -rayHalfCount; gx <= rayHalfCount; gx += 1) {
-          if (Math.abs(gx) <= innerLimit) {
-            continue
-          }
-          const worldX = gx * FPV_GRID_X_SPACING - xDrift
-          const pNear = projectGridPoint(worldX, RAY_NEAR_Z, scenePose, viewport)
-          const pFar = projectGridPoint(worldX, RAY_FAR_Z, scenePose, viewport)
-          if (!pNear || !pFar) {
-            continue
-          }
-          ctx.moveTo(pNear.x, pNear.y)
-          ctx.lineTo(pFar.x, pFar.y)
-        }
-        ctx.strokeStyle = outerGrad
-        ctx.stroke()
-      }
-
-      const maxSpanX = (rayHalfCount + 2) * FPV_GRID_X_SPACING
-      const totalRows = Math.ceil((FPV_GRID_FAR_Z - FPV_GRID_NEAR_Z) / rowSpacing)
-      const standardSegments: Array<readonly [number, number, number, number]> = []
-      const rhythmSegments: Array<readonly [number, number, number, number]> = []
-
-      for (let k = totalRows; k >= 0; k -= 1) {
-        const worldZ = FPV_GRID_NEAR_Z + k * rowSpacing - zShift
-        if (worldZ <= FPV_GRID_NEAR_Z * 0.72) {
-          continue
-        }
-        const leftPt = projectGridPoint(-maxSpanX - xDrift, worldZ, scenePose, viewport)
-        const rightPt = projectGridPoint(maxSpanX - xDrift, worldZ, scenePose, viewport)
-        if (!leftPt || !rightPt) {
-          continue
-        }
-        const absoluteRowIndex = baseRowIndex + k
-        const isRhythmLine =
-          ((absoluteRowIndex % FPV_GRID_RHYTHM_STEP) + FPV_GRID_RHYTHM_STEP) %
-            FPV_GRID_RHYTHM_STEP ===
-          0
-        const seg = [leftPt.x, leftPt.y, rightPt.x, rightPt.y] as const
-        if (isRhythmLine) {
-          rhythmSegments.push(seg)
-        } else {
-          standardSegments.push(seg)
-        }
-      }
-
-      if (standardSegments.length > 0) {
-        ctx.beginPath()
-        for (let i = 0; i < standardSegments.length; i += 1) {
-          const seg = standardSegments[i]!
-          ctx.moveTo(seg[0], seg[1])
-          ctx.lineTo(seg[2], seg[3])
-        }
-        ctx.strokeStyle = innerGrad
-        ctx.stroke()
-      }
-
-      if (rhythmSegments.length > 0) {
-        ctx.beginPath()
-        for (let i = 0; i < rhythmSegments.length; i += 1) {
-          const seg = rhythmSegments[i]!
-          ctx.moveTo(seg[0], seg[1])
-          ctx.lineTo(seg[2], seg[3])
-        }
-        ctx.strokeStyle = rhythmGrad
-        ctx.stroke()
-      }
-
-      ctx.restore()
     }
 
     const applyHudAndTelemetry = (sample: FlightFrameSample): void => {
@@ -488,6 +213,8 @@ export function BayWorldFlightOverlay({
       if (progressFillRef.current) {
         progressFillRef.current.style.transform = `scaleX(${sample.t.toFixed(4)})`
       }
+
+      notifyArrivalOnce(sample)
 
       publishFlightLiveFrame({
         active: true,

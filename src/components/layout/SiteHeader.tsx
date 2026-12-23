@@ -5,7 +5,12 @@ import { usePathname } from 'next/navigation'
 import React, { useEffect, useState } from 'react'
 
 import type { ResolvedNavigationItem } from '@/domain/navigation/resolve'
-import { DEFAULT_BAY_WORLD_CONFIG, findZoneForNavItem, formatDistance } from '@/lib/bay-world'
+import {
+  DEFAULT_BAY_WORLD_CONFIG,
+  findZoneForNavItem,
+  formatDistance,
+  zoneForZoneHero,
+} from '@/lib/bay-world'
 import type { SiteHeaderProps } from '@/lib/layout-props'
 
 import { useBayWorld } from './BayWorldContext'
@@ -165,7 +170,11 @@ export function SiteHeader({
   const pathname = usePathname() ?? ''
   const bayWorldEnabled = bayWorld.enabled === true
   const { isMapOpen, openBayWorldMap } = useBayWorld()
-  const [hasDarkHero, setHasDarkHero] = useState<boolean>(() => isInitialDarkHeroRoute(pathname))
+  const [hasDarkHero, setHasDarkHero] = useState<boolean>(
+    () =>
+      isInitialDarkHeroRoute(pathname) ||
+      zoneForZoneHero(pathname, zones, bayWorldEnabled) !== null,
+  )
   const [scrolled, setScrolled] = useState<boolean>(false)
   const [searchOpen, setSearchOpen] = useState<boolean>(false)
   const { student, loggingOut, logout } = useStudentSession(accountsEnabled)
@@ -182,7 +191,10 @@ export function SiteHeader({
     const checkDarkHero = () => {
       const mainEl = document.querySelector('main')
       if (!mainEl) {
-        setHasDarkHero(isInitialDarkHeroRoute(pathname))
+        setHasDarkHero(
+          isInitialDarkHeroRoute(pathname) ||
+            zoneForZoneHero(pathname, zones, bayWorldEnabled) !== null,
+        )
         return
       }
       const firstSection = mainEl.querySelector(':scope > section')
@@ -204,7 +216,7 @@ export function SiteHeader({
     return () => {
       window.removeEventListener('scroll', onScroll)
     }
-  }, [pathname])
+  }, [bayWorldEnabled, pathname, zones])
 
   const headerState: 'transparent' | 'solid' = hasDarkHero && !scrolled ? 'transparent' : 'solid'
 

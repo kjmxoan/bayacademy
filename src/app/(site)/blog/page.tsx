@@ -3,6 +3,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import React from 'react'
 
+import { BayWorldZoneHero, BayWorldZoneLabel } from '@/components/layout/BayWorldZoneHero'
 import { Button, Container, MediaPlaceholder } from '@/components/ui'
 import { loadBlogListData } from '@/lib/blog-data'
 import { buildPublicPageMetadata, hasNonEmptyQueryParams } from '@/lib/seo'
@@ -39,7 +40,10 @@ export default async function BlogListPage(props: {
 
   return (
     <>
-      <section className="border-b border-border bg-bg py-10 text-text sm:py-14">
+      <BayWorldZoneHero
+        testId="blog-hero"
+        fallbackClassName="border-b border-border bg-bg py-10 text-text sm:py-14"
+      >
         <Container>
           <nav aria-label="Breadcrumb" className="mb-4 text-xs text-muted">
             <ol className="flex flex-wrap items-center gap-2">
@@ -56,6 +60,8 @@ export default async function BlogListPage(props: {
             </ol>
           </nav>
 
+          <BayWorldZoneLabel />
+
           <h1 className="text-3xl font-extrabold tracking-tight text-text sm:text-4xl">
             Cộng đồng & Kiến thức bay
           </h1>
@@ -64,7 +70,7 @@ export default async function BlogListPage(props: {
             {data.siteName}.
           </p>
         </Container>
-      </section>
+      </BayWorldZoneHero>
 
       <section className="bg-surface py-12 sm:py-16">
         <Container className="space-y-10">

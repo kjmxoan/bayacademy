@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import React from 'react'
 
+import { BayWorldZoneHero, BayWorldZoneLabel } from '@/components/layout/BayWorldZoneHero'
 import { Container } from '@/components/ui'
 
 export interface DetailHeroMetaItem {
@@ -54,11 +55,11 @@ export function DetailHero({
   const isSplit = mediaLayout === 'split' && Boolean(media)
 
   return (
-    <section
-      data-testid="detail-hero"
-      data-theme="dark"
-      data-surface-tone="dark"
-      className="bay-section-dark border-b border-border pb-10 text-text sm:pb-14"
+    <BayWorldZoneHero
+      testId="detail-hero"
+      fallbackTheme="dark"
+      fallbackSurfaceTone="dark"
+      fallbackClassName="bay-section-dark border-b border-border pb-10 text-text sm:pb-14"
     >
       <Container size={containerSize} className={containerClassName}>
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
@@ -77,9 +78,12 @@ export function DetailHero({
           }
         >
           <div className={isSplit ? 'space-y-5 lg:col-span-7' : 'space-y-5'}>
-            <p data-testid="detail-eyebrow" className="bay-mono-tag uppercase">
-              {eyebrow}
-            </p>
+            <div className="space-y-1.5">
+              <BayWorldZoneLabel />
+              <p data-testid="detail-eyebrow" className="bay-mono-tag uppercase">
+                {eyebrow}
+              </p>
+            </div>
 
             {tags.length > 0 ? (
               <div className="flex flex-wrap items-center gap-2">
@@ -144,6 +148,6 @@ export function DetailHero({
           ) : null}
         </div>
       </Container>
-    </section>
+    </BayWorldZoneHero>
   )
 }

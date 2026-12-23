@@ -231,10 +231,34 @@ describe('NAV-03 — Flight overlay, BayWorldContext flyTo, EN ROUTE chip & mini
       })
     })
     expect(chip?.textContent).toContain('225m')
+    expect(chip?.textContent).toContain('EN ROUTE')
+    expect(chip?.getAttribute('data-en-route')).toBe('true')
     const arrow = container.querySelector<SVGGElement>('[data-testid="bay-world-minimap-arrow"]')
     expect(arrow?.getAttribute('transform')).toBe('translate(186.2 136.2) rotate(315)')
 
-    // Finishing flight + route commit switches chip to new zone name
+    // NAV-04 (2a): Entering ARRIVAL phase (t >= 0.7) switches chip immediately to destination zone name
+    // BEFORE the flight overlay finishes and unmounts
+    act(() => {
+      publishFlightLiveFrame({
+        active: true,
+        progress: 0.72,
+        phase: 'arrival',
+        distanceM: 380,
+        headingDeg: 318,
+        bearingDeg: 315,
+        point: { x: 176.0, y: 126.0 },
+        fromPoint: SAMPLE_ZONES[0]!.point,
+        toPoint: SAMPLE_ZONES[1]!.point,
+        toZoneCode: 'TRAINING ZONE',
+      })
+    })
+    expect(latestCtx!.isFlying).toBe(true)
+    expect(chip?.getAttribute('data-en-route')).toBeNull()
+    expect(chip?.getAttribute('data-arrived')).toBe('true')
+    expect(chip?.textContent).toContain('TRAINING ZONE')
+    expect(chip?.textContent).not.toContain('EN ROUTE')
+
+    // Finishing flight + route commit keeps destination zone name cleanly
     mockedPathname = '/courses/'
     act(() => {
       latestCtx!.cancelFlight()

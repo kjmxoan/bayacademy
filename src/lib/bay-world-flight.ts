@@ -559,6 +559,11 @@ export interface FlightLiveFrame {
 type FlightLiveFrameListener = (frame: FlightLiveFrame) => void
 
 const liveFrameListeners = new Set<FlightLiveFrameListener>()
+let latestLiveFrame: FlightLiveFrame | null = null
+
+export function getLatestFlightLiveFrame(): FlightLiveFrame | null {
+  return latestLiveFrame
+}
 
 export function subscribeFlightLiveFrame(listener: FlightLiveFrameListener): () => void {
   liveFrameListeners.add(listener)
@@ -568,6 +573,7 @@ export function subscribeFlightLiveFrame(listener: FlightLiveFrameListener): () 
 }
 
 export function publishFlightLiveFrame(frame: FlightLiveFrame): void {
+  latestLiveFrame = frame.active ? frame : null
   for (const listener of liveFrameListeners) {
     listener(frame)
   }

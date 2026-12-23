@@ -757,6 +757,54 @@ export function buildZoneAriaLabel(
 }
 
 /**
+ * Formats the Zone Hero telemetry eyebrow line above the page eyebrow,
+ * e.g. `"TRAINING ZONE · D 450m · 315° NW"`.
+ */
+export function formatZoneHeroLabel(
+  zone: Pick<BayWorldZone, 'zoneCode' | 'distanceM' | 'headingDeg'>,
+): string {
+  const safeDeg = Number.isFinite(zone.headingDeg) ? zone.headingDeg : 0
+  const normalizedDeg = ((Math.round(safeDeg) % 360) + 360) % 360
+  return `${zone.zoneCode} · D ${formatDistance(zone.distanceM)} · ${normalizedDeg}° ${cardinal(normalizedDeg)}`
+}
+
+/**
+ * Determines whether the current page should render a BAY World Zone Hero:
+ * - Requires `enabled === true`.
+ * - Matches ONLY non-home zones whose exact normalized `href` equals the current normalized pathname
+ *   (so category/listing pages match dynamically from CMS `zones` without hard-coding routes,
+ *   while detail pages like `/courses/<slug>/`, homepage `/`, and unmatched routes return `null`).
+ */
+export function zoneForZoneHero(
+  pathname: string | null | undefined,
+  zones: readonly BayWorldZone[],
+  enabled: boolean,
+): BayWorldZone | null {
+  if (!enabled || zones.length === 0) {
+    return null
+  }
+  const current = normalizeBayWorldPath(pathname)
+  if (!current || current === '/') {
+    return null
+  }
+
+  for (const zone of zones) {
+    if (zone.isHome) {
+      continue
+    }
+    if (zone.href.includes('?')) {
+      continue
+    }
+    const zonePath = normalizeBayWorldPath(zone.href)
+    if (zonePath && zonePath === current) {
+      return zone
+    }
+  }
+
+  return null
+}
+
+/**
  * Normalizes and validates level-1 header BAY World zone fields in-place for Payload hooks.
  * Rules:
  * - `zoneCode` auto-uppercased, trimmed, max 24 chars, blank -> null
