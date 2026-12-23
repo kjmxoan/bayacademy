@@ -10,6 +10,7 @@ import {
 } from '@/domain/registration'
 import {
   GENERIC_LOGIN_ERROR_MESSAGE,
+  GOOGLE_NO_PASSWORD_MESSAGE,
   type StudentCourseRegistrationItem,
   type StudentPublicProfile,
 } from '@/domain/student/shared'
@@ -30,6 +31,7 @@ import {
   getAuthenticatedStudentFromHeaders,
   toStudentPublicProfile,
 } from '@/lib/student-auth-cookie'
+import { isGoogleLoginAvailable } from '@/lib/student-google-oauth-config'
 import { formatVnDate, toUtcIso } from '@/lib/time'
 
 export const DEFAULT_STUDENT_CONSENT_TEXT =
@@ -47,6 +49,10 @@ const defaultLoginRateLimiter = new SlidingWindowRateLimiter({
   windowMs: IP_RATE_LIMIT_WINDOW_MS,
 })
 
+export function getStudentLoginRateLimiter(): SlidingWindowRateLimiter {
+  return defaultLoginRateLimiter
+}
+
 export function resetStudentAuthRateLimiters(): void {
   defaultRegisterRateLimiter.reset()
   defaultLoginRateLimiter.reset()
@@ -59,6 +65,7 @@ export const STUDENT_AUTH_NO_STORE_HEADERS = {
 
 export interface StudentAccountFeatureSettings {
   accountsEnabled: boolean
+  googleLoginAvailable: boolean
   consentText: string
 }
 
@@ -74,6 +81,7 @@ export async function loadStudentAccountSettings(
     .catch(() => null)
 
   const accountsEnabled = settings?.features?.accounts === true
+  const googleLoginAvailable = isGoogleLoginAvailable(settings)
   const rawConsent = settings?.legal?.consentText
   const consentText =
     typeof rawConsent === 'string' && rawConsent.trim().length > 0
@@ -82,6 +90,7 @@ export async function loadStudentAccountSettings(
 
   return {
     accountsEnabled,
+    googleLoginAvailable,
     consentText,
   }
 }
@@ -347,7 +356,10 @@ export async function updateStudentProfileCore(params: {
   return {
     ok: true,
     statusCode: 200,
-    student: toStudentPublicProfile(updated as unknown as Record<string, unknown> & { id: number }),
+    student: toStudentPublicProfile({
+      ...(updated as unknown as Record<string, unknown> & { id: number }),
+      googleLinked: student.googleLinked,
+    }),
     message: 'Đã cập nhật thông tin hồ sơ.',
   }
 }
@@ -364,6 +376,14 @@ export async function changeStudentPasswordCore(params: {
   const { accountsEnabled } = await loadStudentAccountSettings(payload)
   if (!accountsEnabled) {
     return { ok: false, statusCode: 404, error: 'Không tìm thấy trang.' }
+  }
+
+  if (student.authProvider === 'google') {
+    return {
+      ok: false,
+      statusCode: 400,
+      error: GOOGLE_NO_PASSWORD_MESSAGE,
+    }
   }
 
   const parsedResult = studentPasswordChangeSchema.safeParse(input)

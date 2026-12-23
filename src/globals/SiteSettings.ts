@@ -763,6 +763,28 @@ export const SiteSettings: GlobalConfig = {
                   },
                 },
                 {
+                  name: 'googleLogin',
+                  type: 'checkbox',
+                  label: 'Cho phép đăng nhập bằng Google',
+                  defaultValue: false,
+                  admin: {
+                    description:
+                      'Bật nút "Tiếp tục với Google" trên trang Đăng nhập và Đăng ký (chỉ hoạt động khi đã bật tài khoản học viên và cấu hình đủ biến môi trường Google OAuth trên server). Mặc định tắt.',
+                  },
+                },
+                {
+                  name: 'googleOAuthEnvWarning',
+                  type: 'ui',
+                  label: 'Cảnh báo cấu hình Google OAuth',
+                  admin: {
+                    disableListColumn: true,
+                    components: {
+                      Field:
+                        './components/admin/SiteSettingsGoogleOAuthWarningField#SiteSettingsGoogleOAuthWarningField',
+                    },
+                  },
+                },
+                {
                   name: 'onlinePayment',
                   type: 'checkbox',
                   label: 'Bật thanh toán trực tuyến',

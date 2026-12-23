@@ -216,6 +216,74 @@
   border-color: var(--danger);
 }
 
+/* --- ACC-02: Official Google Sign-In brand button & divider --- */
+.bay-google-auth-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  height: 44px;
+  padding: 0 16px;
+  border: 1px solid #dadce0;
+  border-radius: 4px;
+  background-color: #ffffff;
+  color: #1f1f1f;
+  font-family: var(--font-body);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.25;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.bay-google-auth-btn:hover {
+  background-color: #f8f9fa;
+  border-color: #c6c9ce;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.bay-google-auth-btn:active {
+  background-color: #f1f3f4;
+}
+
+.bay-google-logo-blue {
+  fill: #4285f4;
+}
+
+.bay-google-logo-green {
+  fill: #34a853;
+}
+
+.bay-google-logo-yellow {
+  fill: #fbbc05;
+}
+
+.bay-google-logo-red {
+  fill: #ea4335;
+}
+
+.bay-auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.bay-auth-divider::before,
+.bay-auth-divider::after {
+  content: '';
+  flex: 1 1 0%;
+  height: 1px;
+  background-color: var(--border);
+}
+
 /* --- UI-04 Detail article body (max 1000px container, ~72ch prose, preserved media aspect ratio) --- */
 .bay-article-prose > p,
 .bay-article-prose > ul,
@@ -2653,6 +2721,7 @@
   .bay-world-header-map-btn,
   .bay-header-account-trigger,
   .bay-header-account-chevron,
+  .bay-google-auth-btn,
   .bay-world-map-close-btn,
   .bay-world-map-diamond,
   .bay-world-map-home-sq,

@@ -31,12 +31,23 @@ BACKUP_S3_SECRET_KEY=
 BACKUP_S3_REGION=auto       # auto cho Cloudflare R2; ap-southeast-1 cho Lightsail bucket
 BACKUP_AGE_RECIPIENT=       # PUBLIC key của age (age1...); TUYỆT ĐỐI KHÔNG lưu private key trên server
 PRIVACY_HASH_SALT=CHANGE_ME_PRIVACY_SALT_32_CHARS  # bắt buộc trên production (>= 32 ký tự ngẫu nhiên, giữ cố định để băm SĐT ẩn danh BR-PRV-02)
+GOOGLE_OAUTH_CLIENT_ID=     # tùy chọn (ACC-02): OAuth 2.0 Web Client ID trên Google Cloud Console (chỉ dùng ở server)
+GOOGLE_OAUTH_CLIENT_SECRET= # tùy chọn (ACC-02): OAuth 2.0 Web Client Secret (chỉ dùng ở server, không dùng NEXT_PUBLIC_)
 TZ=UTC
 ```
 
 > **Lưu ý SEO (`SITE_ENV`) & Bảo mật ẩn danh (`PRIVACY_HASH_SALT`):**
 > - Ứng dụng chỉ cho phép công cụ tìm kiếm thu thập dữ liệu (`Allow: /`, chặn `/admin`, `/api`, `/preview` và khai báo `Sitemap: <site>/sitemap.xml`) khi `SITE_ENV=production` (hoặc biến dự phòng `NEXT_PUBLIC_SITE_ENV=production`). Mọi bản chạy thử cục bộ (`SITE_ENV=local`), staging (`SITE_ENV=staging`), preview (`SITE_ENV=preview`) hoặc bỏ trống đều tự động trả về `Disallow: /` để Google không lập chỉ mục nhầm.
 > - `PRIVACY_HASH_SALT` dùng để băm một chiều (HMAC-SHA256) số điện thoại khi Quản trị viên thực hiện ẩn danh dữ liệu cá nhân theo Nghị định 13/2023/NĐ-CP (`BR-PRV-02`). Trên môi trường `SITE_ENV=production` biến này là **bắt buộc** (tối thiểu 32 ký tự ngẫu nhiên) và **không được thay đổi tùy tiện** sau khi đã vận hành để đảm bảo tính nhất quán khi đếm/chống trùng.
+> - **Đăng nhập học viên bằng Google (`ACC-02`, tùy chọn):**
+>   1. Mở **Google Cloud Console → APIs & Services → Credentials → Create Credentials → OAuth client ID** (loại **Web application**).
+>   2. Trong mục **Authorized redirect URIs**, khai báo chính xác: `https://bayacademy.com.vn/api/student-auth/google/callback` (khớp `NEXT_PUBLIC_SITE_URL` + `/api/student-auth/google/callback`).
+>   3. Thêm hai biến chỉ dùng phía server vào `/srv/bay/.env` (quyền `600`, **không** đặt tiền tố `NEXT_PUBLIC_`):
+>      ```
+>      GOOGLE_OAUTH_CLIENT_ID=<client-id>.apps.googleusercontent.com
+>      GOOGLE_OAUTH_CLIENT_SECRET=<client-secret>
+>      ```
+>   4. Khởi động lại container ứng dụng (`docker compose -f docker-compose.prod.yml up -d app`), sau đó vào `/admin/globals/site-settings` → tab **Vận hành** để bật cả **Bật tài khoản học viên** và **Cho phép đăng nhập bằng Google**. Khi thiếu 1 trong 2 biến, quản trị sẽ hiện cảnh báo và trang đăng nhập/đăng ký sẽ tự ẩn nút Google.
 
 ## 3. Chuẩn bị máy chủ (một lần, PR nhãn `infra`)
 
