@@ -3,7 +3,7 @@
 import React, { useEffect, useRef } from 'react'
 
 import { formatZoneHeroLabel, zoneForZoneHero } from '@/lib/bay-world'
-import { computeFlightDpr } from '@/lib/bay-world-flight'
+import { computeFlightDpr, isCleanModeRoute } from '@/lib/bay-world-flight'
 
 import { useBayWorld } from './BayWorldContext'
 
@@ -64,6 +64,7 @@ export function BayWorldZoneHero({
 }: BayWorldZoneHeroProps) {
   const { enabled, zones, currentPathname, landingState } = useBayWorld()
   const zone = zoneForZoneHero(currentPathname, zones, enabled)
+  const isCleanMode = !zone && isCleanModeRoute(currentPathname, enabled)
 
   const sectionRef = useRef<HTMLElement | null>(null)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
@@ -138,6 +139,7 @@ export function BayWorldZoneHero({
               pitchDeg: 0,
               rollDeg: 0,
               forwardOffset: 0,
+              sceneVariant: 'zone-hero',
             })
           } catch {
             canvas.style.display = 'none'
@@ -180,6 +182,20 @@ export function BayWorldZoneHero({
   }, [zone])
 
   if (!zone) {
+    if (isCleanMode) {
+      return (
+        <section
+          data-testid={testId}
+          data-bay-clean="true"
+          data-theme="light"
+          data-surface-tone="light"
+          className="bay-clean-hero border-b border-border pb-10 text-text sm:pb-14"
+        >
+          {children}
+        </section>
+      )
+    }
+
     return (
       <section
         data-testid={testId}

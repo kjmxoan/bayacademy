@@ -68,6 +68,7 @@ export interface TrustStatItem {
 export interface SiteHeaderProps {
   siteName: string
   logo?: BrandAssetInfo | null
+  logoOnLight?: BrandAssetInfo | null
   navItems: ResolvedNavigationItem[]
   hotline: string | null
   hotlineHref: string | null
@@ -215,6 +216,10 @@ export function buildSiteLayoutProps(params: {
     { logo: params.settings.logo ?? null, logoOnDark: params.settings.logoOnDark ?? null },
     'dark',
   )
+  const headerLogoOnLight = resolveBrandLogoForSurface(
+    { logo: params.settings.logo ?? null, logoOnDark: params.settings.logoOnDark ?? null },
+    'light',
+  )
   const footerLogo = resolveBrandLogoForSurface(
     { logo: params.settings.logo ?? null, logoOnDark: params.settings.logoOnDark ?? null },
     'dark',
@@ -227,6 +232,7 @@ export function buildSiteLayoutProps(params: {
     header: {
       siteName,
       logo: headerLogo,
+      logoOnLight: headerLogoOnLight,
       navItems: params.navigation.header,
       hotline,
       hotlineHref,

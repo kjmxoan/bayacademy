@@ -142,14 +142,15 @@ describe('NAV-04 — BayWorldZoneHero & BayWorldZoneLabel component behavior', (
     )
   })
 
-  it('renders exact fallback section without canvas or zone label on course detail routes or when bayWorld is disabled', () => {
-    for (const ctx of [
-      makeCtx({ currentPathname: '/courses/chung-chi-uav-hang-a/' }),
-      makeCtx({ enabled: false, currentPathname: '/courses/' }),
+  it('omits zone hero canvas and label on detail routes or when bayWorld is disabled (switching course detail to clean mode when enabled)', () => {
+    for (const entry of [
+      { ctx: makeCtx({ currentPathname: '/courses/chung-chi-uav-hang-a/' }), expectClean: true },
+      { ctx: makeCtx({ currentPathname: '/projects/du-an-a/' }), expectClean: false },
+      { ctx: makeCtx({ enabled: false, currentPathname: '/courses/' }), expectClean: false },
     ]) {
       act(() => {
         root.render(
-          <BayWorldContext.Provider value={ctx}>
+          <BayWorldContext.Provider value={entry.ctx}>
             <BayWorldZoneHero
               testId="detail-hero"
               fallbackTheme="dark"
@@ -165,9 +166,14 @@ describe('NAV-04 — BayWorldZoneHero & BayWorldZoneLabel component behavior', (
       const hero = container.querySelector<HTMLElement>('section[data-testid="detail-hero"]')
       expect(hero).not.toBeNull()
       expect(hero!.getAttribute('data-bay-zone-hero')).toBeNull()
-      expect(hero!.classList.contains('fallback-only')).toBe(true)
       expect(hero!.querySelector('canvas')).toBeNull()
       expect(hero!.querySelector('[data-testid="bay-world-zone-label"]')).toBeNull()
+      if (entry.expectClean) {
+        expect(hero!.getAttribute('data-bay-clean')).toBe('true')
+        expect(hero!.getAttribute('data-theme')).toBe('light')
+      } else {
+        expect(hero!.classList.contains('fallback-only')).toBe(true)
+      }
     }
   })
 

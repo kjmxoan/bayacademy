@@ -3,6 +3,7 @@ import { Be_Vietnam_Pro, Chakra_Petch, JetBrains_Mono } from 'next/font/google'
 import React from 'react'
 
 import {
+  BayWorldHomepointToast,
   BayWorldMinimap,
   BayWorldProvider,
   FlightViewTransition,
@@ -128,6 +129,7 @@ export default async function SiteLayout(props: { children: React.ReactNode }) {
             <SiteFooter {...layoutProps.footer} />
             <FloatingContacts {...layoutProps.floating} />
             <BayWorldMinimap zones={layoutProps.zones} />
+            <BayWorldHomepointToast />
           </BayWorldProvider>
         ) : (
           <>

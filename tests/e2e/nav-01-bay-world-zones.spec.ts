@@ -135,6 +135,7 @@ test.describe('NAV-01 — BAY World zones, header distance chip, tooltips, mobil
     let adminToken = ''
     let originalNavigation: Record<string, unknown> | null = null
     let publishedCourseSlug = 'chung-chi-uav-hang-a'
+    let publishedProjectSlug = ''
     const baseURL = testInfo.project.use.baseURL
 
     const ctx = await browser.newContext({
@@ -164,6 +165,17 @@ test.describe('NAV-01 — BAY World zones, header distance chip, tooltips, mobil
         const slug = courseJson.docs?.[0]?.slug
         if (slug) {
           publishedCourseSlug = slug
+        }
+      }
+
+      const projectRes = await request.get(
+        '/api/projects?where[_status][equals]=published&limit=1&depth=0',
+        { headers: authHeaders },
+      )
+      if (projectRes.ok()) {
+        const projectJson = (await projectRes.json()) as { docs?: Array<{ slug?: string }> }
+        if (projectJson.docs?.[0]?.slug) {
+          publishedProjectSlug = projectJson.docs[0].slug
         }
       }
 
@@ -283,11 +295,17 @@ test.describe('NAV-01 — BAY World zones, header distance chip, tooltips, mobil
       await expect(contactTooltip).toBeVisible()
       await expect(contactTooltip).toHaveText('D 1.2km')
 
-      // 3. Course detail `/courses/${publishedCourseSlug}/` -> longest prefix match -> D 450m TRAINING ZONE
+      // 3a. Non-clean detail route `/projects/<slug>/` -> longest prefix match -> D 650m MISSION FIELD
+      if (publishedProjectSlug) {
+        await page.goto(`/projects/${publishedProjectSlug}/`, { waitUntil: 'networkidle' })
+        await expect(chip).toBeVisible()
+        await expect(chip).toContainText('650m')
+        await expect(chip).toContainText('MISSION FIELD')
+      }
+
+      // 3b. Course detail `/courses/${publishedCourseSlug}/` -> NAV-05 clean transactional mode hides chip D
       await page.goto(`/courses/${publishedCourseSlug}/`, { waitUntil: 'networkidle' })
-      await expect(chip).toBeVisible()
-      await expect(chip).toContainText('450m')
-      await expect(chip).toContainText('TRAINING ZONE')
+      await expect(chip).toHaveCount(0)
 
       // 4. `/contact/` -> D 1.2km CONTROL TOWER
       await page.goto('/contact/', { waitUntil: 'networkidle' })

@@ -1162,17 +1162,17 @@
   background:
     linear-gradient(
       90deg,
-      rgba(0, 0, 0, 0.9) 0%,
-      rgba(0, 0, 0, 0.76) 46%,
-      rgba(0, 0, 0, 0.34) 76%,
-      rgba(0, 0, 0, 0.14) 100%
+      rgba(0, 0, 0, 0.78) 0%,
+      rgba(0, 0, 0, 0.58) 32%,
+      rgba(0, 0, 0, 0.14) 50%,
+      rgba(0, 0, 0, 0) 64%
     ),
     linear-gradient(
       180deg,
-      rgba(0, 0, 0, 0.56) 0%,
-      rgba(0, 0, 0, 0.14) 36%,
-      rgba(0, 0, 0, 0.44) 72%,
-      rgba(0, 0, 0, 0.88) 100%
+      rgba(0, 0, 0, 0.22) 0%,
+      rgba(0, 0, 0, 0) 14%,
+      rgba(0, 0, 0, 0) 78%,
+      rgba(0, 0, 0, 0.46) 100%
     );
 }
 
@@ -1184,6 +1184,10 @@
 
 .bay-zone-hero .text-muted {
   color: #d4d4d4;
+}
+
+.bay-zone-hero .bay-mono-tag {
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
 }
 
 .bay-zone-hero-label {
@@ -1224,6 +1228,214 @@
 
 .bay-zone-hero--landing .bay-zone-hero-content {
   animation: bay-zone-content-land 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* --- NAV-05: Clean light mode for transactional routes, Return Home button & Homepoint toast --- */
+.bay-brand-fallback-light {
+  filter: invert(1);
+}
+
+.legacy-navbar--clean {
+  background-color: #ffffff;
+  border-bottom: 1px solid #e2e2e2;
+  color: #111111;
+  backdrop-filter: none;
+}
+
+.legacy-navbar--clean .legacy-navbar-link {
+  color: #111111;
+}
+
+.legacy-navbar--clean .legacy-navbar-link[data-active='true'],
+.legacy-navbar--clean .legacy-navbar-item:hover > .legacy-navbar-link,
+.legacy-navbar--clean .legacy-navbar-item:focus-within > .legacy-navbar-link,
+.legacy-navbar--clean .legacy-navbar-link:hover,
+.legacy-navbar--clean .legacy-navbar-link:focus-visible {
+  color: #111111;
+}
+
+.legacy-navbar--clean .legacy-subnav {
+  background-color: #ffffff;
+  border-color: #e2e2e2;
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.12);
+}
+
+.legacy-navbar--clean .legacy-subnav a {
+  color: #525252;
+}
+
+.legacy-navbar--clean .legacy-subnav a:hover,
+.legacy-navbar--clean .legacy-subnav a:focus-visible,
+.legacy-navbar--clean .legacy-subnav a[data-active='true'] {
+  color: #111111;
+}
+
+.legacy-navbar--clean .legacy-search-pill {
+  border-color: #bdbdbd;
+  color: #111111;
+  background-color: #ffffff;
+}
+
+.legacy-navbar--clean .legacy-search-pill:hover,
+.legacy-navbar--clean .legacy-search-pill:focus-within {
+  border-color: #111111;
+  background-color: #f7f7f7;
+}
+
+.legacy-navbar--clean .bay-world-header-map-btn {
+  border-color: #bdbdbd;
+  color: #111111;
+  background-color: #ffffff;
+}
+
+.legacy-navbar--clean .bay-world-header-map-btn:hover,
+.legacy-navbar--clean .bay-world-header-map-btn:focus-visible {
+  border-color: #ff4800;
+  color: #111111;
+  background-color: #ffe5da;
+}
+
+.legacy-navbar--clean .legacy-mobile-menu-trigger {
+  color: #111111;
+}
+
+.legacy-navbar--clean .legacy-mobile-menu-trigger .bar {
+  background-color: #111111;
+}
+
+.bay-clean-hero {
+  background-color: #ffffff;
+  --border: #e2e2e2;
+  padding-top: 2.25rem;
+}
+
+.bay-clean-hero + .bay-clean-page-body,
+.bay-clean-hero ~ .bay-section-light {
+  background-color: #ffffff;
+  --surface: #ffffff;
+  --section-bg-rgb: 255 255 255;
+  --border: #e2e2e2;
+}
+
+.bay-clean-hero ~ .bay-section-light .bay-home-card {
+  border-color: #e2e2e2;
+}
+
+/* Return Home button (Footer + 404 Signal Lost) */
+.bay-return-home-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-family: var(--font-technical);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-decoration: none;
+  border-radius: 2px;
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.bay-return-home-btn--footer {
+  margin-top: 12px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.26);
+  background-color: rgba(255, 255, 255, 0.04);
+  color: #ffffff;
+}
+
+.bay-return-home-btn--footer:hover,
+.bay-return-home-btn--footer:focus-visible {
+  border-color: #ff4800;
+  background-color: rgba(255, 72, 0, 0.12);
+  color: #ffffff;
+}
+
+.bay-return-home-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid #ffffff;
+  background-color: #000000;
+  color: #ffffff;
+  font-family: var(--font-technical);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.bay-return-home-btn--footer:hover .bay-return-home-icon,
+.bay-return-home-btn--footer:focus-visible .bay-return-home-icon {
+  border-color: #ff4800;
+  background-color: #ff4800;
+  color: #000000;
+}
+
+.bay-return-home-icon--on-accent {
+  border-color: #000000;
+  background-color: transparent;
+  color: #000000;
+}
+
+/* Homepoint telemetry toast (top-center, aria-live="polite", pointer-events: none, zero CLS) */
+.bay-world-toast-region {
+  position: fixed;
+  top: calc(var(--header-height) + 14px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 52;
+  pointer-events: none;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+}
+
+@keyframes bay-world-toast-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.bay-world-toast {
+  padding: 10px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-left: 3px solid #ff4800;
+  border-radius: 2px;
+  background-color: rgba(0, 0, 0, 0.88);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  font-family: var(--font-technical);
+  animation: bay-world-toast-enter 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.bay-world-toast-title {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: 0.1em;
+  color: #ffffff;
+}
+
+.bay-world-toast-subtitle {
+  margin: 3px 0 0;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: 0.04em;
+  color: #ff7a45;
 }
 
 .bay-world-minimap-svg {
@@ -2112,6 +2324,15 @@ body:has(.bay-world-minimap) .legacy-floating-buttons {
     opacity: 1 !important;
     transform: none !important;
     clip-path: none !important;
+  }
+
+  .bay-world-toast {
+    animation: none !important;
+    transform: none !important;
+  }
+
+  .bay-return-home-btn {
+    transition: none;
   }
 
   .bay-signal-lost-dot {

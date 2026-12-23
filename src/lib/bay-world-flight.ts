@@ -344,6 +344,17 @@ export function isTransactionalFlightDestination(pathname: string | null | undef
   return false
 }
 
+/**
+ * Single source of truth for BAY World light ("clean") transactional mode (NAV-05):
+ * reuses `isTransactionalFlightDestination` directly and applies ONLY when `enabled === true`.
+ */
+export function isCleanModeRoute(pathname: string | null | undefined, enabled: boolean): boolean {
+  if (!enabled) {
+    return false
+  }
+  return isTransactionalFlightDestination(pathname)
+}
+
 export type FlightSkipReason =
   | 'disabled'
   | 'reduced-motion'
